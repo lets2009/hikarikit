@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.date
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -25,6 +26,14 @@ object Holidays {
     /** 祝日・休日の名称。祝日でなければ null。範囲外は [HikariKitDateException]（RANGE） */
     @JvmStatic
     fun nameOf(date: LocalDate): String? {
+        try {
+            return nameOfImpl(date)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_HOLIDAYS_NAME_OF, arrayOf<Any?>(date))
+        }
+    }
+
+    private fun nameOfImpl(date: LocalDate): String? {
         checkRange(date)
         val name = national(date)
         if (name != null) {
@@ -57,13 +66,19 @@ object Holidays {
 
     /** 祝日・休日なら true。範囲外は [HikariKitDateException]（RANGE） */
     @JvmStatic
-    fun isHoliday(date: LocalDate): Boolean = nameOf(date) != null
+    fun isHoliday(date: LocalDate): Boolean = try {
+        isHolidayImpl(date)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_HOLIDAYS_IS_HOLIDAY, arrayOf<Any?>(date))
+    }
+
+    private fun isHolidayImpl(date: LocalDate): Boolean = nameOf(date) != null
 
     private fun checkRange(date: LocalDate) {
         if (date.year < MIN_YEAR || date.year > MAX_YEAR) {
             throw HikariKitDateException(
                 HikariKitDateException.Kind.RANGE,
-                "祝日は $MIN_YEAR〜$MAX_YEAR 年だけ扱えます: $date",
+                "祝日は $MIN_YEAR〜$MAX_YEAR 年だけ扱えます",
                 DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE,
             )
         }

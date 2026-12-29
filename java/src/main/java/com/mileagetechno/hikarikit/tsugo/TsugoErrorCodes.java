@@ -40,4 +40,9 @@ public final class TsugoErrorCodes {
 
     /** 金額が範囲の外です */
     public static final String AMOUNT_OUT_OF_RANGE = "HK-TSUGO-0012";
+
+    // エラーの文に足す引数の指定（内部用。ComErrorDetail.look に渡す。公開しない）
+    static final String LOOK_MATCH_RECONCILE = "left,right,spec|HK-TSUGO-0001=2 HK-TSUGO-0002=2 HK-TSUGO-0004=2 HK-TSUGO-0005=2 HK-TSUGO-0007=2 HK-TSUGO-0008=0.1";
+    static final String LOOK_MATCH_SUMMARY = "result|HK-TSUGO-0009=0";
+    static final String LOOK_COMBINATION_FIND = "amounts,target,spec|HK-TSUGO-0001=2 HK-TSUGO-0010=2 HK-TSUGO-0012=0.1";
 }

@@ -1,5 +1,6 @@
 //! 表の一括変換（`migrate.convert.*`）。
 
+use crate::com_error_detail::Look;
 use crate::migrate::error_codes as ec;
 use super::value::{fit_decimal, fit_int, fit_text, pad_inner, set_scale_inner, split_part_inner, substr_inner};
 use super::*;
@@ -479,6 +480,12 @@ fn prep_limits(limits: &[Vec<String>]) -> Res<Vec<Limit>> {
 
 /// 値を 1 つ、名前で選んだ変換にかける
 pub fn value(text: &str, kind: &str, params: &[String]) -> Res<String> {
+    value_body(text, kind, params)
+        .map_err(|e| e.look(crate::migrate::error_codes::LOOK_CONVERT_VALUE, &[&text, &kind, &params]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn value_body(text: &str, kind: &str, params: &[String]) -> Res<String> {
     convert_value(text, kind, params)
 }
 
@@ -491,6 +498,12 @@ pub fn kinds() -> Res<Vec<String>> {
 
 /// 表を、定義（新しい列 ← 元の列・種類・引数）で一括変換する
 pub fn apply(table: &[Vec<String>], defs: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
+    apply_body(table, defs, options)
+        .map_err(|e| e.look(crate::migrate::error_codes::LOOK_CONVERT_APPLY, &[&table, &defs, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn apply_body(table: &[Vec<String>], defs: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let (header, on_error) = conv_opts(options)?;
     let rules = prep_defs(defs, width(table))?;
     convert_table(table, &rules, header, on_error, None)
@@ -498,6 +511,12 @@ pub fn apply(table: &[Vec<String>], defs: &[Vec<String>], options: &str) -> Res<
 
 /// 変換の定義の誤りを調べる
 pub fn check_defs(defs: &[Vec<String>], ncols: i64) -> Res<i64> {
+    check_defs_body(defs, ncols)
+        .map_err(|e| e.look(crate::migrate::error_codes::LOOK_CONVERT_CHECK_DEFS, &[&defs, &ncols]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn check_defs_body(defs: &[Vec<String>], ncols: i64) -> Res<i64> {
     if ncols < 0 {
         return Err(invalid("不正な値です").with_code(ec::BAD_ARGUMENT));
     }
@@ -506,6 +525,12 @@ pub fn check_defs(defs: &[Vec<String>], ncols: i64) -> Res<i64> {
 
 /// 変換で誤りになったセルの一覧（移行の報告書の材料）
 pub fn errors(table: &[Vec<String>], defs: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
+    errors_body(table, defs, options)
+        .map_err(|e| e.look(crate::migrate::error_codes::LOOK_CONVERT_ERRORS, &[&table, &defs, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn errors_body(table: &[Vec<String>], defs: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let (header, _) = conv_opts(options)?;
     let rules = prep_defs(defs, width(table))?;
     let mut errs: Vec<Vec<String>> = Vec::new();
@@ -515,6 +540,12 @@ pub fn errors(table: &[Vec<String>], defs: &[Vec<String>], options: &str) -> Res
 
 /// 表の 1 列だけを変換する
 pub fn apply_column(table: &[Vec<String>], col: i64, kind: &str, params: &[String], options: &str) -> Res<Vec<Vec<String>>> {
+    apply_column_body(table, col, kind, params, options)
+        .map_err(|e| e.look(crate::migrate::error_codes::LOOK_CONVERT_APPLY_COLUMN, &[&table, &col, &kind, &params, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn apply_column_body(table: &[Vec<String>], col: i64, kind: &str, params: &[String], options: &str) -> Res<Vec<Vec<String>>> {
     let (header, on_error) = conv_opts(options)?;
     need_col(col)?;
     norm_params(kind, params)?;
@@ -553,6 +584,12 @@ pub fn apply_column(table: &[Vec<String>], col: i64, kind: &str, params: &[Strin
 
 /// 桁あふれ・文字数あふれのセルを探す
 pub fn find_overflow(table: &[Vec<String>], limits: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
+    find_overflow_body(table, limits, options)
+        .map_err(|e| e.look(crate::migrate::error_codes::LOOK_CONVERT_FIND_OVERFLOW, &[&table, &limits, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn find_overflow_body(table: &[Vec<String>], limits: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let o = parse_opts(options, &["header"], &[])?;
     let header = opt_int(&o, "header", 0, 1, Some(0))? == 1;
     let lim = prep_limits(limits)?;

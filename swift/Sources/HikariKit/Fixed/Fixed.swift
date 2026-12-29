@@ -40,21 +40,30 @@ enum FixedCore {
 }
 
 public enum FixedWidth {
-    public static func byteLength(_ s: String, _ other: Int) throws -> Int {
+    public static func byteLength(_ s: String, _ other: Int) throws -> Int { do {
         try FixedCore.otherOk(other)
         return try FixedCore.bytesLen(cps(s), other)
+        } catch let lookError {
+            throw lookAt(lookError, FixedErrorCodes.LOOK_WIDTH_BYTE_LENGTH, [s, other])
+        }
     }
 
-    public static func fits(_ s: String, _ width: Int, _ other: Int) throws -> Bool {
+    public static func fits(_ s: String, _ width: Int, _ other: Int) throws -> Bool { do {
         try FixedCore.otherOk(other)
         try FixedCore.widthArg(width)
         return try FixedCore.bytesLen(cps(s), other) <= width
+        } catch let lookError {
+            throw lookAt(lookError, FixedErrorCodes.LOOK_WIDTH_FITS, [s, width, other])
+        }
     }
 
-    public static func truncate(_ s: String, _ width: Int, _ other: Int) throws -> String {
+    public static func truncate(_ s: String, _ width: Int, _ other: Int) throws -> String { do {
         try FixedCore.otherOk(other)
         try FixedCore.widthArg(width)
         return str(try FixedCore.truncate(cps(s), width, other))
+        } catch let lookError {
+            throw lookAt(lookError, FixedErrorCodes.LOOK_WIDTH_TRUNCATE, [s, width, other])
+        }
     }
 }
 
@@ -86,15 +95,21 @@ public enum FixedPad {
         return left ? str(p + rs) : str(rs + p)
     }
 
-    public static func ljust(_ s: String, _ width: Int, _ fill: String, _ overflow: Int, _ other: Int) throws -> String {
-        try pad(s, width, fill, overflow, other, false)
+    public static func ljust(_ s: String, _ width: Int, _ fill: String, _ overflow: Int, _ other: Int) throws -> String { do {
+        return try pad(s, width, fill, overflow, other, false)
+        } catch let lookError {
+            throw lookAt(lookError, FixedErrorCodes.LOOK_PAD_LJUST, [s, width, fill, overflow, other])
+        }
     }
 
-    public static func rjust(_ s: String, _ width: Int, _ fill: String, _ overflow: Int, _ other: Int) throws -> String {
-        try pad(s, width, fill, overflow, other, true)
+    public static func rjust(_ s: String, _ width: Int, _ fill: String, _ overflow: Int, _ other: Int) throws -> String { do {
+        return try pad(s, width, fill, overflow, other, true)
+        } catch let lookError {
+            throw lookAt(lookError, FixedErrorCodes.LOOK_PAD_RJUST, [s, width, fill, overflow, other])
+        }
     }
 
-    public static func zeroPad(_ n: Int, _ width: Int, _ sign: Int) throws -> String {
+    public static func zeroPad(_ n: Int, _ width: Int, _ sign: Int) throws -> String { do {
         try FixedCore.widthArg(width)
         if sign != 0 && sign != 1 { throw BizError.invalid("符号の扱いが不正です", errorCode: ComErrorCodes.badEnum) }
         if width < 1 { throw BizError.invalid("幅は 1 以上です", errorCode: FixedErrorCodes.badWidth) }
@@ -107,6 +122,9 @@ public enum FixedPad {
         }
         if dl > width { throw BizError.range("桁があふれます", errorCode: FixedErrorCodes.digitsOverflow) }
         return String(repeating: "0", count: width - dl) + d
+        } catch let lookError {
+            throw lookAt(lookError, FixedErrorCodes.LOOK_PAD_ZERO_PAD, [n, width, sign])
+        }
     }
 }
 
@@ -288,18 +306,33 @@ public enum FixedRecord {
         return buf
     }
 
-    public static func recordLength(_ spec: String) throws -> Int { recLen(try parseSpec(spec)) }
-
-    public static func split(_ line: String, _ spec: String) throws -> [[String]] {
-        _ = try parseSpec(spec)
-        return try splitBytes(try lineBytes(line), spec)
+    public static func recordLength(_ spec: String) throws -> Int { do { return recLen(try parseSpec(spec))
+        } catch let lookError {
+            throw lookAt(lookError, FixedErrorCodes.LOOK_RECORD_RECORD_LENGTH, [spec])
+        }
     }
 
-    public static func splitHex(_ data: [UInt8], _ spec: String) throws -> [[String]] { try splitBytes(data, spec) }
+    public static func split(_ line: String, _ spec: String) throws -> [[String]] { do {
+        _ = try parseSpec(spec)
+        return try splitBytes(try lineBytes(line), spec)
+        } catch let lookError {
+            throw lookAt(lookError, FixedErrorCodes.LOOK_RECORD_SPLIT, [line, spec])
+        }
+    }
 
-    public static func joinHex(_ spec: String, _ table: [[String]]) throws -> [UInt8] { try joinBytes(spec, table) }
+    public static func splitHex(_ data: [UInt8], _ spec: String) throws -> [[String]] { do { return try splitBytes(data, spec)
+        } catch let lookError {
+            throw lookAt(lookError, FixedErrorCodes.LOOK_RECORD_SPLIT_HEX, [data, spec])
+        }
+    }
 
-    public static func join(_ spec: String, _ table: [[String]]) throws -> String {
+    public static func joinHex(_ spec: String, _ table: [[String]]) throws -> [UInt8] { do { return try joinBytes(spec, table)
+        } catch let lookError {
+            throw lookAt(lookError, FixedErrorCodes.LOOK_RECORD_JOIN_HEX, [spec, table])
+        }
+    }
+
+    public static func join(_ spec: String, _ table: [[String]]) throws -> String { do {
         let b = try joinBytes(spec, table)
         var out = String.UnicodeScalarView()
         var i = 0
@@ -309,5 +342,8 @@ public enum FixedRecord {
             i += n
         }
         return String(out)
+        } catch let lookError {
+            throw lookAt(lookError, FixedErrorCodes.LOOK_RECORD_JOIN, [spec, table])
+        }
     }
 }

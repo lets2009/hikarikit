@@ -17,3 +17,16 @@ abstract final class NumberErrorCodes {
   /// 郵便番号として整形できません
   static const String cannotFormatPostal = 'HK-NUM-0005';
 }
+
+/// エラーの文に足す引数の指定（内部用。公開しない。lib/hikarikit.dart の export で hide する。com_error_detail.dart の lookAt に渡す）
+abstract final class NumberErrorLook {
+  static const String checkDigitsMyNumberCheckDigit = 'body|HK-NUM-0001=0';
+  static const String checkDigitsCorporateNumberCheckDigit = 'body|HK-NUM-0001=0';
+  static const String checkDigitsGtinCheckDigit = 'body|HK-NUM-0001=0 HK-NUM-0002=0';
+  static const String checkDigitsLuhnCheckDigit = 'body|HK-NUM-0001=0';
+  static const String phoneNumbersFormatPhone = 'input|HK-NUM-0004=0';
+  static const String phoneNumbersFormatPostalCode = 'input|HK-NUM-0005=0';
+  static const String publicCodesLocalGovernmentCodeCheckDigit = 'body|HK-NUM-0003=0';
+  static const String publicCodesSchoolCodeCheckDigit = 'body|HK-NUM-0003=0';
+  static const String publicCodesInsurerNumberCheckDigit = 'body|HK-NUM-0003=0';
+}

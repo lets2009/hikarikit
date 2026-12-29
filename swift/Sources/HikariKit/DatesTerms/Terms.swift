@@ -133,29 +133,43 @@ public enum Terms {
     }
 
     /// 支払条件の書き方（「末締め翌月末払い」や close=0;after=1;pay=0）を spec の書き方にそろえる
-    public static func parse(_ text: String) throws -> String { try readTerms(text).spec() }
+    public static func parse(_ text: String) throws -> String { do { return try readTerms(text).spec()
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_PARSE, [text])
+        }
+    }
 
     /// 支払条件を日本語の書き方にそろえる
-    public static func format(_ text: String) throws -> String { try readTerms(text).japanese() }
+    public static func format(_ text: String) throws -> String { do { return try readTerms(text).japanese()
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_FORMAT, [text])
+        }
+    }
 
     private static func closingArg(_ v: Int) throws -> Int {
         if v < 0 || v > 31 { throw BizError.invalid("締め日は 0〜31 です（0 と 31 は月末）", errorCode: DatesTermsErrorCodes.badClosingDay) }
         return v
     }
 
-    public static func closingDate(_ date: CalendarDate, _ closingDay: Int) throws -> CalendarDate {
+    public static func closingDate(_ date: CalendarDate, _ closingDay: Int) throws -> CalendarDate { do {
         let c = try closingArg(closingDay)
         return try DatesCore.dateOf(try TermsCore.closingOrd(try DatesCore.ordOf(date), c))
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_CLOSING_DATE, [date, closingDay])
+        }
     }
 
-    public static func closingPeriod(_ date: CalendarDate, _ closingDay: Int) throws -> [CalendarDate] {
+    public static func closingPeriod(_ date: CalendarDate, _ closingDay: Int) throws -> [CalendarDate] { do {
         let c = try closingArg(closingDay)
         let e = try TermsCore.closingOrd(try DatesCore.ordOf(date), c)
         let (y, m, _) = DatesCore.fromOrd(e)
         return [try DatesCore.dateOf(try prevCloseNextDay(y, m, c)), try DatesCore.dateOf(e)]
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_CLOSING_PERIOD, [date, closingDay])
+        }
     }
 
-    public static func closingDates(_ fromYm: String, _ toYm: String, _ closingDay: Int) throws -> [CalendarDate] {
+    public static func closingDates(_ fromYm: String, _ toYm: String, _ closingDay: Int) throws -> [CalendarDate] { do {
         let (ya, ma) = try DatesCore.parseYm(fromYm)
         let (yb, mb) = try DatesCore.parseYm(toYm)
         try needClose(closingDay)
@@ -169,10 +183,13 @@ public enum Terms {
             k += 1
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_CLOSING_DATES, [fromYm, toYm, closingDay])
+        }
     }
 
     /// 日付が属する月度の名前（YYYY-MM）。naming 0 は期間の終わりの月・1 は始まりの月
-    public static func fiscalMonth(_ date: CalendarDate, _ closingDay: Int, _ naming: Int) throws -> String {
+    public static func fiscalMonth(_ date: CalendarDate, _ closingDay: Int, _ naming: Int) throws -> String { do {
         try TermsCore.needEnum(naming, [0, 1])
         try needClose(closingDay)
         try needNaming(closingDay, naming)
@@ -181,9 +198,12 @@ public enum Terms {
             (y, m) = try DatesCore.ymAdd(y, m, -1)
         }
         return DatesCore.fmtYm(y, m)
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_FISCAL_MONTH, [date, closingDay, naming])
+        }
     }
 
-    public static func fiscalMonthRange(_ ym: String, _ closingDay: Int, _ naming: Int) throws -> [CalendarDate] {
+    public static func fiscalMonthRange(_ ym: String, _ closingDay: Int, _ naming: Int) throws -> [CalendarDate] { do {
         try TermsCore.needEnum(naming, [0, 1])
         let (y, m) = try DatesCore.parseYm(ym)
         try needClose(closingDay)
@@ -195,17 +215,23 @@ public enum Terms {
         }
         return [try DatesCore.dateOf(try prevCloseNextDay(y, m, closingDay)),
                 try DatesCore.dateOf(TermsCore.closeOf(y, m, closingDay))]
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_FISCAL_MONTH_RANGE, [ym, closingDay, naming])
+        }
     }
 
-    public static func paymentDate(_ date: CalendarDate, _ termsText: String, _ calendar: String, _ adjust: Int) throws -> CalendarDate {
+    public static func paymentDate(_ date: CalendarDate, _ termsText: String, _ calendar: String, _ adjust: Int) throws -> CalendarDate { do {
         try TermsCore.needEnum(adjust, [0, 1, 2, 3, 4])
         let t = try readTerms(termsText)
         let cal = try TermsCore.parseCalendar(calendar)
         return try DatesCore.dateOf(try TermsCore.adjustDay(cal, try payOrd(try DatesCore.ordOf(date), t), adjust))
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_PAYMENT_DATE, [date, termsText, calendar, adjust])
+        }
     }
 
     public static func paymentDates(_ fromYm: String, _ toYm: String, _ termsText: String, _ calendar: String,
-                                    _ adjust: Int) throws -> [CalendarDate] {
+                                    _ adjust: Int) throws -> [CalendarDate] { do {
         try TermsCore.needEnum(adjust, [0, 1, 2, 3, 4])
         let (ya, ma) = try DatesCore.parseYm(fromYm)
         let (yb, mb) = try DatesCore.parseYm(toYm)
@@ -222,9 +248,12 @@ public enum Terms {
             k += 1
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_PAYMENT_DATES, [fromYm, toYm, termsText, calendar, adjust])
+        }
     }
 
-    public static func billDueDate(_ date: CalendarDate, _ site: String, _ calendar: String, _ adjust: Int) throws -> CalendarDate {
+    public static func billDueDate(_ date: CalendarDate, _ site: String, _ calendar: String, _ adjust: Int) throws -> CalendarDate { do {
         try TermsCore.needEnum(adjust, [0, 1, 2, 3, 4])
         let s = TermsCore.squash(site)
         if s.isEmpty { throw BizError.parse("読み取れません", errorCode: DatesTermsErrorCodes.unreadable) }
@@ -250,5 +279,8 @@ public enum Terms {
             d = try DateCalc.addMonthsOrd(base, v, 0)
         }
         return try DatesCore.dateOf(try TermsCore.adjustDay(cal, d, adjust))
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_BILL_DUE_DATE, [date, site, calendar, adjust])
+        }
     }
 }

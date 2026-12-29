@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.ranking;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.N_MAX;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtAns;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtDec;
@@ -146,6 +147,14 @@ public final class Rank {
 
     /** 順位（order 0 は大きい順・1 は小さい順。ties 0〜3 は同順位の付け方）。 */
     public static List<String> rank(List<String> values, int order, int ties) {
+        try {
+            return implRank(values, order, ties);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_RANK_RANK, new Object[] {values, order, ties});
+        }
+    }
+
+    private static List<String> implRank(List<String> values, int order, int ties) {
         DList l = parseDlist(values);
         int o = need01(order);
         int t = needTies(ties);
@@ -154,6 +163,14 @@ public final class Rank {
 
     /** 表（名前, 値）に順位を付け、順位の順に並べて [名前, 値, 順位] を返す。 */
     public static List<List<String>> rankTable(List<List<String>> table, int order, int ties) {
+        try {
+            return implRankTable(table, order, ties);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_RANK_RANK_TABLE, new Object[] {table, order, ties});
+        }
+    }
+
+    private static List<List<String>> implRankTable(List<List<String>> table, int order, int ties) {
         List<List<String>> rows = needRows(table);
         int o = need01(order);
         int t = needTies(ties);
@@ -168,6 +185,14 @@ public final class Rank {
 
     /** 上位 n 件 [順位, 名前, 値]。withTies なら n 件目と同じ値は含める。 */
     public static List<List<String>> topN(List<List<String>> table, int n, int order, boolean withTies) {
+        try {
+            return implTopN(table, n, order, withTies);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_RANK_TOP_N, new Object[] {table, n, order, withTies});
+        }
+    }
+
+    private static List<List<String>> implTopN(List<List<String>> table, int n, int order, boolean withTies) {
         List<List<String>> rows = needRows(table);
         if (n < 0) {
             throw HikariKitError.invalidMsg("件数が負です", RankingErrorCodes.TOP_N_NEGATIVE);
@@ -197,6 +222,14 @@ public final class Rank {
 
     /** 百分位順位（value より小さい値の割合。value が一覧に無い・2 件未満は null）。 */
     public static String percentRank(List<String> values, String value, int digits, int mode) {
+        try {
+            return implPercentRank(values, value, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_RANK_PERCENT_RANK, new Object[] {values, value, digits, mode});
+        }
+    }
+
+    private static String implPercentRank(List<String> values, String value, int digits, int mode) {
         DList l = parseDlist(values);
         Dec v = parseDec(value);
         int d = pDigits(digits);
@@ -220,6 +253,14 @@ public final class Rank {
 
     /** 偏差値（平均 50・標準偏差 10。母標準偏差）。全部同じ値なら 50。 */
     public static List<String> deviationScore(List<String> values, int digits, int mode) {
+        try {
+            return implDeviationScore(values, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_RANK_DEVIATION_SCORE, new Object[] {values, digits, mode});
+        }
+    }
+
+    private static List<String> implDeviationScore(List<String> values, int digits, int mode) {
         DList l = parseDlist(values);
         int d = pDigits(digits);
         int m = pMode(mode);

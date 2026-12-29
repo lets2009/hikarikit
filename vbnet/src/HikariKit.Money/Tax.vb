@@ -29,54 +29,74 @@ Namespace MileageTechno.HikariKit.Money
 
         ''' <summary>numerator / denominator を端数処理して整数にする（denominator は正）</summary>
         Public Shared Function Round(numerator As Long, denominator As Long, mode As Rounding) As Long
-            If denominator <= 0 Then
-                Throw New HikariKitMoneyException("割る数は正にしてください: " & denominator.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.DenominatorNotPositive)
-            End If
-            If numerator = Long.MinValue Then
-                Throw New HikariKitMoneyException("範囲外です", ComErrorCodes.Int64Min)
-            End If
-            Dim a As Long = If(numerator < 0, -numerator, numerator)
-            Dim q As Long = a \ denominator
-            Dim r As Long = a Mod denominator
-            Dim up As Boolean
-            Select Case mode
-                Case Rounding.Down
-                    up = False
-                Case Rounding.Up
-                    up = r > 0
-                Case Rounding.HalfUp
-                    up = r >= denominator - r ' 2r >= d（桁あふれしない書き方）
-                Case Rounding.HalfEven
-                    up = r > denominator - r OrElse (r = denominator - r AndAlso q Mod 2 = 1)
-                Case Else
-                    Throw New HikariKitMoneyException("端数処理の指定が不正です: " & CInt(mode).ToString(CultureInfo.InvariantCulture), ComErrorCodes.BadEnum)
-            End Select
-            Dim v As Long = If(up, q + 1, q)
-            Return If(numerator < 0, -v, v)
+            Try
+                If denominator <= 0 Then
+                    Throw New HikariKitMoneyException("割る数は正にしてください", MoneyErrorCodes.DenominatorNotPositive)
+                End If
+                If numerator = Long.MinValue Then
+                    Throw New HikariKitMoneyException("範囲外です", ComErrorCodes.Int64Min)
+                End If
+                Dim a As Long = If(numerator < 0, -numerator, numerator)
+                Dim q As Long = a \ denominator
+                Dim r As Long = a Mod denominator
+                Dim up As Boolean
+                Select Case mode
+                    Case Rounding.Down
+                        up = False
+                    Case Rounding.Up
+                        up = r > 0
+                    Case Rounding.HalfUp
+                        up = r >= denominator - r ' 2r >= d（桁あふれしない書き方）
+                    Case Rounding.HalfEven
+                        up = r > denominator - r OrElse (r = denominator - r AndAlso q Mod 2 = 1)
+                    Case Else
+                        Throw New HikariKitMoneyException("端数処理の指定が不正です: " & CInt(mode).ToString(CultureInfo.InvariantCulture), ComErrorCodes.BadEnum)
+                End Select
+                Dim v As Long = If(up, q + 1, q)
+                Return If(numerator < 0, -v, v)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MoneyErrorCodes.LookTaxRound, New Object() {numerator, denominator, mode})
+                Throw
+            End Try
         End Function
 
         ''' <summary>税抜金額の消費税（外税）</summary>
         Public Shared Function TaxOfNet(net As Long, rate As Integer, mode As Rounding) As Long
-            CheckAmount(net)
-            CheckRate(rate)
-            Return Round(net * rate, 100, mode)
+            Try
+                CheckAmount(net)
+                CheckRate(rate)
+                Return Round(net * rate, 100, mode)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MoneyErrorCodes.LookTaxTaxOfNet, New Object() {net, rate, mode})
+                Throw
+            End Try
         End Function
 
         ''' <summary>税抜 → 税込</summary>
         Public Shared Function GrossOfNet(net As Long, rate As Integer, mode As Rounding) As Long
-            Return net + TaxOfNet(net, rate, mode)
+            Try
+                Return net + TaxOfNet(net, rate, mode)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MoneyErrorCodes.LookTaxGrossOfNet, New Object() {net, rate, mode})
+                Throw
+            End Try
         End Function
 
         ''' <summary>税込金額に含まれる消費税（内税）＝ gross × rate ÷ (100 + rate)。税抜は gross − 戻り値</summary>
         Public Shared Function TaxInGross(gross As Long, rate As Integer, mode As Rounding) As Long
-            CheckAmount(gross)
-            CheckRate(rate)
-            Return Round(gross * rate, 100 + rate, mode)
+            Try
+                CheckAmount(gross)
+                CheckRate(rate)
+                Return Round(gross * rate, 100 + rate, mode)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MoneyErrorCodes.LookTaxTaxInGross, New Object() {gross, rate, mode})
+                Throw
+            End Try
         End Function
 
         ''' <summary>税込 → 税抜</summary>
         Public Shared Function NetOfGross(gross As Long, rate As Integer, mode As Rounding) As Long
-            Return gross - TaxInGross(gross, rate, mode)
+            Try
+                Return gross - TaxInGross(gross, rate, mode)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MoneyErrorCodes.LookTaxNetOfGross, New Object() {gross, rate, mode})
+                Throw
+            End Try
         End Function
 
         ' ---- インボイス ------------------------------------------------------
@@ -160,39 +180,43 @@ Namespace MileageTechno.HikariKit.Money
         ''' <param name="mode">端数処理</param>
         ''' <returns>税率の大きい順の合計（10% → 8% → …）</returns>
         Public Shared Function Invoice(lines As IEnumerable(Of Line), inclusive As Boolean, mode As Rounding) As IList(Of RateTotal)
-            ' 1 行 1,000 兆円未満なので 9,000 行まではあふれない
-            Dim totals As New SortedDictionary(Of Integer, Long)(Comparer(Of Integer).Create(Function(x As Integer, y As Integer) y.CompareTo(x)))
-            For Each l As Line In lines
-                CheckAmount(l.Amount)
-                CheckRate(l.Rate)
-                Dim cur As Long = 0
-                totals.TryGetValue(l.Rate, cur)
-                totals(l.Rate) = cur + l.Amount
-            Next
-            Dim result As New List(Of RateTotal)()
-            For Each e As KeyValuePair(Of Integer, Long) In totals
-                Dim rate As Integer = e.Key
-                Dim t As Long = e.Value
-                If inclusive Then
-                    Dim tx As Long = TaxInGross(t, rate, mode)
-                    result.Add(New RateTotal(rate, t - tx, tx, t))
-                Else
-                    Dim tx As Long = TaxOfNet(t, rate, mode)
-                    result.Add(New RateTotal(rate, t, tx, t + tx))
-                End If
-            Next
-            Return result
+            Try
+                ' 1 行 1,000 兆円未満なので 9,000 行まではあふれない
+                Dim totals As New SortedDictionary(Of Integer, Long)(Comparer(Of Integer).Create(Function(x As Integer, y As Integer) y.CompareTo(x)))
+                For Each l As Line In lines
+                    CheckAmount(l.Amount)
+                    CheckRate(l.Rate)
+                    Dim cur As Long = 0
+                    totals.TryGetValue(l.Rate, cur)
+                    totals(l.Rate) = cur + l.Amount
+                Next
+                Dim result As New List(Of RateTotal)()
+                For Each e As KeyValuePair(Of Integer, Long) In totals
+                    Dim rate As Integer = e.Key
+                    Dim t As Long = e.Value
+                    If inclusive Then
+                        Dim tx As Long = TaxInGross(t, rate, mode)
+                        result.Add(New RateTotal(rate, t - tx, tx, t))
+                    Else
+                        Dim tx As Long = TaxOfNet(t, rate, mode)
+                        result.Add(New RateTotal(rate, t, tx, t + tx))
+                    End If
+                Next
+                Return result
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MoneyErrorCodes.LookTaxInvoice, New Object() {lines, inclusive, mode})
+                Throw
+            End Try
         End Function
 
         Friend Shared Sub CheckAmount(a As Long)
             If a <= -Limit OrElse a >= Limit Then
-                Throw New HikariKitMoneyException("金額が範囲外です（絶対値 1,000 兆円未満）: " & a.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.AmountOutOfRange)
+                Throw New HikariKitMoneyException("金額が範囲外です（絶対値 1,000 兆円未満）", MoneyErrorCodes.AmountOutOfRange)
             End If
         End Sub
 
         Friend Shared Sub CheckRate(rate As Integer)
             If rate < 0 OrElse rate > 100 Then
-                Throw New HikariKitMoneyException("税率が範囲外です（0〜100）: " & rate.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.RateOutOfRange)
+                Throw New HikariKitMoneyException("税率が範囲外です（0〜100）", MoneyErrorCodes.RateOutOfRange)
             End If
         End Sub
     End Class

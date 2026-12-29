@@ -247,57 +247,73 @@ Namespace MileageTechno.HikariKit.Codemap
 
         ''' <summary>変換表のキーのゆれをそろえる（fold 0〜7）</summary>
         Public Shared Function NormalizeKey(code As String, fold As Integer) As String
-            If fold < 0 OrElse fold > 7 Then Throw Fail.Invalid(Nothing, "不正な値です", ComErrorCodes.BadEnum)
-            Return MigrateCore.FoldKey(code, fold)
+            Try
+                If fold < 0 OrElse fold > 7 Then Throw Fail.Invalid(Nothing, "不正な値です", ComErrorCodes.BadEnum)
+                Return MigrateCore.FoldKey(code, fold)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, CodemapErrorCodes.LookMapNormalizeKey, New Object() {code, fold})
+                Throw
+            End Try
         End Function
 
         ''' <summary>旧コードを新コードに変える（見つからないときの扱いを選ぶ）</summary>
         Public Shared Function Apply(code As String, mp As IList(Of String()), options As String) As String
-            Dim o As MapOpts = ReadOpts(options, AllOpts)
-            Return Lookup(code, Index(LoadMap(mp, o.Header, "map"), o.Fold), o)
+            Try
+                Dim o As MapOpts = ReadOpts(options, AllOpts)
+                Return Lookup(code, Index(LoadMap(mp, o.Header, "map"), o.Fold), o)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, CodemapErrorCodes.LookMapApply, New Object() {code, mp, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>コードの一覧をまとめて変える</summary>
         Public Shared Function ApplyAll(codes As IList(Of String), mp As IList(Of String()), options As String) As List(Of String)
-            Dim o As MapOpts = ReadOpts(options, AllOpts)
-            If codes.Count > MigrateCore.MaxList Then Throw Fail.Range("範囲の外です", CodemapErrorCodes.ListTooLong)
-            Dim idx As Dictionary(Of String, List(Of String)) = Index(LoadMap(mp, o.Header, "map"), o.Fold)
-            Dim output As New List(Of String)()
-            For i As Integer = 1 To codes.Count
-                Try
-                    output.Add(Lookup(codes(i - 1), idx, o))
-                Catch e As Exception When MigrateCore.IsCaught(e)
-                    Throw MigrateCore.At(e, S(i))
-                End Try
-            Next
-            Return output
+            Try
+                Dim o As MapOpts = ReadOpts(options, AllOpts)
+                If codes.Count > MigrateCore.MaxList Then Throw Fail.Range("範囲の外です", CodemapErrorCodes.ListTooLong)
+                Dim idx As Dictionary(Of String, List(Of String)) = Index(LoadMap(mp, o.Header, "map"), o.Fold)
+                Dim output As New List(Of String)()
+                For i As Integer = 1 To codes.Count
+                    Try
+                        output.Add(Lookup(codes(i - 1), idx, o))
+                    Catch e As Exception When MigrateCore.IsCaught(e)
+                        Throw MigrateCore.At(e, S(i))
+                    End Try
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, CodemapErrorCodes.LookMapApplyAll, New Object() {codes, mp, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>表の 1 列のコードを変える</summary>
         Public Shared Function ApplyColumn(table As IList(Of String()), col As Integer, mp As IList(Of String()), options As String) As List(Of String())
-            Dim o As MapOpts = ReadOpts(options, AllOpts)
-            MigrateCore.NeedCol(col)
-            ' 変換表には header を付けない（header オプションはデータ表の見出し行）
-            Dim idx As Dictionary(Of String, List(Of String)) = Index(LoadMap(mp, 0, "map"), o.Fold)
-            MigrateCore.CheckTable(table)
-            Dim output As New List(Of String())()
-            For ri As Integer = 1 To table.Count
-                Dim row As New List(Of String)(table(ri - 1))
-                If Not (o.Header <> 0 AndAlso ri = 1) Then
-                    Dim v As String
-                    Try
-                        v = Lookup(MigrateCore.Cell(table(ri - 1), col), idx, o)
-                    Catch e As Exception When MigrateCore.IsCaught(e)
-                        Throw MigrateCore.At(e, S(ri) & ":" & S(col))
-                    End Try
-                    While row.Count < col
-                        row.Add("")
-                    End While
-                    row(col - 1) = v
-                End If
-                output.Add(row.ToArray())
-            Next
-            Return output
+            Try
+                Dim o As MapOpts = ReadOpts(options, AllOpts)
+                MigrateCore.NeedCol(col)
+                ' 変換表には header を付けない（header オプションはデータ表の見出し行）
+                Dim idx As Dictionary(Of String, List(Of String)) = Index(LoadMap(mp, 0, "map"), o.Fold)
+                MigrateCore.CheckTable(table)
+                Dim output As New List(Of String())()
+                For ri As Integer = 1 To table.Count
+                    Dim row As New List(Of String)(table(ri - 1))
+                    If Not (o.Header <> 0 AndAlso ri = 1) Then
+                        Dim v As String
+                        Try
+                            v = Lookup(MigrateCore.Cell(table(ri - 1), col), idx, o)
+                        Catch e As Exception When MigrateCore.IsCaught(e)
+                            Throw MigrateCore.At(e, S(ri) & ":" & S(col))
+                        End Try
+                        While row.Count < col
+                            row.Add("")
+                        End While
+                        row(col - 1) = v
+                    End If
+                    output.Add(row.ToArray())
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, CodemapErrorCodes.LookMapApplyColumn, New Object() {table, col, mp, options})
+                Throw
+            End Try
         End Function
 
         Private NotInheritable Class Problem
@@ -318,229 +334,261 @@ Namespace MileageTechno.HikariKit.Codemap
 
         ''' <summary>変換表の誤りを調べる（空・重複・1 対多・旧=新・循環・連鎖）。行|旧|新|番号|理由</summary>
         Public Shared Function Check(mp As IList(Of String()), options As String) As List(Of String())
-            Dim o As MapOpts = ReadOpts(options, CheckOpts)
-            Dim ent As List(Of Entry) = LoadMap(mp, o.Header, "map")
-            Dim fold As Integer = o.Fold
-            Dim problems As New List(Of Problem)()
-            Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
-            Dim newsOf As New Dictionary(Of String, HashSet(Of String))(StringComparer.Ordinal)
-            For Each e As Entry In ent
-                Dim k As String = MigrateCore.FoldKey(e.Old, fold)
-                Dim hs As HashSet(Of String) = Nothing
-                If Not newsOf.TryGetValue(k, hs) Then
-                    hs = New HashSet(Of String)(StringComparer.Ordinal)
-                    newsOf(k) = hs
-                End If
-                hs.Add(MigrateCore.FoldKey(e.[New], fold))
-            Next
-            Dim edges As List(Of Edge) = Graph(ent, fold)
-            Dim comp As Dictionary(Of String, Integer) = Nothing
-            Dim sizes As Dictionary(Of Integer, Integer) = Nothing
-            Scc(edges, comp, sizes)
-            Dim outgoing As New HashSet(Of String)(StringComparer.Ordinal)
-            For Each e As Edge In edges
-                outgoing.Add(e.A)
-            Next
-            For Each e As Entry In ent
-                Dim ko As String = MigrateCore.FoldKey(e.Old, fold)
-                Dim kn As String = MigrateCore.FoldKey(e.[New], fold)
-                Dim blankO As Boolean = MigrateCore.Strip(e.Old).Length = 0
-                Dim blankN As Boolean = MigrateCore.Strip(e.[New]).Length = 0
-                If blankO Then problems.Add(MkProblem(e.I, 1, e))
-                If blankN Then problems.Add(MkProblem(e.I, 2, e))
-                If Not blankO Then
-                    Dim pair As String = MigrateCore.JoinKey(New String() {ko, kn})
-                    If seen.Contains(pair) Then problems.Add(MkProblem(e.I, 3, e))
-                    seen.Add(pair)
-                    If newsOf(ko).Count > 1 Then problems.Add(MkProblem(e.I, 4, e))
-                End If
-                If Not blankO AndAlso Not blankN AndAlso ko = kn Then problems.Add(MkProblem(e.I, 5, e))
-                If Not blankO AndAlso Not blankN AndAlso ko <> kn Then
-                    If sizes(comp(ko)) >= 2 AndAlso comp(ko) = comp(kn) Then
-                        problems.Add(MkProblem(e.I, 6, e))
-                    ElseIf outgoing.Contains(kn) Then
-                        problems.Add(MkProblem(e.I, 7, e))
+            Try
+                Dim o As MapOpts = ReadOpts(options, CheckOpts)
+                Dim ent As List(Of Entry) = LoadMap(mp, o.Header, "map")
+                Dim fold As Integer = o.Fold
+                Dim problems As New List(Of Problem)()
+                Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
+                Dim newsOf As New Dictionary(Of String, HashSet(Of String))(StringComparer.Ordinal)
+                For Each e As Entry In ent
+                    Dim k As String = MigrateCore.FoldKey(e.Old, fold)
+                    Dim hs As HashSet(Of String) = Nothing
+                    If Not newsOf.TryGetValue(k, hs) Then
+                        hs = New HashSet(Of String)(StringComparer.Ordinal)
+                        newsOf(k) = hs
                     End If
-                End If
-            Next
-            Dim sorted As List(Of Problem) = MigrateCore.StableSort(problems,
-                New Comparison(Of Problem)(Function(p As Problem, q As Problem) If(p.I <> q.I, p.I.CompareTo(q.I), p.C.CompareTo(q.C))))
-            Dim output As New List(Of String())()
-            For Each p As Problem In sorted
-                output.Add(New String() {S(p.I), p.Old, p.[New], S(p.C), Reason(p.C)})
-            Next
-            Return output
+                    hs.Add(MigrateCore.FoldKey(e.[New], fold))
+                Next
+                Dim edges As List(Of Edge) = Graph(ent, fold)
+                Dim comp As Dictionary(Of String, Integer) = Nothing
+                Dim sizes As Dictionary(Of Integer, Integer) = Nothing
+                Scc(edges, comp, sizes)
+                Dim outgoing As New HashSet(Of String)(StringComparer.Ordinal)
+                For Each e As Edge In edges
+                    outgoing.Add(e.A)
+                Next
+                For Each e As Entry In ent
+                    Dim ko As String = MigrateCore.FoldKey(e.Old, fold)
+                    Dim kn As String = MigrateCore.FoldKey(e.[New], fold)
+                    Dim blankO As Boolean = MigrateCore.Strip(e.Old).Length = 0
+                    Dim blankN As Boolean = MigrateCore.Strip(e.[New]).Length = 0
+                    If blankO Then problems.Add(MkProblem(e.I, 1, e))
+                    If blankN Then problems.Add(MkProblem(e.I, 2, e))
+                    If Not blankO Then
+                        Dim pair As String = MigrateCore.JoinKey(New String() {ko, kn})
+                        If seen.Contains(pair) Then problems.Add(MkProblem(e.I, 3, e))
+                        seen.Add(pair)
+                        If newsOf(ko).Count > 1 Then problems.Add(MkProblem(e.I, 4, e))
+                    End If
+                    If Not blankO AndAlso Not blankN AndAlso ko = kn Then problems.Add(MkProblem(e.I, 5, e))
+                    If Not blankO AndAlso Not blankN AndAlso ko <> kn Then
+                        If sizes(comp(ko)) >= 2 AndAlso comp(ko) = comp(kn) Then
+                            problems.Add(MkProblem(e.I, 6, e))
+                        ElseIf outgoing.Contains(kn) Then
+                            problems.Add(MkProblem(e.I, 7, e))
+                        End If
+                    End If
+                Next
+                Dim sorted As List(Of Problem) = MigrateCore.StableSort(problems,
+                    New Comparison(Of Problem)(Function(p As Problem, q As Problem) If(p.I <> q.I, p.I.CompareTo(q.I), p.C.CompareTo(q.C))))
+                Dim output As New List(Of String())()
+                For Each p As Problem In sorted
+                    output.Add(New String() {S(p.I), p.Old, p.[New], S(p.C), Reason(p.C)})
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, CodemapErrorCodes.LookMapCheck, New Object() {mp, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>変換表の循環を見つける（番号|コード）</summary>
         Public Shared Function FindCycles(mp As IList(Of String()), options As String) As List(Of String())
-            Dim o As MapOpts = ReadOpts(options, CheckOpts)
-            Dim edges As List(Of Edge) = Graph(LoadMap(mp, o.Header, "map"), o.Fold)
-            Dim comp As Dictionary(Of String, Integer) = Nothing
-            Dim sizes As Dictionary(Of Integer, Integer) = Nothing
-            Scc(edges, comp, sizes)
-            Dim groups As New Dictionary(Of Integer, List(Of String))()
-            For Each kv As KeyValuePair(Of String, Integer) In comp
-                If sizes(kv.Value) >= 2 Then
-                    Dim l As List(Of String) = Nothing
-                    If Not groups.TryGetValue(kv.Value, l) Then
-                        l = New List(Of String)()
-                        groups(kv.Value) = l
+            Try
+                Dim o As MapOpts = ReadOpts(options, CheckOpts)
+                Dim edges As List(Of Edge) = Graph(LoadMap(mp, o.Header, "map"), o.Fold)
+                Dim comp As Dictionary(Of String, Integer) = Nothing
+                Dim sizes As Dictionary(Of Integer, Integer) = Nothing
+                Scc(edges, comp, sizes)
+                Dim groups As New Dictionary(Of Integer, List(Of String))()
+                For Each kv As KeyValuePair(Of String, Integer) In comp
+                    If sizes(kv.Value) >= 2 Then
+                        Dim l As List(Of String) = Nothing
+                        If Not groups.TryGetValue(kv.Value, l) Then
+                            l = New List(Of String)()
+                            groups(kv.Value) = l
+                        End If
+                        l.Add(kv.Key)
                     End If
-                    l.Add(kv.Key)
-                End If
-            Next
-            Dim ordered As New List(Of List(Of String))()
-            For Each g As List(Of String) In groups.Values
-                ordered.Add(MigrateCore.SortedCp(g))
-            Next
-            ordered.Sort(New Comparison(Of List(Of String))(Function(x As List(Of String), y As List(Of String)) MigrateCore.CompareCp(x(0), y(0))))
-            Dim output As New List(Of String())()
-            Dim n As Integer = 0
-            For Each g As List(Of String) In ordered
-                n += 1
-                For Each m As String In g
-                    output.Add(New String() {S(n), m})
                 Next
-            Next
-            Return output
+                Dim ordered As New List(Of List(Of String))()
+                For Each g As List(Of String) In groups.Values
+                    ordered.Add(MigrateCore.SortedCp(g))
+                Next
+                ordered.Sort(New Comparison(Of List(Of String))(Function(x As List(Of String), y As List(Of String)) MigrateCore.CompareCp(x(0), y(0))))
+                Dim output As New List(Of String())()
+                Dim n As Integer = 0
+                For Each g As List(Of String) In ordered
+                    n += 1
+                    For Each m As String In g
+                        output.Add(New String() {S(n), m})
+                    Next
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, CodemapErrorCodes.LookMapFindCycles, New Object() {mp, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>多対 1（別の旧コードが同じ新コードになる）を見つける（新|旧）</summary>
         Public Shared Function ManyToOne(mp As IList(Of String()), options As String) As List(Of String())
-            Dim o As MapOpts = ReadOpts(options, CheckOpts)
-            Dim byNew As New Dictionary(Of String, HashSet(Of String))(StringComparer.Ordinal)
-            For Each e As Entry In LoadMap(mp, o.Header, "map")
-                Dim hs As HashSet(Of String) = Nothing
-                If Not byNew.TryGetValue(e.[New], hs) Then
-                    hs = New HashSet(Of String)(StringComparer.Ordinal)
-                    byNew(e.[New]) = hs
-                End If
-                hs.Add(MigrateCore.FoldKey(e.Old, o.Fold))
-            Next
-            Dim output As New List(Of String())()
-            For Each n As String In MigrateCore.SortedCp(byNew.Keys)
-                If byNew(n).Count < 2 Then Continue For
-                For Each old As String In MigrateCore.SortedCp(byNew(n))
-                    output.Add(New String() {n, old})
+            Try
+                Dim o As MapOpts = ReadOpts(options, CheckOpts)
+                Dim byNew As New Dictionary(Of String, HashSet(Of String))(StringComparer.Ordinal)
+                For Each e As Entry In LoadMap(mp, o.Header, "map")
+                    Dim hs As HashSet(Of String) = Nothing
+                    If Not byNew.TryGetValue(e.[New], hs) Then
+                        hs = New HashSet(Of String)(StringComparer.Ordinal)
+                        byNew(e.[New]) = hs
+                    End If
+                    hs.Add(MigrateCore.FoldKey(e.Old, o.Fold))
                 Next
-            Next
-            Return output
+                Dim output As New List(Of String())()
+                For Each n As String In MigrateCore.SortedCp(byNew.Keys)
+                    If byNew(n).Count < 2 Then Continue For
+                    For Each old As String In MigrateCore.SortedCp(byNew(n))
+                        output.Add(New String() {n, old})
+                    Next
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, CodemapErrorCodes.LookMapManyToOne, New Object() {mp, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>1 対多（同じ旧コードに別の新コードがある）を見つける（旧|新）</summary>
         Public Shared Function OneToMany(mp As IList(Of String()), options As String) As List(Of String())
-            Dim o As MapOpts = ReadOpts(options, CheckOpts)
-            Dim byOld As New Dictionary(Of String, HashSet(Of String))(StringComparer.Ordinal)
-            For Each e As Entry In LoadMap(mp, o.Header, "map")
-                Dim k As String = MigrateCore.FoldKey(e.Old, o.Fold)
-                Dim hs As HashSet(Of String) = Nothing
-                If Not byOld.TryGetValue(k, hs) Then
-                    hs = New HashSet(Of String)(StringComparer.Ordinal)
-                    byOld(k) = hs
-                End If
-                hs.Add(e.[New])
-            Next
-            Dim output As New List(Of String())()
-            For Each k As String In MigrateCore.SortedCp(byOld.Keys)
-                If byOld(k).Count < 2 Then Continue For
-                For Each n As String In MigrateCore.SortedCp(byOld(k))
-                    output.Add(New String() {k, n})
+            Try
+                Dim o As MapOpts = ReadOpts(options, CheckOpts)
+                Dim byOld As New Dictionary(Of String, HashSet(Of String))(StringComparer.Ordinal)
+                For Each e As Entry In LoadMap(mp, o.Header, "map")
+                    Dim k As String = MigrateCore.FoldKey(e.Old, o.Fold)
+                    Dim hs As HashSet(Of String) = Nothing
+                    If Not byOld.TryGetValue(k, hs) Then
+                        hs = New HashSet(Of String)(StringComparer.Ordinal)
+                        byOld(k) = hs
+                    End If
+                    hs.Add(e.[New])
                 Next
-            Next
-            Return output
+                Dim output As New List(Of String())()
+                For Each k As String In MigrateCore.SortedCp(byOld.Keys)
+                    If byOld(k).Count < 2 Then Continue For
+                    For Each n As String In MigrateCore.SortedCp(byOld(k))
+                        output.Add(New String() {k, n})
+                    Next
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, CodemapErrorCodes.LookMapOneToMany, New Object() {mp, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>新から旧への表にひっくり返す</summary>
         Public Shared Function Invert(mp As IList(Of String()), options As String) As List(Of String())
-            Dim sp As Spec = MigrateCore.ParseOpts(options, New String() {"dup", "header"})
-            Dim dup As Integer = CInt(MigrateCore.OptInt(sp, "dup", 0, 2, 0))
-            Dim header As Integer = CInt(MigrateCore.OptInt(sp, "header", 0, 1, 0))
-            Dim order As New List(Of String)()
-            Dim olds As New Dictionary(Of String, List(Of String))(StringComparer.Ordinal)
-            For Each e As Entry In LoadMap(mp, header, "map")
-                If MigrateCore.Strip(e.Old).Length = 0 OrElse MigrateCore.Strip(e.[New]).Length = 0 Then Throw Fail.Invalid("map:" & S(e.I), "不正な値です", CodemapErrorCodes.BlankCodeInMap)
-                Dim l As List(Of String) = Nothing
-                If Not olds.TryGetValue(e.[New], l) Then
-                    l = New List(Of String)()
-                    olds(e.[New]) = l
-                    order.Add(e.[New])
-                End If
-                If Not l.Contains(e.Old) Then
-                    l.Add(e.Old)
-                    If l.Count > 1 AndAlso dup = 0 Then Throw Fail.Invalid("map:" & S(e.I), "不正な値です", CodemapErrorCodes.ConflictingMapping)
-                End If
-            Next
-            Dim output As New List(Of String())()
-            For Each n As String In order
-                output.Add(New String() {n, If(dup <> 2, olds(n)(0), olds(n)(olds(n).Count - 1))})
-            Next
-            Return output
+            Try
+                Dim sp As Spec = MigrateCore.ParseOpts(options, New String() {"dup", "header"})
+                Dim dup As Integer = CInt(MigrateCore.OptInt(sp, "dup", 0, 2, 0))
+                Dim header As Integer = CInt(MigrateCore.OptInt(sp, "header", 0, 1, 0))
+                Dim order As New List(Of String)()
+                Dim olds As New Dictionary(Of String, List(Of String))(StringComparer.Ordinal)
+                For Each e As Entry In LoadMap(mp, header, "map")
+                    If MigrateCore.Strip(e.Old).Length = 0 OrElse MigrateCore.Strip(e.[New]).Length = 0 Then Throw Fail.Invalid("map:" & S(e.I), "不正な値です", CodemapErrorCodes.BlankCodeInMap)
+                    Dim l As List(Of String) = Nothing
+                    If Not olds.TryGetValue(e.[New], l) Then
+                        l = New List(Of String)()
+                        olds(e.[New]) = l
+                        order.Add(e.[New])
+                    End If
+                    If Not l.Contains(e.Old) Then
+                        l.Add(e.Old)
+                        If l.Count > 1 AndAlso dup = 0 Then Throw Fail.Invalid("map:" & S(e.I), "不正な値です", CodemapErrorCodes.ConflictingMapping)
+                    End If
+                Next
+                Dim output As New List(Of String())()
+                For Each n As String In order
+                    output.Add(New String() {n, If(dup <> 2, olds(n)(0), olds(n)(olds(n).Count - 1))})
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, CodemapErrorCodes.LookMapInvert, New Object() {mp, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>変換表に無いコード（抜け）を探す</summary>
         Public Shared Function Unmapped(codes As IList(Of String), mp As IList(Of String()), options As String) As List(Of String)
-            Dim o As MapOpts = ReadOpts(options, CheckOpts)
-            If codes.Count > MigrateCore.MaxList Then Throw Fail.Range("範囲の外です", CodemapErrorCodes.ListTooLong)
-            Dim keys As New HashSet(Of String)(StringComparer.Ordinal)
-            For Each e As Entry In LoadMap(mp, o.Header, "map")
-                keys.Add(MigrateCore.FoldKey(e.Old, o.Fold))
-            Next
-            Dim output As New List(Of String)()
-            Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
-            For Each c As String In codes
-                Dim k As String = MigrateCore.FoldKey(c, o.Fold)
-                If Not keys.Contains(k) AndAlso Not seen.Contains(k) Then
-                    seen.Add(k)
-                    output.Add(k)
-                End If
-            Next
-            Return output
+            Try
+                Dim o As MapOpts = ReadOpts(options, CheckOpts)
+                If codes.Count > MigrateCore.MaxList Then Throw Fail.Range("範囲の外です", CodemapErrorCodes.ListTooLong)
+                Dim keys As New HashSet(Of String)(StringComparer.Ordinal)
+                For Each e As Entry In LoadMap(mp, o.Header, "map")
+                    keys.Add(MigrateCore.FoldKey(e.Old, o.Fold))
+                Next
+                Dim output As New List(Of String)()
+                Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
+                For Each c As String In codes
+                    Dim k As String = MigrateCore.FoldKey(c, o.Fold)
+                    If Not keys.Contains(k) AndAlso Not seen.Contains(k) Then
+                        seen.Add(k)
+                        output.Add(k)
+                    End If
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, CodemapErrorCodes.LookMapUnmapped, New Object() {codes, mp, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>使われていない旧コードを探す</summary>
         Public Shared Function Unused(codes As IList(Of String), mp As IList(Of String()), options As String) As List(Of String)
-            Dim o As MapOpts = ReadOpts(options, CheckOpts)
-            If codes.Count > MigrateCore.MaxList Then Throw Fail.Range("範囲の外です", CodemapErrorCodes.ListTooLong)
-            Dim used As New HashSet(Of String)(StringComparer.Ordinal)
-            For Each c As String In codes
-                used.Add(MigrateCore.FoldKey(c, o.Fold))
-            Next
-            Dim output As New List(Of String)()
-            Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
-            For Each e As Entry In LoadMap(mp, o.Header, "map")
-                Dim k As String = MigrateCore.FoldKey(e.Old, o.Fold)
-                If Not used.Contains(k) AndAlso Not seen.Contains(k) Then
-                    seen.Add(k)
-                    output.Add(k)
-                End If
-            Next
-            Return output
+            Try
+                Dim o As MapOpts = ReadOpts(options, CheckOpts)
+                If codes.Count > MigrateCore.MaxList Then Throw Fail.Range("範囲の外です", CodemapErrorCodes.ListTooLong)
+                Dim used As New HashSet(Of String)(StringComparer.Ordinal)
+                For Each c As String In codes
+                    used.Add(MigrateCore.FoldKey(c, o.Fold))
+                Next
+                Dim output As New List(Of String)()
+                Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
+                For Each e As Entry In LoadMap(mp, o.Header, "map")
+                    Dim k As String = MigrateCore.FoldKey(e.Old, o.Fold)
+                    If Not used.Contains(k) AndAlso Not seen.Contains(k) Then
+                        seen.Add(k)
+                        output.Add(k)
+                    End If
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, CodemapErrorCodes.LookMapUnused, New Object() {codes, mp, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>2 つの変換表をつなぐ（旧→中間→新）</summary>
         Public Shared Function Compose(a As IList(Of String()), b As IList(Of String()), options As String) As List(Of String())
-            Dim o As MapOpts = ReadOpts(options, New String() {"unmatched", "dup", "fold"})
-            Dim idx As Dictionary(Of String, List(Of String)) = Index(LoadMap(b, 0, "b"), o.Fold)
-            Dim output As New List(Of String())()
-            For Each e As Entry In LoadMap(a, 0, "a")
-                Dim news As List(Of String) = Nothing
-                If Not idx.TryGetValue(MigrateCore.FoldKey(e.[New], o.Fold), news) Then
-                    If o.Unmatched = 0 Then Continue For
-                    If o.Unmatched = 1 Then
-                        output.Add(New String() {e.Old, e.[New]})
-                        Continue For
+            Try
+                Dim o As MapOpts = ReadOpts(options, New String() {"unmatched", "dup", "fold"})
+                Dim idx As Dictionary(Of String, List(Of String)) = Index(LoadMap(b, 0, "b"), o.Fold)
+                Dim output As New List(Of String())()
+                For Each e As Entry In LoadMap(a, 0, "a")
+                    Dim news As List(Of String) = Nothing
+                    If Not idx.TryGetValue(MigrateCore.FoldKey(e.[New], o.Fold), news) Then
+                        If o.Unmatched = 0 Then Continue For
+                        If o.Unmatched = 1 Then
+                            output.Add(New String() {e.Old, e.[New]})
+                            Continue For
+                        End If
+                        Throw Fail.Invalid("a:" & S(e.I), "不正な値です", CodemapErrorCodes.UnmatchedMiddle)
                     End If
-                    Throw Fail.Invalid("a:" & S(e.I), "不正な値です", CodemapErrorCodes.UnmatchedMiddle)
-                End If
-                If HasDistinct(news) Then
-                    If o.Dup = 0 Then Throw Fail.Invalid("a:" & S(e.I), "不正な値です", CodemapErrorCodes.ConflictingMapping)
-                    output.Add(New String() {e.Old, If(o.Dup = 1, news(0), news(news.Count - 1))})
-                Else
-                    output.Add(New String() {e.Old, news(0)})
-                End If
-            Next
-            Return output
+                    If HasDistinct(news) Then
+                        If o.Dup = 0 Then Throw Fail.Invalid("a:" & S(e.I), "不正な値です", CodemapErrorCodes.ConflictingMapping)
+                        output.Add(New String() {e.Old, If(o.Dup = 1, news(0), news(news.Count - 1))})
+                    Else
+                        output.Add(New String() {e.Old, news(0)})
+                    End If
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, CodemapErrorCodes.LookMapCompose, New Object() {a, b, options})
+                Throw
+            End Try
         End Function
     End Class
 

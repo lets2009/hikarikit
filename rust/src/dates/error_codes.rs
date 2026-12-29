@@ -35,3 +35,29 @@ pub const YEAR_OUT_OF_RANGE: &str = "HK-DATE-0011";
 
 /// その月に、指定した番目の営業日はありません
 pub const NOT_ENOUGH_BUSINESS_DAYS: &str = "HK-DATE-0012";
+
+// エラーの文に足す引数の指定（内部用。crate::com_error_detail の look に渡す）
+#[allow(dead_code)]
+pub(crate) const LOOK_WAREKI_FORMAT: &str = "date,style=|HK-COM-0001=1 HK-COM-0002=0 HK-DATE-0003=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_WAREKI_PARSE: &str = "text|HK-DATE-0006=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_HOLIDAYS_NAME_OF: &str = "date|HK-COM-0002=0 HK-DATE-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_HOLIDAYS_IS_HOLIDAY: &str = "date|HK-COM-0002=0 HK-DATE-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_BUSINESS_CALENDAR_IS_BUSINESS_DAY: &str = "date|HK-COM-0002=0 HK-DATE-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_BUSINESS_CALENDAR_ADD_BUSINESS_DAYS: &str = "date,n=|HK-COM-0002=0 HK-DATE-0001=0.1 HK-DATE-0002=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_BUSINESS_CALENDAR_ADJUST: &str = "date,mode=|HK-COM-0001=1 HK-COM-0002=0 HK-DATE-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_BUSINESS_CALENDAR_COUNT_BUSINESS_DAYS: &str = "from,to|HK-COM-0002=0.1 HK-DATE-0001=0.1";
+#[allow(dead_code)]
+pub(crate) const LOOK_BUSINESS_CALENDAR_PAYMENT_DATE: &str = "date,closing_day=,months_after=,pay_day=,mode=|HK-COM-0001=4 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0 HK-DATE-0009=1.2.3";
+#[allow(dead_code)]
+pub(crate) const LOOK_BUSINESS_CALENDAR_NTH_BUSINESS_DAY_OF_MONTH: &str = "year=,month=,n=|HK-DATE-0010=1.2 HK-DATE-0011=0 HK-DATE-0012=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_AGES_AGE: &str = "birth,on|HK-COM-0002=0.1 HK-DATE-0007=0.1";
+#[allow(dead_code)]
+pub(crate) const LOOK_AGES_SCHOOL_ENTRY_YEAR: &str = "birth|HK-COM-0002=0";

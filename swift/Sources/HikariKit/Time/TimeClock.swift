@@ -22,7 +22,7 @@ public enum TimeClock {
     static func formatClock(_ t: Int) -> String { Txt.zpad(t / 60, 2) + ":" + Txt.zpad(t % 60, 2) }
 
     /// 書き方のいろいろ（13:30・午後1時30分・1時半・1330 など）を HH:MM にそろえる
-    public static func parse(_ text: String) throws -> String {
+    public static func parse(_ text: String) throws -> String { do {
         var s = TimeText.read(text)
         var ampm = -1
         if s.startsWith(cps("午前")) {
@@ -67,10 +67,13 @@ public enum TimeClock {
             throw BizError.range("時は 00〜47 です", errorCode: TimeErrorCodes.clockHourOutOfRange)
         }
         return formatClock(hh * 60 + m)
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_CLOCK_PARSE, [text])
+        }
     }
 
     /// HH:MM の時刻を書き方の番号 style（0〜4）で書く
-    public static func format(_ t: String, _ style: Int) throws -> String {
+    public static func format(_ t: String, _ style: Int) throws -> String { do {
         if style < 0 || style > 4 { throw BizError.invalid("書き方の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let x = try clockMinutes(t)
         let h = x / 60
@@ -87,16 +90,26 @@ public enum TimeClock {
             if h >= 24 { throw BizError.range("午前・午後は 24 時未満だけです", errorCode: TimeErrorCodes.ampmNotAllowed) }
             return (h >= 12 ? "午後" : "午前") + "\(h % 12)時\(m)分"
         }
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_CLOCK_FORMAT, [t, style])
+        }
     }
 
-    public static func toMinutes(_ t: String) throws -> Int { try clockMinutes(t) }
+    public static func toMinutes(_ t: String) throws -> Int { do { return try clockMinutes(t)
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_CLOCK_TO_MINUTES, [t])
+        }
+    }
 
-    public static func fromMinutes(_ minutes: Int) throws -> String {
+    public static func fromMinutes(_ minutes: Int) throws -> String { do {
         if minutes < 0 || minutes > clockMax { throw BizError.range("分は 0〜2879 です", errorCode: TimeErrorCodes.clockResultOutOfRange) }
         return formatClock(minutes)
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_CLOCK_FROM_MINUTES, [minutes])
+        }
     }
 
-    public static func diffMinutes(_ from: String, _ to: String, _ overnight: Bool) throws -> Int {
+    public static func diffMinutes(_ from: String, _ to: String, _ overnight: Bool) throws -> Int { do {
         let x = try clockMinutes(from)
         let y = try clockMinutes(to)
         if y < x {
@@ -104,22 +117,31 @@ public enum TimeClock {
             return y + 1440 - x
         }
         return y - x
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_CLOCK_DIFF_MINUTES, [from, to, overnight])
+        }
     }
 
-    public static func addMinutes(_ t: String, _ minutes: Int) throws -> String {
+    public static func addMinutes(_ t: String, _ minutes: Int) throws -> String { do {
         let x = try clockMinutes(t)
         if minutes < -addLimit || minutes > addLimit { throw BizError.range("分が大きすぎます", errorCode: TimeErrorCodes.addMinutesTooLarge) }
         let v = x + minutes
         if v < 0 || v > clockMax { throw BizError.range("結果が 00:00〜47:59 の外です", errorCode: TimeErrorCodes.clockResultOutOfRange) }
         return formatClock(v)
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_CLOCK_ADD_MINUTES, [t, minutes])
+        }
     }
 
-    public static func overlapMinutes(_ aFrom: String, _ aTo: String, _ bFrom: String, _ bTo: String) throws -> Int {
+    public static func overlapMinutes(_ aFrom: String, _ aTo: String, _ bFrom: String, _ bTo: String) throws -> Int { do {
         let x1 = try clockMinutes(aFrom)
         let x2 = try clockMinutes(aTo)
         let y1 = try clockMinutes(bFrom)
         let y2 = try clockMinutes(bTo)
         if x1 > x2 || y1 > y2 { throw BizError.invalid("開始が終了より後です", errorCode: TimeErrorCodes.timePeriodReversed) }
         return max(0, min(x2, y2) - max(x1, y1))
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_CLOCK_OVERLAP_MINUTES, [aFrom, aTo, bFrom, bTo])
+        }
     }
 }

@@ -443,183 +443,288 @@ namespace MileageTechno.HikariKit.DatesCalendar
         /// <summary>定義を検査して決まった形に並べ直す。誤りは <see cref="HikariKitCalendarException"/>（Where に場所）</summary>
         public static string Normalize(string calendar)
         {
-            return ParseCalendar(calendar).Text;
+            try
+            {
+                return ParseCalendar(calendar).Text;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarNormalize, new object[] { calendar }))
+            {
+                throw;
+            }
         }
 
         /// <summary>営業日か</summary>
         public static bool IsBusinessDay(DateTime date, string calendar)
         {
-            return IsBd(ParseCalendar(calendar), DateCore.OrdOf(date));
+            try
+            {
+                return IsBd(ParseCalendar(calendar), DateCore.OrdOf(date));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarIsBusinessDay, new object[] { date, calendar }))
+            {
+                throw;
+            }
         }
 
         /// <summary>休みの理由（土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日）。営業日なら null</summary>
         public static string ClosedReason(DateTime date, string calendar)
         {
-            return ClosedReason(ParseCalendar(calendar), DateCore.OrdOf(date));
+            try
+            {
+                return ClosedReason(ParseCalendar(calendar), DateCore.OrdOf(date));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarClosedReason, new object[] { date, calendar }))
+            {
+                throw;
+            }
         }
 
         /// <summary>翌営業日（その日は含まない）</summary>
         public static DateTime NextBusinessDay(DateTime date, string calendar)
         {
-            return DateCore.DateOf(Step(ParseCalendar(calendar), DateCore.OrdOf(date), 1));
+            try
+            {
+                return DateCore.DateOf(Step(ParseCalendar(calendar), DateCore.OrdOf(date), 1));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarNextBusinessDay, new object[] { date, calendar }))
+            {
+                throw;
+            }
         }
 
         /// <summary>前営業日（その日は含まない）</summary>
         public static DateTime PrevBusinessDay(DateTime date, string calendar)
         {
-            return DateCore.DateOf(Step(ParseCalendar(calendar), DateCore.OrdOf(date), -1));
+            try
+            {
+                return DateCore.DateOf(Step(ParseCalendar(calendar), DateCore.OrdOf(date), -1));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarPrevBusinessDay, new object[] { date, calendar }))
+            {
+                throw;
+            }
         }
 
         /// <summary>n 営業日後（起点は数えない。n=0 は起点のまま、負なら前）</summary>
         public static DateTime AddBusinessDays(DateTime date, int n, string calendar)
         {
-            long day = DateCore.OrdOf(date);
-            Cal cal = ParseCalendar(calendar);
-            int s = n >= 0 ? 1 : -1;
-            long count = Math.Abs((long)n);
-            for (long i = 0; i < count; i++) day = Step(cal, day, s);
-            return DateCore.DateOf(day);
+            try
+            {
+                long day = DateCore.OrdOf(date);
+                Cal cal = ParseCalendar(calendar);
+                int s = n >= 0 ? 1 : -1;
+                long count = Math.Abs((long)n);
+                for (long i = 0; i < count; i++) day = Step(cal, day, s);
+                return DateCore.DateOf(day);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarAddBusinessDays, new object[] { date, n, calendar }))
+            {
+                throw;
+            }
         }
 
         /// <summary>休みの日を寄せる（mode: 0 そのまま・1 翌営業日・2 前営業日・3 翌営業日（月をまたぐなら前）・4 前営業日（月をまたぐなら翌））</summary>
         public static DateTime Adjust(DateTime date, int mode, string calendar)
         {
-            return DateCore.DateOf(AdjustOrd(DateCore.OrdOf(date), mode, calendar));
+            try
+            {
+                return DateCore.DateOf(AdjustOrd(DateCore.OrdOf(date), mode, calendar));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarAdjust, new object[] { date, mode, calendar }))
+            {
+                throw;
+            }
         }
 
         /// <summary>両端を含む営業日数。from が後なら負</summary>
         public static int CountBusinessDays(DateTime fromDate, DateTime toDate, string calendar)
         {
-            int a = DateCore.OrdOf(fromDate), b = DateCore.OrdOf(toDate);
-            Cal cal = ParseCalendar(calendar);
-            int sign = 1;
-            if (a > b)
+            try
             {
-                int t = a;
-                a = b;
-                b = t;
-                sign = -1;
+                int a = DateCore.OrdOf(fromDate), b = DateCore.OrdOf(toDate);
+                Cal cal = ParseCalendar(calendar);
+                int sign = 1;
+                if (a > b)
+                {
+                    int t = a;
+                    a = b;
+                    b = t;
+                    sign = -1;
+                }
+                int c = 0;
+                for (int n = a; n <= b; n++)
+                {
+                    if (IsBd(cal, n)) c++;
+                }
+                return c * sign;
             }
-            int c = 0;
-            for (int n = a; n <= b; n++)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarCountBusinessDays, new object[] { fromDate, toDate, calendar }))
             {
-                if (IsBd(cal, n)) c++;
+                throw;
             }
-            return c * sign;
         }
 
         /// <summary>両端を含む営業日の一覧。3,700 個を超えると Range</summary>
         public static List<DateTime> ListBusinessDays(DateTime fromDate, DateTime toDate, string calendar)
         {
-            int a = DateCore.OrdOf(fromDate), b = DateCore.OrdOf(toDate);
-            Cal cal = ParseCalendar(calendar);
-            var res = new List<DateTime>();
-            for (int n = a; n <= b; n++)
+            try
             {
-                if (IsBd(cal, n))
+                int a = DateCore.OrdOf(fromDate), b = DateCore.OrdOf(toDate);
+                Cal cal = ParseCalendar(calendar);
+                var res = new List<DateTime>();
+                for (int n = a; n <= b; n++)
                 {
-                    res.Add(DateCore.DateOf(n));
-                    if (res.Count > DateCore.ListLimit) throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong);
+                    if (IsBd(cal, n))
+                    {
+                        res.Add(DateCore.DateOf(n));
+                        if (res.Count > DateCore.ListLimit) throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong);
+                    }
                 }
+                return res;
             }
-            return res;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarListBusinessDays, new object[] { fromDate, toDate, calendar }))
+            {
+                throw;
+            }
         }
 
         /// <summary>休みの日と理由の表 [[YYYY-MM-DD, 理由], ...]。3,700 行を超えると Range</summary>
         public static List<string[]> ListClosedDays(DateTime fromDate, DateTime toDate, string calendar)
         {
-            int a = DateCore.OrdOf(fromDate), b = DateCore.OrdOf(toDate);
-            Cal cal = ParseCalendar(calendar);
-            var res = new List<string[]>();
-            for (int n = a; n <= b; n++)
+            try
             {
-                string r = ClosedReason(cal, n);
-                if (r != null)
+                int a = DateCore.OrdOf(fromDate), b = DateCore.OrdOf(toDate);
+                Cal cal = ParseCalendar(calendar);
+                var res = new List<string[]>();
+                for (int n = a; n <= b; n++)
                 {
-                    res.Add(new[] { DateCore.FmtDate(n), r });
-                    if (res.Count > DateCore.ListLimit) throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong);
+                    string r = ClosedReason(cal, n);
+                    if (r != null)
+                    {
+                        res.Add(new[] { DateCore.FmtDate(n), r });
+                        if (res.Count > DateCore.ListLimit) throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong);
+                    }
                 }
+                return res;
             }
-            return res;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarListClosedDays, new object[] { fromDate, toDate, calendar }))
+            {
+                throw;
+            }
         }
 
         /// <summary>月の営業日数</summary>
         public static int BusinessDaysInMonth(int year, int month, string calendar)
         {
-            Cal cal = ParseCalendar(calendar);
-            int c = 0;
-            foreach (long n in MonthDays(year, month))
+            try
             {
-                if (IsBd(cal, n)) c++;
+                Cal cal = ParseCalendar(calendar);
+                int c = 0;
+                foreach (long n in MonthDays(year, month))
+                {
+                    if (IsBd(cal, n)) c++;
+                }
+                return c;
             }
-            return c;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarBusinessDaysInMonth, new object[] { year, month, calendar }))
+            {
+                throw;
+            }
         }
 
         /// <summary>月の n 番目の営業日（1 は月初、-1 は月末）。無ければ Invalid</summary>
         public static DateTime NthBusinessDay(int year, int month, int n, string calendar)
         {
-            return DateCore.DateOf(NthBd(ParseCalendar(calendar), year, month, n));
+            try
+            {
+                return DateCore.DateOf(NthBd(ParseCalendar(calendar), year, month, n));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarNthBusinessDay, new object[] { year, month, n, calendar }))
+            {
+                throw;
+            }
         }
 
         /// <summary>月の最後の営業日</summary>
         public static DateTime LastBusinessDay(int year, int month, string calendar)
         {
-            return DateCore.DateOf(NthBd(ParseCalendar(calendar), year, month, -1));
+            try
+            {
+                return DateCore.DateOf(NthBd(ParseCalendar(calendar), year, month, -1));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarLastBusinessDay, new object[] { year, month, calendar }))
+            {
+                throw;
+            }
         }
 
         /// <summary>営業時間だけを数えて minutes 分後の日時（<c>YYYY-MM-DD HH:MM</c>）。hours は <c>09:00-12:00,13:00-18:00</c> の形</summary>
         public static string AddBusinessMinutes(string datetimeText, int minutes, string hours, string calendar)
         {
-            long[] dt = ParseDt(datetimeText);
-            if (minutes < 0) throw InvalidAt(null, "カレンダーの定義が不正です", DatesCalendarErrorCodes.NegativeMinutes);
-            List<int[]> periods = ParseHours(hours);
-            Cal cal = ParseCalendar(calendar);
-            long day = dt[0], t = dt[1];
-            if (!IsBd(cal, day))
+            try
             {
-                day = Step(cal, day, 1);
-                t = 0;
-            }
-            long remaining = minutes;
-            while (true)
-            {
-                foreach (int[] p in periods)
+                long[] dt = ParseDt(datetimeText);
+                if (minutes < 0) throw InvalidAt(null, "カレンダーの定義が不正です", DatesCalendarErrorCodes.NegativeMinutes);
+                List<int[]> periods = ParseHours(hours);
+                Cal cal = ParseCalendar(calendar);
+                long day = dt[0], t = dt[1];
+                if (!IsBd(cal, day))
                 {
-                    long s = p[0], e = p[1];
-                    if (e <= t) continue;                    // もう終わった時間帯
-                    long start = Math.Max(s, t);
-                    if (remaining <= e - start) return FmtDt(day, start + remaining);
-                    remaining -= e - start;
+                    day = Step(cal, day, 1);
+                    t = 0;
                 }
-                day = Step(cal, day, 1);
-                t = 0;
+                long remaining = minutes;
+                while (true)
+                {
+                    foreach (int[] p in periods)
+                    {
+                        long s = p[0], e = p[1];
+                        if (e <= t) continue;                    // もう終わった時間帯
+                        long start = Math.Max(s, t);
+                        if (remaining <= e - start) return FmtDt(day, start + remaining);
+                        remaining -= e - start;
+                    }
+                    day = Step(cal, day, 1);
+                    t = 0;
+                }
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarAddBusinessMinutes, new object[] { datetimeText, minutes, hours, calendar }))
+            {
+                throw;
             }
         }
 
         /// <summary>2 つの日時（<c>YYYY-MM-DD HH:MM</c>）の間の営業時間（分）。from が後なら負</summary>
         public static long BusinessMinutesBetween(string fromDatetime, string toDatetime, string hours, string calendar)
         {
-            long[] a = ParseDt(fromDatetime);
-            long[] b = ParseDt(toDatetime);
-            List<int[]> periods = ParseHours(hours);
-            Cal cal = ParseCalendar(calendar);
-            long sign = 1;
-            if (a[0] > b[0] || (a[0] == b[0] && a[1] > b[1]))
+            try
             {
-                long[] tmp = a;
-                a = b;
-                b = tmp;
-                sign = -1;
+                long[] a = ParseDt(fromDatetime);
+                long[] b = ParseDt(toDatetime);
+                List<int[]> periods = ParseHours(hours);
+                Cal cal = ParseCalendar(calendar);
+                long sign = 1;
+                if (a[0] > b[0] || (a[0] == b[0] && a[1] > b[1]))
+                {
+                    long[] tmp = a;
+                    a = b;
+                    b = tmp;
+                    sign = -1;
+                }
+                long total = 0;
+                for (long n = a[0]; n <= b[0]; n++)
+                {
+                    if (!IsBd(cal, n)) continue;
+                    long lo = n == a[0] ? a[1] : 0;
+                    long hi = n == b[0] ? b[1] : 1440;
+                    foreach (int[] p in periods) total += Math.Max(0, Math.Min(p[1], hi) - Math.Max(p[0], lo));
+                }
+                return total * sign;
             }
-            long total = 0;
-            for (long n = a[0]; n <= b[0]; n++)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarBusinessMinutesBetween, new object[] { fromDatetime, toDatetime, hours, calendar }))
             {
-                if (!IsBd(cal, n)) continue;
-                long lo = n == a[0] ? a[1] : 0;
-                long hi = n == b[0] ? b[1] : 1440;
-                foreach (int[] p in periods) total += Math.Max(0, Math.Min(p[1], hi) - Math.Max(p[0], lo));
+                throw;
             }
-            return total * sign;
         }
     }
 }

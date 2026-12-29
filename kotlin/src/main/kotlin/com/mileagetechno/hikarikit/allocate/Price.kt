@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.allocate
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
 import java.math.BigInteger
@@ -14,6 +15,14 @@ object Price {
      */
     @JvmStatic
     fun lineTotal(unitPrice: String, quantity: String, rounding: Int): Long {
+        try {
+            return lineTotalImpl(unitPrice, quantity, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_PRICE_LINE_TOTAL, arrayOf<Any?>(unitPrice, quantity, rounding))
+        }
+    }
+
+    private fun lineTotalImpl(unitPrice: String, quantity: String, rounding: Int): Long {
         Dec.checkEnum(rounding, 4)
         val p = Dec.parseDec(unitPrice)
         val q = Dec.parseDec(quantity)
@@ -23,6 +32,14 @@ object Price {
     /** 金額 × 掛け率（%の小数。7 掛けは 70）。rate は 0 以上（100 を超えてよい）、負は INVALID。金額・結果は 10^15 未満。 */
     @JvmStatic
     fun applyRate(amount: Long, rate: String, rounding: Int): Long {
+        try {
+            return applyRateImpl(amount, rate, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_PRICE_APPLY_RATE, arrayOf<Any?>(amount, rate, rounding))
+        }
+    }
+
+    private fun applyRateImpl(amount: Long, rate: String, rounding: Int): Long {
         Dec.checkEnum(rounding, 4)
         Num.checkLongArg(amount)
         val r = Dec.parseDec(rate)
@@ -37,6 +54,14 @@ object Price {
      */
     @JvmStatic
     fun discount(amount: Long, kind: Int, value: String, rounding: Int): Long {
+        try {
+            return discountImpl(amount, kind, value, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_PRICE_DISCOUNT, arrayOf<Any?>(amount, kind, value, rounding))
+        }
+    }
+
+    private fun discountImpl(amount: Long, kind: Int, value: String, rounding: Int): Long {
         Dec.checkEnum(kind, 2)
         Dec.checkEnum(rounding, 4)
         Num.checkLongArg(amount)
@@ -61,6 +86,14 @@ object Price {
      */
     @JvmStatic
     fun marginToMarkup(margin: String, scale: Int, rounding: Int): String {
+        try {
+            return marginToMarkupImpl(margin, scale, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_PRICE_MARGIN_TO_MARKUP, arrayOf<Any?>(margin, scale, rounding))
+        }
+    }
+
+    private fun marginToMarkupImpl(margin: String, scale: Int, rounding: Int): String {
         Dec.checkEnum(rounding, 4)
         val m = Dec.parseDec(margin)
         val one = HUNDRED.multiply(Dec.p10(m.frac))
@@ -71,6 +104,14 @@ object Price {
     /** 値入率（%）→ 利益率（%）。利益率 = 値入率 ÷ (100 + 値入率) × 100。値入率が −100 以下は INVALID。 */
     @JvmStatic
     fun markupToMargin(markup: String, scale: Int, rounding: Int): String {
+        try {
+            return markupToMarginImpl(markup, scale, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_PRICE_MARKUP_TO_MARGIN, arrayOf<Any?>(markup, scale, rounding))
+        }
+    }
+
+    private fun markupToMarginImpl(markup: String, scale: Int, rounding: Int): String {
         Dec.checkEnum(rounding, 4)
         val u = Dec.parseDec(markup)
         val one = HUNDRED.multiply(Dec.p10(u.frac))
@@ -84,6 +125,14 @@ object Price {
      */
     @JvmStatic
     fun priceFromCost(cost: Long, kind: Int, percent: String, rounding: Int): Long {
+        try {
+            return priceFromCostImpl(cost, kind, percent, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_PRICE_PRICE_FROM_COST, arrayOf<Any?>(cost, kind, percent, rounding))
+        }
+    }
+
+    private fun priceFromCostImpl(cost: Long, kind: Int, percent: String, rounding: Int): Long {
         Dec.checkEnum(kind, 2)
         Dec.checkEnum(rounding, 4)
         Num.checkLongArg(cost)

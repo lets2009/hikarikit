@@ -8,6 +8,8 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Str;
 use MileageTechno\HikariKit\ComErrorCodes;
 use MileageTechno\HikariKit\Csv\ErrorCodes as CsvErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Csv\ErrorCodes as LookCodes;
 
 /** CSV 全体の読み書き。 */
 final class Sheet
@@ -23,7 +25,11 @@ final class Sheet
      */
     public static function parse(string $text, int $delim, bool $bom): array
     {
-        return Util::sheetParse($text, $delim, $bom);
+        try {
+            return Util::sheetParse($text, $delim, $bom);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_SHEET_PARSE, [$text, $delim, $bom]);
+        }
     }
 
     /**
@@ -33,27 +39,31 @@ final class Sheet
      */
     public static function format(array $table, int $delim, int $newline, int $mode, int $flags): string
     {
-        $d = Util::delim($delim);
-        if (!array_key_exists($newline, Util::NEWLINES)) {
-            throw Err::invalid(null, '改行の番号が不正です', ComErrorCodes::BAD_ENUM);
-        }
-        if ($flags < 0 || $flags > 3) {
-            throw Err::invalid(null, 'flags が不正です', CsvErrorCodes::BAD_FLAGS);
-        }
-        $nl = Util::NEWLINES[$newline];
-        $lines = [];
-        foreach ($table as $row) {
-            $cells = [];
-            foreach ($row as $c) {
-                $cells[] = Util::quote($c, $d, $mode);
+        try {
+            $d = Util::delim($delim);
+            if (!array_key_exists($newline, Util::NEWLINES)) {
+                throw Err::invalid(null, '改行の番号が不正です', ComErrorCodes::BAD_ENUM);
             }
-            $lines[] = implode($d, $cells);
+            if ($flags < 0 || $flags > 3) {
+                throw Err::invalid(null, 'flags が不正です', CsvErrorCodes::BAD_FLAGS);
+            }
+            $nl = Util::NEWLINES[$newline];
+            $lines = [];
+            foreach ($table as $row) {
+                $cells = [];
+                foreach ($row as $c) {
+                    $cells[] = Util::quote($c, $d, $mode);
+                }
+                $lines[] = implode($d, $cells);
+            }
+            $body = implode($nl, $lines);
+            if (($flags & 2) !== 0 && count($table) > 0) {
+                $body .= $nl;
+            }
+            return (($flags & 1) !== 0 ? Util::BOM : '') . $body;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_SHEET_FORMAT, [$table, $delim, $newline, $mode, $flags]);
         }
-        $body = implode($nl, $lines);
-        if (($flags & 2) !== 0 && count($table) > 0) {
-            $body .= $nl;
-        }
-        return (($flags & 1) !== 0 ? Util::BOM : '') . $body;
     }
 
     /** 区切り（0〜3）を推定する（引用符の外の、最初の行で数えた個数が最大のもの。同数は番号の小さい方）。 */
@@ -103,7 +113,11 @@ final class Sheet
     /** 件数（BOM は読み飛ばす）。 */
     public static function recordCount(string $text, int $delim): int
     {
-        return count(Util::sheetParse($text, $delim, true));
+        try {
+            return count(Util::sheetParse($text, $delim, true));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_SHEET_RECORD_COUNT, [$text, $delim]);
+        }
     }
 
     /**
@@ -113,42 +127,54 @@ final class Sheet
      */
     public static function columnCounts(string $text, int $delim): array
     {
-        $out = [];
-        foreach (Util::sheetParse($text, $delim, true) as $r) {
-            $out[] = count($r);
+        try {
+            $out = [];
+            foreach (Util::sheetParse($text, $delim, true) as $r) {
+                $out[] = count($r);
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_SHEET_COLUMN_COUNTS, [$text, $delim]);
         }
-        return $out;
     }
 
     /** 項目の数が違う最初の行（1 始まり）。全部同じなら 0。expected 0 は 1 行目に合わせる。負は !INVALID。 */
     public static function checkColumns(string $text, int $delim, int $expected): int
     {
-        if ($expected < 0) {
-            throw Err::invalid(null, '項目の数が負です', CsvErrorCodes::NEGATIVE_COLUMN_COUNT);
-        }
-        $counts = self::columnCounts($text, $delim);
-        if (count($counts) === 0) {
-            return 0;
-        }
-        $want = $expected === 0 ? $counts[0] : $expected;
-        foreach ($counts as $i => $c) {
-            if ($c !== $want) {
-                return $i + 1;
+        try {
+            if ($expected < 0) {
+                throw Err::invalid(null, '項目の数が負です', CsvErrorCodes::NEGATIVE_COLUMN_COUNT);
             }
+            $counts = self::columnCounts($text, $delim);
+            if (count($counts) === 0) {
+                return 0;
+            }
+            $want = $expected === 0 ? $counts[0] : $expected;
+            foreach ($counts as $i => $c) {
+                if ($c !== $want) {
+                    return $i + 1;
+                }
+            }
+            return 0;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_SHEET_CHECK_COLUMNS, [$text, $delim, $expected]);
         }
-        return 0;
     }
 
     /** row 行目（1 始まり）・col 列目の項目。範囲の外は null。row・col が 1 未満は !INVALID。 */
     public static function getCell(string $text, int $delim, int $row, int $col): ?string
     {
-        if ($row < 1 || $col < 1) {
-            throw Err::invalid(null, '行・列は 1 以上です', CsvErrorCodes::ROW_COL_TOO_SMALL);
+        try {
+            if ($row < 1 || $col < 1) {
+                throw Err::invalid(null, '行・列は 1 以上です', CsvErrorCodes::ROW_COL_TOO_SMALL);
+            }
+            $recs = Util::sheetParse($text, $delim, true);
+            if ($row > count($recs) || $col > count($recs[$row - 1])) {
+                return null;
+            }
+            return $recs[$row - 1][$col - 1];
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_SHEET_GET_CELL, [$text, $delim, $row, $col]);
         }
-        $recs = Util::sheetParse($text, $delim, true);
-        if ($row > count($recs) || $col > count($recs[$row - 1])) {
-            return null;
-        }
-        return $recs[$row - 1][$col - 1];
     }
 }

@@ -25,4 +25,8 @@
     <ProjectReference Include="../HikariKit.Bizcore/HikariKit.Bizcore.vbproj" />
     <ProjectReference Include="../HikariKit.Migrate/HikariKit.Migrate.vbproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- エラーの文に「見る引数」を足す部品（Friend）。ドメインごとの DLL に 1 つずつ取り込む -->
+    <Compile Include="../Common/ErrorLook.vb" Link="ErrorLook.vb" />
+  </ItemGroup>
 </Project>

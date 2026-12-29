@@ -11,6 +11,8 @@
 #include "uf_text.h"
 #include "uf_com_errors.h"
 #include "uf_migrate_errors.h"
+#include "uf_look.h"
+#include "uf_migrate_look.h"
 
 /* ======================================================================
  * エラーを受ける
@@ -633,14 +635,21 @@ int uf_migrate_value_is_blank(uf_err *err, const char *t, int *out)
     return UF_END(c, err);
 }
 
-int uf_migrate_value_parse_bool(uf_err *err, const char *t, int *out)
+static int uf_migrate_value_parse_bool_body(uf_err *err, const char *t, int *out)
 {
     UF_BEGIN(c, err);
     *out = uf_mg_parse_bool(&c, t);
     return UF_END(c, err);
 }
 
-int uf_migrate_value_parse_number(uf_err *err, const char *t, int mode, char **out)
+int uf_migrate_value_parse_bool(uf_err *err, const char *t, int *out)
+{
+    int rc = uf_migrate_value_parse_bool_body(err, t, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_VALUE_PARSE_BOOL, "s", t);
+    return rc;
+}
+
+static int uf_migrate_value_parse_number_body(uf_err *err, const char *t, int mode, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -648,7 +657,14 @@ int uf_migrate_value_parse_number(uf_err *err, const char *t, int mode, char **o
     return UF_END(c, err);
 }
 
-int uf_migrate_value_set_scale(uf_err *err, const char *t, int scale, int mode, char **out)
+int uf_migrate_value_parse_number(uf_err *err, const char *t, int mode, char **out)
+{
+    int rc = uf_migrate_value_parse_number_body(err, t, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_VALUE_PARSE_NUMBER, "si", t, (int)mode);
+    return rc;
+}
+
+static int uf_migrate_value_set_scale_body(uf_err *err, const char *t, int scale, int mode, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -656,7 +672,14 @@ int uf_migrate_value_set_scale(uf_err *err, const char *t, int scale, int mode, 
     return UF_END(c, err);
 }
 
-int uf_migrate_value_fit_decimal(uf_err *err, const char *t, int prec, int scale, int mode, char **out)
+int uf_migrate_value_set_scale(uf_err *err, const char *t, int scale, int mode, char **out)
+{
+    int rc = uf_migrate_value_set_scale_body(err, t, scale, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_VALUE_SET_SCALE, "sii", t, (int)scale, (int)mode);
+    return rc;
+}
+
+static int uf_migrate_value_fit_decimal_body(uf_err *err, const char *t, int prec, int scale, int mode, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -664,7 +687,14 @@ int uf_migrate_value_fit_decimal(uf_err *err, const char *t, int prec, int scale
     return UF_END(c, err);
 }
 
-int uf_migrate_value_fit_int(uf_err *err, const char *t, int bits, int is_signed, char **out)
+int uf_migrate_value_fit_decimal(uf_err *err, const char *t, int prec, int scale, int mode, char **out)
+{
+    int rc = uf_migrate_value_fit_decimal_body(err, t, prec, scale, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_VALUE_FIT_DECIMAL, "siii", t, (int)prec, (int)scale, (int)mode);
+    return rc;
+}
+
+static int uf_migrate_value_fit_int_body(uf_err *err, const char *t, int bits, int is_signed, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -672,7 +702,14 @@ int uf_migrate_value_fit_int(uf_err *err, const char *t, int bits, int is_signed
     return UF_END(c, err);
 }
 
-int uf_migrate_value_length(uf_err *err, const char *t, int unit, int *out)
+int uf_migrate_value_fit_int(uf_err *err, const char *t, int bits, int is_signed, char **out)
+{
+    int rc = uf_migrate_value_fit_int_body(err, t, bits, is_signed, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_VALUE_FIT_INT, "siB", t, (int)bits, (int)is_signed);
+    return rc;
+}
+
+static int uf_migrate_value_length_body(uf_err *err, const char *t, int unit, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
@@ -680,7 +717,14 @@ int uf_migrate_value_length(uf_err *err, const char *t, int unit, int *out)
     return UF_END(c, err);
 }
 
-int uf_migrate_value_fit_text(uf_err *err, const char *t, int mx, int unit, int mode, char **out)
+int uf_migrate_value_length(uf_err *err, const char *t, int unit, int *out)
+{
+    int rc = uf_migrate_value_length_body(err, t, unit, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_VALUE_LENGTH, "si", t, (int)unit);
+    return rc;
+}
+
+static int uf_migrate_value_fit_text_body(uf_err *err, const char *t, int mx, int unit, int mode, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -688,7 +732,14 @@ int uf_migrate_value_fit_text(uf_err *err, const char *t, int mx, int unit, int 
     return UF_END(c, err);
 }
 
-int uf_migrate_value_pad(uf_err *err, const char *t, int w, const char *fill, int side, char **out)
+int uf_migrate_value_fit_text(uf_err *err, const char *t, int mx, int unit, int mode, char **out)
+{
+    int rc = uf_migrate_value_fit_text_body(err, t, mx, unit, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_VALUE_FIT_TEXT, "siii", t, (int)mx, (int)unit, (int)mode);
+    return rc;
+}
+
+static int uf_migrate_value_pad_body(uf_err *err, const char *t, int w, const char *fill, int side, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -696,7 +747,14 @@ int uf_migrate_value_pad(uf_err *err, const char *t, int w, const char *fill, in
     return UF_END(c, err);
 }
 
-int uf_migrate_value_substr(uf_err *err, const char *t, int start, int len, char **out)
+int uf_migrate_value_pad(uf_err *err, const char *t, int w, const char *fill, int side, char **out)
+{
+    int rc = uf_migrate_value_pad_body(err, t, w, fill, side, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_VALUE_PAD, "sisi", t, (int)w, fill, (int)side);
+    return rc;
+}
+
+static int uf_migrate_value_substr_body(uf_err *err, const char *t, int start, int len, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -704,10 +762,24 @@ int uf_migrate_value_substr(uf_err *err, const char *t, int start, int len, char
     return UF_END(c, err);
 }
 
-int uf_migrate_value_split_part(uf_err *err, const char *t, const char *delim, int idx, char **out)
+int uf_migrate_value_substr(uf_err *err, const char *t, int start, int len, char **out)
+{
+    int rc = uf_migrate_value_substr_body(err, t, start, len, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_VALUE_SUBSTR, "sii", t, (int)start, (int)len);
+    return rc;
+}
+
+static int uf_migrate_value_split_part_body(uf_err *err, const char *t, const char *delim, int idx, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
     *out = uf_xstrdup(&c, uf_mgv_split_part(&c, t, delim, idx));
     return UF_END(c, err);
+}
+
+int uf_migrate_value_split_part(uf_err *err, const char *t, const char *delim, int idx, char **out)
+{
+    int rc = uf_migrate_value_split_part_body(err, t, delim, idx, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_VALUE_SPLIT_PART, "ssi", t, delim, (int)idx);
+    return rc;
 }

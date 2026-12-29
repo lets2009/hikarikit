@@ -43,6 +43,8 @@ impl TextError {
     }
 }
 
+crate::com_error_detail::impl_look!(TextError);
+
 impl fmt::Display for TextError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.message)

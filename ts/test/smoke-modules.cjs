@@ -3,7 +3,9 @@
 const assert = require('node:assert/strict');
 const pkg = require('../package.json');
 
-assert.ok(Object.keys(require('hikarikit')).length > 0, 'JP Hikari Kit が何も公開していない');
+// bizcore（内部の共通部品）だけを取り出したときは、まとめの入口（index）は何も公開しない
+const onlyCommon = Object.keys(pkg.exports).every((k) => ['.', './package.json', './bizcore'].includes(k));
+assert.ok(onlyCommon || Object.keys(require('hikarikit')).length > 0, 'JP Hikari Kit が何も公開していない');
 let n = 0;
 for (const key of Object.keys(pkg.exports)) {
   if (key === '.' || key === './package.json') continue;

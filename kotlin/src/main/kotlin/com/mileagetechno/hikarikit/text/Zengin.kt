@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.text
 
+import com.mileagetechno.hikarikit.ComErrorDetail
+
 /**
  * 全銀フォーマット（総合振込・給与振込など）の口座名義・依頼人名に使う半角カナへの変換。
  *
@@ -26,12 +28,26 @@ object Zengin {
     /** 全銀フォーマット用の半角カナにする */
     @JvmStatic
     @JvmOverloads
-    fun toZengin(s: String, ext: Boolean = false): String = convert(s, ext, 0)
+    fun toZengin(s: String, ext: Boolean = false): String = try {
+        toZenginImpl(s, ext)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, TextErrorCodes.LOOK_ZENGIN_TO_ZENGIN, arrayOf<Any?>(s, ext))
+    }
+
+    private fun toZenginImpl(s: String, ext: Boolean): String = convert(s, ext, 0)
 
     /** 全銀フォーマット用の半角カナにし、JIS X 0201（Shift_JIS の 1 バイト文字）のバイト列で返す */
     @JvmStatic
     @JvmOverloads
     fun toZenginBytes(s: String, ext: Boolean = false): ByteArray {
+        try {
+            return toZenginBytesImpl(s, ext)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TextErrorCodes.LOOK_ZENGIN_TO_ZENGIN_BYTES, arrayOf<Any?>(s, ext))
+        }
+    }
+
+    private fun toZenginBytesImpl(s: String, ext: Boolean): ByteArray {
         val z = toZengin(s, ext)
         val b = ByteArray(z.length)
         for (i in z.indices) {
@@ -205,6 +221,14 @@ object Zengin {
     @JvmStatic
     @JvmOverloads
     fun accountName(s: String, ext: Boolean = false): String {
+        try {
+            return accountNameImpl(s, ext)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TextErrorCodes.LOOK_ZENGIN_ACCOUNT_NAME, arrayOf<Any?>(s, ext))
+        }
+    }
+
+    private fun accountNameImpl(s: String, ext: Boolean): String {
         val cps = s.codePoints().toArray()
         var start = 0
         var end = cps.size

@@ -191,8 +191,16 @@ var
   Xs: TI64Array;
   S: Integer;
 begin
-  ParseDList(Values, Xs, S);
-  Result := Length(Xs);
+  try
+    ParseDList(Values, Xs, S);
+    Result := Length(Xs);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_COUNT, [LkCount(Length(Values))]);
+      raise;
+    end;
+  end;
 end;
 
 class function TStats.Sum(const Values: TUniStringArray): UnicodeString;
@@ -200,8 +208,16 @@ var
   Xs: TI64Array;
   S: Integer;
 begin
-  ParseDList(Values, Xs, S);
-  Result := FmtAnsBig(SumOf(Xs), S);
+  try
+    ParseDList(Values, Xs, S);
+    Result := FmtAnsBig(SumOf(Xs), S);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_SUM, [LkCount(Length(Values))]);
+      raise;
+    end;
+  end;
 end;
 
 class function TStats.Min(const Values: TUniStringArray): UnicodeString;
@@ -209,11 +225,19 @@ var
   Xs: TI64Array;
   S: Integer;
 begin
-  ParseDList(Values, Xs, S);
-  if Length(Xs) = 0 then
-    Result := NULL_STR
-  else
-    Result := FmtDec(MinOf(Xs), S);
+  try
+    ParseDList(Values, Xs, S);
+    if Length(Xs) = 0 then
+      Result := NULL_STR
+    else
+      Result := FmtDec(MinOf(Xs), S);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_MIN, [LkCount(Length(Values))]);
+      raise;
+    end;
+  end;
 end;
 
 class function TStats.Max(const Values: TUniStringArray): UnicodeString;
@@ -221,11 +245,19 @@ var
   Xs: TI64Array;
   S: Integer;
 begin
-  ParseDList(Values, Xs, S);
-  if Length(Xs) = 0 then
-    Result := NULL_STR
-  else
-    Result := FmtDec(MaxOf(Xs), S);
+  try
+    ParseDList(Values, Xs, S);
+    if Length(Xs) = 0 then
+      Result := NULL_STR
+    else
+      Result := FmtDec(MaxOf(Xs), S);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_MAX, [LkCount(Length(Values))]);
+      raise;
+    end;
+  end;
 end;
 
 class function TStats.Range(const Values: TUniStringArray): UnicodeString;
@@ -233,11 +265,19 @@ var
   Xs: TI64Array;
   S: Integer;
 begin
-  ParseDList(Values, Xs, S);
-  if Length(Xs) = 0 then
-    Result := NULL_STR
-  else
-    Result := FmtDecBig(BigOf(MaxOf(Xs)) - BigOf(MinOf(Xs)), S);
+  try
+    ParseDList(Values, Xs, S);
+    if Length(Xs) = 0 then
+      Result := NULL_STR
+    else
+      Result := FmtDecBig(BigOf(MaxOf(Xs)) - BigOf(MinOf(Xs)), S);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_RANGE, [LkCount(Length(Values))]);
+      raise;
+    end;
+  end;
 end;
 
 class function TStats.Mean(const Values: TUniStringArray; Digits, Mode: Int64): UnicodeString;
@@ -245,15 +285,23 @@ var
   Xs: TI64Array;
   S, D, M: Integer;
 begin
-  ParseDList(Values, Xs, S);
-  D := PDigits(Digits);
-  M := PMode(Mode);
-  if Length(Xs) = 0 then
-  begin
-    Result := NULL_STR;
-    Exit;
+  try
+    ParseDList(Values, Xs, S);
+    D := PDigits(Digits);
+    M := PMode(Mode);
+    if Length(Xs) = 0 then
+    begin
+      Result := NULL_STR;
+      Exit;
+    end;
+    Result := FmtDec(ScaledDiv(SumOf(Xs), BigOf(Length(Xs)), S, D, M), D);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_MEAN, [LkCount(Length(Values)), Digits, Mode]);
+      raise;
+    end;
   end;
-  Result := FmtDec(ScaledDiv(SumOf(Xs), BigOf(Length(Xs)), S, D, M), D);
 end;
 
 class function TStats.Median(const Values: TUniStringArray; Digits, Mode: Int64): UnicodeString;
@@ -261,20 +309,28 @@ var
   Xs: TI64Array;
   S, D, M, N: Integer;
 begin
-  ParseDList(Values, Xs, S);
-  D := PDigits(Digits);
-  M := PMode(Mode);
-  if Length(Xs) = 0 then
-  begin
-    Result := NULL_STR;
-    Exit;
+  try
+    ParseDList(Values, Xs, S);
+    D := PDigits(Digits);
+    M := PMode(Mode);
+    if Length(Xs) = 0 then
+    begin
+      Result := NULL_STR;
+      Exit;
+    end;
+    SortI64(Xs);
+    N := Length(Xs);
+    if N mod 2 = 1 then
+      Result := FmtDec(ScaledDiv(BigOf(Xs[N div 2]), BigOf(1), S, D, M), D)
+    else
+      Result := FmtDec(ScaledDiv(BigOf(Xs[N div 2 - 1]) + BigOf(Xs[N div 2]), BigOf(2), S, D, M), D);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_MEDIAN, [LkCount(Length(Values)), Digits, Mode]);
+      raise;
+    end;
   end;
-  SortI64(Xs);
-  N := Length(Xs);
-  if N mod 2 = 1 then
-    Result := FmtDec(ScaledDiv(BigOf(Xs[N div 2]), BigOf(1), S, D, M), D)
-  else
-    Result := FmtDec(ScaledDiv(BigOf(Xs[N div 2 - 1]) + BigOf(Xs[N div 2]), BigOf(2), S, D, M), D);
 end;
 
 { 最頻値の候補（昇順）と、その出現回数。MaxCount が 1 なら最頻値なし }
@@ -312,23 +368,31 @@ var
   Xs, Cands: TI64Array;
   S, T, Mx: Integer;
 begin
-  ParseDList(Values, Xs, S);
-  T := NeedFlag(Tie);
-  if Length(Xs) = 0 then
-  begin
-    Result := NULL_STR;
-    Exit;
+  try
+    ParseDList(Values, Xs, S);
+    T := NeedFlag(Tie);
+    if Length(Xs) = 0 then
+    begin
+      Result := NULL_STR;
+      Exit;
+    end;
+    ModeCandidates(Xs, Cands, Mx);
+    if Mx = 1 then
+    begin
+      Result := NULL_STR;
+      Exit;
+    end;
+    if T = 0 then
+      Result := FmtDec(Cands[0], S)
+    else
+      Result := FmtDec(Cands[High(Cands)], S);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_MODE, [LkCount(Length(Values)), Tie]);
+      raise;
+    end;
   end;
-  ModeCandidates(Xs, Cands, Mx);
-  if Mx = 1 then
-  begin
-    Result := NULL_STR;
-    Exit;
-  end;
-  if T = 0 then
-    Result := FmtDec(Cands[0], S)
-  else
-    Result := FmtDec(Cands[High(Cands)], S);
 end;
 
 class function TStats.Modes(const Values: TUniStringArray): TUniStringArray;
@@ -336,22 +400,30 @@ var
   Xs, Cands: TI64Array;
   S, Mx, I: Integer;
 begin
-  ParseDList(Values, Xs, S);
-  if Length(Xs) = 0 then
-  begin
-    Result := NullList;
-    Exit;
+  try
+    ParseDList(Values, Xs, S);
+    if Length(Xs) = 0 then
+    begin
+      Result := NullList;
+      Exit;
+    end;
+    ModeCandidates(Xs, Cands, Mx);
+    if Mx = 1 then
+    begin
+      Result := NullList;
+      Exit;
+    end;
+    Result := nil;
+    SetLength(Result, Length(Cands));
+    for I := 0 to High(Cands) do
+      Result[I] := FmtDec(Cands[I], S);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_MODES, [LkCount(Length(Values))]);
+      raise;
+    end;
   end;
-  ModeCandidates(Xs, Cands, Mx);
-  if Mx = 1 then
-  begin
-    Result := NullList;
-    Exit;
-  end;
-  Result := nil;
-  SetLength(Result, Length(Cands));
-  for I := 0 to High(Cands) do
-    Result[I] := FmtDec(Cands[I], S);
 end;
 
 class function TStats.Quantile(const Values: TUniStringArray; const P: UnicodeString; Method, Digits, Mode: Int64): UnicodeString;
@@ -362,19 +434,27 @@ var
   N: TBig;
   Dn: Int64;
 begin
-  ParseDList(Values, Xs, S);
-  ParseP(P, Num, Den);
-  Meth := NeedMethod(Method);
-  D := PDigits(Digits);
-  M := PMode(Mode);
-  if Length(Xs) = 0 then
-  begin
-    Result := NULL_STR;
-    Exit;
+  try
+    ParseDList(Values, Xs, S);
+    ParseP(P, Num, Den);
+    Meth := NeedMethod(Method);
+    D := PDigits(Digits);
+    M := PMode(Mode);
+    if Length(Xs) = 0 then
+    begin
+      Result := NULL_STR;
+      Exit;
+    end;
+    SortI64(Xs);
+    QuantileRat(Xs, Num, Den, Meth, N, Dn);
+    Result := FmtDec(ScaledDiv(N, BigOf(Dn), S, D, M), D);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_QUANTILE, [LkCount(Length(Values)), P, Method, Digits, Mode]);
+      raise;
+    end;
   end;
-  SortI64(Xs);
-  QuantileRat(Xs, Num, Den, Meth, N, Dn);
-  Result := FmtDec(ScaledDiv(N, BigOf(Dn), S, D, M), D);
 end;
 
 class function TStats.Iqr(const Values: TUniStringArray; Method, Digits, Mode: Int64): UnicodeString;
@@ -384,19 +464,27 @@ var
   N1, N3: TBig;
   D1, D3: Int64;
 begin
-  ParseDList(Values, Xs, S);
-  Meth := NeedMethod(Method);
-  D := PDigits(Digits);
-  M := PMode(Mode);
-  if Length(Xs) = 0 then
-  begin
-    Result := NULL_STR;
-    Exit;
+  try
+    ParseDList(Values, Xs, S);
+    Meth := NeedMethod(Method);
+    D := PDigits(Digits);
+    M := PMode(Mode);
+    if Length(Xs) = 0 then
+    begin
+      Result := NULL_STR;
+      Exit;
+    end;
+    SortI64(Xs);
+    QuantileRat(Xs, 1, 4, Meth, N1, D1);
+    QuantileRat(Xs, 3, 4, Meth, N3, D3);
+    Result := FmtDec(ScaledDiv(N3 * BigOf(D1) - N1 * BigOf(D3), BigOf(D1) * BigOf(D3), S, D, M), D);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_IQR, [LkCount(Length(Values)), Method, Digits, Mode]);
+      raise;
+    end;
   end;
-  SortI64(Xs);
-  QuantileRat(Xs, 1, 4, Meth, N1, D1);
-  QuantileRat(Xs, 3, 4, Meth, N3, D3);
-  Result := FmtDec(ScaledDiv(N3 * BigOf(D1) - N1 * BigOf(D3), BigOf(D1) * BigOf(D3), S, D, M), D);
 end;
 
 class function TStats.Variance(const Values: TUniStringArray; Kind, Digits, Mode: Int64): UnicodeString;
@@ -405,18 +493,26 @@ var
   S, D, M, K, N: Integer;
   W: TBig;
 begin
-  ParseDList(Values, Xs, S);
-  K := NeedFlag(Kind);
-  D := PDigits(Digits);
-  M := PMode(Mode);
-  N := Length(Xs);
-  if (N = 0) or ((K = 1) and (N < 2)) then
-  begin
-    Result := NULL_STR;
-    Exit;
+  try
+    ParseDList(Values, Xs, S);
+    K := NeedFlag(Kind);
+    D := PDigits(Digits);
+    M := PMode(Mode);
+    N := Length(Xs);
+    if (N = 0) or ((K = 1) and (N < 2)) then
+    begin
+      Result := NULL_STR;
+      Exit;
+    end;
+    W := SS(Xs);
+    Result := FmtDec(ScaledDiv(W, BigOf(VarDen(N, K)), 2 * S, D, M), D);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_VARIANCE, [LkCount(Length(Values)), Kind, Digits, Mode]);
+      raise;
+    end;
   end;
-  W := SS(Xs);
-  Result := FmtDec(ScaledDiv(W, BigOf(VarDen(N, K)), 2 * S, D, M), D);
 end;
 
 class function TStats.Stddev(const Values: TUniStringArray; Kind, Digits, Mode: Int64): UnicodeString;
@@ -425,18 +521,26 @@ var
   S, D, M, K, N: Integer;
   W: TBig;
 begin
-  ParseDList(Values, Xs, S);
-  K := NeedFlag(Kind);
-  D := PDigits(Digits);
-  M := PMode(Mode);
-  N := Length(Xs);
-  if (N = 0) or ((K = 1) and (N < 2)) then
-  begin
-    Result := NULL_STR;
-    Exit;
+  try
+    ParseDList(Values, Xs, S);
+    K := NeedFlag(Kind);
+    D := PDigits(Digits);
+    M := PMode(Mode);
+    N := Length(Xs);
+    if (N = 0) or ((K = 1) and (N < 2)) then
+    begin
+      Result := NULL_STR;
+      Exit;
+    end;
+    W := SS(Xs);
+    Result := FmtDec(SqrtRatioRound(W, BigOf(VarDen(N, K)) * PowTen(2 * S), D, M), D);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_STDDEV, [LkCount(Length(Values)), Kind, Digits, Mode]);
+      raise;
+    end;
   end;
-  W := SS(Xs);
-  Result := FmtDec(SqrtRatioRound(W, BigOf(VarDen(N, K)) * PowTen(2 * S), D, M), D);
 end;
 
 class function TStats.Covariance(const Xs, Ys: TUniStringArray; Kind, Digits, Mode: Int64): UnicodeString;
@@ -445,31 +549,39 @@ var
   Sx, Sy, D, M, K, N, I: Integer;
   Tx, Ty, Q, Rx, Ry: TBig;
 begin
-  ParseDList(Xs, X, Sx);
-  ParseDList(Ys, Y, Sy);
-  K := NeedFlag(Kind);
-  D := PDigits(Digits);
-  M := PMode(Mode);
-  if Length(X) <> Length(Y) then
-    RaiseInvalid('件数が違います', STATS_E_COUNT_MISMATCH);
-  N := Length(X);
-  if (N = 0) or ((K = 1) and (N < 2)) then
-  begin
-    Result := NULL_STR;
-    Exit;
+  try
+    ParseDList(Xs, X, Sx);
+    ParseDList(Ys, Y, Sy);
+    K := NeedFlag(Kind);
+    D := PDigits(Digits);
+    M := PMode(Mode);
+    if Length(X) <> Length(Y) then
+      RaiseInvalid('件数が違います', STATS_E_COUNT_MISMATCH);
+    N := Length(X);
+    if (N = 0) or ((K = 1) and (N < 2)) then
+    begin
+      Result := NULL_STR;
+      Exit;
+    end;
+    Tx := BigOf(0);
+    Ty := BigOf(0);
+    Q := BigOf(0);
+    for I := 0 to N - 1 do
+    begin
+      Rx := BigOf(X[I] - X[0]);
+      Ry := BigOf(Y[I] - Y[0]);
+      Tx := Tx + Rx;
+      Ty := Ty + Ry;
+      Q := Q + Rx * Ry;
+    end;
+    Result := FmtDec(ScaledDiv(BigOf(N) * Q - Tx * Ty, BigOf(VarDen(N, K)), Sx + Sy, D, M), D);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_COVARIANCE, [LkCount(Length(Xs)), LkCount(Length(Ys)), Kind, Digits, Mode]);
+      raise;
+    end;
   end;
-  Tx := BigOf(0);
-  Ty := BigOf(0);
-  Q := BigOf(0);
-  for I := 0 to N - 1 do
-  begin
-    Rx := BigOf(X[I] - X[0]);
-    Ry := BigOf(Y[I] - Y[0]);
-    Tx := Tx + Rx;
-    Ty := Ty + Ry;
-    Q := Q + Rx * Ry;
-  end;
-  Result := FmtDec(ScaledDiv(BigOf(N) * Q - Tx * Ty, BigOf(VarDen(N, K)), Sx + Sy, D, M), D);
 end;
 
 class function TStats.WeightedMean(const Values, Weights: TUniStringArray; Digits, Mode: Int64): UnicodeString;
@@ -478,33 +590,41 @@ var
   Sx, Sw, D, M, I: Integer;
   Num, Tw: TBig;
 begin
-  ParseDList(Values, X, Sx);
-  ParseDList(Weights, W, Sw);
-  D := PDigits(Digits);
-  M := PMode(Mode);
-  if Length(X) <> Length(W) then
-    RaiseInvalid('件数が違います', STATS_E_COUNT_MISMATCH);
-  for I := 0 to High(W) do
-    if W[I] < 0 then
-      RaiseInvalid('重みが負です', STATS_E_NEGATIVE_WEIGHT);
-  if Length(X) = 0 then
-  begin
-    Result := NULL_STR;
-    Exit;
+  try
+    ParseDList(Values, X, Sx);
+    ParseDList(Weights, W, Sw);
+    D := PDigits(Digits);
+    M := PMode(Mode);
+    if Length(X) <> Length(W) then
+      RaiseInvalid('件数が違います', STATS_E_COUNT_MISMATCH);
+    for I := 0 to High(W) do
+      if W[I] < 0 then
+        RaiseInvalid('重みが負です', STATS_E_NEGATIVE_WEIGHT);
+    if Length(X) = 0 then
+    begin
+      Result := NULL_STR;
+      Exit;
+    end;
+    Num := BigOf(0);
+    Tw := BigOf(0);
+    for I := 0 to High(X) do
+    begin
+      Num := Num + BigOf(X[I]) * BigOf(W[I]);
+      Tw := Tw + BigOf(W[I]);
+    end;
+    if BigIsZero(Tw) then
+    begin
+      Result := NULL_STR;
+      Exit;
+    end;
+    Result := FmtDec(ScaledDiv(Num, Tw, Sx, D, M), D);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_WEIGHTED_MEAN, [LkCount(Length(Values)), LkCount(Length(Weights)), Digits, Mode]);
+      raise;
+    end;
   end;
-  Num := BigOf(0);
-  Tw := BigOf(0);
-  for I := 0 to High(X) do
-  begin
-    Num := Num + BigOf(X[I]) * BigOf(W[I]);
-    Tw := Tw + BigOf(W[I]);
-  end;
-  if BigIsZero(Tw) then
-  begin
-    Result := NULL_STR;
-    Exit;
-  end;
-  Result := FmtDec(ScaledDiv(Num, Tw, Sx, D, M), D);
 end;
 
 class function TStats.Sqrt(const Value: UnicodeString; Digits, Mode: Int64): UnicodeString;
@@ -512,12 +632,20 @@ var
   V: TDec;
   D, M: Integer;
 begin
-  V := ParseDec(Value);
-  D := PDigits(Digits);
-  M := PMode(Mode);
-  if V.M < 0 then
-    RaiseInvalid('負の値の平方根です', BIZCORE_E_NEGATIVE_SQRT);
-  Result := FmtDec(SqrtRatioRound(BigOf(V.M), PowTen(V.Sc), D, M), D);
+  try
+    V := ParseDec(Value);
+    D := PDigits(Digits);
+    M := PMode(Mode);
+    if V.M < 0 then
+      RaiseInvalid('負の値の平方根です', BIZCORE_E_NEGATIVE_SQRT);
+    Result := FmtDec(SqrtRatioRound(BigOf(V.M), PowTen(V.Sc), D, M), D);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_SQRT, [Value, Digits, Mode]);
+      raise;
+    end;
+  end;
 end;
 
 class function TStats.Round(const Value: UnicodeString; Digits, Mode: Int64): UnicodeString;
@@ -525,13 +653,21 @@ var
   V: TDec;
   D, M: Integer;
 begin
-  V := ParseDec(Value);
-  D := PDigits(Digits);
-  M := PMode(Mode);
-  if D >= V.Sc then
-    Result := FmtDec(Ck(BigOf(V.M) * PowTen(D - V.Sc)), D)
-  else
-    Result := FmtDec(RoundDiv(V.M, Pow10(V.Sc - D), M), D);
+  try
+    V := ParseDec(Value);
+    D := PDigits(Digits);
+    M := PMode(Mode);
+    if D >= V.Sc then
+      Result := FmtDec(Ck(BigOf(V.M) * PowTen(D - V.Sc)), D)
+    else
+      Result := FmtDec(RoundDiv(V.M, Pow10(V.Sc - D), M), D);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BASIC_ROUND, [Value, Digits, Mode]);
+      raise;
+    end;
+  end;
 end;
 
 end.

@@ -204,9 +204,12 @@ enum DoitsuCore {
 public enum Score {
     /// 1 件 `a`・`b`（文字列の並び）を `spec`（`fields=列:種類:重み,…`）で比べる。
     /// - Throws: `HikariKitDoitsuError`（spec が不正のとき）
-    public static func pair(_ a: [String], _ b: [String], _ spec: String) throws -> PairScore {
+    public static func pair(_ a: [String], _ b: [String], _ spec: String) throws -> PairScore { do {
         let sp = try DoitsuCore.parseSpec(spec, ["fields"])
         let (s, per) = DoitsuCore.score(try DoitsuCore.normRow(a, sp.fields), try DoitsuCore.normRow(b, sp.fields), sp.fields)
         return PairScore(score: s, fields: zip(sp.fields, per).map { (column: $0.col, points: $1) })
+        } catch let lookError {
+            throw lookAt(lookError, DoitsuErrorCodes.LOOK_SCORE_PAIR, [a, b, spec])
+        }
     }
 }

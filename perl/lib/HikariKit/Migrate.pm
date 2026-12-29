@@ -5,6 +5,7 @@ package HikariKit::Migrate;
 # 数は「整数 ＋ 小数点以下の桁数」の組で持ち、途中の値は 64 ビットを超えるので Bizcore の imul・iadd・round_div（BigInt）を通す。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Migrate::ErrorCodes;
 use utf8;
@@ -688,5 +689,25 @@ sub convert_find_overflow {
     }
     return \@out;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Migrate',
+    convert_apply => [HikariKit::Migrate::ErrorCodes::LOOK_CONVERT_APPLY, HikariKit::Migrate::ErrorCodes::LOOK_CONVERT_APPLY_T],
+    convert_apply_column => [HikariKit::Migrate::ErrorCodes::LOOK_CONVERT_APPLY_COLUMN, HikariKit::Migrate::ErrorCodes::LOOK_CONVERT_APPLY_COLUMN_T],
+    convert_check_defs => [HikariKit::Migrate::ErrorCodes::LOOK_CONVERT_CHECK_DEFS, HikariKit::Migrate::ErrorCodes::LOOK_CONVERT_CHECK_DEFS_T],
+    convert_errors => [HikariKit::Migrate::ErrorCodes::LOOK_CONVERT_ERRORS, HikariKit::Migrate::ErrorCodes::LOOK_CONVERT_ERRORS_T],
+    convert_find_overflow => [HikariKit::Migrate::ErrorCodes::LOOK_CONVERT_FIND_OVERFLOW, HikariKit::Migrate::ErrorCodes::LOOK_CONVERT_FIND_OVERFLOW_T],
+    convert_value => [HikariKit::Migrate::ErrorCodes::LOOK_CONVERT_VALUE, HikariKit::Migrate::ErrorCodes::LOOK_CONVERT_VALUE_T],
+    value_fit_decimal => [HikariKit::Migrate::ErrorCodes::LOOK_VALUE_FIT_DECIMAL, HikariKit::Migrate::ErrorCodes::LOOK_VALUE_FIT_DECIMAL_T],
+    value_fit_int => [HikariKit::Migrate::ErrorCodes::LOOK_VALUE_FIT_INT, HikariKit::Migrate::ErrorCodes::LOOK_VALUE_FIT_INT_T],
+    value_fit_text => [HikariKit::Migrate::ErrorCodes::LOOK_VALUE_FIT_TEXT, HikariKit::Migrate::ErrorCodes::LOOK_VALUE_FIT_TEXT_T],
+    value_length => [HikariKit::Migrate::ErrorCodes::LOOK_VALUE_LENGTH, HikariKit::Migrate::ErrorCodes::LOOK_VALUE_LENGTH_T],
+    value_pad => [HikariKit::Migrate::ErrorCodes::LOOK_VALUE_PAD, HikariKit::Migrate::ErrorCodes::LOOK_VALUE_PAD_T],
+    value_parse_bool => [HikariKit::Migrate::ErrorCodes::LOOK_VALUE_PARSE_BOOL, HikariKit::Migrate::ErrorCodes::LOOK_VALUE_PARSE_BOOL_T],
+    value_parse_number => [HikariKit::Migrate::ErrorCodes::LOOK_VALUE_PARSE_NUMBER, HikariKit::Migrate::ErrorCodes::LOOK_VALUE_PARSE_NUMBER_T],
+    value_set_scale => [HikariKit::Migrate::ErrorCodes::LOOK_VALUE_SET_SCALE, HikariKit::Migrate::ErrorCodes::LOOK_VALUE_SET_SCALE_T],
+    value_split_part => [HikariKit::Migrate::ErrorCodes::LOOK_VALUE_SPLIT_PART, HikariKit::Migrate::ErrorCodes::LOOK_VALUE_SPLIT_PART_T],
+    value_substr => [HikariKit::Migrate::ErrorCodes::LOOK_VALUE_SUBSTR, HikariKit::Migrate::ErrorCodes::LOOK_VALUE_SUBSTR_T],
+);
 
 1;

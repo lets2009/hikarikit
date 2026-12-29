@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.time;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.datescalc.DateCore;
 
@@ -34,6 +35,14 @@ public final class DateTime {
 
     /** 日時に分（負も可）を足す。範囲（0001-01-01 00:00〜9999-12-31 23:59）の外、または分の絶対値が 10^10 を超えたら RANGE。 */
     public static String addMinutes(String datetimeText, long minutes) {
+        try {
+            return implAddMinutes(datetimeText, minutes);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DATETIME_ADD_MINUTES, new Object[] {datetimeText, minutes});
+        }
+    }
+
+    private static String implAddMinutes(String datetimeText, long minutes) {
         long t = parseDt(datetimeText);
         if (minutes > ADD_LIMIT || minutes < -ADD_LIMIT) {
             throw HikariKitError.range("分が大きすぎます", TimeErrorCodes.ADD_MINUTES_TOO_LARGE);
@@ -49,6 +58,14 @@ public final class DateTime {
 
     /** 2 つの日時の間の分（終了 − 開始。終了が前なら負）。 */
     public static long diffMinutes(String fromDatetime, String toDatetime) {
+        try {
+            return implDiffMinutes(fromDatetime, toDatetime);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DATETIME_DIFF_MINUTES, new Object[] {fromDatetime, toDatetime});
+        }
+    }
+
+    private static long implDiffMinutes(String fromDatetime, String toDatetime) {
         long a = parseDt(fromDatetime);
         long b = parseDt(toDatetime);
         return b - a;

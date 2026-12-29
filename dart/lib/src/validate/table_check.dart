@@ -3,6 +3,7 @@ import '../bizcore/errors.dart';
 import '../migrate/migrate_core.dart';
 import 'rules.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 (int, int, int, int, int) _optsCheck(String options) {
   final o = parseOpts(options, const ['header', 'trim', 'nulls', 'all', 'max_errors']);
@@ -94,6 +95,15 @@ int _cmp(Object a, Object b, String t) {
 abstract final class TableCheck {
   /// 表を検査の定義で検査して、誤りの一覧（行・列・理由の番号と日本語）を返す
   static List<List<String>> check(List<List<String>> table, List<List<String>> rs, String options) {
+    try {
+      return _origCheck(table, rs, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.tableCheck, [null, rs, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origCheck(List<List<String>> table, List<List<String>> rs, String options) {
     final (header, trim, nulls, allf, maxe) = _optsCheck(options);
     final cols = prepRules(rs);
     checkTable(table);
@@ -135,6 +145,15 @@ abstract final class TableCheck {
 
   /// 誤りの一覧を理由ごとに数える
   static List<List<String>> summary(List<List<String>> errors) {
+    try {
+      return _origSummary(errors);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.tableSummary, [errors]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origSummary(List<List<String>> errors) {
     final cnt = <BigInt, int>{};
     for (final r in errors) {
       if (r.length != 5) throw shapeError(); // 誤りの一覧は 行|列|番号|理由|値 の 5 列
@@ -152,6 +171,15 @@ abstract final class TableCheck {
 
   /// キーの重複を見つける
   static List<List<String>> findDuplicates(List<List<String>> table, List<String> keys, String options) {
+    try {
+      return _origFindDuplicates(table, keys, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.tableFindDuplicates, [null, keys, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origFindDuplicates(List<List<String>> table, List<String> keys, String options) {
     final o = parseOpts(options, const ['header', 'fold', 'skip_blank']);
     final header = optInt(o, 'header', 0, 1, 0), fold = optInt(o, 'fold', 0, 7, 0), skip = optInt(o, 'skip_blank', 0, 1, 0);
     final kc = _keyCols(keys);
@@ -172,6 +200,16 @@ abstract final class TableCheck {
 
   /// コードが別の表にあるか調べる（参照の検査）
   static List<List<String>> checkRef(
+      List<List<String>> table, List<String> cols, List<List<String>> ref, List<String> refcols, String options) {
+    try {
+      return _origCheckRef(table, cols, ref, refcols, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.tableCheckRef, [null, cols, null, refcols, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origCheckRef(
       List<List<String>> table, List<String> cols, List<List<String>> ref, List<String> refcols, String options) {
     final o = parseOpts(options, const ['header', 'ref_header', 'fold', 'skip_blank']);
     final header = optInt(o, 'header', 0, 1, 0), rheader = optInt(o, 'ref_header', 0, 1, 0);
@@ -194,6 +232,15 @@ abstract final class TableCheck {
 
   /// 行の中の列の間を検査する（開始日≦終了日・合計＝和・数量×単価＝金額 など）
   static List<List<String>> checkRows(List<List<String>> table, List<List<String>> rr, String options) {
+    try {
+      return _origCheckRows(table, rr, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.tableCheckRows, [null, rr, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origCheckRows(List<List<String>> table, List<List<String>> rr, String options) {
     final o = parseOpts(options, const ['header', 'trim']);
     final header = optInt(o, 'header', 0, 1, 0), trim = optInt(o, 'trim', 0, 1, 0);
     final rs = _prepRowRules(rr);
@@ -262,6 +309,15 @@ abstract final class TableCheck {
 
   /// 合計が明細の和と合うか調べる
   static List<List<String>> checkSum(List<List<String>> detail, List<List<String>> totals, String spec) {
+    try {
+      return _origCheckSum(detail, totals, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.tableCheckSum, [null, null, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origCheckSum(List<List<String>> detail, List<List<String>> totals, String spec) {
     final o = parseOpts(spec, const ['key', 'value', 'tkey', 'tvalue', 'header', 'total_header', 'trim'],
         const ['key', 'value', 'tkey', 'tvalue']);
     final cs = <int>[];

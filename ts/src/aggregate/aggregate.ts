@@ -11,6 +11,7 @@ import * as ec from './error_codes.js';
 import * as bec from '../bizcore/error_codes.js';
 import * as com from '../com_error_codes.js';
 import * as cec from '../dates_calc/error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 type Rows = readonly (readonly string[])[];
 
@@ -113,52 +114,64 @@ function allLabels(n1: number, n2: number, unit: number, start: number, closing:
 /** 期間の名前（aggregate.period.*） */
 export class Period {
   static periodOf(date: string, unit: number, spec: string): string {
-    const d = pdate(date);
-    const u = needUnit(unit);
-    const [start, closing, naming] = periodArgs(spec, u);
-    return periodLabel(d, u, start, closing, naming);
+    try {
+      const d = pdate(date);
+      const u = needUnit(unit);
+      const [start, closing, naming] = periodArgs(spec, u);
+      return periodLabel(d, u, start, closing, naming);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_PERIOD_PERIOD_OF, [date, unit, spec]);
+    }
   }
 
   static listPeriods(fromDate: string, toDate: string, unit: number, spec: string): string[] {
-    const a = pdate(fromDate);
-    const b = pdate(toDate);
-    const u = needUnit(unit);
-    const [start, closing, naming] = periodArgs(spec, u);
-    if (a > b) throw invalid(null, '開始が終了より後です', cec.PERIOD_REVERSED);
-    return allLabels(a, b, u, start, closing, naming);
+    try {
+      const a = pdate(fromDate);
+      const b = pdate(toDate);
+      const u = needUnit(unit);
+      const [start, closing, naming] = periodArgs(spec, u);
+      if (a > b) throw invalid(null, '開始が終了より後です', cec.PERIOD_REVERSED);
+      return allLabels(a, b, u, start, closing, naming);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_PERIOD_LIST_PERIODS, [fromDate, toDate, unit, spec]);
+    }
   }
 
   static byPeriod(table: Rows, unit: number, spec: string): string[][] {
-    const rows = needRows(table);
-    const u = needUnit(unit);
-    const [start, closing, naming, fill] = periodArgs(spec, u);
-    const dates: number[] = [];
-    for (const r of rows) {
-      if (r.length < 2) throw invalid(null, '行の列が足りません', ec.ROW_TOO_SHORT);
-      dates.push(pdate(r[0]!));
-    }
-    const [xs, S] = colDec(rows, 1);
-    if (rows.length === 0) return [];
-    const agg = new Map<string, [number, bigint]>();
-    dates.forEach((d, i) => {
-      const lab = periodLabel(d, u, start, closing, naming);
-      const cur = agg.get(lab) ?? [0, 0n];
-      agg.set(lab, [cur[0] + 1, cur[1] + xs[i]!]);
-    });
-    let labs: string[];
-    if (fill) {
-      let mn = dates[0]!;
-      let mx = dates[0]!;
-      for (const d of dates) {
-        if (d < mn) mn = d;
-        if (d > mx) mx = d;
+    try {
+      const rows = needRows(table);
+      const u = needUnit(unit);
+      const [start, closing, naming, fill] = periodArgs(spec, u);
+      const dates: number[] = [];
+      for (const r of rows) {
+        if (r.length < 2) throw invalid(null, '行の列が足りません', ec.ROW_TOO_SHORT);
+        dates.push(pdate(r[0]!));
       }
-      labs = allLabels(mn, mx, u, start, closing, naming);
-    } else labs = sortedCp(agg.keys());
-    return labs.map((lab) => {
-      const v = agg.get(lab) ?? [0, 0n];
-      return [lab, String(v[0]), fmtAns(v[1], S)];
-    });
+      const [xs, S] = colDec(rows, 1);
+      if (rows.length === 0) return [];
+      const agg = new Map<string, [number, bigint]>();
+      dates.forEach((d, i) => {
+        const lab = periodLabel(d, u, start, closing, naming);
+        const cur = agg.get(lab) ?? [0, 0n];
+        agg.set(lab, [cur[0] + 1, cur[1] + xs[i]!]);
+      });
+      let labs: string[];
+      if (fill) {
+        let mn = dates[0]!;
+        let mx = dates[0]!;
+        for (const d of dates) {
+          if (d < mn) mn = d;
+          if (d > mx) mx = d;
+        }
+        labs = allLabels(mn, mx, u, start, closing, naming);
+      } else labs = sortedCp(agg.keys());
+      return labs.map((lab) => {
+        const v = agg.get(lab) ?? [0, 0n];
+        return [lab, String(v[0]), fmtAns(v[1], S)];
+      });
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_PERIOD_BY_PERIOD, [table, unit, spec]);
+    }
   }
 }
 
@@ -179,36 +192,44 @@ function needBand(width: number, openFrom: number): void {
 /** 年齢階級（aggregate.age.*） */
 export class Age {
   static ageBand(age: number, width: number, openFrom: number): string {
-    if (age < 0) throw invalid(null, '年齢が負です', ec.AGE_NEGATIVE);
-    if (age > AGE_MAX) throw rangeError('年齢は 200 までです', ec.AGE_TOO_LARGE);
-    needBand(width, openFrom);
-    if (openFrom > 0 && age >= openFrom) return `${openFrom}+`;
-    const lo = Math.floor(age / width) * width;
-    return `${lo}-${lo + width - 1}`;
+    try {
+      if (age < 0) throw invalid(null, '年齢が負です', ec.AGE_NEGATIVE);
+      if (age > AGE_MAX) throw rangeError('年齢は 200 までです', ec.AGE_TOO_LARGE);
+      needBand(width, openFrom);
+      if (openFrom > 0 && age >= openFrom) return `${openFrom}+`;
+      const lo = Math.floor(age / width) * width;
+      return `${lo}-${lo + width - 1}`;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_AGE_AGE_BAND, [age, width, openFrom]);
+    }
   }
 
   static byAgeBand(births: readonly string[], asof: string, width: number, openFrom: number): string[][] {
-    const bs = needList(births);
-    const on = pdate(asof);
-    needBand(width, openFrom);
-    const ds = bs.map((b) => pdate(b));
-    if (ds.some((d) => d > on)) throw invalid(null, '基準日より後の生年月日があります', ec.BIRTH_AFTER_BASE_DATE);
-    if (ds.length === 0) return [];
-    const ages = ds.map((d) => ageOf(d, on));
-    if (Math.max(...ages) > AGE_MAX) throw rangeError('年齢は 200 までです', ec.AGE_TOO_LARGE);
-    const key = ages.map((a) => (openFrom > 0 && a >= openFrom ? openFrom : Math.floor(a / width) * width));
-    const lo = Math.min(...key);
-    const hi = Math.max(...key);
-    const cnt = new Map<number, number>();
-    for (const k of key) cnt.set(k, (cnt.get(k) ?? 0) + 1);
-    const out: string[][] = [];
-    let k = lo;
-    while (k <= hi) {
-      const lab = openFrom > 0 && k >= openFrom ? `${openFrom}+` : `${k}-${k + width - 1}`;
-      out.push([lab, String(cnt.get(k) ?? 0)]);
-      k += width;
+    try {
+      const bs = needList(births);
+      const on = pdate(asof);
+      needBand(width, openFrom);
+      const ds = bs.map((b) => pdate(b));
+      if (ds.some((d) => d > on)) throw invalid(null, '基準日より後の生年月日があります', ec.BIRTH_AFTER_BASE_DATE);
+      if (ds.length === 0) return [];
+      const ages = ds.map((d) => ageOf(d, on));
+      if (Math.max(...ages) > AGE_MAX) throw rangeError('年齢は 200 までです', ec.AGE_TOO_LARGE);
+      const key = ages.map((a) => (openFrom > 0 && a >= openFrom ? openFrom : Math.floor(a / width) * width));
+      const lo = Math.min(...key);
+      const hi = Math.max(...key);
+      const cnt = new Map<number, number>();
+      for (const k of key) cnt.set(k, (cnt.get(k) ?? 0) + 1);
+      const out: string[][] = [];
+      let k = lo;
+      while (k <= hi) {
+        const lab = openFrom > 0 && k >= openFrom ? `${openFrom}+` : `${k}-${k + width - 1}`;
+        out.push([lab, String(cnt.get(k) ?? 0)]);
+        k += width;
+      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_AGE_BY_AGE_BAND, [births, asof, width, openFrom]);
     }
-    return out;
   }
 }
 
@@ -227,48 +248,56 @@ function maxN(...v: number[]): number {
 /** 度数分布（aggregate.histogram.*） */
 export class Histogram {
   static bins(values: readonly string[], spec: string): string[][] {
-    const [xs, S] = parseDlist(values);
-    const sp = parseSpec(spec, HIST_KNOWN, ['width']);
-    const [wm, ws] = sDec(sp, 'width');
-    const [sm, ss] = sp.has('start') ? sDec(sp, 'start') : ([0n, 0] as [bigint, number]);
-    const right = Number(specInt(sp, 'right', { lo: 0, hi: 1, default: 0 }));
-    if (wm <= 0n) throw invalid('width', '階級の幅は正です', ec.BAD_CLASS_WIDTH);
-    if (xs.length === 0) return [];
-    const sh = maxN(S, ws, ss);
-    const xs2 = realign(xs, S, sh);
-    const w = rescale(wm, ws, sh);
-    const st = rescale(sm, ss, sh);
-    const ks = xs2.map((x) => classIndex(x, w, st, right));
-    let k0 = ks[0]!;
-    let k1 = ks[0]!;
-    for (const k of ks) {
-      if (k < k0) k0 = k;
-      if (k > k1) k1 = k;
+    try {
+      const [xs, S] = parseDlist(values);
+      const sp = parseSpec(spec, HIST_KNOWN, ['width']);
+      const [wm, ws] = sDec(sp, 'width');
+      const [sm, ss] = sp.has('start') ? sDec(sp, 'start') : ([0n, 0] as [bigint, number]);
+      const right = Number(specInt(sp, 'right', { lo: 0, hi: 1, default: 0 }));
+      if (wm <= 0n) throw invalid('width', '階級の幅は正です', ec.BAD_CLASS_WIDTH);
+      if (xs.length === 0) return [];
+      const sh = maxN(S, ws, ss);
+      const xs2 = realign(xs, S, sh);
+      const w = rescale(wm, ws, sh);
+      const st = rescale(sm, ss, sh);
+      const ks = xs2.map((x) => classIndex(x, w, st, right));
+      let k0 = ks[0]!;
+      let k1 = ks[0]!;
+      for (const k of ks) {
+        if (k < k0) k0 = k;
+        if (k > k1) k1 = k;
+      }
+      if (k1 - k0 + 1n > BigInt(HIST_MAX)) throw rangeError('階級が多すぎます', ec.TOO_MANY_CLASSES);
+      const cnt = new Map<bigint, number>();
+      for (const k of ks) cnt.set(k, (cnt.get(k) ?? 0) + 1);
+      const out: string[][] = [];
+      for (let k = k0; k <= k1; k++) {
+        const lo = st + k * w;
+        out.push([fmtAns(lo, sh), fmtAns(lo + w, sh), String(cnt.get(k) ?? 0)]);
+      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_HISTOGRAM_BINS, [values, spec]);
     }
-    if (k1 - k0 + 1n > BigInt(HIST_MAX)) throw rangeError('階級が多すぎます', ec.TOO_MANY_CLASSES);
-    const cnt = new Map<bigint, number>();
-    for (const k of ks) cnt.set(k, (cnt.get(k) ?? 0) + 1);
-    const out: string[][] = [];
-    for (let k = k0; k <= k1; k++) {
-      const lo = st + k * w;
-      out.push([fmtAns(lo, sh), fmtAns(lo + w, sh), String(cnt.get(k) ?? 0)]);
-    }
-    return out;
   }
 
   static classOf(value: string, width: string, start: string, right: number): string[] {
-    const [vm, vs] = parseDec(value);
-    const [wm, ws] = parseDec(width);
-    const [sm, ss] = parseDec(start);
-    if (right < 0 || right > 1) throw invalid(null, 'right は 0 か 1 です', com.BAD_ENUM);
-    if (wm <= 0n) throw invalid(null, '階級の幅は正です', ec.BAD_CLASS_WIDTH);
-    const sh = maxN(vs, ws, ss);
-    const x = rescale(vm, vs, sh);
-    const w = rescale(wm, ws, sh);
-    const st = rescale(sm, ss, sh);
-    const k = classIndex(x, w, st, right);
-    const lo = st + k * w;
-    return [fmtAns(lo, sh), fmtAns(lo + w, sh)];
+    try {
+      const [vm, vs] = parseDec(value);
+      const [wm, ws] = parseDec(width);
+      const [sm, ss] = parseDec(start);
+      if (right < 0 || right > 1) throw invalid(null, 'right は 0 か 1 です', com.BAD_ENUM);
+      if (wm <= 0n) throw invalid(null, '階級の幅は正です', ec.BAD_CLASS_WIDTH);
+      const sh = maxN(vs, ws, ss);
+      const x = rescale(vm, vs, sh);
+      const w = rescale(wm, ws, sh);
+      const st = rescale(sm, ss, sh);
+      const k = classIndex(x, w, st, right);
+      const lo = st + k * w;
+      return [fmtAns(lo, sh), fmtAns(lo + w, sh)];
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_HISTOGRAM_CLASS_OF, [value, width, start, right]);
+    }
   }
 }
 
@@ -282,91 +311,99 @@ function orderKeys(keysInOrder: Iterable<string>, order: string): string[] {
 /** クロス集計（aggregate.cross.*） */
 export class Cross {
   static crosstab(table: Rows, spec: string): string[][] {
-    const rows = needRows(table);
-    const sp = parseSpec(spec, CROSS_KNOWN);
-    const agg = sp.get('agg') ?? 'sum';
-    const order = sp.get('order') ?? 'first';
-    const total = Number(specInt(sp, 'total', { lo: 0, hi: 1, default: 0 }));
-    const label = sp.get('label') ?? '合計';
-    if (agg !== 'sum' && agg !== 'count') throw invalid('agg', 'agg は sum か count です', ec.BAD_AGG);
-    if (order !== 'first' && order !== 'asc') throw invalid('order', 'order は first か asc です', ec.BAD_ORDER);
-    for (const r of rows) {
-      if (r.length < (agg === 'sum' ? 3 : 2)) throw invalid(null, '行の列が足りません', ec.ROW_TOO_SHORT);
-    }
-    let xs: bigint[];
-    let S: number;
-    if (agg === 'sum') [xs, S] = colDec(rows, 2);
-    else [xs, S] = [new Array<bigint>(rows.length).fill(0n), 0];
-    if (rows.length === 0) return [];
-    const rk = new Set<string>();
-    const ckk = new Set<string>();
-    for (const r of rows) {
-      rk.add(r[0]!);
-      ckk.add(r[1]!);
-    }
-    const rkeys = orderKeys(rk, order);
-    const ckeys = orderKeys(ckk, order);
-    const cell = new Map<string, Map<string, bigint>>();
-    rows.forEach((r, i) => {
-      let m = cell.get(r[0]!);
-      if (m === undefined) {
-        m = new Map();
-        cell.set(r[0]!, m);
+    try {
+      const rows = needRows(table);
+      const sp = parseSpec(spec, CROSS_KNOWN);
+      const agg = sp.get('agg') ?? 'sum';
+      const order = sp.get('order') ?? 'first';
+      const total = Number(specInt(sp, 'total', { lo: 0, hi: 1, default: 0 }));
+      const label = sp.get('label') ?? '合計';
+      if (agg !== 'sum' && agg !== 'count') throw invalid('agg', 'agg は sum か count です', ec.BAD_AGG);
+      if (order !== 'first' && order !== 'asc') throw invalid('order', 'order は first か asc です', ec.BAD_ORDER);
+      for (const r of rows) {
+        if (r.length < (agg === 'sum' ? 3 : 2)) throw invalid(null, '行の列が足りません', ec.ROW_TOO_SHORT);
       }
-      m.set(r[1]!, (m.get(r[1]!) ?? 0n) + (agg === 'sum' ? xs[i]! : 1n));
-    });
-    const f = (v: bigint): string => (agg === 'sum' ? fmtAns(v, S) : String(ck(v)));
-    const out: string[][] = [['', ...ckeys, ...(total ? [label] : [])]];
-    const coltot: bigint[] = new Array<bigint>(ckeys.length).fill(0n);
-    let grand = 0n;
-    for (const rkey of rkeys) {
-      const line = [rkey];
-      let rt = 0n;
-      ckeys.forEach((ckey, j) => {
-        const v = cell.get(rkey)?.get(ckey) ?? 0n;
-        line.push(f(v));
-        rt += v;
-        coltot[j]! += v;
+      let xs: bigint[];
+      let S: number;
+      if (agg === 'sum') [xs, S] = colDec(rows, 2);
+      else [xs, S] = [new Array<bigint>(rows.length).fill(0n), 0];
+      if (rows.length === 0) return [];
+      const rk = new Set<string>();
+      const ckk = new Set<string>();
+      for (const r of rows) {
+        rk.add(r[0]!);
+        ckk.add(r[1]!);
+      }
+      const rkeys = orderKeys(rk, order);
+      const ckeys = orderKeys(ckk, order);
+      const cell = new Map<string, Map<string, bigint>>();
+      rows.forEach((r, i) => {
+        let m = cell.get(r[0]!);
+        if (m === undefined) {
+          m = new Map();
+          cell.set(r[0]!, m);
+        }
+        m.set(r[1]!, (m.get(r[1]!) ?? 0n) + (agg === 'sum' ? xs[i]! : 1n));
       });
-      grand += rt;
-      if (total) line.push(f(rt));
-      out.push(line);
+      const f = (v: bigint): string => (agg === 'sum' ? fmtAns(v, S) : String(ck(v)));
+      const out: string[][] = [['', ...ckeys, ...(total ? [label] : [])]];
+      const coltot: bigint[] = new Array<bigint>(ckeys.length).fill(0n);
+      let grand = 0n;
+      for (const rkey of rkeys) {
+        const line = [rkey];
+        let rt = 0n;
+        ckeys.forEach((ckey, j) => {
+          const v = cell.get(rkey)?.get(ckey) ?? 0n;
+          line.push(f(v));
+          rt += v;
+          coltot[j]! += v;
+        });
+        grand += rt;
+        if (total) line.push(f(rt));
+        out.push(line);
+      }
+      if (total) out.push([label, ...coltot.map((v) => f(v)), f(grand)]);
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CROSS_CROSSTAB, [table, spec]);
     }
-    if (total) out.push([label, ...coltot.map((v) => f(v)), f(grand)]);
-    return out;
   }
 }
 
 /** キーごとの集計（aggregate.group.*） */
 export class Group {
   static groupBy(table: Rows, spec: string): string[][] {
-    const rows = needRows(table);
-    const sp = parseSpec(spec, GROUP_KNOWN);
-    const order = sp.get('order') ?? 'first';
-    const d = Number(specInt(sp, 'digits', { lo: 0, hi: DIG_FRAC, default: 2 }));
-    const m = Number(specInt(sp, 'mode', { lo: 0, hi: 3, default: 1 }));
-    if (order !== 'first' && order !== 'asc') throw invalid('order', 'order は first か asc です', ec.BAD_ORDER);
-    const [xs, S] = colDec(rows, 1);
-    if (rows.length === 0) return [];
-    const g = new Map<string, bigint[]>();
-    rows.forEach((r, i) => {
-      const k = r[0]!;
-      const l = g.get(k);
-      if (l === undefined) g.set(k, [xs[i]!]);
-      else l.push(xs[i]!);
-    });
-    const out: string[][] = [];
-    for (const key of orderKeys(g.keys(), order)) {
-      const v = g.get(key)!;
-      const t = sumB(v);
-      let mn = v[0]!;
-      let mx = v[0]!;
-      for (const x of v) {
-        if (x < mn) mn = x;
-        if (x > mx) mx = x;
+    try {
+      const rows = needRows(table);
+      const sp = parseSpec(spec, GROUP_KNOWN);
+      const order = sp.get('order') ?? 'first';
+      const d = Number(specInt(sp, 'digits', { lo: 0, hi: DIG_FRAC, default: 2 }));
+      const m = Number(specInt(sp, 'mode', { lo: 0, hi: 3, default: 1 }));
+      if (order !== 'first' && order !== 'asc') throw invalid('order', 'order は first か asc です', ec.BAD_ORDER);
+      const [xs, S] = colDec(rows, 1);
+      if (rows.length === 0) return [];
+      const g = new Map<string, bigint[]>();
+      rows.forEach((r, i) => {
+        const k = r[0]!;
+        const l = g.get(k);
+        if (l === undefined) g.set(k, [xs[i]!]);
+        else l.push(xs[i]!);
+      });
+      const out: string[][] = [];
+      for (const key of orderKeys(g.keys(), order)) {
+        const v = g.get(key)!;
+        const t = sumB(v);
+        let mn = v[0]!;
+        let mx = v[0]!;
+        for (const x of v) {
+          if (x < mn) mn = x;
+          if (x > mx) mx = x;
+        }
+        out.push([key, String(v.length), fmtAns(t, S), fmtDec(mn, S), fmtDec(mx, S), fmtDec(scaledDiv(t, BigInt(v.length), S, d, m), d)]);
       }
-      out.push([key, String(v.length), fmtAns(t, S), fmtDec(mn, S), fmtDec(mx, S), fmtDec(scaledDiv(t, BigInt(v.length), S, d, m), d)]);
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_GROUP_GROUP_BY, [table, spec]);
     }
-    return out;
   }
 }

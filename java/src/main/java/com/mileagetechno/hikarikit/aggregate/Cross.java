@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.aggregate;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.aggregate.AggUtil.colDec;
 import static com.mileagetechno.hikarikit.aggregate.AggUtil.sortedCp;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.ck;
@@ -39,6 +40,14 @@ public final class Cross {
      * spec: agg（sum か count。既定 sum）・order（first か asc。既定 first）・total（既定 0）・label（合計の見出し。既定「合計」）。
      */
     public static List<List<String>> crosstab(List<List<String>> table, String spec) {
+        try {
+            return implCrosstab(table, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_CROSS_CROSSTAB, new Object[] {table, spec});
+        }
+    }
+
+    private static List<List<String>> implCrosstab(List<List<String>> table, String spec) {
         List<List<String>> rows = needRows(table);
         Map<String, String> sp = Spec.parse(spec, KNOWN, Arrays.<String>asList());
         String agg = sp.containsKey("agg") ? sp.get("agg") : "sum";

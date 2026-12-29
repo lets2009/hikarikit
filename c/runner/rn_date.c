@@ -26,7 +26,9 @@ static uf_calendar mkcal(const rn_val *flags, const rn_val *closed)
 static int f_wareki_format(const rn_val *a, rn_buf *o, rn_err *e)
 {
     char buf[64];
-    int rc = uf_wareki_format(a[0].dt.y, a[0].dt.m, a[0].dt.d, rn_int(&a[1]), buf, sizeof buf);
+    int rc;
+    RN_ENUM_RANGE(e, &a[1], UF_WAREKI_KANJI, UF_WAREKI_ALPHA_PAD);
+    rc = uf_wareki_format(a[0].dt.y, a[0].dt.m, a[0].dt.d, rn_int(&a[1]), buf, sizeof buf);
     if (rc < 0) return rn_rc_code(e, rc);
     rn_put_str(o, buf);
     return 0;
@@ -79,7 +81,9 @@ static int f_add_business_days(const rn_val *a, rn_buf *o, rn_err *e)
 static int f_adjust(const rn_val *a, rn_buf *o, rn_err *e)
 {
     uf_calendar c = mkcal(&a[2], &a[3]);
-    int y, m, d, rc = uf_adjust_business_day(&c, a[0].dt.y, a[0].dt.m, a[0].dt.d, rn_int(&a[1]), &y, &m, &d);
+    int y, m, d, rc;
+    RN_ENUM_RANGE(e, &a[1], UF_ADJ_NONE, UF_ADJ_MODIFIED_PRECEDING);
+    rc = uf_adjust_business_day(&c, a[0].dt.y, a[0].dt.m, a[0].dt.d, rn_int(&a[1]), &y, &m, &d);
     if (rc < 0) return rn_rc_code(e, rc);
     rn_put_date(o, y, m, d);
     return 0;
@@ -98,8 +102,9 @@ static int f_count(const rn_val *a, rn_buf *o, rn_err *e)
 static int f_payment_date(const rn_val *a, rn_buf *o, rn_err *e)
 {
     uf_calendar c = mkcal(&a[5], &a[6]);
-    int y, m, d;
-    int rc = uf_payment_date(&c, a[0].dt.y, a[0].dt.m, a[0].dt.d, rn_int(&a[1]), rn_int(&a[2]), rn_int(&a[3]),
+    int y, m, d, rc;
+    RN_ENUM_RANGE(e, &a[4], UF_ADJ_NONE, UF_ADJ_MODIFIED_PRECEDING);
+    rc = uf_payment_date(&c, a[0].dt.y, a[0].dt.m, a[0].dt.d, rn_int(&a[1]), rn_int(&a[2]), rn_int(&a[3]),
                              rn_int(&a[4]), &y, &m, &d);
     if (rc < 0) return rn_rc_code(e, rc);
     rn_put_date(o, y, m, d);

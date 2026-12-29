@@ -1,0 +1,411 @@
+# ありえない値の正解表（dates）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+dates.ages.age	0000-01-01	2026-12-08						!INVALID
+dates.ages.age	2000-02-29	0000-01-01						!INVALID
+dates.ages.age	2000-02-29	0001-01-01						!INVALID
+dates.ages.age	2100-01-01	2026-12-08						!INVALID
+dates.ages.school_entry_year	0000-01-01							!INVALID
+dates.ages.school_grade	0000-01-01	2026-12-09						!INVALID
+dates.ages.school_grade	2008-04-02	0000-01-01						!INVALID
+dates.ages.school_grade	2008-04-02	0001-01-01						!INVALID
+dates.ages.school_grade	2100-01-01	2026-12-09						!INVALID
+dates.business_calendar.add_business_days	0000-01-01	1	7					!INVALID
+dates.business_calendar.add_business_days	0001-01-01	1	7					!RANGE
+dates.business_calendar.add_business_days	2024-02-28	1	7	2026-02-30				!INVALID
+dates.business_calendar.add_business_days	2024-02-28	1000000	7					!RANGE
+dates.business_calendar.add_business_days	9999-12-31	1	7					!RANGE
+dates.business_calendar.adjust	0000-01-01	3	7					!INVALID
+dates.business_calendar.adjust	0001-01-01	3	7					!RANGE
+dates.business_calendar.adjust	2026-01-31	3	7	2026-02-30				!INVALID
+dates.business_calendar.adjust	2026-01-31	5	7					!INVALID
+dates.business_calendar.adjust	9999-12-31	2	-1	9999-12-31				!RANGE
+dates.business_calendar.count_business_days	0000-01-01	2024-02-29	7					!INVALID
+dates.business_calendar.count_business_days	0001-01-01	2024-02-29	7					!RANGE
+dates.business_calendar.count_business_days	2024-02-01	0000-01-01	7					!INVALID
+dates.business_calendar.count_business_days	2024-02-01	0001-01-01	7					!RANGE
+dates.business_calendar.count_business_days	2024-02-01	2024-02-29	7	2026-02-30				!INVALID
+dates.business_calendar.is_business_day	0000-01-01	7						!INVALID
+dates.business_calendar.is_business_day	0001-01-01	7						!RANGE
+dates.business_calendar.is_business_day	2026-12-29	7	2026-02-30					!INVALID
+dates.business_calendar.nth_business_day_of_month	0	8	10	7				!RANGE
+dates.business_calendar.nth_business_day_of_month	2026	0	10	7				!INVALID
+dates.business_calendar.nth_business_day_of_month	2026	8	0	7				!INVALID
+dates.business_calendar.nth_business_day_of_month	2026	8	10	7	2026-02-30			!INVALID
+dates.business_calendar.nth_business_day_of_month	2026	8	1000000	7				!INVALID
+dates.business_calendar.payment_date	0000-01-01	20	1	10	1	7		!INVALID
+dates.business_calendar.payment_date	0001-01-01	20	1	10	1	7		!RANGE
+dates.business_calendar.payment_date	2026-12-21	-1	1	10	1	7		!INVALID
+dates.business_calendar.payment_date	2026-12-21	20	-1	10	1	7		!INVALID
+dates.business_calendar.payment_date	2026-12-21	20	1	-1	1	7		!INVALID
+dates.business_calendar.payment_date	2026-12-21	20	1	10	1	7	2026-02-30	!INVALID
+dates.business_calendar.payment_date	2026-12-21	20	1	10	5	7		!INVALID
+dates.business_calendar.payment_date	9999-12-31	20	1	10	1	7		!RANGE
+dates.calc.add_days	0000-01-01	1						!INVALID
+dates.calc.add_days	0001-02-28	2147483647						!RANGE
+dates.calc.add_days	9999-12-31	1						!RANGE
+dates.calc.add_months	0000-01-01	1	0					!INVALID
+dates.calc.add_months	2026-01-31	1	3					!INVALID
+dates.calc.add_months	2026-01-31	1000000	2					!RANGE
+dates.calc.add_months	9999-12-31	1	0					!RANGE
+dates.calc.add_weeks	0000-01-01	1						!INVALID
+dates.calc.add_weeks	0004-02-29	1000000						!RANGE
+dates.calc.add_weeks	9999-12-31	1						!RANGE
+dates.calc.add_year_month		1						!INVALID
+dates.calc.add_year_month	2026-01	1000000						!RANGE
+dates.calc.add_years	0000-01-01	4	1					!INVALID
+dates.calc.add_years	2024-02-29	1000000	0					!RANGE
+dates.calc.add_years	2024-02-29	4	2					!INVALID
+dates.calc.add_years	9999-12-31	4	1					!RANGE
+dates.calc.add_ymd	0000-01-01	2	3	4	2			!INVALID
+dates.calc.add_ymd	2026-01-31	1000000	3	4	2			!RANGE
+dates.calc.add_ymd	2026-01-31	2	1000000	4	2			!RANGE
+dates.calc.add_ymd	2026-01-31	2	3	2147483647	2			!RANGE
+dates.calc.add_ymd	2026-01-31	2	3	4	3			!INVALID
+dates.calc.add_ymd	9999-12-31	2	3	4	2			!RANGE
+dates.calc.day_of_year	0000-01-01							!INVALID
+dates.calc.days_in_month	0	1						!RANGE
+dates.calc.days_in_month	4	0						!INVALID
+dates.calc.diff_days	0000-01-01	2027-02-28						!INVALID
+dates.calc.diff_days	1900-02-28	0000-01-01						!INVALID
+dates.calc.diff_months	0000-01-01	2027-02-28						!INVALID
+dates.calc.diff_months	1900-02-28	0000-01-01						!INVALID
+dates.calc.diff_weeks	0000-01-01	2027-02-28						!INVALID
+dates.calc.diff_weeks	1900-02-28	0000-01-01						!INVALID
+dates.calc.diff_year_month		2026-01						!INVALID
+dates.calc.diff_year_month	2026-12							!INVALID
+dates.calc.diff_years	0000-01-01	2027-02-28						!INVALID
+dates.calc.diff_years	1900-02-28	0000-01-01						!INVALID
+dates.calc.diff_ymd	0000-01-01	2028-02-29						!INVALID
+dates.calc.diff_ymd	2024-01-31	0000-01-01						!INVALID
+dates.calc.diff_ymd	2024-01-31	0001-01-01						!INVALID
+dates.calc.diff_ymd	2100-01-01	2028-02-29						!INVALID
+dates.calc.end_of_month	0000-01-01							!INVALID
+dates.calc.eto_of_day	0000-01-01							!INVALID
+dates.calc.eto_of_year	0							!RANGE
+dates.calc.first_of_month	0000-01-01							!INVALID
+dates.calc.fiscal_half	0000-01-01	1						!INVALID
+dates.calc.fiscal_half	0001-04-01	0						!INVALID
+dates.calc.fiscal_quarter	0000-01-01	1						!INVALID
+dates.calc.fiscal_quarter	0001-04-01	0						!INVALID
+dates.calc.fiscal_year	0000-01-01	2						!INVALID
+dates.calc.fiscal_year	1873-01-01	0						!INVALID
+dates.calc.fiscal_year_end	0	4						!RANGE
+dates.calc.fiscal_year_end	1	0						!INVALID
+dates.calc.fiscal_year_start	0	4						!RANGE
+dates.calc.fiscal_year_start	1	0						!INVALID
+dates.calc.is_leap_year	0							!RANGE
+dates.calc.is_weekend	0000-01-01							!INVALID
+dates.calc.iso_week	0000-01-01							!INVALID
+dates.calc.iso_week_year	0000-01-01							!INVALID
+dates.calc.list_days	0000-01-01	2026-12-31	1					!INVALID
+dates.calc.list_days	0001-01-01	2026-12-31	1					!RANGE
+dates.calc.list_days	2026-12-01	0000-01-01	1					!INVALID
+dates.calc.list_days	2026-12-01	2026-12-31	0					!INVALID
+dates.calc.list_days	2026-12-01	2100-01-01	1					!RANGE
+dates.calc.list_year_months		2026-12						!INVALID
+dates.calc.list_year_months	2026-01							!INVALID
+dates.calc.next_weekday	0000-01-01	5	true					!INVALID
+dates.calc.next_weekday	0001-01-01	8	true					!INVALID
+dates.calc.next_weekday	9999-12-31	1	false					!RANGE
+dates.calc.nth_weekday	0	1	1	7				!RANGE
+dates.calc.nth_weekday	1	0	1	7				!INVALID
+dates.calc.nth_weekday	1	1	0	7				!INVALID
+dates.calc.nth_weekday	1	1	1	8				!INVALID
+dates.calc.overlap_days	0000-01-01	2026-04-30	2026-04-01	2026-04-30				!INVALID
+dates.calc.overlap_days	2026-04-01	0000-01-01	2026-04-01	2026-04-30				!INVALID
+dates.calc.overlap_days	2026-04-01	0001-01-01	2026-04-01	2026-04-30				!INVALID
+dates.calc.overlap_days	2026-04-01	2026-04-30	0000-01-01	2026-04-30				!INVALID
+dates.calc.overlap_days	2026-04-01	2026-04-30	2026-04-01	0000-01-01				!INVALID
+dates.calc.overlap_days	2026-04-01	2026-04-30	2026-04-01	0001-01-01				!INVALID
+dates.calc.overlap_days	2026-04-01	2026-04-30	2100-01-01	2026-04-30				!INVALID
+dates.calc.overlap_days	2100-01-01	2026-04-30	2026-04-01	2026-04-30				!INVALID
+dates.calc.overlaps	0000-01-01	2026-04-30	2026-04-01	2026-04-30				!INVALID
+dates.calc.overlaps	2026-04-01	0000-01-01	2026-04-01	2026-04-30				!INVALID
+dates.calc.overlaps	2026-04-01	0001-01-01	2026-04-01	2026-04-30				!INVALID
+dates.calc.overlaps	2026-04-01	2026-04-30	0000-01-01	2026-04-30				!INVALID
+dates.calc.overlaps	2026-04-01	2026-04-30	2026-04-01	0000-01-01				!INVALID
+dates.calc.overlaps	2026-04-01	2026-04-30	2026-04-01	0001-01-01				!INVALID
+dates.calc.overlaps	2026-04-01	2026-04-30	2100-01-01	2026-04-30				!INVALID
+dates.calc.overlaps	2100-01-01	2026-04-30	2026-04-01	2026-04-30				!INVALID
+dates.calc.prev_weekday	0000-01-01	1	true					!INVALID
+dates.calc.prev_weekday	0001-01-01	3	true					!RANGE
+dates.calc.prev_weekday	1999-12-31	8	true					!INVALID
+dates.calc.quarter_end	0000-01-01	4						!INVALID
+dates.calc.quarter_end	1873-01-01	0						!INVALID
+dates.calc.quarter_end	9999-12-31	4						!RANGE
+dates.calc.quarter_start	0000-01-01	4						!INVALID
+dates.calc.quarter_start	1873-01-01	0						!INVALID
+dates.calc.week_end	0000-01-01	0						!INVALID
+dates.calc.week_end	0001-01-01	2						!INVALID
+dates.calc.week_end	9999-12-31	0						!RANGE
+dates.calc.week_of_month	0000-01-01	0						!INVALID
+dates.calc.week_of_month	2026-03-07	2						!INVALID
+dates.calc.week_start	0000-01-01	0						!INVALID
+dates.calc.week_start	0001-01-01	2						!INVALID
+dates.calc.weekday	0000-01-01	0						!INVALID
+dates.calc.weekday	0001-01-01	2						!INVALID
+dates.calc.weekday_name	0000-01-01	0						!INVALID
+dates.calc.weekday_name	2026-12-27	4						!INVALID
+dates.calendar.add_business_days	0000-01-01	2	base=std					!INVALID
+dates.calendar.add_business_days	0001-01-01	2	base=std					!RANGE
+dates.calendar.add_business_days	2026-05-01	20	holiday=jp;weekly=su					!INVALID@weekly:1
+dates.calendar.add_business_days	2026-12-09	1000000	base=std					!RANGE
+dates.calendar.add_business_days	2026-12-09	2						!INVALID@
+dates.calendar.add_business_days	2026-12-09	2	base=st					!INVALID@base
+dates.calendar.add_business_days	9999-12-31	2	base=std					!RANGE
+dates.calendar.add_business_minutes		1	09:00-18:00	base=gov				!INVALID
+dates.calendar.add_business_minutes	2026-12-28 17:30	-1	09:00-18:00	base=gov				!INVALID
+dates.calendar.add_business_minutes	2026-12-28 17:30	1		base=gov				!INVALID
+dates.calendar.add_business_minutes	2026-12-28 17:30	1	09:00-18:00					!INVALID@
+dates.calendar.add_business_minutes	2026-12-28 17:30	1	09:00-18:00	base=go				!INVALID@base
+dates.calendar.add_business_minutes	2026-12-28 17:30	2147483647	09:00-18:00	base=gov				!RANGE
+dates.calendar.add_business_minutes	２０２６－１２－２８ １７：３０	1	09:00-18:00	base=gov				!INVALID
+dates.calendar.adjust	0000-01-01	0	base=std					!INVALID
+dates.calendar.adjust	0001-01-01	4	holiday=jp					!RANGE
+dates.calendar.adjust	2026-12-12	0						!INVALID@
+dates.calendar.adjust	2026-12-12	0	base=st					!INVALID@base
+dates.calendar.adjust	2026-12-12	5	base=std					!INVALID
+dates.calendar.business_days_in_month	0	1	base=gov					!RANGE
+dates.calendar.business_days_in_month	2026	0	base=gov					!INVALID
+dates.calendar.business_days_in_month	2026	1						!INVALID@
+dates.calendar.business_days_in_month	2026	1	base=go					!INVALID@base
+dates.calendar.business_days_in_month	2026	8	nth=2sat,4sat;weekly=sun,we					!INVALID@weekly:2
+dates.calendar.business_minutes_between		2026-12-10 10:00	09:00-18:00	base=std				!INVALID
+dates.calendar.business_minutes_between	2026-12-01 00:00	2027-01-01 00:00		base=std				!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00		09:00-18:00	base=std				!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-18:00					!INVALID@
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-18:00	base=st				!INVALID@base
+dates.calendar.business_minutes_between	2026-12-09 10:00	２０２６－１２－１０ １０：００	09:00-18:00	base=std				!INVALID
+dates.calendar.business_minutes_between	２０２６－１２－０９ １０：００	2026-12-10 10:00	09:00-18:00	base=std				!INVALID
+dates.calendar.closed_reason	0000-01-01	base=gov						!INVALID
+dates.calendar.closed_reason	0001-01-01	base=gov						!RANGE
+dates.calendar.closed_reason	2026-05-03							!INVALID@
+dates.calendar.closed_reason	2026-05-03	base=go						!INVALID@base
+dates.calendar.closed_reason	2027-05-17	dates=2027-05-1						!INVALID@dates:1
+dates.calendar.count_business_days	0000-01-01	2026-12-12	base=gov					!INVALID
+dates.calendar.count_business_days	0001-01-01	2026-12-12	base=gov					!RANGE
+dates.calendar.count_business_days	2026-09-15	2026-09-25						!INVALID@
+dates.calendar.count_business_days	2026-09-15	2026-09-25	nth=2sat,4sat;weekly=sun,we					!INVALID@weekly:2
+dates.calendar.count_business_days	2026-12-12	0000-01-01	base=gov					!INVALID
+dates.calendar.count_business_days	2026-12-12	0001-01-01	base=gov					!RANGE
+dates.calendar.count_business_days	2026-12-12	2026-12-12	base=go					!INVALID@base
+dates.calendar.is_business_day	0000-01-01	;;;						!INVALID
+dates.calendar.is_business_day	0001-01-01	base=bank;weekly=thu						!RANGE
+dates.calendar.is_business_day	2026-12-10							!INVALID@
+dates.calendar.is_business_day	2026-12-31	base=bank;weekly=th						!INVALID@weekly:1
+dates.calendar.last_business_day	0	1	base=gov					!RANGE
+dates.calendar.last_business_day	2026	0	base=gov					!INVALID
+dates.calendar.last_business_day	2026	1						!INVALID@
+dates.calendar.last_business_day	2026	1	base=go					!INVALID@base
+dates.calendar.last_business_day	2026	8	nth=2sat,4sat;weekly=sun,we					!INVALID@weekly:2
+dates.calendar.list_business_days	0000-01-01	2026-12-31	base=gov					!INVALID
+dates.calendar.list_business_days	0001-01-01	2024-03-04	weekly=sat,sun;nth=-1fri					!RANGE
+dates.calendar.list_business_days	0001-01-01	2026-12-31	base=gov					!RANGE
+dates.calendar.list_business_days	2024-02-26	2024-03-04						!INVALID@
+dates.calendar.list_business_days	2024-02-26	2024-03-04	weekly=sat,sun;nth=-1fr					!INVALID@nth:1
+dates.calendar.list_business_days	2026-12-01	0000-01-01	base=gov					!INVALID
+dates.calendar.list_business_days	2026-12-01	2026-12-31	base=go					!INVALID@base
+dates.calendar.list_business_days	2026-12-01	2100-01-01	base=gov					!RANGE
+dates.calendar.list_closed_days	0000-01-01	2026-12-09	base=gov					!INVALID
+dates.calendar.list_closed_days	0001-01-01	2024-03-04	nth=2sat,4sat;weekly=sun,wed					!RANGE
+dates.calendar.list_closed_days	0001-01-01	2026-12-09	base=gov					!RANGE
+dates.calendar.list_closed_days	2024-02-26	2024-03-04						!INVALID@
+dates.calendar.list_closed_days	2024-02-26	2024-03-04	nth=2sat,4sat;weekly=sun,we					!INVALID@weekly:2
+dates.calendar.list_closed_days	2026-12-09	0000-01-01	base=gov					!INVALID
+dates.calendar.list_closed_days	2026-12-09	2026-12-09	base=go					!INVALID@base
+dates.calendar.list_closed_days	2026-12-09	2100-01-01	base=gov					!RANGE
+dates.calendar.next_business_day	0000-01-01	base=std						!INVALID
+dates.calendar.next_business_day	0001-01-01	base=std						!RANGE
+dates.calendar.next_business_day	2026-01-31							!INVALID@
+dates.calendar.next_business_day	2026-01-31	weekly=sat,sun;nth=-1fr						!INVALID@nth:1
+dates.calendar.next_business_day	2026-12-24	base=st						!INVALID@base
+dates.calendar.next_business_day	9999-12-31	base=std						!RANGE
+dates.calendar.normalize								!INVALID@
+dates.calendar.normalize	base=std;weekly=we							!INVALID@weekly:1
+dates.calendar.nth_business_day	0	1	2	base=gov				!RANGE
+dates.calendar.nth_business_day	2026	0	2	base=gov				!INVALID
+dates.calendar.nth_business_day	2026	1	0	base=gov				!INVALID
+dates.calendar.nth_business_day	2026	1	1000000	base=gov				!INVALID
+dates.calendar.nth_business_day	2026	1	2					!INVALID@
+dates.calendar.nth_business_day	2026	1	2	base=go				!INVALID@base
+dates.calendar.nth_business_day	2026	8	1	nth=2sat,4sat;weekly=sun,we				!INVALID@weekly:2
+dates.calendar.prev_business_day	0000-01-01	base=std						!INVALID
+dates.calendar.prev_business_day	0001-01-01	base=std						!RANGE
+dates.calendar.prev_business_day	1800-01-01	base=std						!RANGE
+dates.calendar.prev_business_day	2026-06-30							!INVALID@
+dates.calendar.prev_business_day	2026-06-30	weekly=sat,sun;nth=-1fr						!INVALID@nth:1
+dates.calendar.prev_business_day	2026-12-24	base=st						!INVALID@base
+dates.holidays.is_holiday	0000-01-01							!INVALID
+dates.holidays.is_holiday	0001-01-01							!RANGE
+dates.holidays.list_range	0000-01-01	1955-12-31						!INVALID
+dates.holidays.list_range	0001-01-01	1955-12-31						!RANGE
+dates.holidays.list_range	1955-01-01	0000-01-01						!INVALID
+dates.holidays.list_range	1955-01-01	0001-01-01						!RANGE
+dates.holidays.list_year	0							!RANGE
+dates.holidays.name_of	0000-01-01							!INVALID
+dates.holidays.name_of	0001-01-01							!RANGE
+dates.holidays.next_holiday	0000-01-01							!INVALID
+dates.holidays.next_holiday	0001-01-01							!RANGE
+dates.koyomi.lunar_date	0000-01-01							!INVALID
+dates.koyomi.lunar_date	0001-01-01							!RANGE
+dates.koyomi.lunar_month_name	0	true	0					!INVALID
+dates.koyomi.lunar_month_name	1	true	2					!INVALID
+dates.koyomi.rokuyo	0000-01-01							!INVALID
+dates.koyomi.rokuyo	0001-01-01							!RANGE
+dates.koyomi.solar_term	0000-01-01							!INVALID
+dates.koyomi.solar_term	0001-01-01							!RANGE
+dates.koyomi.solar_terms_of_year	0							!RANGE
+dates.koyomi.zassetsu_of_year	0							!RANGE
+dates.terms.bill_due_date	0000-01-01	1日	base=std	1				!INVALID
+dates.terms.bill_due_date	0001-01-01	1日	base=std	1				!RANGE
+dates.terms.bill_due_date	2026-12-31		base=std	1				!PARSE
+dates.terms.bill_due_date	2026-12-31	1日		1				!INVALID@
+dates.terms.bill_due_date	2026-12-31	1日	base=st	1				!INVALID@base
+dates.terms.bill_due_date	2026-12-31	1日	base=std	5				!INVALID
+dates.terms.bill_due_date	9999-12-31	1日	base=std	1				!RANGE
+dates.terms.closing_date	0000-01-01	0						!INVALID
+dates.terms.closing_date	1900-02-28	-1						!INVALID
+dates.terms.closing_date	1900-02-28	-9223372036854775808						!INVALID
+dates.terms.closing_date	9999-12-31	25						!RANGE
+dates.terms.closing_dates		2026-12	0					!INVALID
+dates.terms.closing_dates	2026-01		0					!INVALID
+dates.terms.closing_dates	2026-01	2026-12	-1					!INVALID
+dates.terms.closing_period	0000-01-01	0						!INVALID
+dates.terms.closing_period	0001-01-01	25						!RANGE
+dates.terms.closing_period	2026-01-01	-1						!INVALID
+dates.terms.closing_period	2026-01-01	-9223372036854775808						!INVALID
+dates.terms.contract_end	0000-01-01	2年	0					!INVALID
+dates.terms.contract_end	2026-04-01		0					!PARSE
+dates.terms.contract_end	2026-04-01	2年	2					!INVALID
+dates.terms.contract_end	9999-12-31	2年	0					!RANGE
+dates.terms.current_term	0000-01-01	1年	2026-04-01	0				!INVALID
+dates.terms.current_term	0001-01-01	1か月	1993-03-20	0				!RANGE
+dates.terms.current_term	1991-04-26		1993-03-20	0				!PARSE
+dates.terms.current_term	1991-04-26	1か月	9999-12-31	0				!RANGE
+dates.terms.current_term	2026-04-01	1年	0000-01-01	0				!INVALID
+dates.terms.current_term	2026-04-01	1年	0001-01-01	0				!INVALID
+dates.terms.current_term	2026-04-01	1年	2026-04-01	2				!INVALID
+dates.terms.current_term	2026-04-01	1年	9999-12-31	0				!RANGE
+dates.terms.current_term	2100-01-01	1年	2026-04-01	0				!INVALID
+dates.terms.fiscal_month	0000-01-01	0	0					!INVALID
+dates.terms.fiscal_month	2026-01-01	-1	0					!INVALID
+dates.terms.fiscal_month	2026-12-10	0	2					!INVALID
+dates.terms.fiscal_month	9999-12-31	20	0					!RANGE
+dates.terms.fiscal_month_range		0	0					!INVALID
+dates.terms.fiscal_month_range	2026-02	-1	0					!INVALID
+dates.terms.fiscal_month_range	2026-12	0	2					!INVALID
+dates.terms.format								!PARSE
+dates.terms.format	 close=5;after=1;pay=1							!INVALID@ close
+dates.terms.format	close=5;after=1;pay=							!INVALID@pay
+dates.terms.notice_deadline	0000-01-01	3m	0	base=std	1			!INVALID
+dates.terms.notice_deadline	0001-01-01	3m	0	base=std	1			!RANGE
+dates.terms.notice_deadline	1800-01-01	3m	0	base=std	1			!RANGE
+dates.terms.notice_deadline	2024-03-31		0	base=std	1			!PARSE
+dates.terms.notice_deadline	2024-03-31	3m	0		1			!INVALID@
+dates.terms.notice_deadline	2024-03-31	3m	0	base=st	1			!INVALID@base
+dates.terms.notice_deadline	2024-03-31	3m	0	base=std	5			!INVALID
+dates.terms.notice_deadline	2024-03-31	3m	3	base=std	1			!INVALID
+dates.terms.notice_deadline	2027-02-28	1日	0	nth=2sat,4sat;weekly=sun,we	0			!INVALID@weekly:2
+dates.terms.parse								!PARSE
+dates.terms.payment_date	0000-01-01	月末締め翌月末払い	base=std	0				!INVALID
+dates.terms.payment_date	2026-12-08		base=std	0				!PARSE
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い		0				!INVALID@
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い	base=st	0				!INVALID@base
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い	base=std	5				!INVALID
+dates.terms.payment_date	2026-12-26	15日締め翌月15日払い	weekly=sat,su	2				!INVALID@weekly:2
+dates.terms.payment_date	9999-12-31	月末締め翌月末払い	base=std	0				!RANGE
+dates.terms.payment_dates		2026-12	月末締め翌月末払い	base=std	1			!INVALID
+dates.terms.payment_dates	2026-01		月末締め翌月末払い	base=std	1			!INVALID
+dates.terms.payment_dates	2026-01	2026-12		base=std	1			!PARSE
+dates.terms.payment_dates	2026-01	2026-12	月末締め翌月末払い		1			!INVALID@
+dates.terms.payment_dates	2026-01	2026-12	月末締め翌月末払い	base=st	1			!INVALID@base
+dates.terms.payment_dates	2026-01	2026-12	月末締め翌月末払い	base=std	5			!INVALID
+dates.terms.prorate	-1	0001-01-01	0001-01-30	1	2			!INVALID
+dates.terms.prorate	-9223372036854775808	0001-01-01	0001-01-30	1	2			!INVALID
+dates.terms.prorate	0	0000-01-01	2026-12-31	0	0			!INVALID
+dates.terms.prorate	0	0001-01-01	2026-12-31	0	0			!INVALID
+dates.terms.prorate	0	2026-12-15	0000-01-01	0	0			!INVALID
+dates.terms.prorate	0	2026-12-15	0001-01-01	0	0			!INVALID
+dates.terms.prorate	0	2026-12-15	2026-12-31	0	4			!INVALID
+dates.terms.prorate	0	2026-12-15	2026-12-31	2	0			!INVALID
+dates.terms.prorate	0	2026-12-15	2100-01-01	0	0			!INVALID
+dates.terms.prorate	0	2100-01-01	2026-12-31	0	0			!INVALID
+dates.terms.prorate	1000000000000000	0001-01-01	0001-01-30	1	2			!RANGE
+dates.terms.prorate_business	-1	2014-06-10	2014-06-24	base=std	0			!INVALID
+dates.terms.prorate_business	-9223372036854775808	2014-06-10	2014-06-24	base=std	0			!INVALID
+dates.terms.prorate_business	1000000000000000	2014-06-10	2014-06-24	base=std	0			!RANGE
+dates.terms.prorate_business	27595	0000-01-01	2014-06-24	base=std	0			!INVALID
+dates.terms.prorate_business	27595	0001-01-01	2014-06-24	base=std	0			!INVALID
+dates.terms.prorate_business	27595	2014-06-10	0000-01-01	base=std	0			!INVALID
+dates.terms.prorate_business	27595	2014-06-10	0001-01-01	base=std	0			!INVALID
+dates.terms.prorate_business	27595	2014-06-10	2014-06-24		0			!INVALID@
+dates.terms.prorate_business	27595	2014-06-10	2014-06-24	base=st	0			!INVALID@base
+dates.terms.prorate_business	27595	2014-06-10	2014-06-24	base=std	4			!INVALID
+dates.terms.prorate_business	27595	2014-06-10	2100-01-01	base=std	0			!INVALID
+dates.terms.prorate_business	27595	2100-01-01	2014-06-24	base=std	0			!INVALID
+dates.terms.prorate_business	729882002953	2076-10-08	2076-10-30	weekly=sat,su	0			!INVALID@weekly:2
+dates.terms.recur_next		2026-01-01	2026-12-10	5	base=std			!INVALID@spec
+dates.terms.recur_next		2026-01-01	2026-12-10	5	base=std			!INVALID@type
+dates.terms.recur_next	 type=daily	2026-01-01	2026-12-10	5	base=std			!INVALID@ type
+dates.terms.recur_next	type=daily	0000-01-01	2026-12-10	5	base=std			!INVALID
+dates.terms.recur_next	type=daily	2026-01-01	0000-01-01	5	base=std			!INVALID
+dates.terms.recur_next	type=daily	2026-01-01	2026-12-10	0	base=std			!INVALID
+dates.terms.recur_next	type=daily	2026-01-01	2026-12-10	1000000	base=std			!RANGE
+dates.terms.recur_next	type=daily	2026-01-01	2026-12-10	5				!INVALID@
+dates.terms.recur_next	type=daily	2026-01-01	2026-12-10	5	base=st			!INVALID@base
+dates.terms.recur_next	type=daily	2026-01-01	9999-12-31	5	base=std			!RANGE
+dates.terms.recur_next	type=daily	9999-12-31	2026-12-10	5	base=std			!RANGE
+dates.terms.recur_next	type=monthly_day;day=31;short=skip;adjust=	2026-01-01	2026-12-10	5	base=std			!INVALID@adjust
+dates.terms.recur_next	type=monthly_day;day=31;short=skip;adjust=3	2026-01-01	2100-01-01	5	base=std			!RANGE
+dates.terms.recur_next	type=monthly_day;day=31;short=skip;adjust=3	2100-01-01	2026-12-10	5	base=std			!RANGE
+dates.terms.renewal_end	0000-01-01	1年	0	0				!INVALID
+dates.terms.renewal_end	2026-01-31		0	0				!PARSE
+dates.terms.renewal_end	2026-01-31	1年	-1	0				!INVALID
+dates.terms.renewal_end	2026-01-31	1年	0	2				!INVALID
+dates.terms.renewal_end	2026-01-31	1年	1000000	0				!RANGE
+dates.terms.renewal_end	9999-12-31	1年	0	0				!RANGE
+dates.terms.warranty_end	0000-01-01	1年						!INVALID
+dates.terms.warranty_end	2026-02-28							!PARSE
+dates.terms.warranty_end	9999-12-31	1年						!RANGE
+dates.text.format_date	0000-01-01	e						!INVALID
+dates.text.format_date	0001-01-01	e						!RANGE
+dates.text.format_range	0000-01-01	1989-12-31	3					!INVALID
+dates.text.format_range	0001-01-01	1989-12-31	3					!RANGE
+dates.text.format_range	1989-01-01	0000-01-01	3					!INVALID
+dates.text.format_range	1989-01-01	0001-01-01	3					!INVALID
+dates.text.format_range	1989-01-01	1989-12-31	4					!INVALID
+dates.text.format_range	1989-01-01	2100-01-01	3					!RANGE
+dates.text.format_range	2100-01-01	1989-12-31	3					!INVALID
+dates.text.format_year_month		0						!INVALID
+dates.text.format_year_month	1926-12	4						!INVALID
+dates.text.parse_date								!PARSE
+dates.text.parse_date	2026-02-30							!INVALID
+dates.text.parse_year_month								!PARSE
+dates.wareki.code_to_ymd		0						!PARSE
+dates.wareki.code_to_ymd	5080401	2						!INVALID
+dates.wareki.era_of	0000-01-01							!INVALID
+dates.wareki.era_of	0001-01-01							!RANGE
+dates.wareki.era_year	0000-01-01							!INVALID
+dates.wareki.era_year	0001-01-01							!RANGE
+dates.wareki.format	0000-01-01	0						!INVALID
+dates.wareki.format	0001-01-01	0						!RANGE
+dates.wareki.format	1873-01-01	4						!INVALID
+dates.wareki.format_with_rule	0000-01-01	0	0					!INVALID
+dates.wareki.format_with_rule	0001-01-01	0	0					!RANGE
+dates.wareki.format_with_rule	1873-01-01	0	2					!INVALID
+dates.wareki.format_with_rule	1873-01-01	4	0					!INVALID
+dates.wareki.from_code		0						!PARSE
+dates.wareki.from_code	4310430	2						!INVALID
+dates.wareki.parse								!PARSE
+dates.wareki.to_code	0000-01-01	0						!INVALID
+dates.wareki.to_code	0001-01-01	0						!RANGE
+dates.wareki.to_code	1873-01-01	2						!INVALID
+dates.wareki.to_seireki		2						!INVALID
+dates.wareki.to_seireki	M	0						!INVALID
+dates.wareki.to_seireki	M	1000000						!INVALID
+dates.wareki.to_seireki	R	1000000						!RANGE
+dates.wareki.year_from_code		0						!PARSE
+dates.wareki.year_from_code	106	2						!INVALID
+dates.wareki.ymd_to_code		0						!PARSE
+dates.wareki.ymd_to_code	18730101	2						!INVALID

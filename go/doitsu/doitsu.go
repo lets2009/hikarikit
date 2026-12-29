@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"mileage-techno.com/hikarikit/internal/comcodes"
 	"mileage-techno.com/hikarikit/nayose"
 )
 
@@ -435,6 +436,15 @@ func (p PairScore) String() string { return fmt.Sprintf("%d|%s", p.Score, p.Deta
 
 // Pair は 1 件 a・b（文字列の並び）を spec（fields=列:種類:重み,…）で比べる。spec が不正なら *Error（KindInvalid）。
 func Pair(a, b []string, s string) (PairScore, error) {
+	r0, err := pairRaw(a, b, s)
+	if err != nil {
+		err = comcodes.Look(err, lookScorePair, a, b, s)
+	}
+	return r0, err
+}
+
+// pairRaw は Pair の本体（エラーの文に「見る引数」を付ける前）。
+func pairRaw(a, b []string, s string) (PairScore, error) {
 	sp, err := parseSpec(s, "fields")
 	if err != nil {
 		return PairScore{}, err
@@ -477,6 +487,15 @@ func (r PairRow) List() []string {
 
 // Group は表 rows の各件をまとまりに束ね、件番号の順に返す。spec・列・比べる組の数が不正なら *Error。
 func Group(rows [][]string, s string) ([]GroupRow, error) {
+	r0, err := groupRaw(rows, s)
+	if err != nil {
+		err = comcodes.Look(err, lookClusterGroup, rows, s)
+	}
+	return r0, err
+}
+
+// groupRaw は Group の本体（エラーの文に「見る引数」を付ける前）。
+func groupRaw(rows [][]string, s string) ([]GroupRow, error) {
 	sp, norms, edges, err := prepare(rows, s)
 	if err != nil {
 		return nil, err
@@ -529,6 +548,15 @@ func Group(rows [][]string, s string) ([]GroupRow, error) {
 
 // Pairs は比べた組のうち点数がしきい値以上のものを、(A, B) の小さい順に返す。
 func Pairs(rows [][]string, s string) ([]PairRow, error) {
+	r0, err := pairsRaw(rows, s)
+	if err != nil {
+		err = comcodes.Look(err, lookClusterPairs, rows, s)
+	}
+	return r0, err
+}
+
+// pairsRaw は Pairs の本体（エラーの文に「見る引数」を付ける前）。
+func pairsRaw(rows [][]string, s string) ([]PairRow, error) {
 	sp, _, edges, err := prepare(rows, s)
 	if err != nil {
 		return nil, err

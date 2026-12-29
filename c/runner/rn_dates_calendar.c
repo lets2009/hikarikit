@@ -29,7 +29,7 @@ static int fail_cal(rn_err *e, int rc, const uf_cal_err *ce)
         char code[160];
         snprintf(code, sizeof code, "!INVALID@%s", ce->where);
         if (!uf_last_error_code()) return rn_fail(e, "!INTERNAL", "エラー番号がありません");
-        return rn_failf(e, code, "[%s] カレンダーの定義が不正です", uf_last_error_code());
+        return rn_failf(e, code, "[%s] カレンダーの定義が不正です%s", uf_last_error_code(), uf_last_error_detail());
     }
     return rn_rc_code(e, rc);
 }

@@ -29,3 +29,27 @@ pub const TOO_MANY_LEVELS: &str = "HK-HCODE-0009";
 
 /// 段の桁数に入りません
 pub const SEGMENT_OVERFLOW: &str = "HK-HCODE-0010";
+
+// エラーの文に足す引数の指定（内部用。crate::com_error_detail の look に渡す）
+#[allow(dead_code)]
+pub(crate) const LOOK_CODE_VALIDATE: &str = "code,spec|HK-BIZ-0017=1 HK-BIZ-0018=1 HK-BIZ-0019=1 HK-HCODE-0001=1 HK-HCODE-0003=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_CODE_LEVEL: &str = "code,spec|HK-BIZ-0005=1 HK-BIZ-0017=1 HK-BIZ-0018=1 HK-BIZ-0019=1 HK-HCODE-0001=1 HK-HCODE-0004=0 HK-HCODE-0005=0 HK-HCODE-0007=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CODE_SEGMENTS: &str = "code,spec|HK-BIZ-0017=1 HK-BIZ-0018=1 HK-BIZ-0019=1 HK-HCODE-0001=1 HK-HCODE-0004=0 HK-HCODE-0005=0.1 HK-HCODE-0006=0 HK-HCODE-0007=0 HK-HCODE-0008=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CODE_JOIN: &str = "segments,spec|HK-BIZ-0017=1 HK-BIZ-0018=1 HK-BIZ-0019=1 HK-HCODE-0001=1 HK-HCODE-0006=0 HK-HCODE-0007=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CODE_PARENT: &str = "code,spec|HK-BIZ-0017=1 HK-BIZ-0018=1 HK-BIZ-0019=1 HK-HCODE-0001=1 HK-HCODE-0004=0 HK-HCODE-0005=0.1 HK-HCODE-0006=0 HK-HCODE-0007=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CODE_ANCESTORS: &str = "code,spec|HK-BIZ-0017=1 HK-BIZ-0018=1 HK-BIZ-0019=1 HK-HCODE-0001=1 HK-HCODE-0004=0 HK-HCODE-0005=0.1 HK-HCODE-0006=0 HK-HCODE-0007=0 HK-HCODE-0008=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CODE_IS_ANCESTOR: &str = "a,b,spec|HK-BIZ-0017=2 HK-BIZ-0018=2 HK-BIZ-0019=2 HK-HCODE-0001=2 HK-HCODE-0004=0.1 HK-HCODE-0005=0.1.2 HK-HCODE-0006=1 HK-HCODE-0007=0.1";
+#[allow(dead_code)]
+pub(crate) const LOOK_CODE_SORT: &str = "codes,spec|HK-BIZ-0017=1 HK-BIZ-0018=1 HK-BIZ-0019=1 HK-HCODE-0001=1 HK-HCODE-0004=0 HK-HCODE-0005=1 HK-HCODE-0006=0 HK-HCODE-0007=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CODE_TO_TABLE: &str = "codes,spec|HK-BIZ-0017=1 HK-BIZ-0018=1 HK-BIZ-0019=1 HK-HCODE-0001=1 HK-HCODE-0004=0 HK-HCODE-0005=0.1 HK-HCODE-0006=0 HK-HCODE-0007=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CODE_FROM_TABLE: &str = "table,spec|HK-BIZ-0005=1 HK-BIZ-0017=1 HK-BIZ-0018=1 HK-BIZ-0019=1 HK-HCODE-0001=1 HK-TREE-0001=0 HK-TREE-0002=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CODE_NEXT_SIBLING: &str = "codes,parent,spec,fill=|HK-BIZ-0017=2 HK-BIZ-0018=2 HK-BIZ-0019=2 HK-COM-0001=3 HK-HCODE-0001=2 HK-HCODE-0004=0 HK-HCODE-0005=2 HK-HCODE-0006=0.1 HK-HCODE-0007=0.1";

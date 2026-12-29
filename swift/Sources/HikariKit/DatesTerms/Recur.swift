@@ -252,7 +252,7 @@ public enum Recur {
     }
 
     public static func recurNext(_ ruleText: String, _ anchor: CalendarDate, _ from: CalendarDate, _ n: Int,
-                                 _ calendar: String) throws -> [CalendarDate] {
+                                 _ calendar: String) throws -> [CalendarDate] { do {
         let rl = try parseRule(ruleText)
         if n < 1 { throw BizError.invalid("個数は 1 以上です", errorCode: DatesTermsErrorCodes.badCount) }
         if n > TermsCore.listLimit { throw BizError.range("個数は 3700 までです", errorCode: BizcoreErrorCodes.tooManyItems) }
@@ -281,5 +281,8 @@ public enum Recur {
         }
         if done { return out }
         throw BizError.range("予定が 9999-12-31 までに足りません", errorCode: DatesErrorCodes.dateOutOfRange)
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_RECUR_NEXT, [ruleText, anchor, from, n, calendar])
+        }
     }
 }

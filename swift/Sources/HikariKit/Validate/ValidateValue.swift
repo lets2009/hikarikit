@@ -232,16 +232,47 @@ public enum ValidateValue {
     }
 
     public static func isInteger(_ t: String) throws -> Bool { isIntegerInner(t) }
-    public static func isDecimal(_ t: String, _ prec: Int, _ scale: Int) throws -> Bool { try isDecimalInner(t, prec, scale) }
-    public static func isDate(_ t: String, _ mode: Int) throws -> Bool { try isDateInner(t, mode) }
-    public static func isTime(_ t: String, _ mode: Int) throws -> Bool { try isTimeInner(t, mode) }
+    public static func isDecimal(_ t: String, _ prec: Int, _ scale: Int) throws -> Bool { do { return try isDecimalInner(t, prec, scale)
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_VALUE_IS_DECIMAL, [t, prec, scale])
+        }
+    }
+    public static func isDate(_ t: String, _ mode: Int) throws -> Bool { do { return try isDateInner(t, mode)
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_VALUE_IS_DATE, [t, mode])
+        }
+    }
+    public static func isTime(_ t: String, _ mode: Int) throws -> Bool { do { return try isTimeInner(t, mode)
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_VALUE_IS_TIME, [t, mode])
+        }
+    }
     public static func isYearMonth(_ t: String) throws -> Bool { isYearMonthInner(t) }
-    public static func isPostal(_ t: String, _ mode: Int) throws -> Bool { try isPostalInner(t, mode) }
-    public static func isEmail(_ t: String, _ mode: Int) throws -> Bool { try isEmailInner(t, mode) }
-    public static func isCharset(_ t: String, _ classes: Int) throws -> Bool { try isCharsetInner(t, classes) }
-    public static func matchesMask(_ t: String, _ mask: String) throws -> Bool { try matchesMaskInner(t, mask) }
+    public static func isPostal(_ t: String, _ mode: Int) throws -> Bool { do { return try isPostalInner(t, mode)
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_VALUE_IS_POSTAL, [t, mode])
+        }
+    }
+    public static func isEmail(_ t: String, _ mode: Int) throws -> Bool { do { return try isEmailInner(t, mode)
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_VALUE_IS_EMAIL, [t, mode])
+        }
+    }
+    public static func isCharset(_ t: String, _ classes: Int) throws -> Bool { do { return try isCharsetInner(t, classes)
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_VALUE_IS_CHARSET, [t, classes])
+        }
+    }
+    public static func matchesMask(_ t: String, _ mask: String) throws -> Bool { do { return try matchesMaskInner(t, mask)
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_VALUE_MATCHES_MASK, [t, mask])
+        }
+    }
 
-    public static func compareDecimal(_ a: String, _ b: String) throws -> Int {
-        M.decCmp(try M.readNumber(a, 0), try M.readNumber(b, 0))
+    public static func compareDecimal(_ a: String, _ b: String) throws -> Int { do {
+        return M.decCmp(try M.readNumber(a, 0), try M.readNumber(b, 0))
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_VALUE_COMPARE_DECIMAL, [a, b])
+        }
     }
 }

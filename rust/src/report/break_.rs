@@ -1,5 +1,6 @@
 //! report.break: キーが変わる所（小計・合計の行、切れ目の段、累計）。
 
+use crate::com_error_detail::Look;
 use crate::report::error_codes as ec;
 use super::util::{cols, levels, rect, KEY_MAX};
 use crate::bizcore::scaled::{ck128, fmt_dec, need_rows, parse_dec, rescale, N_MAX};
@@ -43,6 +44,12 @@ fn total_row(
 
 /// report.break.insert_totals: キーが変わる所に小計・合計の行を差し込む
 pub fn insert_totals(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
+    insert_totals_body(table, spec)
+        .map_err(|e| e.look(crate::report::error_codes::LOOK_BREAK_INSERT_TOTALS, &[&table, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn insert_totals_body(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
     need_rows(table.len(), N_MAX)?;
     let rows = table;
     let sp = parse_spec(spec, &BREAK_KNOWN, &[])?;
@@ -156,6 +163,12 @@ pub fn insert_totals(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>>
 
 /// report.break.break_levels: 各行の切れ目の段（0 は切れない）
 pub fn break_levels(table: &[Vec<String>], keys: &str) -> Res<Vec<i64>> {
+    break_levels_body(table, keys)
+        .map_err(|e| e.look(crate::report::error_codes::LOOK_BREAK_BREAK_LEVELS, &[&table, &keys]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn break_levels_body(table: &[Vec<String>], keys: &str) -> Res<Vec<i64>> {
     need_rows(table.len(), N_MAX)?;
     let ks = cols(keys, "keys")?;
     if ks.len() > KEY_MAX {
@@ -170,6 +183,12 @@ pub fn break_levels(table: &[Vec<String>], keys: &str) -> Res<Vec<i64>> {
 
 /// report.break.running_total: キーごとの累計（キーが変わると 0 から）
 pub fn running_total(table: &[Vec<String>], spec: &str) -> Res<Vec<String>> {
+    running_total_body(table, spec)
+        .map_err(|e| e.look(crate::report::error_codes::LOOK_BREAK_RUNNING_TOTAL, &[&table, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn running_total_body(table: &[Vec<String>], spec: &str) -> Res<Vec<String>> {
     need_rows(table.len(), N_MAX)?;
     let rows = table;
     let sp = parse_spec(spec, &RUN_KNOWN, &[])?;

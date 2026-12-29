@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.allocate
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
 import com.mileagetechno.hikarikit.money.Rounding
@@ -80,6 +81,14 @@ object Split {
      */
     @JvmStatic
     fun byRatio(total: Long, weights: List<Long>, remainder: Int): List<Long> {
+        try {
+            return byRatioImpl(total, weights, remainder)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_SPLIT_BY_RATIO, arrayOf<Any?>(total, weights, remainder))
+        }
+    }
+
+    private fun byRatioImpl(total: Long, weights: List<Long>, remainder: Int): List<Long> {
         Dec.checkEnum(remainder, REMAINDER_MODES)
         Num.checkLongArg(total)
         Dec.checkLongs(weights)
@@ -93,6 +102,14 @@ object Split {
      */
     @JvmStatic
     fun equal(total: Long, n: Int, remainder: Int): List<Long> {
+        try {
+            return equalImpl(total, n, remainder)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_SPLIT_EQUAL, arrayOf<Any?>(total, n, remainder))
+        }
+    }
+
+    private fun equalImpl(total: Long, n: Int, remainder: Int): List<Long> {
         Dec.checkEnum(remainder, 4)
         Num.checkLongArg(total)
         if (n < 1) throw HikariKitError.invalidMsg("人数が 1 未満です", AllocateErrorCodes.PEOPLE_LESS_THAN_1)
@@ -136,6 +153,14 @@ object Split {
      */
     @JvmStatic
     fun discount(amounts: List<Long>, discount: Long, remainder: Int): List<Long> {
+        try {
+            return discountImpl(amounts, discount, remainder)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_SPLIT_DISCOUNT, arrayOf<Any?>(amounts, discount, remainder))
+        }
+    }
+
+    private fun discountImpl(amounts: List<Long>, discount: Long, remainder: Int): List<Long> {
         Dec.checkEnum(remainder, REMAINDER_MODES)
         Dec.checkLongs(amounts)
         Num.checkLongArg(discount)
@@ -158,6 +183,14 @@ object Split {
      */
     @JvmStatic
     fun taxToLines(nets: List<Long>, rate: Int, rounding: Int, remainder: Int): List<List<String>> {
+        try {
+            return taxToLinesImpl(nets, rate, rounding, remainder)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_SPLIT_TAX_TO_LINES, arrayOf<Any?>(nets, rate, rounding, remainder))
+        }
+    }
+
+    private fun taxToLinesImpl(nets: List<Long>, rate: Int, rounding: Int, remainder: Int): List<List<String>> {
         Dec.checkEnum(rounding, 4)
         Dec.checkEnum(remainder, REMAINDER_MODES)
         Dec.checkLongs(nets)

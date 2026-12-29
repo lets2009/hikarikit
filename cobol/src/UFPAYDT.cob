@@ -3,7 +3,7 @@
       *   CALL 'UFPAYDT' USING UF-CAL 取引日 9(8) 締め日 S9(4)
       *                        何か月後 S9(4) 支払日 S9(4)
       *                        寄せ方 9(1) 結果 9(8) 戻り S9(4)
-      *   締め日・支払日の 0 は月末。月の日数より大きければ月末。
+      *   締め日・支払日は 1〜31。0 か 99 は月末（日数を超えても月末）
       *   何か月後：0=当月 1=翌月 2=翌々月（最大 120）。
       *   寄せ方は UFBDADJ と同じ。
       *
@@ -51,6 +51,8 @@
            END-IF
            IF LK-CLOSING < 0 OR LK-PAYDAY < 0 OR LK-MONTHS < 0
               OR LK-MONTHS > 120
+              OR (LK-CLOSING > 31 AND LK-CLOSING NOT = 99)
+              OR (LK-PAYDAY > 31 AND LK-PAYDAY NOT = 99)
                MOVE "HK-DATE-0009" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK

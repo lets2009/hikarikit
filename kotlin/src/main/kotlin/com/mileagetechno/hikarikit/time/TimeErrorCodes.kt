@@ -49,4 +49,22 @@ object TimeErrorCodes {
 
     /** 日時が範囲の外です */
     const val DATETIME_OUT_OF_RANGE = "HK-TIME-0016"
+
+    // エラーの文に足す引数の指定（内部用。ComErrorDetail.look に渡す。公開しない）
+    internal const val LOOK_CLOCK_PARSE = "text|HK-TIME-0004=0"
+    internal const val LOOK_CLOCK_FORMAT = "time,style=|HK-COM-0001=1 HK-TIME-0001=0"
+    internal const val LOOK_CLOCK_TO_MINUTES = "time|HK-TIME-0001=0"
+    internal const val LOOK_CLOCK_FROM_MINUTES = "minutes|HK-COM-0005=0 HK-TIME-0009=0"
+    internal const val LOOK_CLOCK_DIFF_MINUTES = "from,to,overnight=|HK-TIME-0001=0.1"
+    internal const val LOOK_CLOCK_ADD_MINUTES = "time,minutes|HK-COM-0005=1 HK-TIME-0001=0 HK-TIME-0009=1 HK-TIME-0010=1"
+    internal const val LOOK_CLOCK_OVERLAP_MINUTES = "a_from,a_to,b_from,b_to|HK-TIME-0001=0.1.2.3"
+    internal const val LOOK_DURATION_PARSE = "text|HK-TIME-0004=0"
+    internal const val LOOK_DURATION_FORMAT = "minutes,style=|HK-COM-0001=1 HK-COM-0005=0 HK-TIME-0012=0"
+    internal const val LOOK_DURATION_TO_DECIMAL = "minutes,digits=,mode=|HK-COM-0001=2 HK-COM-0005=0 HK-TIME-0007=1 HK-TIME-0012=0"
+    internal const val LOOK_DURATION_FROM_DECIMAL = "text,mode=|HK-COM-0001=1 HK-TIME-0004=0 HK-TIME-0012=0"
+    internal const val LOOK_DURATION_HMS_TO_SECONDS = "text|HK-TIME-0004=0"
+    internal const val LOOK_DURATION_SECONDS_TO_HMS = "seconds|HK-COM-0005=0 HK-TIME-0012=0"
+    internal const val LOOK_DURATION_ROUND_MINUTES = "minutes,unit=,mode=|HK-COM-0001=2 HK-COM-0005=0 HK-TIME-0008=1 HK-TIME-0012=0"
+    internal const val LOOK_DATETIME_ADD_MINUTES = "datetime,minutes|HK-COM-0005=1 HK-TIME-0010=1 HK-TIME-0014=0"
+    internal const val LOOK_DATETIME_DIFF_MINUTES = "from,to|HK-TIME-0014=0.1"
 }

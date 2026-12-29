@@ -24,12 +24,12 @@ public enum Wareki {
     /// 日付の元号。範囲外は RANGE
     public static func eraOf(_ date: CalendarDate) throws -> Era {
         if date < minDate {
-            throw HikariKitDateError(.range, "1873-01-01 より前は扱えません: \(date)", errorCode: DatesErrorCodes.warekiOutOfRange)
+            throw HikariKitDateError(.range, "1873-01-01 より前は扱えません", errorCode: DatesErrorCodes.warekiOutOfRange)
         }
         for e in Era.allCases.reversed() where !(date < e.start) {
             return e
         }
-        throw HikariKitDateError(.range, "元号が見つかりません: \(date)", errorCode: DatesErrorCodes.warekiOutOfRange) // 元号の表の更新に備えた守り
+        throw HikariKitDateError(.range, "元号が見つかりません", errorCode: DatesErrorCodes.warekiOutOfRange) // 元号の表の更新に備えた守り
     }
 
     /// 和暦の年（元年は 1）
@@ -41,24 +41,24 @@ public enum Wareki {
     /// その元号の期間に無い日付（平成31年5月1日 など）は INVALID。
     public static func toDate(era: Era, eraYear: Int, month: Int, day: Int) throws -> CalendarDate {
         if eraYear < 1 || eraYear > 9999 - era.start.year + 1 {
-            throw HikariKitDateError(.invalid, "和暦の年が不正です: \(eraYear)", errorCode: DatesErrorCodes.badEraYear)
+            throw HikariKitDateError(.invalid, "和暦の年が不正です", errorCode: DatesErrorCodes.badEraYear)
         }
         let y = era.start.year + eraYear - 1
         if month < 1 || month > 12 || day < 1 || day > CalendarDate.daysInMonth(year: y, month: month) {
-            throw HikariKitDateError(.invalid, "存在しない日付です: \(era.kanji)\(eraYear)年\(month)月\(day)日", errorCode: ComErrorCodes.noSuchDate)
+            throw HikariKitDateError(.invalid, "存在しない日付です", errorCode: ComErrorCodes.noSuchDate)
         }
         let d = CalendarDate(unchecked: y, month, day)
         if d < minDate {
-            throw HikariKitDateError(.range, "1873-01-01 より前は扱えません: \(d)", errorCode: DatesErrorCodes.warekiOutOfRange)
+            throw HikariKitDateError(.range, "1873-01-01 より前は扱えません", errorCode: DatesErrorCodes.warekiOutOfRange)
         }
         if try eraOf(d) != era {
-            throw HikariKitDateError(.invalid, "\(era.kanji)の期間外です: \(era.kanji)\(eraYear)年\(month)月\(day)日", errorCode: DatesErrorCodes.outsideEra)
+            throw HikariKitDateError(.invalid, "\(era.kanji)の期間外です", errorCode: DatesErrorCodes.outsideEra)
         }
         return d
     }
 
     /// 和暦の文字列にする
-    public static func format(_ date: CalendarDate, style: Style = .kanji) throws -> String {
+    public static func format(_ date: CalendarDate, style: Style = .kanji) throws -> String { do {
         let era = try eraOf(date)
         let ey = try eraYear(date)
         let m = date.month
@@ -73,6 +73,9 @@ public enum Wareki {
         case .alphaPad:
             return era.letter + pad(ey, 2) + "." + pad(m, 2) + "." + pad(d, 2)
         }
+        } catch let lookError {
+            throw lookAt(lookError, DatesErrorCodes.LOOK_WAREKI_FORMAT, [date, style])
+        }
     }
 
     /// 和暦の文字列を読む。
@@ -81,7 +84,7 @@ public enum Wareki {
     ///     R1.5.1 / r01/05/01 / R1-5-1 / 令1.5.1 / Ｒ１．５．１（全角も可・空白は無視）
     ///
     /// 読めない形は PARSE、元号の期間外・存在しない日付は INVALID、範囲外は RANGE。
-    public static func parse(_ text: String) throws -> CalendarDate {
+    public static func parse(_ text: String) throws -> CalendarDate { do {
         var s = normalize(text)
         if s.count == 7, s[0].value >= 0x31, s[0].value <= 0x35, s.allSatisfy({ $0.value >= 0x30 && $0.value <= 0x39 }) {
             // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
@@ -139,6 +142,9 @@ public enum Wareki {
         }
         if pos != s.count { throw parseError(text) }
         return try toDate(era: eraFound, eraYear: ey, month: m, day: d)
+        } catch let lookError {
+            throw lookAt(lookError, DatesErrorCodes.LOOK_WAREKI_PARSE, [text])
+        }
     }
 
     private static func hasPrefix(_ s: [Unicode.Scalar], _ p: [Unicode.Scalar], at: Int) -> Bool {
@@ -194,6 +200,6 @@ public enum Wareki {
     }
 
     private static func parseError(_ text: String) -> HikariKitDateError {
-        HikariKitDateError(.parse, "和暦として読めません: \(text)", errorCode: DatesErrorCodes.warekiUnreadable)
+        HikariKitDateError(.parse, "和暦として読めません", errorCode: DatesErrorCodes.warekiUnreadable)
     }
 }

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
@@ -27,6 +28,14 @@ public final class Format {
      * @return 小数の文字列
      */
     public static String fixed(long value, int scale, boolean withComma) {
+        try {
+            return implFixed(value, scale, withComma);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_FORMAT_FIXED, new Object[] {value, scale, withComma});
+        }
+    }
+
+    private static String implFixed(long value, int scale, boolean withComma) {
         Num.checkLongArg(value);
         if (scale < 0 || scale > 18) {
             throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.SCALE_OUT_OF_RANGE);
@@ -53,6 +62,14 @@ public final class Format {
      * @return 文字列
      */
     public static String negative(long amount, int style) {
+        try {
+            return implNegative(amount, style);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_FORMAT_NEGATIVE, new Object[] {amount, style});
+        }
+    }
+
+    private static String implNegative(long amount, int style) {
         Check.enumRange(style, 4);
         Num.checkLongArg(amount);
         String s = Check.commas(absDigits(amount));
@@ -79,6 +96,14 @@ public final class Format {
      * @return 文字列
      */
     public static String manOku(long amount, int style) {
+        try {
+            return implManOku(amount, style);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_FORMAT_MAN_OKU, new Object[] {amount, style});
+        }
+    }
+
+    private static String implManOku(long amount, int style) {
         Check.enumRange(style, 2);
         Num.checkLongArg(amount);
         long a = Math.abs(amount);
@@ -111,6 +136,14 @@ public final class Format {
      * @return 固定小数の整数
      */
     public static long toUnit(long amount, int unit, int scale, int rounding) {
+        try {
+            return implToUnit(amount, unit, scale, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_FORMAT_TO_UNIT, new Object[] {amount, unit, scale, rounding});
+        }
+    }
+
+    private static long implToUnit(long amount, int unit, int scale, int rounding) {
         Check.enumRange(unit, 6);
         Check.mode(rounding);
         Num.checkLongArg(amount);
@@ -138,6 +171,14 @@ public final class Format {
      * @return 金額（円）
      */
     public static long fromUnit(long value, int scale, int unit, int rounding) {
+        try {
+            return implFromUnit(value, scale, unit, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_FORMAT_FROM_UNIT, new Object[] {value, scale, unit, rounding});
+        }
+    }
+
+    private static long implFromUnit(long value, int scale, int unit, int rounding) {
         Check.enumRange(unit, 6);
         Check.mode(rounding);
         Num.checkLongArg(value);

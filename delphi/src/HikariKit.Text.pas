@@ -503,7 +503,15 @@ end;
 
 class function TZengin.ToZengin(const S: UnicodeString; Ext: Boolean): UnicodeString;
 begin
-  Result := ZenginConvert(S, Ext, 0);
+  try
+    Result := ZenginConvert(S, Ext, 0);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_ZENGIN_TO_ZENGIN, [S, Ext]);
+      raise;
+    end;
+  end;
 end;
 
 class function TZengin.ToZenginBytes(const S: UnicodeString; Ext: Boolean): TUniBytes;
@@ -511,16 +519,24 @@ var
   Z: UnicodeString;
   I, C: Integer;
 begin
-  Z := ToZengin(S, Ext);
-  Result := nil;
-  SetLength(Result, Length(Z));
-  for I := 1 to Length(Z) do
-  begin
-    C := Ord(Z[I]);
-    if C < $80 then
-      Result[I - 1] := C
-    else
-      Result[I - 1] := (C - $FF61 + $A1) and $FF;
+  try
+    Z := ToZengin(S, Ext);
+    Result := nil;
+    SetLength(Result, Length(Z));
+    for I := 1 to Length(Z) do
+    begin
+      C := Ord(Z[I]);
+      if C < $80 then
+        Result[I - 1] := C
+      else
+        Result[I - 1] := (C - $FF61 + $A1) and $FF;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_ZENGIN_TO_ZENGIN_BYTES, [S, Ext]);
+      raise;
+    end;
   end;
 end;
 
@@ -622,62 +638,70 @@ var
   Found, AfterAbbrev, Head, Tail: Boolean;
   Cat: TZenginCategory;
 begin
-  Cps := ToCodePoints(S);
-  Start := 0;
-  EndPos := Length(Cps);
-  while (Start < EndPos) and IsSpaceCp(Cps[Start]) do
-    Inc(Start);
-  while (EndPos > Start) and IsSpaceCp(Cps[EndPos - 1]) do
-    Dec(EndPos);
-  Result := '';
-  Hit.Category := zcCorp;
-  Hit.Name := '';
-  Hit.Kana := '';
-  for Cat := Low(TZenginCategory) to High(TZenginCategory) do
-    Used[Cat] := False;
-  BufStart := Start;
-  AfterAbbrev := False;
-  I := Start;
-  while I < EndPos do
-  begin
-    Found := False;
-    for K := 0 to High(GByLength) do
+  try
+    Cps := ToCodePoints(S);
+    Start := 0;
+    EndPos := Length(Cps);
+    while (Start < EndPos) and IsSpaceCp(Cps[Start]) do
+      Inc(Start);
+    while (EndPos > Start) and IsSpaceCp(Cps[EndPos - 1]) do
+      Dec(EndPos);
+    Result := '';
+    Hit.Category := zcCorp;
+    Hit.Name := '';
+    Hit.Kana := '';
+    for Cat := Low(TZenginCategory) to High(TZenginCategory) do
+      Used[Cat] := False;
+    BufStart := Start;
+    AfterAbbrev := False;
+    I := Start;
+    while I < EndPos do
     begin
-      W := ToCodePoints(GByLength[K].Name);
-      if MatchesAt(Cps, W, I, EndPos) then
+      Found := False;
+      for K := 0 to High(GByLength) do
       begin
-        Hit := GByLength[K];
-        Found := True;
-        Break;
+        W := ToCodePoints(GByLength[K].Name);
+        if MatchesAt(Cps, W, I, EndPos) then
+        begin
+          Hit := GByLength[K];
+          Found := True;
+          Break;
+        end;
       end;
+      if not Found then
+      begin
+        Inc(I);
+        Continue;
+      end;
+      if Used[Hit.Category] then
+        raise EHikariKitTextError.CreateAt(I,
+          'The same kind of abbreviation appears twice: position ' + IntStr(I) + ' "' + Hit.Name + '"',
+          TEXT_E_DUPLICATE_ABBREVIATION);
+      Used[Hit.Category] := True;
+      AppendText(Result, Cps, BufStart, I, AfterAbbrev, True, Ext);
+      Len := CodePointCount(Hit.Name);
+      Head := I = Start;
+      Tail := I + Len = EndPos;
+      if Hit.Category = zcBusiness then
+        Result := Result + Hit.Kana
+      else if Head then
+        Result := Result + Hit.Kana + ')'
+      else if Tail then
+        Result := Result + '(' + Hit.Kana
+      else
+        Result := Result + '(' + Hit.Kana + ')';
+      Inc(I, Len);
+      BufStart := I;
+      AfterAbbrev := True;
     end;
-    if not Found then
+    AppendText(Result, Cps, BufStart, EndPos, AfterAbbrev, False, Ext);
+  except
+    on LookE: Exception do
     begin
-      Inc(I);
-      Continue;
+      LookDetail(LookE, LOOK_ZENGIN_ACCOUNT_NAME, [S, Ext]);
+      raise;
     end;
-    if Used[Hit.Category] then
-      raise EHikariKitTextError.CreateAt(I,
-        'The same kind of abbreviation appears twice: position ' + IntStr(I) + ' "' + Hit.Name + '"',
-        TEXT_E_DUPLICATE_ABBREVIATION);
-    Used[Hit.Category] := True;
-    AppendText(Result, Cps, BufStart, I, AfterAbbrev, True, Ext);
-    Len := CodePointCount(Hit.Name);
-    Head := I = Start;
-    Tail := I + Len = EndPos;
-    if Hit.Category = zcBusiness then
-      Result := Result + Hit.Kana
-    else if Head then
-      Result := Result + Hit.Kana + ')'
-    else if Tail then
-      Result := Result + '(' + Hit.Kana
-    else
-      Result := Result + '(' + Hit.Kana + ')';
-    Inc(I, Len);
-    BufStart := I;
-    AfterAbbrev := True;
   end;
-  AppendText(Result, Cps, BufStart, EndPos, AfterAbbrev, False, Ext);
 end;
 
 // ---- TCp932 ----------------------------------------------------------------

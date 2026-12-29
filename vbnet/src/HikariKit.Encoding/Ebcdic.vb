@@ -18,31 +18,47 @@ Namespace MileageTechno.HikariKit.CharEncoding
 
         ''' <summary>文字列 → EBCDIC のバイト列。onError 0 エラー（!INVALID@位置）・1 代わりの文字（3F）・2 読み飛ばす</summary>
         Public Shared Function Encode(s As String, ccsid As Integer, onError As Integer) As Byte()
-            Dim c As Codec = Codec.Ebcdic(ccsid)
-            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "変換できない文字の扱いが不正です", ComErrorCodes.BadEnum)
-            Return c.Encode(CodePoints.ToArray(s), onError)
+            Try
+                Dim c As Codec = Codec.Ebcdic(ccsid)
+                If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "変換できない文字の扱いが不正です", ComErrorCodes.BadEnum)
+                Return c.Encode(CodePoints.ToArray(s), onError)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookEbcdicEncode, New Object() {s, ccsid, onError})
+                Throw
+            End Try
         End Function
 
         ''' <summary>EBCDIC のバイト列 → 文字列。onError 0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす</summary>
         Public Shared Function Decode(data As Byte(), ccsid As Integer, onError As Integer) As String
-            Dim c As Codec = Codec.Ebcdic(ccsid)
-            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "読めないバイトの扱いが不正です", ComErrorCodes.BadEnum)
-            Return c.Decode(data, onError)
+            Try
+                Dim c As Codec = Codec.Ebcdic(ccsid)
+                If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "読めないバイトの扱いが不正です", ComErrorCodes.BadEnum)
+                Return c.Decode(data, onError)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookEbcdicDecode, New Object() {data, ccsid, onError})
+                Throw
+            End Try
         End Function
 
         ''' <summary>変換できない最初の文字の位置。無ければ −1</summary>
         Public Shared Function FindUnconvertible(s As String, ccsid As Integer) As Long
-            Return Codec.Ebcdic(ccsid).FindUnconvertible(CodePoints.ToArray(s))
+            Try
+                Return Codec.Ebcdic(ccsid).FindUnconvertible(CodePoints.ToArray(s))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookEbcdicFindUnconvertible, New Object() {s, ccsid})
+                Throw
+            End Try
         End Function
 
         ''' <summary>EBCDIC として読めるか（シフトの閉じ忘れも誤り）</summary>
         Public Shared Function IsValid(data As Byte(), ccsid As Integer) As Boolean
-            Dim c As Codec = Codec.Ebcdic(ccsid)
             Try
-                c.Decode(data, 0)
-                Return True
-            Catch ex As HikariKitException
-                Return False
+                Dim c As Codec = Codec.Ebcdic(ccsid)
+                Try
+                    c.Decode(data, 0)
+                    Return True
+                Catch ex As HikariKitException
+                    Return False
+                End Try
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookEbcdicIsValid, New Object() {data, ccsid})
+                Throw
             End Try
         End Function
     End Class
@@ -58,28 +74,40 @@ Namespace MileageTechno.HikariKit.CharEncoding
 
         ''' <summary>表を読んで検査し、変換の項目数（so・si を除く）を返す</summary>
         Public Shared Function CheckTable(table As String) As Long
-            Codec.ParseCustom(table)
-            Dim n As Long = 0
-            If table.Length <> 0 Then
-                For Each it As String In table.Split(";"c)
-                    If Not it.StartsWith("so=", StringComparison.Ordinal) AndAlso Not it.StartsWith("si=", StringComparison.Ordinal) Then n += 1
-                Next
-            End If
-            Return n
+            Try
+                Codec.ParseCustom(table)
+                Dim n As Long = 0
+                If table.Length <> 0 Then
+                    For Each it As String In table.Split(";"c)
+                        If Not it.StartsWith("so=", StringComparison.Ordinal) AndAlso Not it.StartsWith("si=", StringComparison.Ordinal) Then n += 1
+                    Next
+                End If
+                Return n
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookCustomCheckTable, New Object() {table})
+                Throw
+            End Try
         End Function
 
         ''' <summary>文字列 → バイト列。onError 0 エラー・1 代わりの文字（3F）・2 読み飛ばす</summary>
         Public Shared Function Encode(s As String, table As String, onError As Integer) As Byte()
-            Dim c As Codec = Codec.ParseCustom(table)
-            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "変換できない文字の扱いが不正です", ComErrorCodes.BadEnum)
-            Return c.Encode(CodePoints.ToArray(s), onError)
+            Try
+                Dim c As Codec = Codec.ParseCustom(table)
+                If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "変換できない文字の扱いが不正です", ComErrorCodes.BadEnum)
+                Return c.Encode(CodePoints.ToArray(s), onError)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookCustomEncode, New Object() {s, table, onError})
+                Throw
+            End Try
         End Function
 
         ''' <summary>バイト列 → 文字列。onError 0 エラー・1 U+FFFD・2 読み飛ばす</summary>
         Public Shared Function Decode(data As Byte(), table As String, onError As Integer) As String
-            Dim c As Codec = Codec.ParseCustom(table)
-            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "読めないバイトの扱いが不正です", ComErrorCodes.BadEnum)
-            Return c.Decode(data, onError)
+            Try
+                Dim c As Codec = Codec.ParseCustom(table)
+                If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "読めないバイトの扱いが不正です", ComErrorCodes.BadEnum)
+                Return c.Decode(data, onError)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookCustomDecode, New Object() {data, table, onError})
+                Throw
+            End Try
         End Function
     End Class
 

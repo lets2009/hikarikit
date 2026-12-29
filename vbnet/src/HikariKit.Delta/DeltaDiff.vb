@@ -169,106 +169,134 @@ Namespace MileageTechno.HikariKit.Delta
 
         ''' <summary>前後の表の差分（追加・変更の列・削除）。種別|列|前|後|キーの列…（種別は A 追加・C 変更・D 削除）</summary>
         Public Shared Function Diff(before As IList(Of String()), after As IList(Of String()), spec As String) As List(Of String())
-            Dim key As List(Of Integer) = Nothing
-            Dim events As List(Of Ev) = Compute(before, after, spec, key)
-            Dim output As New List(Of String())()
-            For Each e As Ev In events
-                Dim src As String() = If(e.Rb, e.Ra)
-                Dim keycells As New List(Of String)()
-                For Each c As Integer In key
-                    keycells.Add(MigrateCore.Cell(src, c))
-                Next
-                If e.Kind = "A"c OrElse e.Kind = "D"c Then
-                    Dim row As New List(Of String)() From {e.Kind.ToString(), "0", "", ""}
-                    row.AddRange(keycells)
-                    output.Add(row.ToArray())
-                ElseIf e.Kind = "C"c Then
-                    For Each c As Integer In e.Ch
-                        Dim row As New List(Of String)() From {"C", S(c), MigrateCore.Cell(e.Ra, c), MigrateCore.Cell(e.Rb, c)}
+            Try
+                Dim key As List(Of Integer) = Nothing
+                Dim events As List(Of Ev) = Compute(before, after, spec, key)
+                Dim output As New List(Of String())()
+                For Each e As Ev In events
+                    Dim src As String() = If(e.Rb, e.Ra)
+                    Dim keycells As New List(Of String)()
+                    For Each c As Integer In key
+                        keycells.Add(MigrateCore.Cell(src, c))
+                    Next
+                    If e.Kind = "A"c OrElse e.Kind = "D"c Then
+                        Dim row As New List(Of String)() From {e.Kind.ToString(), "0", "", ""}
                         row.AddRange(keycells)
                         output.Add(row.ToArray())
-                    Next
-                End If
-            Next
-            Return output
+                    ElseIf e.Kind = "C"c Then
+                        For Each c As Integer In e.Ch
+                            Dim row As New List(Of String)() From {"C", S(c), MigrateCore.Cell(e.Ra, c), MigrateCore.Cell(e.Rb, c)}
+                            row.AddRange(keycells)
+                            output.Add(row.ToArray())
+                        Next
+                    End If
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffDiff, New Object() {before, after, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>追加された行</summary>
         Public Shared Function Added(before As IList(Of String()), after As IList(Of String()), spec As String) As List(Of String())
-            Dim key As List(Of Integer) = Nothing
-            Dim output As New List(Of String())()
-            For Each e As Ev In Compute(before, after, spec, key)
-                If e.Kind = "A"c Then output.Add(DirectCast(e.Rb.Clone(), String()))
-            Next
-            Return output
+            Try
+                Dim key As List(Of Integer) = Nothing
+                Dim output As New List(Of String())()
+                For Each e As Ev In Compute(before, after, spec, key)
+                    If e.Kind = "A"c Then output.Add(DirectCast(e.Rb.Clone(), String()))
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffAdded, New Object() {before, after, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>削除された行</summary>
         Public Shared Function Deleted(before As IList(Of String()), after As IList(Of String()), spec As String) As List(Of String())
-            Dim key As List(Of Integer) = Nothing
-            Dim output As New List(Of String())()
-            For Each e As Ev In Compute(before, after, spec, key)
-                If e.Kind = "D"c Then output.Add(DirectCast(e.Ra.Clone(), String()))
-            Next
-            Return output
+            Try
+                Dim key As List(Of Integer) = Nothing
+                Dim output As New List(Of String())()
+                For Each e As Ev In Compute(before, after, spec, key)
+                    If e.Kind = "D"c Then output.Add(DirectCast(e.Ra.Clone(), String()))
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffDeleted, New Object() {before, after, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>変更された行（後の姿）</summary>
         Public Shared Function ChangedRows(before As IList(Of String()), after As IList(Of String()), spec As String) As List(Of String())
-            Dim key As List(Of Integer) = Nothing
-            Dim output As New List(Of String())()
-            For Each e As Ev In Compute(before, after, spec, key)
-                If e.Kind = "C"c Then output.Add(DirectCast(e.Rb.Clone(), String()))
-            Next
-            Return output
+            Try
+                Dim key As List(Of Integer) = Nothing
+                Dim output As New List(Of String())()
+                For Each e As Ev In Compute(before, after, spec, key)
+                    If e.Kind = "C"c Then output.Add(DirectCast(e.Rb.Clone(), String()))
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffChangedRows, New Object() {before, after, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>追加・変更・削除・変更なしの件数（この順）</summary>
         Public Shared Function Summary(before As IList(Of String()), after As IList(Of String()), spec As String) As List(Of Integer)
-            Dim key As List(Of Integer) = Nothing
-            Dim na As Integer = 0
-            Dim nc As Integer = 0
-            Dim nd As Integer = 0
-            Dim nu As Integer = 0
-            For Each e As Ev In Compute(before, after, spec, key)
-                If e.Kind = "A"c Then
-                    na += 1
-                ElseIf e.Kind = "C"c Then
-                    nc += 1
-                ElseIf e.Kind = "D"c Then
-                    nd += 1
-                Else
-                    nu += 1
-                End If
-            Next
-            Return New List(Of Integer)(New Integer() {na, nc, nd, nu})
+            Try
+                Dim key As List(Of Integer) = Nothing
+                Dim na As Integer = 0
+                Dim nc As Integer = 0
+                Dim nd As Integer = 0
+                Dim nu As Integer = 0
+                For Each e As Ev In Compute(before, after, spec, key)
+                    If e.Kind = "A"c Then
+                        na += 1
+                    ElseIf e.Kind = "C"c Then
+                        nc += 1
+                    ElseIf e.Kind = "D"c Then
+                        nd += 1
+                    Else
+                        nu += 1
+                    End If
+                Next
+                Return New List(Of Integer)(New Integer() {na, nc, nd, nu})
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffSummary, New Object() {before, after, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>列ごとの変更の件数（列|件数。列の番号順）</summary>
         Public Shared Function ChangedColumns(before As IList(Of String()), after As IList(Of String()), spec As String) As List(Of String())
-            Dim key As List(Of Integer) = Nothing
-            Dim cnt As New SortedDictionary(Of Integer, Integer)()
-            For Each e As Ev In Compute(before, after, spec, key)
-                For Each c As Integer In e.Ch
-                    Dim n As Integer = 0
-                    cnt.TryGetValue(c, n)
-                    cnt(c) = n + 1
+            Try
+                Dim key As List(Of Integer) = Nothing
+                Dim cnt As New SortedDictionary(Of Integer, Integer)()
+                For Each e As Ev In Compute(before, after, spec, key)
+                    For Each c As Integer In e.Ch
+                        Dim n As Integer = 0
+                        cnt.TryGetValue(c, n)
+                        cnt(c) = n + 1
+                    Next
                 Next
-            Next
-            Dim output As New List(Of String())()
-            For Each kv As KeyValuePair(Of Integer, Integer) In cnt
-                output.Add(New String() {S(kv.Key), S(kv.Value)})
-            Next
-            Return output
+                Dim output As New List(Of String())()
+                For Each kv As KeyValuePair(Of Integer, Integer) In cnt
+                    output.Add(New String() {S(kv.Key), S(kv.Value)})
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffChangedColumns, New Object() {before, after, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>前後で差分が無いか</summary>
         Public Shared Function IsSame(before As IList(Of String()), after As IList(Of String()), spec As String) As Boolean
-            Dim key As List(Of Integer) = Nothing
-            For Each e As Ev In Compute(before, after, spec, key)
-                If e.Kind <> "U"c Then Return False
-            Next
-            Return True
+            Try
+                Dim key As List(Of Integer) = Nothing
+                For Each e As Ev In Compute(before, after, spec, key)
+                    If e.Kind <> "U"c Then Return False
+                Next
+                Return True
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffIsSame, New Object() {before, after, spec})
+                Throw
+            End Try
         End Function
     End Class
 

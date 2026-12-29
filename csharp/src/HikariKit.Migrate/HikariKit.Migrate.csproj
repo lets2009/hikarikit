@@ -29,5 +29,6 @@
   <ItemGroup>
     <!-- 共通のエラー番号（internal）。ドメインごとの DLL に 1 つずつ取り込む。公開すると、複数の DLL を参照した側で型がぶつかる -->
     <Compile Include="../Common/ComErrorCodes.cs" Link="ComErrorCodes.cs" />
+    <Compile Include="../Common/ErrorLook.cs" Link="ErrorLook.cs" />
   </ItemGroup>
 </Project>

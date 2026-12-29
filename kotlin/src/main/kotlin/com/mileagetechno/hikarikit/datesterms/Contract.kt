@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datesterms
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.datescalc.DateCore
 import java.time.LocalDate
@@ -117,6 +118,14 @@ object Contract {
     /** 開始日 start から期間 term の契約が満了する日。 */
     @JvmStatic
     fun contractEnd(start: LocalDate, term: String, firstDay: Int): LocalDate {
+        try {
+            return contractEndImpl(start, term, firstDay)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_CONTRACT_END, arrayOf<Any?>(start, term, firstDay))
+        }
+    }
+
+    private fun contractEndImpl(start: LocalDate, term: String, firstDay: Int): LocalDate {
         needFirstDay(firstDay)
         val p = parsePeriod(term)
         return DateCore.dateOf(periodEnd(firstBase(DateCore.ordOf(start), firstDay), p).toLong())
@@ -125,6 +134,14 @@ object Contract {
     /** 引渡日 delivery の翌日から数えた保証期間の満了日。 */
     @JvmStatic
     fun warrantyEnd(delivery: LocalDate, term: String): LocalDate {
+        try {
+            return warrantyEndImpl(delivery, term)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_WARRANTY_END, arrayOf<Any?>(delivery, term))
+        }
+    }
+
+    private fun warrantyEndImpl(delivery: LocalDate, term: String): LocalDate {
         val p = parsePeriod(term)
         return DateCore.dateOf(periodEnd(DateCore.chk(DateCore.ordOf(delivery).toLong() + 1), p).toLong())
     }
@@ -132,6 +149,14 @@ object Contract {
     /** 更新ごとの期間 term で n 回更新した後の満了日（n=0 は最初の期間の満了日。10,000 回まで）。 */
     @JvmStatic
     fun renewalEnd(start: LocalDate, term: String, n: Int, firstDay: Int): LocalDate {
+        try {
+            return renewalEndImpl(start, term, n, firstDay)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_RENEWAL_END, arrayOf<Any?>(start, term, n, firstDay))
+        }
+    }
+
+    private fun renewalEndImpl(start: LocalDate, term: String, n: Int, firstDay: Int): LocalDate {
         needFirstDay(firstDay)
         val p = parsePeriod(term)
         if (n < 0) throw HikariKitError.invalidMsg("更新の回数が負です", DatesTermsErrorCodes.BAD_COUNT)
@@ -144,6 +169,14 @@ object Contract {
     /** 日 on を含む期間 [初日, 満了日]（開始日 start から更新を繰り返したもの）。on が start より前なら INVALID。 */
     @JvmStatic
     fun currentTerm(start: LocalDate, term: String, on: LocalDate, firstDay: Int): List<LocalDate> {
+        try {
+            return currentTermImpl(start, term, on, firstDay)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_CURRENT_TERM, arrayOf<Any?>(start, term, on, firstDay))
+        }
+    }
+
+    private fun currentTermImpl(start: LocalDate, term: String, on: LocalDate, firstDay: Int): List<LocalDate> {
         needFirstDay(firstDay)
         val p = parsePeriod(term)
         val s = DateCore.ordOf(start)
@@ -168,6 +201,14 @@ object Contract {
      */
     @JvmStatic
     fun noticeDeadline(base: LocalDate, notice: String, endMode: Int, calendar: String, adjust: Int): LocalDate {
+        try {
+            return noticeDeadlineImpl(base, notice, endMode, calendar, adjust)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_NOTICE_DEADLINE, arrayOf<Any?>(base, notice, endMode, calendar, adjust))
+        }
+    }
+
+    private fun noticeDeadlineImpl(base: LocalDate, notice: String, endMode: Int, calendar: String, adjust: Int): LocalDate {
         TermsUtil.needEnum(endMode.toLong(), 0, 2)
         TermsUtil.needEnum(adjust.toLong(), 0, 4)
         val p = parsePeriod(notice)

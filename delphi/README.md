@@ -206,6 +206,11 @@ end.
 | `EHikariKitTextError` | 文字。`Index` に変換できなかった文字の位置 |
 | `EHikariKitNumberError` | 番号。検査用数字を計算できない入力 |
 
+エラーの文の末尾には、確かめる引数の名前と値の形が付きます（例 `[HK-LAW-0012] 訴額が不正です（引数 amount: 負の数）`）。
+金額・日付・文字列は値を書かず形だけ（個人情報になり得るため）、区分の番号・人数・桁数などは値を書きます。決まりは `docs/error-detail.md`。
+付けているのは `HikariKit.Common` の `LookDetail` です（公開の関数の本体を `try … except … raise` で包み、エラーのときだけ値の形を組み立てます）。
+Free Pascal を Unix で使うときは、プログラムの uses の先頭に `cwstring` を入れてください（無いと、文の日本語が `?` になります）。
+
 Java の `null` に当たるものは、文字列では空文字列にしています（`THolidays.NameOf` が祝日でない日に `''`、
 `TPublicCodes.PrefectureName` が不正なコードに `''`）。`TZengin.FindAbbreviation` は見つかったかを戻り値で返します。
 

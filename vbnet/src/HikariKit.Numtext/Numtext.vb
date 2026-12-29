@@ -139,19 +139,23 @@ Namespace MileageTechno.HikariKit.Numtext
 
         ''' <summary>数字のゆれを読んで固定小数（整数。小数点以下 scale 桁）にする。読めなければ !PARSE、scale が 0〜9 の外は !INVALID、10^18 以上・桁数超過は !RANGE</summary>
         Public Shared Function [Fixed](text As String, scale As Integer, rounding As Integer) As Long
-            NumCore.CheckMode(rounding)
-            If scale < 0 OrElse scale > 9 Then Throw Fail.Invalid(Nothing, "小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BadDigits)
-            Dim neg As Boolean
-            Dim body As String = NumCore.StripWrappers(text, neg)
-            Dim endPos As Integer = NumCore.MatchNum(body, 0)
-            If endPos <> body.Length Then Throw Fail.Parse("数字として読めません", Nothing, NumtextErrorCodes.NotANumber)
-            Dim flag As Boolean = False
-            Dim f As Integer
-            Dim u As BigInteger = NumCore.NumValue(body, NumCore.RunFracFixed, flag, f)
-            If flag Then Throw Fail.Range("桁数が多すぎます", NumtextErrorCodes.TooManyDigits)
-            Dim v As BigInteger = Num.RoundDiv(u * Num.Pow10(scale), Num.Pow10(f), rounding)
-            If v >= NumCore.FixedLimit Then Throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange)
-            Return CLng(If(neg, BigInteger.Negate(v), v))
+            Try
+                NumCore.CheckMode(rounding)
+                If scale < 0 OrElse scale > 9 Then Throw Fail.Invalid(Nothing, "小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BadDigits)
+                Dim neg As Boolean
+                Dim body As String = NumCore.StripWrappers(text, neg)
+                Dim endPos As Integer = NumCore.MatchNum(body, 0)
+                If endPos <> body.Length Then Throw Fail.Parse("数字として読めません", Nothing, NumtextErrorCodes.NotANumber)
+                Dim flag As Boolean = False
+                Dim f As Integer
+                Dim u As BigInteger = NumCore.NumValue(body, NumCore.RunFracFixed, flag, f)
+                If flag Then Throw Fail.Range("桁数が多すぎます", NumtextErrorCodes.TooManyDigits)
+                Dim v As BigInteger = Num.RoundDiv(u * Num.Pow10(scale), Num.Pow10(f), rounding)
+                If v >= NumCore.FixedLimit Then Throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange)
+                Return CLng(If(neg, BigInteger.Negate(v), v))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumtextErrorCodes.LookParseFixed, New Object() {text, scale, rounding})
+                Throw
+            End Try
         End Function
 
         Private Shared Function SmallOrder(c As Char) As Integer
@@ -180,64 +184,68 @@ Namespace MileageTechno.HikariKit.Numtext
 
         ''' <summary>数字のゆれ（全角・,・円・¥・▲△・(1,234)・1.2万・3億5千万 など）を読んで金額（円）にする。読めなければ !PARSE。10^15 以上・桁数超過は !RANGE</summary>
         Public Shared Function Amount(text As String, rounding As Integer) As Long
-            NumCore.CheckMode(rounding)
-            Dim neg As Boolean
-            Dim body As String = NumCore.StripWrappers(text, neg)
-            If body.Length = 0 Then Throw Fail.Parse("数字がありません", Nothing, NumtextErrorCodes.NotANumber)
-            Dim flag As Boolean = False
-            Dim k As BigInteger = Num.Pow10(NumCore.RunFracAmount)
-            Dim pos As Integer = 0
-            Dim n As Integer = body.Length
-            Dim lastBig As Integer = 4
-            Dim total As BigInteger = BigInteger.Zero
-            While True
-                Dim sec As BigInteger = BigInteger.Zero
-                Dim lastSmall As Integer = 4
-                Dim anyTerm As Boolean = False
+            Try
+                NumCore.CheckMode(rounding)
+                Dim neg As Boolean
+                Dim body As String = NumCore.StripWrappers(text, neg)
+                If body.Length = 0 Then Throw Fail.Parse("数字がありません", Nothing, NumtextErrorCodes.NotANumber)
+                Dim flag As Boolean = False
+                Dim k As BigInteger = Num.Pow10(NumCore.RunFracAmount)
+                Dim pos As Integer = 0
+                Dim n As Integer = body.Length
+                Dim lastBig As Integer = 4
+                Dim total As BigInteger = BigInteger.Zero
                 While True
-                    Dim hasNum As Boolean = False
-                    Dim nv As BigInteger = BigInteger.Zero
-                    Dim e As Integer = NumCore.MatchNum(body, pos)
-                    If e >= 0 Then
-                        Dim f As Integer
-                        Dim u As BigInteger = NumCore.NumValue(body.Substring(pos, e - pos), NumCore.RunFracAmount, flag, f)
-                        nv = u * Num.Pow10(NumCore.RunFracAmount - f)
-                        hasNum = True
-                        pos = e
-                    End If
-                    Dim o As Integer = If(pos < n, SmallOrder(body(pos)), -1)
-                    If o >= 0 Then
-                        If o >= lastSmall Then Throw Fail.Parse("単位の順序が不正です", Nothing, NumtextErrorCodes.BadUnitOrder)
-                        sec += If(hasNum, nv, k) * Num.Pow10(o)
-                        lastSmall = o
+                    Dim sec As BigInteger = BigInteger.Zero
+                    Dim lastSmall As Integer = 4
+                    Dim anyTerm As Boolean = False
+                    While True
+                        Dim hasNum As Boolean = False
+                        Dim nv As BigInteger = BigInteger.Zero
+                        Dim e As Integer = NumCore.MatchNum(body, pos)
+                        If e >= 0 Then
+                            Dim f As Integer
+                            Dim u As BigInteger = NumCore.NumValue(body.Substring(pos, e - pos), NumCore.RunFracAmount, flag, f)
+                            nv = u * Num.Pow10(NumCore.RunFracAmount - f)
+                            hasNum = True
+                            pos = e
+                        End If
+                        Dim o As Integer = If(pos < n, SmallOrder(body(pos)), -1)
+                        If o >= 0 Then
+                            If o >= lastSmall Then Throw Fail.Parse("単位の順序が不正です", Nothing, NumtextErrorCodes.BadUnitOrder)
+                            sec += If(hasNum, nv, k) * Num.Pow10(o)
+                            lastSmall = o
+                            pos += 1
+                            anyTerm = True
+                            Continue While
+                        End If
+                        If hasNum Then
+                            sec += nv
+                            anyTerm = True
+                        End If
+                        Exit While
+                    End While
+                    If Not anyTerm Then Throw Fail.Parse("数字がありません", Nothing, NumtextErrorCodes.NotANumber)
+                    Dim bo As Integer = If(pos < n, BigOrder(body(pos)), -1)
+                    If bo >= 0 Then
+                        If bo >= lastBig Then Throw Fail.Parse("単位の順序が不正です", Nothing, NumtextErrorCodes.BadUnitOrder)
+                        total += sec * Num.Pow10(4 * bo)
+                        lastBig = bo
                         pos += 1
-                        anyTerm = True
+                        If pos = n Then Exit While
                         Continue While
                     End If
-                    If hasNum Then
-                        sec += nv
-                        anyTerm = True
-                    End If
+                    total += sec
+                    If pos <> n Then Throw Fail.Parse("読めない文字があります", Nothing, NumtextErrorCodes.NotANumber)
                     Exit While
                 End While
-                If Not anyTerm Then Throw Fail.Parse("数字がありません", Nothing, NumtextErrorCodes.NotANumber)
-                Dim bo As Integer = If(pos < n, BigOrder(body(pos)), -1)
-                If bo >= 0 Then
-                    If bo >= lastBig Then Throw Fail.Parse("単位の順序が不正です", Nothing, NumtextErrorCodes.BadUnitOrder)
-                    total += sec * Num.Pow10(4 * bo)
-                    lastBig = bo
-                    pos += 1
-                    If pos = n Then Exit While
-                    Continue While
-                End If
-                total += sec
-                If pos <> n Then Throw Fail.Parse("読めない文字があります", Nothing, NumtextErrorCodes.NotANumber)
-                Exit While
-            End While
-            If flag Then Throw Fail.Range("桁数が多すぎます", NumtextErrorCodes.TooManyDigits)
-            Dim v As BigInteger = Num.RoundDiv(total, k, rounding)
-            If v >= NumCore.AmountLimit Then Throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange)
-            Return CLng(If(neg, BigInteger.Negate(v), v))
+                If flag Then Throw Fail.Range("桁数が多すぎます", NumtextErrorCodes.TooManyDigits)
+                Dim v As BigInteger = Num.RoundDiv(total, k, rounding)
+                If v >= NumCore.AmountLimit Then Throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange)
+                Return CLng(If(neg, BigInteger.Negate(v), v))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumtextErrorCodes.LookParseAmount, New Object() {text, rounding})
+                Throw
+            End Try
         End Function
     End Class
 
@@ -290,84 +298,92 @@ Namespace MileageTechno.HikariKit.Numtext
 
         ''' <summary>漢数字・大字（一万二千・壱万弐千・金壱万円也・二〇二六）を数にする。読めなければ !PARSE（60 文字まで）。位取りの書き方は 16 桁を超えると !RANGE</summary>
         Public Shared Function Parse(text As String) As Long
-            If CodePoints.Length(text) > KanjiMax Then Throw Fail.Parse("文字列が長すぎます", Nothing, NumtextErrorCodes.TextTooLong)
-            Dim t As String = text
-            If t.StartsWith("金", StringComparison.Ordinal) Then t = t.Substring(1)
-            If t.EndsWith("円也", StringComparison.Ordinal) Then
-                t = t.Substring(0, t.Length - 2)
-            ElseIf t.EndsWith("円", StringComparison.Ordinal) Then
-                t = t.Substring(0, t.Length - 1)
-            End If
-            If t.Length = 0 Then Throw Fail.Parse("数字がありません", Nothing, NumtextErrorCodes.NotANumber)
-            If t = "零" Then Return 0
-            Dim allDigits As Boolean = True
-            For Each c As Char In t
-                If Digit(c) < 0 Then allDigits = False
-            Next
-            If allDigits Then
-                If t.Length > 16 Then Throw Fail.Range("桁数が多すぎます", NumtextErrorCodes.TooManyDigits)
-                Dim v As Long = 0
+            Try
+                If CodePoints.Length(text) > KanjiMax Then Throw Fail.Parse("文字列が長すぎます", Nothing, NumtextErrorCodes.TextTooLong)
+                Dim t As String = text
+                If t.StartsWith("金", StringComparison.Ordinal) Then t = t.Substring(1)
+                If t.EndsWith("円也", StringComparison.Ordinal) Then
+                    t = t.Substring(0, t.Length - 2)
+                ElseIf t.EndsWith("円", StringComparison.Ordinal) Then
+                    t = t.Substring(0, t.Length - 1)
+                End If
+                If t.Length = 0 Then Throw Fail.Parse("数字がありません", Nothing, NumtextErrorCodes.NotANumber)
+                If t = "零" Then Return 0
+                Dim allDigits As Boolean = True
                 For Each c As Char In t
-                    v = v * 10 + Digit(c)
+                    If Digit(c) < 0 Then allDigits = False
                 Next
-                Return v
-            End If
-            Dim pos As Integer = 0
-            Dim n As Integer = t.Length
-            Dim lastBig As Integer = 4
-            Dim total As BigInteger = BigInteger.Zero
-            While True
-                Dim sec As BigInteger = BigInteger.Zero
-                Dim lastSmall As Integer = 4
-                Dim anyTerm As Boolean = False
+                If allDigits Then
+                    If t.Length > 16 Then Throw Fail.Range("桁数が多すぎます", NumtextErrorCodes.TooManyDigits)
+                    Dim v As Long = 0
+                    For Each c As Char In t
+                        v = v * 10 + Digit(c)
+                    Next
+                    Return v
+                End If
+                Dim pos As Integer = 0
+                Dim n As Integer = t.Length
+                Dim lastBig As Integer = 4
+                Dim total As BigInteger = BigInteger.Zero
                 While True
-                    Dim d As Integer = -1
-                    If pos < n AndAlso Digit(t(pos)) >= 0 AndAlso t(pos) <> "〇"c Then
-                        d = Digit(t(pos))
+                    Dim sec As BigInteger = BigInteger.Zero
+                    Dim lastSmall As Integer = 4
+                    Dim anyTerm As Boolean = False
+                    While True
+                        Dim d As Integer = -1
+                        If pos < n AndAlso Digit(t(pos)) >= 0 AndAlso t(pos) <> "〇"c Then
+                            d = Digit(t(pos))
+                            pos += 1
+                        End If
+                        Dim o As Integer = If(pos < n, SmallOrder(t(pos)), -1)
+                        If o >= 0 Then
+                            If o >= lastSmall Then Throw Fail.Parse("単位の順序が不正です", Nothing, NumtextErrorCodes.BadUnitOrder)
+                            sec += If(d < 0, 1, d) * Num.Pow10(o)
+                            lastSmall = o
+                            pos += 1
+                            anyTerm = True
+                            Continue While
+                        End If
+                        If d >= 0 Then
+                            sec += d
+                            anyTerm = True
+                        End If
+                        Exit While
+                    End While
+                    If Not anyTerm Then Throw Fail.Parse("数字がありません", Nothing, NumtextErrorCodes.NotANumber)
+                    Dim bo As Integer = If(pos < n, BigOrder(t(pos)), -1)
+                    If bo >= 0 Then
+                        If bo >= lastBig Then Throw Fail.Parse("単位の順序が不正です", Nothing, NumtextErrorCodes.BadUnitOrder)
+                        total += sec * Num.Pow10(4 * bo)
+                        lastBig = bo
                         pos += 1
-                    End If
-                    Dim o As Integer = If(pos < n, SmallOrder(t(pos)), -1)
-                    If o >= 0 Then
-                        If o >= lastSmall Then Throw Fail.Parse("単位の順序が不正です", Nothing, NumtextErrorCodes.BadUnitOrder)
-                        sec += If(d < 0, 1, d) * Num.Pow10(o)
-                        lastSmall = o
-                        pos += 1
-                        anyTerm = True
+                        If pos = n Then Exit While
                         Continue While
                     End If
-                    If d >= 0 Then
-                        sec += d
-                        anyTerm = True
-                    End If
+                    total += sec
+                    If pos <> n Then Throw Fail.Parse("読めない文字があります", Nothing, NumtextErrorCodes.NotANumber)
                     Exit While
                 End While
-                If Not anyTerm Then Throw Fail.Parse("数字がありません", Nothing, NumtextErrorCodes.NotANumber)
-                Dim bo As Integer = If(pos < n, BigOrder(t(pos)), -1)
-                If bo >= 0 Then
-                    If bo >= lastBig Then Throw Fail.Parse("単位の順序が不正です", Nothing, NumtextErrorCodes.BadUnitOrder)
-                    total += sec * Num.Pow10(4 * bo)
-                    lastBig = bo
-                    pos += 1
-                    If pos = n Then Exit While
-                    Continue While
-                End If
-                total += sec
-                If pos <> n Then Throw Fail.Parse("読めない文字があります", Nothing, NumtextErrorCodes.NotANumber)
-                Exit While
-            End While
-            Return CLng(total)
+                Return CLng(total)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumtextErrorCodes.LookKanjiParse, New Object() {text})
+                Throw
+            End Try
         End Function
 
         ''' <summary>数を位取りの漢数字（2026 → 二〇二六）にする。0 以上 1 京未満。外は !RANGE</summary>
         Public Shared Function ToPositional(number As Long) As String
-            Num.CheckLongArg(number)
-            If number < 0 OrElse number >= 10000000000000000L Then Throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange)
-            Dim s As String = Num.Str(number)
-            Dim sb As New StringBuilder()
-            For Each c As Char In s
-                sb.Append(Digits(AscW(c) - AscW("0"c)))
-            Next
-            Return sb.ToString()
+            Try
+                Num.CheckLongArg(number)
+                If number < 0 OrElse number >= 10000000000000000L Then Throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange)
+                Dim s As String = Num.Str(number)
+                Dim sb As New StringBuilder()
+                For Each c As Char In s
+                    sb.Append(Digits(AscW(c) - AscW("0"c)))
+                Next
+                Return sb.ToString()
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumtextErrorCodes.LookKanjiToPositional, New Object() {number})
+                Throw
+            End Try
         End Function
     End Class
 
@@ -381,72 +397,92 @@ Namespace MileageTechno.HikariKit.Numtext
 
         ''' <summary>固定小数（整数・小数点以下 scale 桁）を小数の文字列にする。scale は 0〜18（外は !INVALID）。withComma なら整数部を 3 桁区切り</summary>
         Public Shared Function [Fixed](value As Long, scale As Integer, withComma As Boolean) As String
-            Num.CheckLongArg(value)
-            If scale < 0 OrElse scale > 18 Then Throw Fail.Invalid(Nothing, "小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.ScaleOutOfRange)
-            Dim neg As Boolean = value < 0
-            Dim s As String = BigInteger.Abs(New BigInteger(value)).ToString(CultureInfo.InvariantCulture).PadLeft(scale + 1, "0"c)
-            Dim ip As String = If(scale > 0, s.Substring(0, s.Length - scale), s)
-            Dim fp As String = If(scale > 0, s.Substring(s.Length - scale), "")
-            If withComma Then ip = NumCore.Comma(BigInteger.Parse(ip, CultureInfo.InvariantCulture))
-            Return If(neg, "-", "") & ip & If(scale > 0, "." & fp, "")
+            Try
+                Num.CheckLongArg(value)
+                If scale < 0 OrElse scale > 18 Then Throw Fail.Invalid(Nothing, "小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.ScaleOutOfRange)
+                Dim neg As Boolean = value < 0
+                Dim s As String = BigInteger.Abs(New BigInteger(value)).ToString(CultureInfo.InvariantCulture).PadLeft(scale + 1, "0"c)
+                Dim ip As String = If(scale > 0, s.Substring(0, s.Length - scale), s)
+                Dim fp As String = If(scale > 0, s.Substring(s.Length - scale), "")
+                If withComma Then ip = NumCore.Comma(BigInteger.Parse(ip, CultureInfo.InvariantCulture))
+                Return If(neg, "-", "") & ip & If(scale > 0, "." & fp, "")
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumtextErrorCodes.LookFormatFixed, New Object() {value, scale, withComma})
+                Throw
+            End Try
         End Function
 
         ''' <summary>負の金額の書き方（3 桁区切りつき）。style: 0 -1,234・1 ▲1,234・2 △1,234・3 (1,234)。0 以上は符号なし</summary>
         Public Shared Function Negative(amount As Long, style As Integer) As String
-            NumCore.CheckEnum(style, 4)
-            Num.CheckLongArg(amount)
-            Dim s As String = NumCore.Comma(BigInteger.Abs(New BigInteger(amount)))
-            If amount >= 0 Then Return s
-            Select Case style
-                Case 0
-                    Return "-" & s
-                Case 1
-                    Return "▲" & s
-                Case 2
-                    Return "△" & s
-            End Select
-            Return "(" & s & ")"
+            Try
+                NumCore.CheckEnum(style, 4)
+                Num.CheckLongArg(amount)
+                Dim s As String = NumCore.Comma(BigInteger.Abs(New BigInteger(amount)))
+                If amount >= 0 Then Return s
+                Select Case style
+                    Case 0
+                        Return "-" & s
+                    Case 1
+                        Return "▲" & s
+                    Case 2
+                        Return "△" & s
+                End Select
+                Return "(" & s & ")"
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumtextErrorCodes.LookFormatNegative, New Object() {amount, style})
+                Throw
+            End Try
         End Function
 
         ''' <summary>3億5,000万 の形にする。style: 0 そのまま・1 末尾に 円。絶対値が 1 京未満（外は !RANGE）</summary>
         Public Shared Function ManOku(amount As Long, style As Integer) As String
-            NumCore.CheckEnum(style, 2)
-            Num.CheckLongArg(amount)
-            Dim a As Long = Math.Abs(amount)
-            If a >= 10000000000000000L Then Throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange)
-            Dim vals As Long() = New Long() {a \ 1000000000000L, (a \ 100000000L) Mod 10000L, (a \ 10000L) Mod 10000L, a Mod 10000L}
-            Dim units As String() = New String() {"兆", "億", "万", ""}
-            Dim sb As New StringBuilder()
-            For i As Integer = 0 To 3
-                If vals(i) <> 0 Then sb.Append(NumCore.Comma(New BigInteger(vals(i)))).Append(units(i))
-            Next
-            Dim s As String = If(sb.Length = 0, "0", sb.ToString())
-            If style = 1 Then s &= "円"
-            Return If(amount < 0, "-", "") & s
+            Try
+                NumCore.CheckEnum(style, 2)
+                Num.CheckLongArg(amount)
+                Dim a As Long = Math.Abs(amount)
+                If a >= 10000000000000000L Then Throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange)
+                Dim vals As Long() = New Long() {a \ 1000000000000L, (a \ 100000000L) Mod 10000L, (a \ 10000L) Mod 10000L, a Mod 10000L}
+                Dim units As String() = New String() {"兆", "億", "万", ""}
+                Dim sb As New StringBuilder()
+                For i As Integer = 0 To 3
+                    If vals(i) <> 0 Then sb.Append(NumCore.Comma(New BigInteger(vals(i)))).Append(units(i))
+                Next
+                Dim s As String = If(sb.Length = 0, "0", sb.ToString())
+                If style = 1 Then s &= "円"
+                Return If(amount < 0, "-", "") & s
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumtextErrorCodes.LookFormatManOku, New Object() {amount, style})
+                Throw
+            End Try
         End Function
 
         ''' <summary>金額（円）を千円・万円などの単位にする（結果は小数点以下 scale 桁の固定小数）。unit: 0 円・1 千円・2 万円・3 百万円・4 千万円・5 億円</summary>
         Public Shared Function ToUnit(amount As Long, unit As Integer, scale As Integer, rounding As Integer) As Long
-            NumCore.CheckEnum(unit, 6)
-            NumCore.CheckMode(rounding)
-            Num.CheckLongArg(amount)
-            If scale < 0 OrElse scale > 9 Then Throw Fail.Invalid(Nothing, "小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BadDigits)
-            If BigInteger.Abs(amount) >= NumCore.AmountLimit Then Throw Fail.Range("金額が範囲の外です", NumtextErrorCodes.ValueOutOfRange)
-            Dim v As BigInteger = Num.RoundDiv(New BigInteger(amount) * Num.Pow10(scale), UnitFactor(unit), rounding)
-            If BigInteger.Abs(v) >= NumCore.FixedLimit Then Throw Fail.Range("結果が範囲の外です", NumtextErrorCodes.ValueOutOfRange)
-            Return CLng(v)
+            Try
+                NumCore.CheckEnum(unit, 6)
+                NumCore.CheckMode(rounding)
+                Num.CheckLongArg(amount)
+                If scale < 0 OrElse scale > 9 Then Throw Fail.Invalid(Nothing, "小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BadDigits)
+                If BigInteger.Abs(amount) >= NumCore.AmountLimit Then Throw Fail.Range("金額が範囲の外です", NumtextErrorCodes.ValueOutOfRange)
+                Dim v As BigInteger = Num.RoundDiv(New BigInteger(amount) * Num.Pow10(scale), UnitFactor(unit), rounding)
+                If BigInteger.Abs(v) >= NumCore.FixedLimit Then Throw Fail.Range("結果が範囲の外です", NumtextErrorCodes.ValueOutOfRange)
+                Return CLng(v)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumtextErrorCodes.LookFormatToUnit, New Object() {amount, unit, scale, rounding})
+                Throw
+            End Try
         End Function
 
         ''' <summary>単位つきの固定小数（value・小数点以下 scale 桁）を円にする。ToUnit の逆</summary>
         Public Shared Function FromUnit(value As Long, scale As Integer, unit As Integer, rounding As Integer) As Long
-            NumCore.CheckEnum(unit, 6)
-            NumCore.CheckMode(rounding)
-            Num.CheckLongArg(value)
-            If scale < 0 OrElse scale > 9 Then Throw Fail.Invalid(Nothing, "小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BadDigits)
-            If BigInteger.Abs(value) >= NumCore.FixedLimit Then Throw Fail.Range("値が範囲の外です", NumtextErrorCodes.ValueOutOfRange)
-            Dim v As BigInteger = Num.RoundDiv(New BigInteger(value) * UnitFactor(unit), Num.Pow10(scale), rounding)
-            If BigInteger.Abs(v) >= NumCore.AmountLimit Then Throw Fail.Range("結果が範囲の外です", NumtextErrorCodes.ValueOutOfRange)
-            Return CLng(v)
+            Try
+                NumCore.CheckEnum(unit, 6)
+                NumCore.CheckMode(rounding)
+                Num.CheckLongArg(value)
+                If scale < 0 OrElse scale > 9 Then Throw Fail.Invalid(Nothing, "小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BadDigits)
+                If BigInteger.Abs(value) >= NumCore.FixedLimit Then Throw Fail.Range("値が範囲の外です", NumtextErrorCodes.ValueOutOfRange)
+                Dim v As BigInteger = Num.RoundDiv(New BigInteger(value) * UnitFactor(unit), Num.Pow10(scale), rounding)
+                If BigInteger.Abs(v) >= NumCore.AmountLimit Then Throw Fail.Range("結果が範囲の外です", NumtextErrorCodes.ValueOutOfRange)
+                Return CLng(v)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumtextErrorCodes.LookFormatFromUnit, New Object() {value, scale, unit, rounding})
+                Throw
+            End Try
         End Function
     End Class
 
@@ -458,20 +494,24 @@ Namespace MileageTechno.HikariKit.Numtext
 
         ''' <summary>固定小数の桁数を変える。桁を減らすときだけ端数処理。|value|・結果が 10^18 以上は !RANGE</summary>
         Public Shared Function Rescale(value As Long, fromScale As Integer, toScale As Integer, rounding As Integer) As Long
-            NumCore.CheckMode(rounding)
-            Num.CheckLongArg(value)
-            If fromScale < 0 OrElse fromScale > 18 OrElse toScale < 0 OrElse toScale > 18 Then
-                Throw Fail.Invalid(Nothing, "小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.ScaleOutOfRange)
-            End If
-            If BigInteger.Abs(value) >= NumCore.FixedLimit Then Throw Fail.Range("値が範囲の外です", NumtextErrorCodes.ValueOutOfRange)
-            Dim v As BigInteger
-            If toScale >= fromScale Then
-                v = New BigInteger(value) * Num.Pow10(toScale - fromScale)
-            Else
-                v = Num.RoundDiv(value, Num.Pow10(fromScale - toScale), rounding)
-            End If
-            If BigInteger.Abs(v) >= NumCore.FixedLimit Then Throw Fail.Range("結果が範囲の外です", NumtextErrorCodes.ValueOutOfRange)
-            Return CLng(v)
+            Try
+                NumCore.CheckMode(rounding)
+                Num.CheckLongArg(value)
+                If fromScale < 0 OrElse fromScale > 18 OrElse toScale < 0 OrElse toScale > 18 Then
+                    Throw Fail.Invalid(Nothing, "小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.ScaleOutOfRange)
+                End If
+                If BigInteger.Abs(value) >= NumCore.FixedLimit Then Throw Fail.Range("値が範囲の外です", NumtextErrorCodes.ValueOutOfRange)
+                Dim v As BigInteger
+                If toScale >= fromScale Then
+                    v = New BigInteger(value) * Num.Pow10(toScale - fromScale)
+                Else
+                    v = Num.RoundDiv(value, Num.Pow10(fromScale - toScale), rounding)
+                End If
+                If BigInteger.Abs(v) >= NumCore.FixedLimit Then Throw Fail.Range("結果が範囲の外です", NumtextErrorCodes.ValueOutOfRange)
+                Return CLng(v)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumtextErrorCodes.LookFixedRescale, New Object() {value, fromScale, toScale, rounding})
+                Throw
+            End Try
         End Function
     End Class
 

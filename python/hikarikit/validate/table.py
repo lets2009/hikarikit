@@ -5,6 +5,8 @@ from . import error_codes as ec
 from ..migrate._core import (CATCH, MAX_COLS, _data_rows, _isdig, cell, check_table, dec_cmp, fmt_dec, fold_key,
     is_blank, opt_int, parse_opts, read_number, strip, sum_scaled)
 from .rules import (REASONS, RULES, _date_iso, _run_rule, prep_rules)
+from . import error_codes as ek
+from ..com_error_detail import look
 
 
 def _opts_check(options):
@@ -88,6 +90,7 @@ class TableCheck:
     """表の検査: 規則による誤りの一覧・重複・参照・行の中の列の間・合計と明細（関数 id ``validate.table.*``）。"""
 
     @staticmethod
+    @look(ek.LOOK_TABLE_CHECK)
     def check(table, rules, options):
         """表を検査の定義で検査して、誤りの一覧（行・列・理由の番号と日本語）を返す"""
         header, trim, nulls, allf, maxe = _opts_check(options)
@@ -123,6 +126,7 @@ class TableCheck:
         return out
 
     @staticmethod
+    @look(ek.LOOK_TABLE_SUMMARY)
     def summary(errors):
         """誤りの一覧を理由ごとに数える"""
         cnt = {}
@@ -136,6 +140,7 @@ class TableCheck:
         return [[str(k), REASONS.get(k, ""), str(cnt[k])] for k in sorted(cnt)]
 
     @staticmethod
+    @look(ek.LOOK_TABLE_FIND_DUPLICATES)
     def find_duplicates(table, keys, options):
         """キーの重複を見つける"""
         o = parse_opts(options, ("header", "fold", "skip_blank"))
@@ -154,6 +159,7 @@ class TableCheck:
         return out
 
     @staticmethod
+    @look(ek.LOOK_TABLE_CHECK_REF)
     def check_ref(table, cols, ref, refcols, options):
         """コードが別の表にあるか調べる（参照の検査）"""
         o = parse_opts(options, ("header", "ref_header", "fold", "skip_blank"))
@@ -173,6 +179,7 @@ class TableCheck:
         return out
 
     @staticmethod
+    @look(ek.LOOK_TABLE_CHECK_ROWS)
     def check_rows(table, rr, options):
         """行の中の列の間を検査する（開始日≦終了日・合計＝和・数量×単価＝金額 など）"""
         o = parse_opts(options, ("header", "trim"))
@@ -233,6 +240,7 @@ class TableCheck:
         return out
 
     @staticmethod
+    @look(ek.LOOK_TABLE_CHECK_SUM)
     def check_sum(detail, totals, spec):
         """合計が明細の和と合うか調べる"""
         o = parse_opts(spec, ("key", "value", "tkey", "tvalue", "header", "total_header", "trim"),

@@ -1,5 +1,6 @@
 //! ranking.abc: ABC 分析。
 
+use crate::com_error_detail::Look;
 use crate::ranking::error_codes as ec;
 use super::col_dec;
 use crate::bizcore::scaled::{ck128, fmt_dec, need_rows, p_digits, p_mode, parse_dec, parse_dlist, s_dec, scaled_div, DIG_FRAC, N_MAX};
@@ -27,6 +28,11 @@ fn pct2_arg(s: &str) -> Res<i64> {
 
 /// ABC 分析（表は 名前|金額。spec は a・b・edge・digits・mode）。結果は 順位|名前|金額|構成比|累積構成比|区分 の行を金額の大きい順に
 pub fn classify(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
+    classify_body(table, spec).map_err(|e| e.look(crate::ranking::error_codes::LOOK_ABC_CLASSIFY, &[&table, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn classify_body(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
     need_rows(table.len(), N_MAX)?;
     let sp = parse_spec(spec, &ABC_KNOWN, &["a", "b"])?;
     let a100 = pct2(&sp, "a")?;
@@ -83,6 +89,12 @@ pub fn classify(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
 
 /// classify の結果の区分ごとの集計（件数・金額・構成比）。合計が 0 なら None
 pub fn summary(result: &[Vec<String>], digits: i64, mode: i64) -> Res<Option<Vec<Vec<String>>>> {
+    summary_body(result, digits, mode)
+        .map_err(|e| e.look(crate::ranking::error_codes::LOOK_ABC_SUMMARY, &[&result, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn summary_body(result: &[Vec<String>], digits: i64, mode: i64) -> Res<Option<Vec<Vec<String>>>> {
     need_rows(result.len(), N_MAX)?;
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;
@@ -119,6 +131,12 @@ pub fn summary(result: &[Vec<String>], digits: i64, mode: i64) -> Res<Option<Vec
 
 /// 累積構成比が pct（%）に達するまでの件数。合計が 0 なら None
 pub fn pareto_count(values: &[String], pct: &str) -> Res<Option<i64>> {
+    pareto_count_body(values, pct)
+        .map_err(|e| e.look(crate::ranking::error_codes::LOOK_ABC_PARETO_COUNT, &[&values, &pct]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn pareto_count_body(values: &[String], pct: &str) -> Res<Option<i64>> {
     let (xs, _) = parse_dlist(values, N_MAX)?;
     let p = pct2_arg(pct)?;
     if !(0 < p && p <= 10000) {

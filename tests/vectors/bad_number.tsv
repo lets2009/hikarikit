@@ -1,0 +1,13 @@
+# ありえない値の正解表（number）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+number.check_digits.corporate_number_check_digit								!INVALID
+number.check_digits.gtin_check_digit								!INVALID
+number.check_digits.gtin_check_digit	0							!INVALID
+number.check_digits.luhn_check_digit								!INVALID
+number.check_digits.my_number_check_digit								!INVALID
+number.phone_numbers.format_phone								!INVALID
+number.phone_numbers.format_postal_code								!INVALID
+number.public_codes.insurer_number_check_digit								!INVALID
+number.public_codes.local_government_code_check_digit								!INVALID
+number.public_codes.school_code_check_digit								!INVALID

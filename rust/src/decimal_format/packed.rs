@@ -1,5 +1,6 @@
 //! パック 10 進（COMP-3。`decimal_format.packed.*`）。
 
+use crate::com_error_detail::{Bytes, Look};
 use crate::decimal_format::error_codes as ec;
 use super::*;
 use crate::bizcore::parse_err;
@@ -60,6 +61,12 @@ fn packed_read(data: &[u8], style: i64, signed: bool) -> Result<(String, bool), 
 /// 値をパック 10 進にする。positive_sign: 0 は C・1 は F（符号つきの正）。overflow: 0 は入らなければ !RANGE・1 は桁数で上位を切り捨てる。
 /// 符号なしは符号の半バイトが F
 pub fn encode(value: i64, digits: i64, signed: bool, positive_sign: i64, overflow: i64) -> Res<Vec<u8>> {
+    encode_body(value, digits, signed, positive_sign, overflow)
+        .map_err(|e| e.look(crate::decimal_format::error_codes::LOOK_PACKED_ENCODE, &[&value, &digits, &signed, &positive_sign, &overflow]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn encode_body(value: i64, digits: i64, signed: bool, positive_sign: i64, overflow: i64) -> Res<Vec<u8>> {
     check_enum(positive_sign, 2)?;
     check_enum(overflow, 2)?;
     crate::bizcore::check_long_arg(value)?;
@@ -85,6 +92,12 @@ pub fn encode(value: i64, digits: i64, signed: bool, positive_sign: i64, overflo
 /// パック 10 進を読む。style: 0 IBM（C・D・F）・1 IBM 拡張（A〜F）・2 GnuCOBOL（D だけ負）。
 /// 読めなければ !PARSE。16 バイトを超える・18 桁を超える値は !RANGE
 pub fn decode(data: &[u8], style: i64, signed: bool) -> Res<i64> {
+    decode_body(data, style, signed)
+        .map_err(|e| e.look(crate::decimal_format::error_codes::LOOK_PACKED_DECODE, &[&Bytes(data), &style, &signed]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn decode_body(data: &[u8], style: i64, signed: bool) -> Res<i64> {
     check_enum(style, 3)?;
     let (digits, neg) = packed_read(data, style, signed).map_err(|c| parse_err("読み取れません").with_code(c))?;
     if data.len() > MAX_PACKED_BYTES {
@@ -96,6 +109,12 @@ pub fn decode(data: &[u8], style: i64, signed: bool) -> Res<i64> {
 
 /// パック 10 進として正しいか（数値クラステスト）。形が読めなければ偽。style の番号の誤りは !INVALID
 pub fn is_valid(data: &[u8], style: i64, signed: bool) -> Res<bool> {
+    is_valid_body(data, style, signed)
+        .map_err(|e| e.look(crate::decimal_format::error_codes::LOOK_PACKED_IS_VALID, &[&Bytes(data), &style, &signed]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_valid_body(data: &[u8], style: i64, signed: bool) -> Res<bool> {
     check_enum(style, 3)?;
     Ok(packed_read(data, style, signed).is_ok())
 }

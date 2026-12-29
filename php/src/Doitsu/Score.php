@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Doitsu;
 
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Doitsu\ErrorCodes as LookCodes;
+
 /** 2 件の似ている度合いの点数。仕様は docs/doitsu.md。 */
 final class Score
 {
@@ -20,13 +23,17 @@ final class Score
      */
     public static function pair(array $a, array $b, string $spec): PairScore
     {
-        $sp = Engine::parseSpec($spec, ['fields']);
-        $fields = $sp['fields'];
-        [$s, $per] = Engine::score(Engine::normRow(array_values($a), $fields), Engine::normRow(array_values($b), $fields), $fields);
-        $out = [];
-        foreach ($fields as $i => $f) {
-            $out[] = [$f[0], $per[$i]];
+        try {
+            $sp = Engine::parseSpec($spec, ['fields']);
+            $fields = $sp['fields'];
+            [$s, $per] = Engine::score(Engine::normRow(array_values($a), $fields), Engine::normRow(array_values($b), $fields), $fields);
+            $out = [];
+            foreach ($fields as $i => $f) {
+                $out[] = [$f[0], $per[$i]];
+            }
+            return new PairScore($s, $out);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_SCORE_PAIR, [$a, $b, $spec]);
         }
-        return new PairScore($s, $out);
     }
 }

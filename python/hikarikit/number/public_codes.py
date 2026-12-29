@@ -6,6 +6,8 @@
 
 from . import error_codes as ec
 from .errors import HikariKitNumberError
+from . import error_codes as ek
+from ..com_error_detail import look
 
 _PREFECTURES = (
     "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県", "茨城県", "栃木県", "群馬県",
@@ -45,13 +47,14 @@ class PublicCodes:
     # ---- 全国地方公共団体コード ----
 
     @staticmethod
+    @look(ek.LOOK_PUBLIC_CODES_LOCAL_GOVERNMENT_CODE_CHECK_DIGIT)
     def local_government_code_check_digit(body):
         """全国地方公共団体コードの検査数字（総務省「全国地方公共団体コード仕様」第 11 項）。
 
         ``body`` は第 1〜5 桁。
         """
         if not _is_digits(body, 5):
-            raise HikariKitNumberError("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: %s" % (body,), ec.BAD_PUBLIC_CODE_BODY)
+            raise HikariKitNumberError("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください", ec.BAD_PUBLIC_CODE_BODY)
         w = (6, 5, 4, 3, 2)
         total = 0
         for i in range(5):
@@ -68,6 +71,7 @@ class PublicCodes:
     # ---- 学校コード ----
 
     @staticmethod
+    @look(ek.LOOK_PUBLIC_CODES_SCHOOL_CODE_CHECK_DIGIT)
     def school_code_check_digit(body):
         """学校コードの検査数字（文部科学省「学校コードについて」別添 1 別紙の計算）。
 
@@ -76,7 +80,7 @@ class PublicCodes:
         """
         if (not isinstance(body, str) or len(body) != 12 or body[0] < "A" or body[0] > "H"
                 or not _is_digits(body[1:], 11)):
-            raise HikariKitNumberError("学校コードの先頭 12 桁が不正です: %s" % (body,), ec.BAD_PUBLIC_CODE_BODY)
+            raise HikariKitNumberError("学校コードの先頭 12 桁が不正です", ec.BAD_PUBLIC_CODE_BODY)
         return _school_cd(body, True)
 
     @staticmethod
@@ -98,13 +102,14 @@ class PublicCodes:
     # ---- 保険者番号 ----
 
     @staticmethod
+    @look(ek.LOOK_PUBLIC_CODES_INSURER_NUMBER_CHECK_DIGIT)
     def insurer_number_check_digit(body):
         """保険者番号の検証番号（法別番号・都道府県番号・保険者別番号の末尾から 2・1 を交互に掛け、積の桁を足す）。
 
         ``body`` は検証番号を除いた 7 桁（国民健康保険は 5 桁）。
         """
         if not _is_digits(body, 7) and not _is_digits(body, 5):
-            raise HikariKitNumberError("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: %s" % (body,), ec.BAD_PUBLIC_CODE_BODY)
+            raise HikariKitNumberError("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください", ec.BAD_PUBLIC_CODE_BODY)
         total = 0
         for n in range(1, len(body) + 1):
             p = _d(body, len(body) - n) * (2 if n % 2 == 1 else 1)

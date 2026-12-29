@@ -11,25 +11,41 @@ namespace MileageTechno.HikariKit.Dates
         /// </summary>
         public static int Age(DateTime birth, DateTime on)
         {
-            birth = birth.Date;
-            on = on.Date;
-            if (on < birth)
+            var lookBirth = birth;
+            var lookOn = on;
+            try
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "基準日が生年月日より前です", DatesErrorCodes.BaseBeforeBirth);
+                birth = birth.Date;
+                on = on.Date;
+                if (on < birth)
+                {
+                    throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "基準日が生年月日より前です", DatesErrorCodes.BaseBeforeBirth);
+                }
+                int age = on.Year - birth.Year;
+                if (on.Month * 100 + on.Day < birth.Month * 100 + birth.Day)
+                {
+                    age--;
+                }
+                return age;
             }
-            int age = on.Year - birth.Year;
-            if (on.Month * 100 + on.Day < birth.Month * 100 + birth.Day)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesErrorCodes.LookAgesAge, new object[] { lookBirth, lookOn }))
             {
-                age--;
+                throw;
             }
-            return age;
         }
 
         /// <summary>小学校に入学する年（その年の 4 月に入学）。4/1 生まれは前の学年になる</summary>
         public static int SchoolEntryYear(DateTime birth)
         {
-            int md = birth.Month * 100 + birth.Day;
-            return md <= 401 ? birth.Year + 6 : birth.Year + 7;
+            try
+            {
+                int md = birth.Month * 100 + birth.Day;
+                return md <= 401 ? birth.Year + 6 : birth.Year + 7;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesErrorCodes.LookAgesSchoolEntryYear, new object[] { birth }))
+            {
+                throw;
+            }
         }
     }
 }

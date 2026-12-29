@@ -14,6 +14,8 @@ use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
 use MileageTechno\HikariKit\Aggregate\ErrorCodes as AggregateErrorCodes;
 use MileageTechno\HikariKit\ComErrorCodes;
 use MileageTechno\HikariKit\DatesCalc\ErrorCodes as DatesCalcErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Aggregate\ErrorCodes as LookCodes;
 
 /**
  * 期間の名前（aggregate.period.*。日付の期間名・期間の一覧・期間ごとの集計）。
@@ -123,10 +125,14 @@ final class Period
     /** date の期間名。単位 0〜7。 */
     public static function periodOf(string $date, int $unit, string $spec): string
     {
-        $n = Util::pdate($date);
-        $u = self::needUnit($unit);
-        [$start, $closing, $naming] = self::periodArgs($spec, $u);
-        return self::periodLabel($n, $u, $start, $closing, $naming);
+        try {
+            $n = Util::pdate($date);
+            $u = self::needUnit($unit);
+            [$start, $closing, $naming] = self::periodArgs($spec, $u);
+            return self::periodLabel($n, $u, $start, $closing, $naming);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_PERIOD_PERIOD_OF, [$date, $unit, $spec]);
+        }
     }
 
     /**
@@ -136,14 +142,18 @@ final class Period
      */
     public static function listPeriods(string $fromDate, string $toDate, int $unit, string $spec): array
     {
-        $a = Util::pdate($fromDate);
-        $b = Util::pdate($toDate);
-        $u = self::needUnit($unit);
-        [$start, $closing, $naming] = self::periodArgs($spec, $u);
-        if ($a > $b) {
-            throw Err::invalid(null, '開始が終了より後です', DatesCalcErrorCodes::PERIOD_REVERSED);
+        try {
+            $a = Util::pdate($fromDate);
+            $b = Util::pdate($toDate);
+            $u = self::needUnit($unit);
+            [$start, $closing, $naming] = self::periodArgs($spec, $u);
+            if ($a > $b) {
+                throw Err::invalid(null, '開始が終了より後です', DatesCalcErrorCodes::PERIOD_REVERSED);
+            }
+            return self::allLabels($a, $b, $u, $start, $closing, $naming);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_PERIOD_LIST_PERIODS, [$fromDate, $toDate, $unit, $spec]);
         }
-        return self::allLabels($a, $b, $u, $start, $closing, $naming);
     }
 
     /**
@@ -154,46 +164,50 @@ final class Period
      */
     public static function byPeriod(array $table, int $unit, string $spec): array
     {
-        $rows = Scaled::needRows($table);
-        $u = self::needUnit($unit);
-        [$start, $closing, $naming, $fill] = self::periodArgs($spec, $u);
-        $dates = [];
-        foreach ($rows as $r) {
-            if (count($r) < 2) {
-                throw Err::invalid(null, '行の列が足りません', AggregateErrorCodes::ROW_TOO_SHORT);
+        try {
+            $rows = Scaled::needRows($table);
+            $u = self::needUnit($unit);
+            [$start, $closing, $naming, $fill] = self::periodArgs($spec, $u);
+            $dates = [];
+            foreach ($rows as $r) {
+                if (count($r) < 2) {
+                    throw Err::invalid(null, '行の列が足りません', AggregateErrorCodes::ROW_TOO_SHORT);
+                }
+                $dates[] = Util::pdate($r[0]);
             }
-            $dates[] = Util::pdate($r[0]);
-        }
-        [$xs, $S] = Util::colDec($rows, 1);
-        if (count($rows) === 0) {
-            return [];
-        }
-        $cnt = [];
-        $tot = [];
-        foreach ($dates as $i => $n) {
-            $lab = self::periodLabel($n, $u, $start, $closing, $naming);
-            if (!array_key_exists($lab, $cnt)) {
-                $cnt[$lab] = 0;
-                $tot[$lab] = 0;
+            [$xs, $S] = Util::colDec($rows, 1);
+            if (count($rows) === 0) {
+                return [];
             }
-            $cnt[$lab]++;
-            $tot[$lab] = N::add($tot[$lab], $xs[$i]);
-        }
-        if ($fill === 1) {
-            $labs = self::allLabels(min($dates), max($dates), $u, $start, $closing, $naming);
-        } else {
-            $labs = [];
-            foreach ($cnt as $k => $_) {
-                $labs[] = (string) $k;
+            $cnt = [];
+            $tot = [];
+            foreach ($dates as $i => $n) {
+                $lab = self::periodLabel($n, $u, $start, $closing, $naming);
+                if (!array_key_exists($lab, $cnt)) {
+                    $cnt[$lab] = 0;
+                    $tot[$lab] = 0;
+                }
+                $cnt[$lab]++;
+                $tot[$lab] = N::add($tot[$lab], $xs[$i]);
             }
-            sort($labs, SORT_STRING);
+            if ($fill === 1) {
+                $labs = self::allLabels(min($dates), max($dates), $u, $start, $closing, $naming);
+            } else {
+                $labs = [];
+                foreach ($cnt as $k => $_) {
+                    $labs[] = (string) $k;
+                }
+                sort($labs, SORT_STRING);
+            }
+            $out = [];
+            foreach ($labs as $lab) {
+                $c = array_key_exists($lab, $cnt) ? $cnt[$lab] : 0;
+                $t = array_key_exists($lab, $tot) ? $tot[$lab] : 0;
+                $out[] = [$lab, (string) $c, Scaled::fmtAns($t, $S)];
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_PERIOD_BY_PERIOD, [$table, $unit, $spec]);
         }
-        $out = [];
-        foreach ($labs as $lab) {
-            $c = array_key_exists($lab, $cnt) ? $cnt[$lab] : 0;
-            $t = array_key_exists($lab, $tot) ? $tot[$lab] : 0;
-            $out[] = [$lab, (string) $c, Scaled::fmtAns($t, $S)];
-        }
-        return $out;
     }
 }

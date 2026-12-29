@@ -5,6 +5,7 @@
 import { formatDecimal, invalid, rangeError, roundDiv } from '../bizcore/index.js';
 import { AMOUNT_LIMIT, FIXED_LIMIT, checkEnum, fmtDecChecked, needItems, p10, parseDec, parseDecList } from './dec.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 /** 在庫の数量は小数点以下 3 桁まで */
 const QTY_SCALE = 3;
@@ -66,19 +67,23 @@ export class Average {
    * 途中の最大は約 10^45（150 ビット）。
    */
   static weighted(prices: readonly string[], quantities: readonly string[], scale: number, rounding: number): string {
-    checkEnum(rounding, 4);
-    const pr = parseDecList(prices, 12, 6);
-    const qs = parseDecList(quantities, 12, 6);
-    if (pr.length === 0 || pr.length !== qs.length || scale < 0 || scale > 6) throw invalid(null, '件数・桁数が不正です', ec.WEIGHTED_ARGS_INVALID);
-    if (pr.some(([p]) => p < 0n) || qs.some(([q]) => q < 0n)) throw invalid(null, '負の単価・数量です', ec.NEGATIVE_VALUE);
-    const sp = Math.max(...pr.map(([, s]) => s));
-    const sq = Math.max(...qs.map(([, s]) => s));
-    const P = pr.map(([p, s]) => p * p10(sp - s));
-    const Q = qs.map(([q, s]) => q * p10(sq - s));
-    const sumQ = sum(Q);
-    if (sumQ === 0n) throw invalid(null, '数量の合計が 0 です', ec.QTY_TOTAL_ZERO);
-    const num = P.reduce((t, p, i) => t + p * Q[i]!, 0n);
-    return fmtDecChecked(roundDiv(num * p10(scale), sumQ * p10(sp), rounding), scale);
+    try {
+      checkEnum(rounding, 4);
+      const pr = parseDecList(prices, 12, 6);
+      const qs = parseDecList(quantities, 12, 6);
+      if (pr.length === 0 || pr.length !== qs.length || scale < 0 || scale > 6) throw invalid(null, '件数・桁数が不正です', ec.WEIGHTED_ARGS_INVALID);
+      if (pr.some(([p]) => p < 0n) || qs.some(([q]) => q < 0n)) throw invalid(null, '負の単価・数量です', ec.NEGATIVE_VALUE);
+      const sp = Math.max(...pr.map(([, s]) => s));
+      const sq = Math.max(...qs.map(([, s]) => s));
+      const P = pr.map(([p, s]) => p * p10(sp - s));
+      const Q = qs.map(([q, s]) => q * p10(sq - s));
+      const sumQ = sum(Q);
+      if (sumQ === 0n) throw invalid(null, '数量の合計が 0 です', ec.QTY_TOTAL_ZERO);
+      const num = P.reduce((t, p, i) => t + p * Q[i]!, 0n);
+      return fmtDecChecked(roundDiv(num * p10(scale), sumQ * p10(sp), rounding), scale);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_AVERAGE_WEIGHTED, [prices, quantities, scale, rounding]);
+    }
   }
 
   /**
@@ -86,50 +91,58 @@ export class Average {
    * 結果の各行は `[在庫数量, 在庫金額, 平均単価, 払出金額]`（文字列）。在庫数量・在庫金額が 10^15 以上は !RANGE。
    */
   static moving(rows: readonly (readonly string[])[], priceScale: number, rounding: number): string[][] {
-    checkEnum(rounding, 4);
-    needItems(rows);
-    const ps = priceScale;
-    if (ps < 0 || ps > 6) throw invalid(null, '平均単価の桁数が不正です', ec.PRICE_SCALE_OUT_OF_RANGE);
-    const rs = rowsOf(rows, false);
-    let Q = 0n;
-    let A = 0n;
-    let price = 0n;
-    const out: string[][] = [];
-    for (const [kind, q, a] of rs) {
-      let pay = 0n;
-      if (kind === 'I') {
-        Q += q;
-        A += a;
-        price = priceOf(A, Q, ps, rounding);
-      } else {
-        if (q > Q) throw invalid(null, '在庫より多い払出です', ec.ISSUE_MORE_THAN_STOCK);
-        pay = payOf(q, Q, A, price, ps, rounding);
-        Q -= q;
-        A -= pay;
-        if (Q === 0n) price = 0n;
+    try {
+      checkEnum(rounding, 4);
+      needItems(rows);
+      const ps = priceScale;
+      if (ps < 0 || ps > 6) throw invalid(null, '平均単価の桁数が不正です', ec.PRICE_SCALE_OUT_OF_RANGE);
+      const rs = rowsOf(rows, false);
+      let Q = 0n;
+      let A = 0n;
+      let price = 0n;
+      const out: string[][] = [];
+      for (const [kind, q, a] of rs) {
+        let pay = 0n;
+        if (kind === 'I') {
+          Q += q;
+          A += a;
+          price = priceOf(A, Q, ps, rounding);
+        } else {
+          if (q > Q) throw invalid(null, '在庫より多い払出です', ec.ISSUE_MORE_THAN_STOCK);
+          pay = payOf(q, Q, A, price, ps, rounding);
+          Q -= q;
+          A -= pay;
+          if (Q === 0n) price = 0n;
+        }
+        if (Q >= AMOUNT_LIMIT || A >= AMOUNT_LIMIT || price >= FIXED_LIMIT) throw rangeError('在庫が範囲の外です', ec.STOCK_OUT_OF_RANGE);
+        out.push([formatDecimal(Q, QTY_SCALE), A.toString(), formatDecimal(price, ps), pay.toString()]);
       }
-      if (Q >= AMOUNT_LIMIT || A >= AMOUNT_LIMIT || price >= FIXED_LIMIT) throw rangeError('在庫が範囲の外です', ec.STOCK_OUT_OF_RANGE);
-      out.push([formatDecimal(Q, QTY_SCALE), A.toString(), formatDecimal(price, ps), pay.toString()]);
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_AVERAGE_MOVING, [rows, priceScale, rounding]);
     }
-    return out;
   }
 
   /** 総平均法。rows は `["I", 数量, 金額]` の表（期首の繰越も I）。結果は `[平均単価, 払出金額, 期末数量, 期末金額]`（文字列） */
   static total(rows: readonly (readonly string[])[], issueQty: string, priceScale: number, rounding: number): string[] {
-    checkEnum(rounding, 4);
-    needItems(rows);
-    const [iq0, isc] = parseDec(issueQty);
-    const ps = priceScale;
-    if (ps < 0 || ps > 6) throw invalid(null, '平均単価の桁数が不正です', ec.PRICE_SCALE_OUT_OF_RANGE);
-    const rs = rowsOf(rows, true);
-    if (isc > QTY_SCALE || iq0 < 0n) throw invalid(null, '払出数量が不正です', ec.ISSUE_QTY_INVALID);
-    const iq = iq0 * p10(QTY_SCALE - isc);
-    const Q = rs.reduce((t, [, q]) => t + q, 0n);
-    const A = rs.reduce((t, [, , a]) => t + a, 0n);
-    if (iq > Q) throw invalid(null, '払出数量が在庫より多いです', ec.ISSUE_MORE_THAN_STOCK);
-    if (Q >= AMOUNT_LIMIT || A >= AMOUNT_LIMIT) throw rangeError('在庫が範囲の外です', ec.STOCK_OUT_OF_RANGE);
-    const price = priceOf(A, Q, ps, rounding);
-    const pay = iq > 0n ? payOf(iq, Q, A, price, ps, rounding) : 0n;
-    return [fmtDecChecked(price, ps), pay.toString(), formatDecimal(Q - iq, QTY_SCALE), (A - pay).toString()];
+    try {
+      checkEnum(rounding, 4);
+      needItems(rows);
+      const [iq0, isc] = parseDec(issueQty);
+      const ps = priceScale;
+      if (ps < 0 || ps > 6) throw invalid(null, '平均単価の桁数が不正です', ec.PRICE_SCALE_OUT_OF_RANGE);
+      const rs = rowsOf(rows, true);
+      if (isc > QTY_SCALE || iq0 < 0n) throw invalid(null, '払出数量が不正です', ec.ISSUE_QTY_INVALID);
+      const iq = iq0 * p10(QTY_SCALE - isc);
+      const Q = rs.reduce((t, [, q]) => t + q, 0n);
+      const A = rs.reduce((t, [, , a]) => t + a, 0n);
+      if (iq > Q) throw invalid(null, '払出数量が在庫より多いです', ec.ISSUE_MORE_THAN_STOCK);
+      if (Q >= AMOUNT_LIMIT || A >= AMOUNT_LIMIT) throw rangeError('在庫が範囲の外です', ec.STOCK_OUT_OF_RANGE);
+      const price = priceOf(A, Q, ps, rounding);
+      const pay = iq > 0n ? payOf(iq, Q, A, price, ps, rounding) : 0n;
+      return [fmtDecChecked(price, ps), pay.toString(), formatDecimal(Q - iq, QTY_SCALE), (A - pay).toString()];
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_AVERAGE_TOTAL, [rows, issueQty, priceScale, rounding]);
+    }
   }
 }

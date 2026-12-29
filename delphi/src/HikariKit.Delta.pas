@@ -296,29 +296,37 @@ var
   end;
 
 begin
-  Ev := DeltaEvents(Before, After, Spec, Key);
-  Result := nil;
-  N := 0;
-  for I := 0 to High(Ev) do
-  begin
-    if Ev[I].Kind in ['A', 'D'] then
+  try
+    Ev := DeltaEvents(Before, After, Spec, Key);
+    Result := nil;
+    N := 0;
+    for I := 0 to High(Ev) do
     begin
-      if Ev[I].Rb >= 0 then
-        Src := After[Ev[I].Rb]
-      else
-        Src := Before[Ev[I].Ra];
-      Emit([UnicodeString(Ev[I].Kind), '0', '', '']);
-    end
-    else if Ev[I].Kind = 'C' then
-    begin
-      Ra := Before[Ev[I].Ra];
-      Rb := After[Ev[I].Rb];
-      Src := Rb;
-      for K := 0 to High(Ev[I].Ch) do
+      if Ev[I].Kind in ['A', 'D'] then
       begin
-        C := Ev[I].Ch[K];
-        Emit(['C', IntStr(C), MigCell(Ra, C), MigCell(Rb, C)]);
+        if Ev[I].Rb >= 0 then
+          Src := After[Ev[I].Rb]
+        else
+          Src := Before[Ev[I].Ra];
+        Emit([UnicodeString(Ev[I].Kind), '0', '', '']);
+      end
+      else if Ev[I].Kind = 'C' then
+      begin
+        Ra := Before[Ev[I].Ra];
+        Rb := After[Ev[I].Rb];
+        Src := Rb;
+        for K := 0 to High(Ev[I].Ch) do
+        begin
+          C := Ev[I].Ch[K];
+          Emit(['C', IntStr(C), MigCell(Ra, C), MigCell(Rb, C)]);
+        end;
       end;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_DIFF_DIFF, [LkCount(Length(Before)), LkCount(Length(After)), Spec]);
+      raise;
     end;
   end;
 end;
@@ -329,17 +337,25 @@ var
   Key: TIntList;
   I, N: Integer;
 begin
-  Ev := DeltaEvents(Before, After, Spec, Key);
-  Result := nil;
-  SetLength(Result, Length(Ev));
-  N := 0;
-  for I := 0 to High(Ev) do
-    if Ev[I].Kind = 'A' then
+  try
+    Ev := DeltaEvents(Before, After, Spec, Key);
+    Result := nil;
+    SetLength(Result, Length(Ev));
+    N := 0;
+    for I := 0 to High(Ev) do
+      if Ev[I].Kind = 'A' then
+      begin
+        Result[N] := After[Ev[I].Rb];
+        Inc(N);
+      end;
+    SetLength(Result, N);
+  except
+    on LookE: Exception do
     begin
-      Result[N] := After[Ev[I].Rb];
-      Inc(N);
+      LookDetail(LookE, LOOK_DIFF_ADDED, [LkCount(Length(Before)), LkCount(Length(After)), Spec]);
+      raise;
     end;
-  SetLength(Result, N);
+  end;
 end;
 
 class function TDiff.Deleted(const Before, After: TBizTable; const Spec: UnicodeString): TBizTable;
@@ -348,17 +364,25 @@ var
   Key: TIntList;
   I, N: Integer;
 begin
-  Ev := DeltaEvents(Before, After, Spec, Key);
-  Result := nil;
-  SetLength(Result, Length(Ev));
-  N := 0;
-  for I := 0 to High(Ev) do
-    if Ev[I].Kind = 'D' then
+  try
+    Ev := DeltaEvents(Before, After, Spec, Key);
+    Result := nil;
+    SetLength(Result, Length(Ev));
+    N := 0;
+    for I := 0 to High(Ev) do
+      if Ev[I].Kind = 'D' then
+      begin
+        Result[N] := Before[Ev[I].Ra];
+        Inc(N);
+      end;
+    SetLength(Result, N);
+  except
+    on LookE: Exception do
     begin
-      Result[N] := Before[Ev[I].Ra];
-      Inc(N);
+      LookDetail(LookE, LOOK_DIFF_DELETED, [LkCount(Length(Before)), LkCount(Length(After)), Spec]);
+      raise;
     end;
-  SetLength(Result, N);
+  end;
 end;
 
 class function TDiff.ChangedRows(const Before, After: TBizTable; const Spec: UnicodeString): TBizTable;
@@ -367,17 +391,25 @@ var
   Key: TIntList;
   I, N: Integer;
 begin
-  Ev := DeltaEvents(Before, After, Spec, Key);
-  Result := nil;
-  SetLength(Result, Length(Ev));
-  N := 0;
-  for I := 0 to High(Ev) do
-    if Ev[I].Kind = 'C' then
+  try
+    Ev := DeltaEvents(Before, After, Spec, Key);
+    Result := nil;
+    SetLength(Result, Length(Ev));
+    N := 0;
+    for I := 0 to High(Ev) do
+      if Ev[I].Kind = 'C' then
+      begin
+        Result[N] := After[Ev[I].Rb];
+        Inc(N);
+      end;
+    SetLength(Result, N);
+  except
+    on LookE: Exception do
     begin
-      Result[N] := After[Ev[I].Rb];
-      Inc(N);
+      LookDetail(LookE, LOOK_DIFF_CHANGED_ROWS, [LkCount(Length(Before)), LkCount(Length(After)), Spec]);
+      raise;
     end;
-  SetLength(Result, N);
+  end;
 end;
 
 class function TDiff.Summary(const Before, After: TBizTable; const Spec: UnicodeString): TI64Array;
@@ -387,22 +419,30 @@ var
   I: Integer;
   Na, Nc, Nd, Nu: Int64;
 begin
-  Ev := DeltaEvents(Before, After, Spec, Key);
-  Na := 0; Nc := 0; Nd := 0; Nu := 0;
-  for I := 0 to High(Ev) do
-    case Ev[I].Kind of
-      'A': Inc(Na);
-      'C': Inc(Nc);
-      'D': Inc(Nd);
-    else
-      Inc(Nu);
+  try
+    Ev := DeltaEvents(Before, After, Spec, Key);
+    Na := 0; Nc := 0; Nd := 0; Nu := 0;
+    for I := 0 to High(Ev) do
+      case Ev[I].Kind of
+        'A': Inc(Na);
+        'C': Inc(Nc);
+        'D': Inc(Nd);
+      else
+        Inc(Nu);
+      end;
+    Result := nil;
+    SetLength(Result, 4);
+    Result[0] := Na;
+    Result[1] := Nc;
+    Result[2] := Nd;
+    Result[3] := Nu;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_DIFF_SUMMARY, [LkCount(Length(Before)), LkCount(Length(After)), Spec]);
+      raise;
     end;
-  Result := nil;
-  SetLength(Result, 4);
-  Result[0] := Na;
-  Result[1] := Nc;
-  Result[2] := Nd;
-  Result[3] := Nu;
+  end;
 end;
 
 class function TDiff.ChangedColumns(const Before, After: TBizTable; const Spec: UnicodeString): TBizTable;
@@ -413,27 +453,35 @@ var
   Cnt: array of Integer;
   W: Integer;
 begin
-  Ev := DeltaEvents(Before, After, Spec, Key);
-  W := MigWidth(Before);
-  if MigWidth(After) > W then
-    W := MigWidth(After);
-  if W < MIG_MAX_COLS then
-    W := MIG_MAX_COLS;
-  SetLength(Cnt, W + 1);
-  for I := 0 to High(Ev) do
-    for K := 0 to High(Ev[I].Ch) do
-      Inc(Cnt[Ev[I].Ch[K]]);
-  Result := nil;
-  N := 0;
-  for C := 1 to W do
-    if Cnt[C] > 0 then
+  try
+    Ev := DeltaEvents(Before, After, Spec, Key);
+    W := MigWidth(Before);
+    if MigWidth(After) > W then
+      W := MigWidth(After);
+    if W < MIG_MAX_COLS then
+      W := MIG_MAX_COLS;
+    SetLength(Cnt, W + 1);
+    for I := 0 to High(Ev) do
+      for K := 0 to High(Ev[I].Ch) do
+        Inc(Cnt[Ev[I].Ch[K]]);
+    Result := nil;
+    N := 0;
+    for C := 1 to W do
+      if Cnt[C] > 0 then
+      begin
+        SetLength(Result, N + 1);
+        SetLength(Result[N], 2);
+        Result[N][0] := IntStr(C);
+        Result[N][1] := IntStr(Cnt[C]);
+        Inc(N);
+      end;
+  except
+    on LookE: Exception do
     begin
-      SetLength(Result, N + 1);
-      SetLength(Result[N], 2);
-      Result[N][0] := IntStr(C);
-      Result[N][1] := IntStr(Cnt[C]);
-      Inc(N);
+      LookDetail(LookE, LOOK_DIFF_CHANGED_COLUMNS, [LkCount(Length(Before)), LkCount(Length(After)), Spec]);
+      raise;
     end;
+  end;
 end;
 
 class function TDiff.IsSame(const Before, After: TBizTable; const Spec: UnicodeString): Boolean;
@@ -442,14 +490,22 @@ var
   Key: TIntList;
   I: Integer;
 begin
-  Ev := DeltaEvents(Before, After, Spec, Key);
-  Result := True;
-  for I := 0 to High(Ev) do
-    if Ev[I].Kind <> 'U' then
+  try
+    Ev := DeltaEvents(Before, After, Spec, Key);
+    Result := True;
+    for I := 0 to High(Ev) do
+      if Ev[I].Kind <> 'U' then
+      begin
+        Result := False;
+        Exit;
+      end;
+  except
+    on LookE: Exception do
     begin
-      Result := False;
-      Exit;
+      LookDetail(LookE, LOOK_DIFF_IS_SAME, [LkCount(Length(Before)), LkCount(Length(After)), Spec]);
+      raise;
     end;
+  end;
 end;
 
 end.

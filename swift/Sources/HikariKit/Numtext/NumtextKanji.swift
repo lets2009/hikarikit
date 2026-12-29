@@ -37,7 +37,7 @@ public enum NumtextKanji {
         }
     }
 
-    public static func parse(_ text: String) throws -> Int {
+    public static func parse(_ text: String) throws -> Int { do {
         var t = cps(text)
         if t.count > kanjiMax { throw BizError.parse("文字列が長すぎます", errorCode: NumtextErrorCodes.textTooLong) }
         if t.first == "金" { t.removeFirst() }
@@ -95,12 +95,18 @@ public enum NumtextKanji {
             break
         }
         return total
+        } catch let lookError {
+            throw lookAt(lookError, NumtextErrorCodes.LOOK_KANJI_PARSE, [text])
+        }
     }
 
-    public static func toPositional(_ number: Int) throws -> String {
+    public static func toPositional(_ number: Int) throws -> String { do {
         try Bz.checkLongArg(number)
         if number < 0 || number >= NumtextCore.kanjiLimit { throw BizError.range("範囲の外です", errorCode: NumtextErrorCodes.valueOutOfRange) }
         let digits = Array("〇一二三四五六七八九".unicodeScalars)
         return str(String(number).utf8.map { digits[Int($0 - 0x30)] })
+        } catch let lookError {
+            throw lookAt(lookError, NumtextErrorCodes.LOOK_KANJI_TO_POSITIONAL, [number])
+        }
     }
 }

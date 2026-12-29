@@ -53,7 +53,7 @@ public enum AllocateAverage {
         return aAll < v ? aAll : v
     }
 
-    public static func weighted(_ prices: [String], _ quantities: [String], _ scale: Int, _ rounding: Int) throws -> String {
+    public static func weighted(_ prices: [String], _ quantities: [String], _ scale: Int, _ rounding: Int) throws -> String { do {
         let mode = try C.checkEnum(rounding, 4)
         let pr = try C.parseDecList(prices, 12, 6)
         let qs = try C.parseDecList(quantities, 12, 6)
@@ -73,9 +73,12 @@ public enum AllocateAverage {
         }
         if sumQ.isZero { throw BizError.invalid("数量の合計が 0 です", errorCode: AllocateErrorCodes.qtyTotalZero) }
         return try C.fmtDecChecked(try C.roundDiv(num * C.p10(scale), sumQ * C.p10(sp), mode), scale)
+        } catch let lookError {
+            throw lookAt(lookError, AllocateErrorCodes.LOOK_AVERAGE_WEIGHTED, [prices, quantities, scale, rounding])
+        }
     }
 
-    public static func moving(_ rows: [[String]], _ priceScale: Int, _ rounding: Int) throws -> [[String]] {
+    public static func moving(_ rows: [[String]], _ priceScale: Int, _ rounding: Int) throws -> [[String]] { do {
         let mode = try C.checkEnum(rounding, 4)
         try C.needItems(rows.count)
         if priceScale < 0 || priceScale > 6 { throw BizError.invalid("平均単価の桁数が不正です", errorCode: AllocateErrorCodes.priceScaleOutOfRange) }
@@ -103,9 +106,12 @@ public enum AllocateAverage {
                         Bz.formatDecimalBig(price, scale: ps), pay.description])
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, AllocateErrorCodes.LOOK_AVERAGE_MOVING, [rows, priceScale, rounding])
+        }
     }
 
-    public static func total(_ rows: [[String]], _ issueQty: String, _ priceScale: Int, _ rounding: Int) throws -> [String] {
+    public static func total(_ rows: [[String]], _ issueQty: String, _ priceScale: Int, _ rounding: Int) throws -> [String] { do {
         let mode = try C.checkEnum(rounding, 4)
         try C.needItems(rows.count)
         let (iq0, isc) = try C.parseDec(issueQty, 18, 9)
@@ -126,5 +132,8 @@ public enum AllocateAverage {
         if iq.sign > 0 { pay = try payOut(iq, qAll, aAll, price, ps, mode) }
         return [try C.fmtDecChecked(price, ps), pay.description,
                 Bz.formatDecimalBig(qAll - iq, scale: C.qtyScale), (aAll - pay).description]
+        } catch let lookError {
+            throw lookAt(lookError, AllocateErrorCodes.LOOK_AVERAGE_TOTAL, [rows, issueQty, priceScale, rounding])
+        }
     }
 }

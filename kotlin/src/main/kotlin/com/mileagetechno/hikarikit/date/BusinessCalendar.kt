@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.date
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -27,6 +28,14 @@ class BusinessCalendar private constructor(
 
     /** 営業日なら true。祝日を見る設定で範囲外の年は [HikariKitDateException]（RANGE） */
     fun isBusinessDay(date: LocalDate): Boolean {
+        try {
+            return isBusinessDayImpl(date)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_BUSINESS_CALENDAR_IS_BUSINESS_DAY, arrayOf<Any?>(date))
+        }
+    }
+
+    private fun isBusinessDayImpl(date: LocalDate): Boolean {
         val w = date.dayOfWeek
         val m = date.monthValue
         val d = date.dayOfMonth
@@ -54,6 +63,14 @@ class BusinessCalendar private constructor(
 
     /** n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ） */
     fun addBusinessDays(date: LocalDate, n: Int): LocalDate {
+        try {
+            return addBusinessDaysImpl(date, n)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_BUSINESS_CALENDAR_ADD_BUSINESS_DAYS, arrayOf<Any?>(date, n))
+        }
+    }
+
+    private fun addBusinessDaysImpl(date: LocalDate, n: Int): LocalDate {
         val s = if (n >= 0) 1 else -1
         var d = date
         val cnt = Math.abs(n.toLong())
@@ -67,6 +84,14 @@ class BusinessCalendar private constructor(
 
     /** 休みの日を営業日に寄せる。営業日ならそのまま */
     fun adjust(date: LocalDate, mode: Adjust): LocalDate {
+        try {
+            return adjustImpl(date, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_BUSINESS_CALENDAR_ADJUST, arrayOf<Any?>(date, mode.ordinal))
+        }
+    }
+
+    private fun adjustImpl(date: LocalDate, mode: Adjust): LocalDate {
         if (mode == Adjust.NONE || isBusinessDay(date)) {
             return date
         }
@@ -86,6 +111,14 @@ class BusinessCalendar private constructor(
 
     /** from〜to（両端を含む）の営業日数。from が後なら負（Excel の NETWORKDAYS と同じ） */
     fun countBusinessDays(from: LocalDate, to: LocalDate): Long {
+        try {
+            return countBusinessDaysImpl(from, to)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_BUSINESS_CALENDAR_COUNT_BUSINESS_DAYS, arrayOf<Any?>(from, to))
+        }
+    }
+
+    private fun countBusinessDaysImpl(from: LocalDate, to: LocalDate): Long {
         var a = from
         var b = to
         var sign = 1
@@ -113,13 +146,21 @@ class BusinessCalendar private constructor(
      * 締め日・支払日の計算（例: 20日締め翌月10日払い）。
      *
      * @param date 取引日（納品日・請求日など）
-     * @param closingDay 締め日。0 なら月末。月の日数より大きければ月末
+     * @param closingDay 締め日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
      * @param monthsAfter 締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）
-     * @param payDay 支払日。0 なら月末。月の日数より大きければ月末
+     * @param payDay 支払日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
      * @param mode 支払日が休みのときの寄せ方
      */
     fun paymentDate(date: LocalDate, closingDay: Int, monthsAfter: Int, payDay: Int, mode: Adjust): LocalDate {
-        if (closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120) {
+        try {
+            return paymentDateImpl(date, closingDay, monthsAfter, payDay, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_BUSINESS_CALENDAR_PAYMENT_DATE, arrayOf<Any?>(date, closingDay, monthsAfter, payDay, mode.ordinal))
+        }
+    }
+
+    private fun paymentDateImpl(date: LocalDate, closingDay: Int, monthsAfter: Int, payDay: Int, mode: Adjust): LocalDate {
+        if (closingDay < 0 || (closingDay > 31 && closingDay != 99) || payDay < 0 || (payDay > 31 && payDay != 99) || monthsAfter < 0 || monthsAfter > 120) {
             throw HikariKitDateException(HikariKitDateException.Kind.INVALID, "締め日・支払日の指定が不正です", DateErrorCodes.BAD_PAYMENT_TERMS)
         }
         var ym = YearMonth.from(date)
@@ -140,6 +181,14 @@ class BusinessCalendar private constructor(
      * n=0 や、その月の営業日の数を超える n は [HikariKitDateException]（INVALID）。
      */
     fun nthBusinessDayOfMonth(year: Int, month: Int, n: Int): LocalDate {
+        try {
+            return nthBusinessDayOfMonthImpl(year, month, n)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_BUSINESS_CALENDAR_NTH_BUSINESS_DAY_OF_MONTH, arrayOf<Any?>(year, month, n))
+        }
+    }
+
+    private fun nthBusinessDayOfMonthImpl(year: Int, month: Int, n: Int): LocalDate {
         if (n == 0 || month < 1 || month > 12) {
             throw HikariKitDateException(HikariKitDateException.Kind.INVALID, "n または月が不正です", DateErrorCodes.BAD_NTH_OR_MONTH)
         }

@@ -174,16 +174,25 @@ module HikariKit
 
             return false
           end
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CODE_VALIDATE, [code, spec])
+          raise
         end
 
         def self.level(code, spec)
           c = CodeLib._cfg(spec)
           return CodeLib._parse_code(code, c).length
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CODE_LEVEL, [code, spec])
+          raise
         end
 
         def self.segments(code, spec)
           c = CodeLib._cfg(spec)
           return CodeLib._parse_code(code, c)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CODE_SEGMENTS, [code, spec])
+          raise
         end
 
         def self.join(segments, spec)
@@ -198,6 +207,9 @@ module HikariKit
             end
           end
           return CodeLib._fmt_code(segs, c)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CODE_JOIN, [segments, spec])
+          raise
         end
 
         def self.parent(code, spec)
@@ -207,18 +219,27 @@ module HikariKit
             return nil
           end
           return CodeLib._fmt_code(Bz::Py.slice(segs, nil, -1), c)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CODE_PARENT, [code, spec])
+          raise
         end
 
         def self.ancestors(code, spec)
           c = CodeLib._cfg(spec)
           segs = CodeLib._parse_code(code, c)
           return (segs.length - 1).step(0 + 1, -1).map { |k| CodeLib._fmt_code(Bz::Py.slice(segs, nil, k), c) }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CODE_ANCESTORS, [code, spec])
+          raise
         end
 
         def self.is_ancestor(a, b, spec)
           c = CodeLib._cfg(spec)
           sa, sb = CodeLib._parse_code(a, c), CodeLib._parse_code(b, c)
           return (sa.length < sb.length && Bz::Py.slice(sb, nil, sa.length) == sa)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CODE_IS_ANCESTOR, [a, b, spec])
+          raise
         end
 
         def self.sort(codes, spec)
@@ -227,6 +248,9 @@ module HikariKit
           keyed = cs.each_with_index.map { |x, i| [CodeLib._parse_code(x, c), i, x] }
           keyed.replace(Bz::Py.sorted(keyed, ->(t) { [t[0], t[1]] }, false))
           return keyed.map { |t| t[2] }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CODE_SORT, [codes, spec])
+          raise
         end
 
         def self.to_table(codes, spec)
@@ -238,6 +262,9 @@ module HikariKit
             out << [x, (segs.length > 1) ? CodeLib._fmt_code(Bz::Py.slice(segs, nil, -1), c) : '']
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CODE_TO_TABLE, [codes, spec])
+          raise
         end
 
         def self.from_table(table, spec)
@@ -262,6 +289,9 @@ module HikariKit
             end
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CODE_FROM_TABLE, [table, spec])
+          raise
         end
 
         def self.next_sibling(codes, parent, spec, fill)
@@ -290,6 +320,9 @@ module HikariKit
             end
           end
           return CodeLib._fmt_code(psegs + [CodeLib._segstr(v, c.w[l_u - 1], c)], c)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CODE_NEXT_SIBLING, [codes, parent, spec, fill])
+          raise
         end
       end
     end

@@ -10,6 +10,8 @@ from . import error_codes as ec
 from ._core import (CATCH, E, I, MAX_COLS, MAX_LEN, REQ, S, SN, _isdig, _surrogate_free, ascii_lower, at, cell,
     check_table, code_of, fold_width, is_blank, lib, need_col, opt_int, parse_bool, parse_opts, strip, text_length,
     width)
+from . import error_codes as ek
+from ..com_error_detail import look
 
 
 # 変換の種類（kind）: (引数の仕様, 読み取りの種類か, 関数)
@@ -321,6 +323,7 @@ class MigrateConvert:
     """変換の種類・定義の表による値・列・表の一括変換（関数 id ``migrate.convert.*``）。"""
 
     @staticmethod
+    @look(ek.LOOK_CONVERT_VALUE)
     def value(text, kind, params):
         """値を 1 つ、名前で選んだ変換にかける"""
         return convert_value(text, kind, params)
@@ -331,6 +334,7 @@ class MigrateConvert:
         return sorted(KINDS)
 
     @staticmethod
+    @look(ek.LOOK_CONVERT_APPLY)
     def apply(table, defs, options):
         """表を、定義（新しい列 ← 元の列・種類・引数）で一括変換する"""
         header, on_error = _conv_opts(options)
@@ -338,6 +342,7 @@ class MigrateConvert:
         return _convert_table(table, rules, header, on_error, None)
 
     @staticmethod
+    @look(ek.LOOK_CONVERT_CHECK_DEFS)
     def check_defs(defs, ncols):
         """変換の定義の誤りを調べる"""
         if ncols < 0:
@@ -345,6 +350,7 @@ class MigrateConvert:
         return len(prep_defs(defs, ncols))
 
     @staticmethod
+    @look(ek.LOOK_CONVERT_ERRORS)
     def errors(table, defs, options):
         """変換で誤りになったセルの一覧（移行の報告書の材料）"""
         header, _ = _conv_opts(options)
@@ -354,6 +360,7 @@ class MigrateConvert:
         return errs
 
     @staticmethod
+    @look(ek.LOOK_CONVERT_APPLY_COLUMN)
     def apply_column(table, col, kind, params, options):
         """表の 1 列だけを変換する"""
         header, on_error = _conv_opts(options)
@@ -380,6 +387,7 @@ class MigrateConvert:
         return out
 
     @staticmethod
+    @look(ek.LOOK_CONVERT_FIND_OVERFLOW)
     def find_overflow(table, limits, options):
         """桁あふれ・文字数あふれのセルを探す"""
         o = parse_opts(options, ("header",))

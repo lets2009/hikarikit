@@ -13,6 +13,8 @@ use MileageTechno\HikariKit\Number\PhoneNumbers;
 use MileageTechno\HikariKit\Text\Cp932;
 use MileageTechno\HikariKit\Text\Kana;
 use MileageTechno\HikariKit\Migrate\ErrorCodes as MigrateErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Migrate\ErrorCodes as LookCodes;
 
 /**
  * 変換の種類（kind）を名前で選ぶ値・列・表の一括変換と、桁あふれの検出（仕様は docs/migrate.md）。
@@ -403,7 +405,11 @@ final class Convert
      */
     public static function value(string $text, string $kind, array $params): string
     {
-        return self::convertValue($text, $kind, $params);
+        try {
+            return self::convertValue($text, $kind, $params);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CONVERT_VALUE, [$text, $kind, $params]);
+        }
     }
 
     /**
@@ -427,10 +433,14 @@ final class Convert
      */
     public static function apply(array $table, array $defs, string $options): array
     {
-        list($header, $onError) = self::convOpts($options);
-        $rules = self::prepDefs($defs, Core::width($table));
-        $errs = null;
-        return self::convertTable($table, $rules, $header, $onError, $errs);
+        try {
+            list($header, $onError) = self::convOpts($options);
+            $rules = self::prepDefs($defs, Core::width($table));
+            $errs = null;
+            return self::convertTable($table, $rules, $header, $onError, $errs);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CONVERT_APPLY, [$table, $defs, $options]);
+        }
     }
 
     /** 変換の定義の誤りを調べる（定義の数を返す）
@@ -439,10 +449,14 @@ final class Convert
      */
     public static function checkDefs(array $defs, int $ncols): int
     {
-        if ($ncols < 0) {
-            throw Err::invalid(null, '不正な値です', MigrateErrorCodes::BAD_ARGUMENT);
+        try {
+            if ($ncols < 0) {
+                throw Err::invalid(null, '不正な値です', MigrateErrorCodes::BAD_ARGUMENT);
+            }
+            return count(self::prepDefs($defs, $ncols));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CONVERT_CHECK_DEFS, [$defs, $ncols]);
         }
-        return count(self::prepDefs($defs, $ncols));
     }
 
     /**
@@ -454,11 +468,15 @@ final class Convert
      */
     public static function errors(array $table, array $defs, string $options): array
     {
-        list($header) = self::convOpts($options);
-        $rules = self::prepDefs($defs, Core::width($table));
-        $errs = [];
-        self::convertTable($table, $rules, $header, 1, $errs);
-        return $errs;
+        try {
+            list($header) = self::convOpts($options);
+            $rules = self::prepDefs($defs, Core::width($table));
+            $errs = [];
+            self::convertTable($table, $rules, $header, 1, $errs);
+            return $errs;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CONVERT_ERRORS, [$table, $defs, $options]);
+        }
     }
 
     /**
@@ -470,38 +488,42 @@ final class Convert
      */
     public static function applyColumn(array $table, int $col, string $kind, array $params, string $options): array
     {
-        list($header, $onError) = self::convOpts($options);
-        Core::needCol($col);
-        self::normParams($kind, $params);
-        if (self::kinds_()[$kind][2] === null) {
-            throw Err::invalid(null, '不正な値です', MigrateErrorCodes::CONCAT_NEEDS_TABLE);
-        }
-        Core::checkTable($table);
-        $out = [];
-        $ri = 0;
-        foreach ($table as $row) {
-            $ri++;
-            if (!($header && $ri === 1)) {
-                $text = Core::cell($row, $col);
-                try {
-                    $v = self::convertValue($text, $kind, $params);
-                } catch (\Throwable $e) {
-                    if (!Core::isCatch($e)) {
-                        throw $e;
-                    }
-                    if ($onError === 0) {
-                        throw Core::at($e, $ri . ':' . $col);
-                    }
-                    $v = $onError === 2 ? $text : '';
-                }
-                if ($col > count($row)) {
-                    $row = array_pad($row, $col, '');
-                }
-                $row[$col - 1] = $v;
+        try {
+            list($header, $onError) = self::convOpts($options);
+            Core::needCol($col);
+            self::normParams($kind, $params);
+            if (self::kinds_()[$kind][2] === null) {
+                throw Err::invalid(null, '不正な値です', MigrateErrorCodes::CONCAT_NEEDS_TABLE);
             }
-            $out[] = $row;
+            Core::checkTable($table);
+            $out = [];
+            $ri = 0;
+            foreach ($table as $row) {
+                $ri++;
+                if (!($header && $ri === 1)) {
+                    $text = Core::cell($row, $col);
+                    try {
+                        $v = self::convertValue($text, $kind, $params);
+                    } catch (\Throwable $e) {
+                        if (!Core::isCatch($e)) {
+                            throw $e;
+                        }
+                        if ($onError === 0) {
+                            throw Core::at($e, $ri . ':' . $col);
+                        }
+                        $v = $onError === 2 ? $text : '';
+                    }
+                    if ($col > count($row)) {
+                        $row = array_pad($row, $col, '');
+                    }
+                    $row[$col - 1] = $v;
+                }
+                $out[] = $row;
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CONVERT_APPLY_COLUMN, [$table, $col, $kind, $params, $options]);
         }
-        return $out;
     }
 
     /**
@@ -513,61 +535,65 @@ final class Convert
      */
     public static function findOverflow(array $table, array $limits, string $options): array
     {
-        $o = Core::parseOpts($options, ['header']);
-        $header = Core::optInt($o, 'header', 0, 1, 0);
-        $lim = self::prepLimits($limits);
-        Core::checkTable($table);
-        $out = [];
-        $ri = 0;
-        foreach ($table as $row) {
-            $ri++;
-            if ($header && $ri === 1) {
-                continue;
-            }
-            foreach ($lim as list($col, $k, $a)) {
-                $t = Core::cell($row, $col);
-                if (Core::isBlank($t) && ($k === 'decimal' || $k === 'int')) {
+        try {
+            $o = Core::parseOpts($options, ['header']);
+            $header = Core::optInt($o, 'header', 0, 1, 0);
+            $lim = self::prepLimits($limits);
+            Core::checkTable($table);
+            $out = [];
+            $ri = 0;
+            foreach ($table as $row) {
+                $ri++;
+                if ($header && $ri === 1) {
                     continue;
                 }
-                if ($t === '' && ($k === 'chars' || $k === 'cp932' || $k === 'utf8')) {
-                    continue;
-                }
-                if ($k === 'chars' || $k === 'cp932' || $k === 'utf8') {
-                    $unit = (int) array_search($k, ['chars', 'cp932', 'utf8'], true);
-                    try {
-                        $n = Core::textLength($t, $unit);
-                    } catch (\Throwable $e) {
-                        if (!Core::isCatch($e)) {
-                            throw $e;
-                        }
-                        $out[] = [(string) $ri, (string) $col, $k, '-', (string) $a[0]];
+                foreach ($lim as list($col, $k, $a)) {
+                    $t = Core::cell($row, $col);
+                    if (Core::isBlank($t) && ($k === 'decimal' || $k === 'int')) {
                         continue;
                     }
-                    if ($n > $a[0]) {
-                        $out[] = [(string) $ri, (string) $col, $k, (string) $n, (string) $a[0]];
+                    if ($t === '' && ($k === 'chars' || $k === 'cp932' || $k === 'utf8')) {
+                        continue;
                     }
-                } elseif ($k === 'decimal') {
-                    try {
-                        Value::fitDecimal($t, $a[0], $a[1], 0);     // 小数点以下は切り捨てて入るか（整数部の桁あふれ・読めない値を見る）
-                    } catch (\Throwable $e) {
-                        if (!Core::isCatch($e)) {
-                            throw $e;
+                    if ($k === 'chars' || $k === 'cp932' || $k === 'utf8') {
+                        $unit = (int) array_search($k, ['chars', 'cp932', 'utf8'], true);
+                        try {
+                            $n = Core::textLength($t, $unit);
+                        } catch (\Throwable $e) {
+                            if (!Core::isCatch($e)) {
+                                throw $e;
+                            }
+                            $out[] = [(string) $ri, (string) $col, $k, '-', (string) $a[0]];
+                            continue;
                         }
-                        $out[] = [(string) $ri, (string) $col, $k, $t, $a[0] . ',' . $a[1]];
-                    }
-                } else {
-                    try {
-                        Value::fitInt($t, $a[0], $a[1] === 1);
-                    } catch (\Throwable $e) {
-                        if (!Core::isCatch($e)) {
-                            throw $e;
+                        if ($n > $a[0]) {
+                            $out[] = [(string) $ri, (string) $col, $k, (string) $n, (string) $a[0]];
                         }
-                        $out[] = [(string) $ri, (string) $col, $k, $t, ($a[1] ? 's' : 'u') . $a[0]];
+                    } elseif ($k === 'decimal') {
+                        try {
+                            Value::fitDecimal($t, $a[0], $a[1], 0);     // 小数点以下は切り捨てて入るか（整数部の桁あふれ・読めない値を見る）
+                        } catch (\Throwable $e) {
+                            if (!Core::isCatch($e)) {
+                                throw $e;
+                            }
+                            $out[] = [(string) $ri, (string) $col, $k, $t, $a[0] . ',' . $a[1]];
+                        }
+                    } else {
+                        try {
+                            Value::fitInt($t, $a[0], $a[1] === 1);
+                        } catch (\Throwable $e) {
+                            if (!Core::isCatch($e)) {
+                                throw $e;
+                            }
+                            $out[] = [(string) $ri, (string) $col, $k, $t, ($a[1] ? 's' : 'u') . $a[0]];
+                        }
                     }
                 }
             }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CONVERT_FIND_OVERFLOW, [$table, $limits, $options]);
         }
-        return $out;
     }
 
     /**

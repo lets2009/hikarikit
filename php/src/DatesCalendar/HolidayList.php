@@ -8,6 +8,8 @@ use DateTimeInterface;
 use MileageTechno\HikariKit\DatesCalc\Core;
 use MileageTechno\HikariKit\DatesCalc\ErrorCodes as DatesCalcErrorCodes;
 use MileageTechno\HikariKit\Dates\DateErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\DatesCalendar\ErrorCodes as LookCodes;
 
 /**
  * 祝日の一覧（関数 id dates.holidays.list_year・list_range・next_holiday）。
@@ -42,24 +44,32 @@ final class HolidayList
      */
     public static function listYear(int $year): array
     {
-        if ($year < Core::HOL_MIN || $year > Core::HOL_MAX) {
-            throw Core::rangeError('日付が範囲外です', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
+        try {
+            if ($year < Core::HOL_MIN || $year > Core::HOL_MAX) {
+                throw Core::rangeError('日付が範囲外です', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
+            }
+            return self::rows(Core::toOrd($year, 1, 1), Core::toOrd($year, 12, 31));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_HOLIDAYS_LIST_YEAR, [$year]);
         }
-        return self::rows(Core::toOrd($year, 1, 1), Core::toOrd($year, 12, 31));
     }
 
     /** @return string[][] */
     public static function listRange(DateTimeInterface $from, DateTimeInterface $to): array
     {
-        $a = Core::ordOf($from);
-        $b = Core::ordOf($to);
-        foreach ([$a, $b] as $n) {
-            $y = Core::fromOrd($n)[0];
-            if ($y < Core::HOL_MIN || $y > Core::HOL_MAX) {
-                throw Core::rangeError('日付が範囲外です', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
+        try {
+            $a = Core::ordOf($from);
+            $b = Core::ordOf($to);
+            foreach ([$a, $b] as $n) {
+                $y = Core::fromOrd($n)[0];
+                if ($y < Core::HOL_MIN || $y > Core::HOL_MAX) {
+                    throw Core::rangeError('日付が範囲外です', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
+                }
             }
+            return self::rows($a, $b);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_HOLIDAYS_LIST_RANGE, [$from, $to]);
         }
-        return self::rows($a, $b);
     }
 
     /**
@@ -69,18 +79,22 @@ final class HolidayList
      */
     public static function nextHoliday(DateTimeInterface $date): array
     {
-        $n = Core::ordOf($date);
-        $y = Core::fromOrd($n)[0];
-        if ($y < Core::HOL_MIN || $y > Core::HOL_MAX) {
-            throw Core::rangeError('日付が範囲外です', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
-        }
-        $last = Core::toOrd(Core::HOL_MAX, 12, 31);
-        for ($c = $n + 1; $c <= $last; $c++) {
-            $h = Core::holidayName($c);
-            if ($h !== null) {
-                return [Core::fmtDate($c), $h];
+        try {
+            $n = Core::ordOf($date);
+            $y = Core::fromOrd($n)[0];
+            if ($y < Core::HOL_MIN || $y > Core::HOL_MAX) {
+                throw Core::rangeError('日付が範囲外です', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
             }
+            $last = Core::toOrd(Core::HOL_MAX, 12, 31);
+            for ($c = $n + 1; $c <= $last; $c++) {
+                $h = Core::holidayName($c);
+                if ($h !== null) {
+                    return [Core::fmtDate($c), $h];
+                }
+            }
+            throw Core::rangeError('日付が範囲外です', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_HOLIDAYS_NEXT_HOLIDAY, [$date]);
         }
-        throw Core::rangeError('日付が範囲外です', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
     }
 }

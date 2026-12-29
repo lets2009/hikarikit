@@ -8,6 +8,8 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Utf8 as U8;
 use MileageTechno\HikariKit\ComErrorCodes;
 use MileageTechno\HikariKit\Encoding\ErrorCodes as EncodingErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Encoding\ErrorCodes as LookCodes;
 
 /** CP932（Windows の Shift_JIS）。同じ字が複数のコードに当たるときは Windows と同じ（髙=FBFC・①=8740）。 */
 final class Cp932
@@ -42,67 +44,79 @@ final class Cp932
      */
     public static function encode(string $s, int $onError, string $replaceMap = ''): string
     {
-        if ($onError < 0 || $onError > 3) {
-            throw Err::invalid(null, '変換できない文字の扱いが不正です', ComErrorCodes::BAD_ENUM);
-        }
-        $mp = Convert::parseMap($replaceMap);
-        $out = '';
-        foreach (self::pieces($s, $mp) as $p) {
-            list($i, $c) = $p;
-            $b = Cp932Core::encodeChar($c);
-            if ($b === null) {
-                if ($onError === 0) {
-                    throw Err::invalid((string) $i, '不正な値です', EncodingErrorCodes::CHAR_NOT_CONVERTIBLE);
-                }
-                if ($onError === 1) {
-                    $b = '?';
-                } elseif ($onError === 2) {
-                    $b = (string) Cp932Core::encodeChar(0x3013);      // 〓
-                } else {
-                    continue;
-                }
+        try {
+            if ($onError < 0 || $onError > 3) {
+                throw Err::invalid(null, '変換できない文字の扱いが不正です', ComErrorCodes::BAD_ENUM);
             }
-            $out .= $b;
+            $mp = Convert::parseMap($replaceMap);
+            $out = '';
+            foreach (self::pieces($s, $mp) as $p) {
+                list($i, $c) = $p;
+                $b = Cp932Core::encodeChar($c);
+                if ($b === null) {
+                    if ($onError === 0) {
+                        throw Err::invalid((string) $i, '不正な値です', EncodingErrorCodes::CHAR_NOT_CONVERTIBLE);
+                    }
+                    if ($onError === 1) {
+                        $b = '?';
+                    } elseif ($onError === 2) {
+                        $b = (string) Cp932Core::encodeChar(0x3013);      // 〓
+                    } else {
+                        continue;
+                    }
+                }
+                $out .= $b;
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CP932_ENCODE, [$s, $onError, $replaceMap]);
         }
-        return $out;
     }
 
     /** CP932 に変換できない最初の文字の位置（置き換え表を適用したあと）。無ければ -1。 */
     public static function findUnconvertible(string $s, string $replaceMap = ''): int
     {
-        $mp = Convert::parseMap($replaceMap);
-        foreach (self::pieces($s, $mp) as $p) {
-            if (Cp932Core::encodeChar($p[1]) === null) {
-                return $p[0];
+        try {
+            $mp = Convert::parseMap($replaceMap);
+            foreach (self::pieces($s, $mp) as $p) {
+                if (Cp932Core::encodeChar($p[1]) === null) {
+                    return $p[0];
+                }
             }
+            return -1;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CP932_FIND_UNCONVERTIBLE, [$s, $replaceMap]);
         }
-        return -1;
     }
 
     /** CP932 のバイト列 → 文字列。on_error（読めないバイト）0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす。 */
     public static function decode(string $data, int $onError): string
     {
-        if ($onError < 0 || $onError > 2) {
-            throw Err::invalid(null, '読めないバイトの扱いが不正です', ComErrorCodes::BAD_ENUM);
-        }
-        $out = '';
-        $i = 0;
-        $n = strlen($data);
-        while ($i < $n) {
-            list($c, $len) = Cp932Core::decodeAt($data, $i);
-            if ($c === null) {
-                if ($onError === 0) {
-                    throw Err::invalid((string) $i, '不正な値です', EncodingErrorCodes::BAD_BYTES);
-                }
-                if ($onError === 1) {
-                    $out .= "\u{FFFD}";
-                }
-            } else {
-                $out .= U8::encode($c);
+        try {
+            if ($onError < 0 || $onError > 2) {
+                throw Err::invalid(null, '読めないバイトの扱いが不正です', ComErrorCodes::BAD_ENUM);
             }
-            $i += $len;
+            $out = '';
+            $i = 0;
+            $n = strlen($data);
+            while ($i < $n) {
+                list($c, $len) = Cp932Core::decodeAt($data, $i);
+                if ($c === null) {
+                    if ($onError === 0) {
+                        throw Err::invalid((string) $i, '不正な値です', EncodingErrorCodes::BAD_BYTES);
+                    }
+                    if ($onError === 1) {
+                        $out .= "\u{FFFD}";
+                    }
+                } else {
+                    $out .= U8::encode($c);
+                }
+                $i += $len;
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CP932_DECODE, [ComErrorDetail::bytes($data), $onError]);
         }
-        return $out;
     }
 
     /** 1 文字（コードポイント）→ CP932 のバイト列（表せなければ null）。 */

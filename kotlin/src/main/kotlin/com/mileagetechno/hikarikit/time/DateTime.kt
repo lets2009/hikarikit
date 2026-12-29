@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.time
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.datescalc.DateCore
 
@@ -29,6 +30,14 @@ object DateTime {
     /** 日時に分（負も可）を足す。範囲（0001-01-01 00:00〜9999-12-31 23:59）の外、または分の絶対値が 10^10 を超えたら RANGE。 */
     @JvmStatic
     fun addMinutes(datetimeText: String, minutes: Long): String {
+        try {
+            return addMinutesImpl(datetimeText, minutes)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DATETIME_ADD_MINUTES, arrayOf<Any?>(datetimeText, minutes))
+        }
+    }
+
+    private fun addMinutesImpl(datetimeText: String, minutes: Long): String {
         var t = parseDt(datetimeText)
         if (minutes > ADD_LIMIT || minutes < -ADD_LIMIT) throw HikariKitError.range("分が大きすぎます", TimeErrorCodes.ADD_MINUTES_TOO_LARGE)
         t += minutes
@@ -41,6 +50,14 @@ object DateTime {
     /** 2 つの日時の間の分（終了 − 開始。終了が前なら負）。 */
     @JvmStatic
     fun diffMinutes(fromDatetime: String, toDatetime: String): Long {
+        try {
+            return diffMinutesImpl(fromDatetime, toDatetime)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DATETIME_DIFF_MINUTES, arrayOf<Any?>(fromDatetime, toDatetime))
+        }
+    }
+
+    private fun diffMinutesImpl(fromDatetime: String, toDatetime: String): Long {
         val a = parseDt(fromDatetime)
         val b = parseDt(toDatetime)
         return b - a

@@ -1,3 +1,4 @@
+use crate::com_error_detail::{Lit, Look};
 use crate::dates::error_codes as ec;
 use super::date::Date;
 use super::error::DateError;
@@ -5,6 +6,11 @@ use super::error::DateError;
 /// 基準日時点の満年齢（年齢計算ニ関スル法律による。2/29 生まれは平年なら 3/1 に加算）。
 /// 基準日が生年月日より前なら INVALID。
 pub fn age(birth: Date, on: Date) -> Result<i32, DateError> {
+    age_body(birth, on).map_err(|e| e.look(crate::dates::error_codes::LOOK_AGES_AGE, &[&Lit("日付"), &Lit("日付")]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn age_body(birth: Date, on: Date) -> Result<i32, DateError> {
     if on < birth {
         return Err(DateError::invalid("基準日が生年月日より前です").with_code(ec::BASE_BEFORE_BIRTH));
     }

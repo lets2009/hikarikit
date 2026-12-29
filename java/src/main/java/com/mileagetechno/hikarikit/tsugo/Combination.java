@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.tsugo;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -26,6 +27,14 @@ public final class Combination {
      * @throws HikariKitTsugoException spec が不正、金額が 0〜10^15 の外のとき
      */
     public static List<Integer> find(List<Long> amounts, long target, String spec) {
+        try {
+            return implFind(amounts, target, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TsugoErrorCodes.LOOK_COMBINATION_FIND, new Object[] {amounts, target, spec});
+        }
+    }
+
+    private static List<Integer> implFind(List<Long> amounts, long target, String spec) {
         int mx = 5;
         long tol = 0;
         long limit = 1000000L;

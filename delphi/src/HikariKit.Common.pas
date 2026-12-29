@@ -28,6 +28,8 @@ type
     property Kind: THikariKitErrorKind read FKind;
     { エラー番号（'HK-CSV-0001' など）。番号が無ければ空文字 }
     property ErrorCode: UnicodeString read FErrorCode;
+    { エラーの場所（Where）。場所を持つ例外の型が上書きする。持たなければ False。LookDetail が引数を 1 つに絞るのに使う }
+    function LookWhere(out AWhere: UnicodeString): Boolean; virtual;
   end;
 
   TUniBytes = array of Byte;
@@ -72,6 +74,27 @@ function Base64Decode(const S: AnsiString): TUniBytes;
 { Sep で区切る（空の項目も残す。Java の split(sep, -1) と同じ） }
 function SplitChar(const S: UnicodeString; Sep: WideChar): TUniStringArray;
 
+{ ---- エラーの文に「見る引数」を足す部品（docs/error-detail.md。手本は Python 版 com_error_detail.py） ----
+  公開の関数の本体を次の形で包む。値は array of const で渡し、except の中でだけ組み立てるので、エラーの起きないときは遅くならない。
+    try 本体 except on LookE: Exception do begin LookDetail(LookE, 分野_LOOK_名前, [引数, …]); raise; end; end;
+  整数（Int64・Integer・列挙の番号）・真偽・文字列（UnicodeString）はそのまま渡す。次の値は下の関数で印を付けて渡す。
+  印は LookDetail が使い終わると捨てる。 }
+{ 日付 }
+function LkDate: TObject;
+{ 一覧・表の件数（表は行の数） }
+function LkCount(N: Int64): TObject;
+{ バイト列の長さ }
+function LkBytes(N: Int64): TObject;
+{ 値なし（省略） }
+function LkNull: TObject;
+{ 多倍長の整数（10 進の文字列。符号は - だけ） }
+function LkBig(const Decimal: UnicodeString): TObject;
+{ 省略できる整数。Has が偽なら値なし }
+function LkOptInt(Has: Boolean; V: Int64): TObject;
+{ 例外の文の末尾に「（引数 名前: 形）」を足す（Spec の書き方は tools/error_look.py）。
+  番号の無い例外・指定に無い番号には足さない。文に「（引数 」が既にあれば、その前で切ってから付け直す（外側の関数の引数で書き直す） }
+procedure LookDetail(E: Exception; const Spec: UnicodeString; const Args: array of const);
+
 implementation
 
 constructor EHikariKitError.CreateKind(AKind: THikariKitErrorKind; const AMessage: UnicodeString);
@@ -88,6 +111,12 @@ begin
     inherited Create(string('[' + ACode + '] ' + AMessage));
   FKind := AKind;
   FErrorCode := ACode;
+end;
+
+function EHikariKitError.LookWhere(out AWhere: UnicodeString): Boolean;
+begin
+  AWhere := '';
+  Result := False;
 end;
 
 function KindName(AKind: THikariKitErrorKind): UnicodeString;
@@ -413,6 +442,238 @@ begin
   Result[N] := Copy(S, Start, Length(S) - Start + 1);
   Inc(N);
   SetLength(Result, N);
+end;
+
+{ ================================================================ 見る引数 }
+
+type
+  { 値の印。Kind は D 日付・C 件数・B バイト数・N 値なし・I 整数（10 進の文字列 Text）・V 整数（Num） }
+  TLookMark = class
+  public
+    Kind: Char;
+    Num: Int64;
+    Text: UnicodeString;
+  end;
+
+function LookMark(AKind: Char; ANum: Int64; const AText: UnicodeString): TObject;
+var
+  M: TLookMark;
+begin
+  M := TLookMark.Create;
+  M.Kind := AKind;
+  M.Num := ANum;
+  M.Text := AText;
+  Result := M;
+end;
+
+function LkDate: TObject;
+begin
+  Result := LookMark('D', 0, '');
+end;
+
+function LkCount(N: Int64): TObject;
+begin
+  Result := LookMark('C', N, '');
+end;
+
+function LkBytes(N: Int64): TObject;
+begin
+  Result := LookMark('B', N, '');
+end;
+
+function LkNull: TObject;
+begin
+  Result := LookMark('N', 0, '');
+end;
+
+function LkBig(const Decimal: UnicodeString): TObject;
+begin
+  Result := LookMark('I', 0, Decimal);
+end;
+
+function LkOptInt(Has: Boolean; V: Int64): TObject;
+begin
+  if Has then
+    Result := LookMark('V', V, '')
+  else
+    Result := LookMark('N', 0, '');
+end;
+
+function LookInt(V: Int64; Show: Boolean): UnicodeString;
+begin
+  if Show then
+    Result := IntStr(V)
+  else if V < 0 then
+    Result := '負の数'
+  else if V = 0 then
+    Result := '0'
+  else
+    Result := IntStr(Length(IntStr(V))) + ' 桁の数';
+end;
+
+function LookText1(const S: UnicodeString): UnicodeString;
+begin
+  if S = '' then
+    Result := '空の文字列'
+  else
+    Result := IntStr(CodePointCount(S)) + ' 文字';
+end;
+
+{ 値の形（Show なら値）。形は Python 版 com_error_detail.shape と同じ }
+function LookShape(const R: TVarRec; Show: Boolean): UnicodeString;
+var
+  M: TLookMark;
+begin
+  case R.VType of
+    vtInteger:
+      Result := LookInt(R.VInteger, Show);
+    vtInt64:
+      Result := LookInt(R.VInt64^, Show);
+    vtBoolean:
+      if not Show then
+        Result := '値'
+      else if R.VBoolean then
+        Result := 'true'
+      else
+        Result := 'false';
+    vtUnicodeString:
+      Result := LookText1(UnicodeString(R.VUnicodeString));
+    vtAnsiString:
+      Result := LookText1(UnicodeString(AnsiString(R.VAnsiString)));
+    vtWideString:
+      Result := LookText1(UnicodeString(WideString(R.VWideString)));
+    vtChar, vtWideChar:
+      Result := '1 文字';
+    vtObject:
+      if R.VObject is TLookMark then
+      begin
+        M := TLookMark(R.VObject);
+        case M.Kind of
+          'D': Result := '日付';
+          'C': Result := IntStr(M.Num) + ' 件';
+          'B': Result := IntStr(M.Num) + ' バイト';
+          'N': Result := '値なし';
+          'V': Result := LookInt(M.Num, Show);
+          'I':
+            if Show then
+              Result := M.Text
+            else if (M.Text <> '') and (M.Text[1] = '-') then
+              Result := '負の数'
+            else if (M.Text = '') or (M.Text = '0') then
+              Result := '0'
+            else
+              Result := IntStr(Length(M.Text)) + ' 桁の数';
+        else
+          Result := '値';
+        end;
+      end
+      else
+        Result := '値';
+  else
+    Result := '値';
+  end;
+end;
+
+{ 足す文（見る引数が分からなければ空文字） }
+function LookText(const Spec: UnicodeString; const Code: UnicodeString; const Args: array of const;
+  HasWhere: Boolean; const Where: UnicodeString): UnicodeString;
+var
+  Bar, P, Q, I, K, N: Integer;
+  Head, Tail, At, Key, Wh, Nm: UnicodeString;
+  Names, Parts: TUniStringArray;
+  Idx, Pick: array of Integer;
+begin
+  Result := '';
+  Bar := Pos('|', Spec);
+  if Bar = 0 then
+    Exit;
+  Head := Copy(Spec, 1, Bar - 1);
+  Tail := ' ' + Copy(Spec, Bar + 1, Length(Spec));
+  Key := ' ' + Code + '=';
+  P := Pos(Key, Tail);
+  if P = 0 then
+    Exit;
+  Q := P + Length(Key);
+  K := Q;
+  while (K <= Length(Tail)) and (Tail[K] <> ' ') do
+    Inc(K);
+  At := Copy(Tail, Q, K - Q);
+  Names := SplitChar(Head, ',');
+  Parts := SplitChar(At, '.');
+  SetLength(Idx, Length(Parts));
+  for I := 0 to High(Parts) do
+    Idx[I] := StrToIntDef(string(Parts[I]), 0);
+  // 候補が 2 つ以上でも、エラーの場所（: の前）が引数の名前ならその 1 つにする
+  if HasWhere and (Length(Idx) > 1) then
+  begin
+    Wh := Where;
+    K := Pos(':', Wh);
+    if K > 0 then
+      Wh := Copy(Wh, 1, K - 1);
+    Pick := nil;
+    for I := 0 to High(Idx) do
+    begin
+      if Idx[I] > High(Names) then
+        Continue;
+      Nm := Names[Idx[I]];
+      while (Nm <> '') and ((Nm[Length(Nm)] = '=') or (Nm[Length(Nm)] = '-')) do
+        Nm := Copy(Nm, 1, Length(Nm) - 1);
+      if Nm = Wh then
+      begin
+        N := Length(Pick);
+        SetLength(Pick, N + 1);
+        Pick[N] := Idx[I];
+      end;
+    end;
+    if Length(Pick) > 0 then
+      Idx := Pick;
+  end;
+  N := 0;
+  for I := 0 to High(Idx) do
+  begin
+    K := Idx[I];
+    if (K < 0) or (K > High(Names)) or (K > High(Args)) then
+      Continue;
+    Nm := Names[K];
+    if N > 0 then
+      Result := Result + '、';
+    Inc(N);
+    if Nm[Length(Nm)] = '-' then
+      Result := Result + Copy(Nm, 1, Length(Nm) - 1)
+    else if Nm[Length(Nm)] = '=' then
+      Result := Result + Copy(Nm, 1, Length(Nm) - 1) + ': ' + LookShape(Args[K], True)
+    else
+      Result := Result + Nm + ': ' + LookShape(Args[K], False);
+  end;
+  if Result <> '' then
+    Result := '（引数 ' + Result + '）';
+end;
+
+procedure LookDetail(E: Exception; const Spec: UnicodeString; const Args: array of const);
+var
+  Err: EHikariKitError;
+  Msg, Wh: UnicodeString;
+  P, I: Integer;
+  Has: Boolean;
+begin
+  try
+    if not (E is EHikariKitError) then
+      Exit;
+    Err := EHikariKitError(E);
+    if Err.ErrorCode = '' then
+      Exit;
+    Msg := UnicodeString(E.Message);
+    P := Pos('（引数 ', Msg);
+    if P > 0 then
+      Msg := Copy(Msg, 1, P - 1);
+    Wh := '';
+    Has := Err.LookWhere(Wh);
+    E.Message := string(Msg + LookText(Spec, Err.ErrorCode, Args, Has, Wh));
+  finally
+    for I := 0 to High(Args) do
+      if (Args[I].VType = vtObject) and (Args[I].VObject is TLookMark) then
+        Args[I].VObject.Free;
+  end;
 end;
 
 end.

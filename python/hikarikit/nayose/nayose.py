@@ -9,6 +9,8 @@ from .. import com_error_codes as com
 from . import _tables
 from . import error_codes as ec
 from .errors import HikariKitNayoseError
+from . import error_codes as ek
+from ..com_error_detail import look
 
 
 class CompanyParts:
@@ -406,6 +408,7 @@ class Nayose:
     CORP_UNIFY = 2
 
     @staticmethod
+    @look(ek.LOOK_NAYOSE_NORMALIZE_TEXT)
     def normalize_text(s, flags):
         """汎用のそろえ。順番は COMPAT → WIDTH → KANJI → HYPHEN → KANA_LOOSE → SYMBOL → SPACE → CASE。
 
@@ -442,6 +445,7 @@ class Nayose:
         return CompanyParts(0, CompanyParts.POSITION_NONE, d)
 
     @staticmethod
+    @look(ek.LOOK_NAYOSE_NORMALIZE_COMPANY)
     def normalize_company(s, flags, corp_mode):
         """会社・法人名のそろえ。corp_mode が 1・2 のときは、法人格の検出のために先に COMPAT・WIDTH・KANJI を
         かける（flags に含まれていなくても本体に反映される）。
@@ -462,12 +466,14 @@ class Nayose:
         return _normalize(body, flags)
 
     @staticmethod
+    @look(ek.LOOK_NAYOSE_NORMALIZE_PERSON)
     def normalize_person(s, flags):
         """個人の氏名のそろえ。前後の空白を取り除いてから :meth:`normalize_text`。"""
         _check_flags(flags)
         return _normalize(_trim(s), flags)
 
     @staticmethod
+    @look(ek.LOOK_NAYOSE_NORMALIZE_KANA)
     def normalize_kana(s, flags):
         """読みのカナのそろえ。ひらがな→カタカナを行い、WIDTH を必ず付けて :meth:`normalize_text`。"""
         _check_flags(flags)
@@ -480,6 +486,7 @@ class Nayose:
         return _normalize("".join(out), flags | 1)
 
     @staticmethod
+    @look(ek.LOOK_NAYOSE_NORMALIZE_ADDRESS)
     def normalize_address(s, flags):
         """住所のそろえ。COMPAT・WIDTH・HYPHEN を必ず付けて normalize_text し、
         漢数字・丁目番地号・ヶ・ノ をそろえる。"""

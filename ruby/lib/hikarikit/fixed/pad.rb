@@ -37,11 +37,17 @@ module HikariKit
       # 左に寄せて右を fill で埋める（幅は CP932 のバイト）
       def ljust(s, width, fill, overflow, other)
         pad(s, width, fill, overflow, other, false)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PAD_LJUST, [s, width, fill, overflow, other])
+        raise
       end
 
       # 右に寄せて左を fill で埋める
       def rjust(s, width, fill, overflow, other)
         pad(s, width, fill, overflow, other, true)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PAD_RJUST, [s, width, fill, overflow, other])
+        raise
       end
 
       # 数を width 桁に 0 埋め。sign 0 負の数は !INVALID・1 先頭に - を付ける（- も 1 桁に数える）。width が 1 未満は !INVALID
@@ -62,6 +68,9 @@ module HikariKit
         raise B.range_error('桁があふれます', error_code: ErrorCodes::DIGITS_OVERFLOW) if d.length > width
 
         ('0' * (width - d.length)) + d
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PAD_ZERO_PAD, [n, width, sign])
+        raise
       end
     end
   end

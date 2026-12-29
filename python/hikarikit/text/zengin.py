@@ -15,6 +15,8 @@ from enum import Enum
 from . import error_codes as ec
 from .errors import HikariKitTextError
 from .kana import _half_kana, _hira_to_kata
+from . import error_codes as ek
+from ..com_error_detail import look
 
 _SMALL_FULL = "ァィゥェォッャュョヮヵヶヰヱ"
 _LARGE_FULL = "アイウエオツヤユヨワカケイエ"
@@ -175,11 +177,13 @@ class Zengin:
     Category = ZenginCategory
 
     @staticmethod
+    @look(ek.LOOK_ZENGIN_TO_ZENGIN)
     def to_zengin(s, ext=False):
         """全銀フォーマット用の半角カナにする。使えない文字は :class:`HikariKitTextError`。"""
         return _convert(s, ext, 0)
 
     @staticmethod
+    @look(ek.LOOK_ZENGIN_TO_ZENGIN_BYTES)
     def to_zengin_bytes(s, ext=False):
         """全銀フォーマット用の半角カナにし、JIS X 0201（Shift_JIS の 1 バイト文字）のバイト列（bytes）で返す。"""
         z = _convert(s, ext, 0)
@@ -199,6 +203,7 @@ class Zengin:
         return None
 
     @staticmethod
+    @look(ek.LOOK_ZENGIN_ACCOUNT_NAME)
     def account_name(s, ext=False):
         """口座名義を作る。
 

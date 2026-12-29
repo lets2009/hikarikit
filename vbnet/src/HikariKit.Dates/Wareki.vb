@@ -40,7 +40,7 @@ Namespace MileageTechno.HikariKit.Dates
         Public Shared Function EraOf([date] As DateTime) As Era
             [date] = [date].Date
             If [date] < MinDate Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません: " & Iso([date]), DatesErrorCodes.WarekiOutOfRange)
+                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません", DatesErrorCodes.WarekiOutOfRange)
             End If
             For e As Integer = 5 To 2 Step -1
                 If [date] >= CType(e, Era).Start() Then
@@ -59,41 +59,45 @@ Namespace MileageTechno.HikariKit.Dates
         Public Shared Function ToDate(era As Era, eraYear As Integer, month As Integer, day As Integer) As DateTime
             Dim startYear As Integer = era.Start().Year
             If eraYear < 1 OrElse eraYear > 9999 - startYear + 1 Then
-                Throw Invalid("和暦の年が不正です: " & eraYear, DatesErrorCodes.BadEraYear)
+                Throw Invalid("和暦の年が不正です", DatesErrorCodes.BadEraYear)
             End If
             Dim y As Integer = startYear + eraYear - 1
             If month < 1 OrElse month > 12 OrElse day < 1 OrElse day > DateTime.DaysInMonth(y, month) Then
-                Throw Invalid("存在しない日付です: " & era.Kanji() & eraYear & "年" & month & "月" & day & "日", ComErrorCodes.NoSuchDate)
+                Throw Invalid("存在しない日付です", ComErrorCodes.NoSuchDate)
             End If
             Dim d As New DateTime(y, month, day)
             If d < MinDate Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません: " & Iso(d), DatesErrorCodes.WarekiOutOfRange)
+                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません", DatesErrorCodes.WarekiOutOfRange)
             End If
             If EraOf(d) <> era Then
-                Throw Invalid(era.Kanji() & "の期間外です: " & era.Kanji() & eraYear & "年" & month & "月" & day & "日", DatesErrorCodes.OutsideEra)
+                Throw Invalid(era.Kanji() & "の期間外です", DatesErrorCodes.OutsideEra)
             End If
             Return d
         End Function
 
         ''' <summary>和暦の文字列にする</summary>
         Public Shared Function Format([date] As DateTime, Optional style As WarekiStyle = WarekiStyle.Kanji) As String
-            Dim era As Era = EraOf([date])
-            Dim ey As Integer = EraYear([date])
-            Dim m As Integer = [date].Month
-            Dim d As Integer = [date].Day
-            Dim ci As CultureInfo = CultureInfo.InvariantCulture
-            Select Case style
-                Case WarekiStyle.Kanji
-                    Return era.Kanji() & If(ey = 1, "元", ey.ToString(ci)) & "年" & m.ToString(ci) & "月" & d.ToString(ci) & "日"
-                Case WarekiStyle.KanjiNum
-                    Return era.Kanji() & ey.ToString(ci) & "年" & m.ToString(ci) & "月" & d.ToString(ci) & "日"
-                Case WarekiStyle.Alpha
-                    Return era.Letter().ToString() & ey.ToString(ci) & "." & m.ToString(ci) & "." & d.ToString(ci)
-                Case WarekiStyle.AlphaPad
-                    Return era.Letter().ToString() & ey.ToString("00", ci) & "." & m.ToString("00", ci) & "." & d.ToString("00", ci)
-                Case Else
-                    Throw Invalid("書式が不正です: " & CInt(style), ComErrorCodes.BadEnum)
-            End Select
+            Try
+                Dim era As Era = EraOf([date])
+                Dim ey As Integer = EraYear([date])
+                Dim m As Integer = [date].Month
+                Dim d As Integer = [date].Day
+                Dim ci As CultureInfo = CultureInfo.InvariantCulture
+                Select Case style
+                    Case WarekiStyle.Kanji
+                        Return era.Kanji() & If(ey = 1, "元", ey.ToString(ci)) & "年" & m.ToString(ci) & "月" & d.ToString(ci) & "日"
+                    Case WarekiStyle.KanjiNum
+                        Return era.Kanji() & ey.ToString(ci) & "年" & m.ToString(ci) & "月" & d.ToString(ci) & "日"
+                    Case WarekiStyle.Alpha
+                        Return era.Letter().ToString() & ey.ToString(ci) & "." & m.ToString(ci) & "." & d.ToString(ci)
+                    Case WarekiStyle.AlphaPad
+                        Return era.Letter().ToString() & ey.ToString("00", ci) & "." & m.ToString("00", ci) & "." & d.ToString("00", ci)
+                    Case Else
+                        Throw Invalid("書式が不正です: " & CInt(style), ComErrorCodes.BadEnum)
+                End Select
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesErrorCodes.LookWarekiFormat, New Object() {[date], style})
+                Throw
+            End Try
         End Function
 
         ''' <summary>和暦の文字列を読む。読めなければ false（元号の期間外・存在しない日付も false）</summary>
@@ -114,71 +118,75 @@ Namespace MileageTechno.HikariKit.Dates
         ''' 読めない形は Parse、元号の期間外・存在しない日付は Invalid、範囲外は Range。
         ''' </summary>
         Public Shared Function Parse(text As String) As DateTime
-            If text Is Nothing Then
-                Throw ParseError(Nothing, DatesErrorCodes.WarekiUnreadable)
-            End If
-            Dim s As String = Normalize(text)
-            If System.Text.RegularExpressions.Regex.IsMatch(s, "\A[1-5][0-9]{6}\z") Then
-                ' 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
-                s = CType(AscW(s(0)) - AscW("0"c), Era).Letter() & s.Substring(1, 2) & "." & s.Substring(3, 2) & "." & s.Substring(5, 2)
-            End If
-            Dim pos As Integer = 0
-            Dim era As Era? = Nothing
-
-            For e As Integer = 1 To 5
-                If s.StartsWith(CType(e, Era).Kanji(), StringComparison.Ordinal) Then
-                    era = CType(e, Era)
-                    pos = 2
-                    Exit For
+            Try
+                If text Is Nothing Then
+                    Throw ParseError(Nothing, DatesErrorCodes.WarekiUnreadable)
                 End If
-            Next
-            If Not era.HasValue Then
-                For e As Integer = 1 To 5
-                    If s.StartsWith(ShortKanji(e), StringComparison.Ordinal) Then
-                        era = CType(e, Era)
-                        pos = 1
-                        Exit For
-                    End If
-                Next
-            End If
-            If Not era.HasValue AndAlso s.Length > 0 AndAlso AscW(s(0)) < &H80 Then
-                Dim c As Char = Char.ToUpperInvariant(s(0))
-                For e As Integer = 1 To 5
-                    If c = CType(e, Era).Letter() Then
-                        era = CType(e, Era)
-                        pos = 1
-                        Exit For
-                    End If
-                Next
-            End If
-            If Not era.HasValue Then
-                Throw ParseError(text, DatesErrorCodes.WarekiUnreadable)
-            End If
+                Dim s As String = Normalize(text)
+                If System.Text.RegularExpressions.Regex.IsMatch(s, "\A[1-5][0-9]{6}\z") Then
+                    ' 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+                    s = CType(AscW(s(0)) - AscW("0"c), Era).Letter() & s.Substring(1, 2) & "." & s.Substring(3, 2) & "." & s.Substring(5, 2)
+                End If
+                Dim pos As Integer = 0
+                Dim era As Era? = Nothing
 
-            Dim ey As Integer
-            If pos < s.Length AndAlso s(pos) = "元"c Then
-                ey = 1
-                pos += 1
-            Else
-                ey = ReadNumber(s, pos, text)
-            End If
-            Dim sep1 As Integer = ReadSeparator(s, pos, "年"c)
-            If sep1 = 0 Then
-                Throw ParseError(text, DatesErrorCodes.WarekiUnreadable)
-            End If
-            Dim m As Integer = ReadNumber(s, pos, text)
-            Dim sep2 As Integer = ReadSeparator(s, pos, "月"c)
-            If sep2 = 0 OrElse sep1 <> sep2 Then
-                Throw ParseError(text, DatesErrorCodes.WarekiUnreadable)
-            End If
-            Dim d As Integer = ReadNumber(s, pos, text)
-            If sep1 = 1 AndAlso pos < s.Length AndAlso s(pos) = "日"c Then
-                pos += 1
-            End If
-            If pos <> s.Length Then
-                Throw ParseError(text, DatesErrorCodes.WarekiUnreadable)
-            End If
-            Return ToDate(era.Value, ey, m, d)
+                For e As Integer = 1 To 5
+                    If s.StartsWith(CType(e, Era).Kanji(), StringComparison.Ordinal) Then
+                        era = CType(e, Era)
+                        pos = 2
+                        Exit For
+                    End If
+                Next
+                If Not era.HasValue Then
+                    For e As Integer = 1 To 5
+                        If s.StartsWith(ShortKanji(e), StringComparison.Ordinal) Then
+                            era = CType(e, Era)
+                            pos = 1
+                            Exit For
+                        End If
+                    Next
+                End If
+                If Not era.HasValue AndAlso s.Length > 0 AndAlso AscW(s(0)) < &H80 Then
+                    Dim c As Char = Char.ToUpperInvariant(s(0))
+                    For e As Integer = 1 To 5
+                        If c = CType(e, Era).Letter() Then
+                            era = CType(e, Era)
+                            pos = 1
+                            Exit For
+                        End If
+                    Next
+                End If
+                If Not era.HasValue Then
+                    Throw ParseError(text, DatesErrorCodes.WarekiUnreadable)
+                End If
+
+                Dim ey As Integer
+                If pos < s.Length AndAlso s(pos) = "元"c Then
+                    ey = 1
+                    pos += 1
+                Else
+                    ey = ReadNumber(s, pos, text)
+                End If
+                Dim sep1 As Integer = ReadSeparator(s, pos, "年"c)
+                If sep1 = 0 Then
+                    Throw ParseError(text, DatesErrorCodes.WarekiUnreadable)
+                End If
+                Dim m As Integer = ReadNumber(s, pos, text)
+                Dim sep2 As Integer = ReadSeparator(s, pos, "月"c)
+                If sep2 = 0 OrElse sep1 <> sep2 Then
+                    Throw ParseError(text, DatesErrorCodes.WarekiUnreadable)
+                End If
+                Dim d As Integer = ReadNumber(s, pos, text)
+                If sep1 = 1 AndAlso pos < s.Length AndAlso s(pos) = "日"c Then
+                    pos += 1
+                End If
+                If pos <> s.Length Then
+                    Throw ParseError(text, DatesErrorCodes.WarekiUnreadable)
+                End If
+                Return ToDate(era.Value, ey, m, d)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesErrorCodes.LookWarekiParse, New Object() {text})
+                Throw
+            End Try
         End Function
 
         ''' <summary>全角英数記号→半角、空白を除く</summary>
@@ -236,7 +244,7 @@ Namespace MileageTechno.HikariKit.Dates
         End Function
 
         Private Shared Function ParseError(text As String, Optional errorCode As String = Nothing) As HikariKitDateException
-            Return New HikariKitDateException(HikariKitDateErrorKind.Parse, "和暦として読めません: " & text, errorCode)
+            Return New HikariKitDateException(HikariKitDateErrorKind.Parse, "和暦として読めません", errorCode)
         End Function
 
         Private Shared Function Invalid(message As String, Optional errorCode As String = Nothing) As HikariKitDateException

@@ -3,6 +3,7 @@ import 'hikarikit_date_exception.dart';
 import 'ymd.dart';
 import '../com_error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 和暦の書式
 enum WarekiStyle {
@@ -33,7 +34,7 @@ abstract final class Wareki {
   static Era eraOf(Ymd date) {
     if (date.isBefore(minDate)) {
       throw HikariKitDateException(
-          DateErrorKind.range, '1873-01-01 より前は扱えません: $date', DatesErrorCodes.warekiOutOfRange);
+          DateErrorKind.range, '1873-01-01 より前は扱えません', DatesErrorCodes.warekiOutOfRange);
     }
     for (var i = Era.values.length - 1; i >= 0; i--) {
       if (!date.isBefore(Era.values[i].start)) return Era.values[i];
@@ -48,26 +49,35 @@ abstract final class Wareki {
   /// その元号の期間に無い日付（平成31年5月1日 など）は [DateErrorKind.invalid]。
   static Ymd toDate(Era era, int eraYear, int month, int day) {
     if (eraYear < 1 || eraYear > 9999 - era.startYear + 1) {
-      throw _invalid('和暦の年が不正です: $eraYear', DatesErrorCodes.badEraYear);
+      throw _invalid('和暦の年が不正です', DatesErrorCodes.badEraYear);
     }
     final y = era.startYear + eraYear - 1;
     if (month < 1 || month > 12 || day < 1 || day > Ymd.daysInMonth(y, month)) {
-      throw _invalid('存在しない日付です: ${era.kanji}$eraYear年$month月$day日', ComErrorCodes.noSuchDate);
+      throw _invalid('存在しない日付です', ComErrorCodes.noSuchDate);
     }
     final d = Ymd(y, month, day);
     if (d.isBefore(minDate)) {
       throw HikariKitDateException(
-          DateErrorKind.range, '1873-01-01 より前は扱えません: $d', DatesErrorCodes.warekiOutOfRange);
+          DateErrorKind.range, '1873-01-01 より前は扱えません', DatesErrorCodes.warekiOutOfRange);
     }
     if (eraOf(d) != era) {
       throw _invalid(
-          '${era.kanji}の期間外です: ${era.kanji}$eraYear年$month月$day日', DatesErrorCodes.outsideEra);
+          '${era.kanji}の期間外です', DatesErrorCodes.outsideEra);
     }
     return d;
   }
 
   /// 和暦の文字列にする
   static String format(Ymd date, [WarekiStyle style = WarekiStyle.kanji]) {
+    try {
+      return _origFormat(date, style);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesErrorLook.warekiFormat, [lookDate(date), style.index]);
+      rethrow;
+    }
+  }
+
+  static String _origFormat(Ymd date, [WarekiStyle style = WarekiStyle.kanji]) {
     final era = eraOf(date);
     final ey = eraYear(date);
     final m = date.month;
@@ -96,6 +106,15 @@ abstract final class Wareki {
   /// 読めない形は [DateErrorKind.parse]、元号の期間外・存在しない日付は
   /// [DateErrorKind.invalid]、範囲外は [DateErrorKind.range]。
   static Ymd parse(String? text) {
+    try {
+      return _origParse(text);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesErrorLook.warekiParse, [text]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origParse(String? text) {
     if (text == null) throw _parseError(null, DatesErrorCodes.warekiUnreadable);
     var s = _normalize(text);
     if (RegExp(r'^[1-5][0-9]{6}$').hasMatch(s)) {
@@ -195,7 +214,7 @@ abstract final class Wareki {
   }
 
   static HikariKitDateException _parseError(String? text, [String? errorCode]) =>
-      HikariKitDateException(DateErrorKind.parse, '和暦として読めません: $text', errorCode);
+      HikariKitDateException(DateErrorKind.parse, '和暦として読めません', errorCode);
 
   static HikariKitDateException _invalid(String message, [String? errorCode]) =>
       HikariKitDateException(DateErrorKind.invalid, message, errorCode);

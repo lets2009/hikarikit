@@ -1398,7 +1398,11 @@ INSERT INTO uf_test.cases (suite, expected, expr, mode) VALUES
   (N'text_misc', N'64', N'CAST((SELECT COUNT(*) FROM hikarikit.zengin_abbreviation) AS nvarchar(40))', NULL),
   (N'errcode', N'!INVALID@0[HK-TEXT-0001]', N'CAST(hikarikit.text_zengin_to_zengin(N''!'', 1) AS nvarchar(max))', N'番号まで'),
   (N'errcode', N'!INVALID@0[HK-TEXT-0001]', N'CAST(hikarikit.text_zengin_account_name(N''%'', 1) AS nvarchar(max))', N'番号まで'),
-  (N'errcode', N'!INVALID@7[HK-TEXT-0002]', N'CAST(hikarikit.text_zengin_account_name(N''株式会社ヤマダ有限会社'', 1) AS nvarchar(max))', N'番号まで');
+  (N'errcode', N'!INVALID@7[HK-TEXT-0002]', N'CAST(hikarikit.text_zengin_account_name(N''株式会社ヤマダ有限会社'', 1) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID@0[HK-TEXT-0001]', N'CAST(hikarikit.text_zengin_account_name(N'''', 0) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID@14[HK-TEXT-0002]', N'CAST(hikarikit.text_zengin_account_name(N''ニホン生命保険相互会社ニホン生命保険相互会社'', 0) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID@0[HK-TEXT-0001]', N'CAST(hikarikit.text_zengin_to_zengin(N'''', 0) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID@0[HK-TEXT-0001]', N'UPPER(CONVERT(varchar(max), hikarikit.text_zengin_to_zengin_bytes(N'''', 0), 2))', N'番号まで');
 GO
 EXEC uf_test.run_pending;
 GO

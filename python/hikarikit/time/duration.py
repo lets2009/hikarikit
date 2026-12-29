@@ -5,6 +5,8 @@ from .. import com_error_codes as com
 from ..bizcore import error_codes as bec
 from . import error_codes as ec
 from ._text import digits, read_text
+from . import error_codes as ek
+from ..com_error_detail import look
 
 #: 時間の上限（99999 時間 59 分）
 DUR_MAX = 5999999
@@ -60,12 +62,14 @@ class Duration:
     """時間（長さ）の読み書きと換算（関数 id ``time.duration.*``）。時間は分の整数。"""
 
     @staticmethod
+    @look(ek.LOOK_DURATION_PARSE)
     def parse(text):
         """時間の書き方（7:30・7時間30分・7時間半・7.75時間・450分。全角数字も読む）を分にする。
         読めない形は !PARSE、小数が分で割り切れないものは !INVALID、99999 時間 59 分の外は !RANGE。"""
         return duration_minutes(text)       # 書き方の上限（5 桁の時間）が DUR_MAX を超えないので、ここでは上限を見ない
 
     @staticmethod
+    @look(ek.LOOK_DURATION_FORMAT)
     def format(minutes, style):
         """分を時間の書き方にする。style: 0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く。0〜5,999,999 分。"""
         if not 0 <= style <= 3:
@@ -84,6 +88,7 @@ class Duration:
         return "%d時間" % h if m == 0 else "%d時間%d分" % (h, m)
 
     @staticmethod
+    @look(ek.LOOK_DURATION_TO_DECIMAL)
     def to_decimal(minutes, digits_, mode):
         """分を小数の時間にする（例: 465 分 → ``7.75``）。digits_ は小数点以下の桁数（0〜4）、mode は端数処理（0〜3）。"""
         check_round_mode(mode)
@@ -98,6 +103,7 @@ class Duration:
         return "%d.%0*d" % (v // d, digits_, v % d)
 
     @staticmethod
+    @look(ek.LOOK_DURATION_FROM_DECIMAL)
     def from_decimal(text, mode):
         """小数の時間（``7.75``。全角数字も読む）を分にする。小数点以下は 4 桁まで。"""
         check_round_mode(mode)
@@ -113,6 +119,7 @@ class Duration:
         return round_div((int(ip) * d + (int(fp) if dot else 0)) * 60, d, mode)
 
     @staticmethod
+    @look(ek.LOOK_DURATION_HMS_TO_SECONDS)
     def hms_to_seconds(text):
         """``H:MM:SS`` を秒にする（全角数字も読む）。読めない形は !PARSE、分・秒が 60 以上は !INVALID。"""
         s = read_text(text)
@@ -127,6 +134,7 @@ class Duration:
         return int(h) * 3600 + int(m) * 60 + int(sec)
 
     @staticmethod
+    @look(ek.LOOK_DURATION_SECONDS_TO_HMS)
     def seconds_to_hms(seconds):
         """秒を ``H:MM:SS`` にする。0〜359,999,999 秒の外は !RANGE。"""
         if seconds < 0 or seconds > SEC_MAX:
@@ -134,6 +142,7 @@ class Duration:
         return "%d:%02d:%02d" % (seconds // 3600, seconds // 60 % 60, seconds % 60)
 
     @staticmethod
+    @look(ek.LOOK_DURATION_ROUND_MINUTES)
     def round_minutes(minutes, unit, mode):
         """分を unit 分（1〜1440）の単位に丸める（例: 62 分を 15 分単位で切り上げ → 75）。"""
         check_round_mode(mode)

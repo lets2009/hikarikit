@@ -16,7 +16,7 @@ public struct BizError: Error, CustomStringConvertible {
     }
 
     public let kind: Kind
-    public let message: String
+    public internal(set) var message: String
     /// 場所（無ければ nil）
     public let location: String?
     /// エラー番号（`HK-…`。一覧は docs/error-codes.md。番号なしで作ったときは nil）。文面の先頭にも `[番号] ` が付く
@@ -52,4 +52,15 @@ public struct BizError: Error, CustomStringConvertible {
 
     /// 表の列の数の誤り
     public static func shape(_ message: String = "表の列の数が違います", errorCode: String? = nil) -> BizError { BizError(.shape, message, errorCode: errorCode) }
+}
+
+// エラーの文に「見る引数」を足す（ComErrorDetail.swift）
+extension BizError: LookError {
+    var lookWhere: String? { location }
+    var lookText: String { message }
+    func lookRewritten(_ text: String) -> Error {
+        var c = self
+        c.message = text
+        return c
+    }
 }

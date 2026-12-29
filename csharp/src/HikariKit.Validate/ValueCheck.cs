@@ -128,43 +128,64 @@ namespace MileageTechno.HikariKit.Validate
         /// <summary>DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる</summary>
         public static bool IsDecimal(string t, int prec, int scale)
         {
-            if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadDecimalSpec);
-            string body = t.Length > 0 && (t[0] == '+' || t[0] == '-') ? t.Substring(1) : t;
-            string ip, fp = "";
-            int dot = body.IndexOf('.');
-            if (dot >= 0)
+            try
             {
-                ip = body.Substring(0, dot);
-                fp = body.Substring(dot + 1);
+                if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadDecimalSpec);
+                string body = t.Length > 0 && (t[0] == '+' || t[0] == '-') ? t.Substring(1) : t;
+                string ip, fp = "";
+                int dot = body.IndexOf('.');
+                if (dot >= 0)
+                {
+                    ip = body.Substring(0, dot);
+                    fp = body.Substring(dot + 1);
+                }
+                else ip = body;
+                if (!MigrateCore.IsDig(ip) || (dot >= 0 && !MigrateCore.IsDig(fp))) return false;
+                ip = ip.TrimStart('0');
+                return fp.Length <= scale && ip.Length <= prec - scale;
             }
-            else ip = body;
-            if (!MigrateCore.IsDig(ip) || (dot >= 0 && !MigrateCore.IsDig(fp))) return false;
-            ip = ip.TrimStart('0');
-            return fp.Length <= scale && ip.Length <= prec - scale;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, ValidateErrorCodes.LookValueIsDecimal, new object[] { t, prec, scale }))
+            {
+                throw;
+            }
         }
 
         /// <summary>日付の形か調べる（mode 0 YYYY-MM-DD・1 YYYY/MM/DD・YYYYMMDD も・2 和暦・漢数字なども読めれば）</summary>
         public static bool IsDate(string t, int mode)
         {
-            if (mode < 0 || mode > 2) throw Fail.Invalid(null, "不正な値です", ComErrorCodes.BadEnum);
-            if (mode == 2) return DateOk(t);
-            int y, m, d;
-            if (DateParts(t, "-", out y, out m, out d)) return true;
-            return mode == 1 && (DateParts(t, "/", out y, out m, out d) || DateParts(t, "", out y, out m, out d));
+            try
+            {
+                if (mode < 0 || mode > 2) throw Fail.Invalid(null, "不正な値です", ComErrorCodes.BadEnum);
+                if (mode == 2) return DateOk(t);
+                int y, m, d;
+                if (DateParts(t, "-", out y, out m, out d)) return true;
+                return mode == 1 && (DateParts(t, "/", out y, out m, out d) || DateParts(t, "", out y, out m, out d));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, ValidateErrorCodes.LookValueIsDate, new object[] { t, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>時刻の形か調べる（mode 0 HH:MM・1 24:00 も・2 HH:MM:SS）</summary>
         public static bool IsTime(string t, int mode)
         {
-            if (mode < 0 || mode > 2) throw Fail.Invalid(null, "不正な値です", ComErrorCodes.BadEnum);
-            int n = mode == 2 ? 8 : 5;
-            if (t.Length != n || t[2] != ':' || (mode == 2 && t[5] != ':')) return false;
-            string hh = t.Substring(0, 2), mm = t.Substring(3, 2);
-            string ss = mode == 2 ? t.Substring(6) : "00";
-            if (!(MigrateCore.IsDig(hh) && MigrateCore.IsDig(mm) && MigrateCore.IsDig(ss))) return false;
-            int h = int.Parse(hh, CultureInfo.InvariantCulture), m = int.Parse(mm, CultureInfo.InvariantCulture), s = int.Parse(ss, CultureInfo.InvariantCulture);
-            if (mode == 1 && h == 24) return m == 0;
-            return h <= 23 && m <= 59 && s <= 59;
+            try
+            {
+                if (mode < 0 || mode > 2) throw Fail.Invalid(null, "不正な値です", ComErrorCodes.BadEnum);
+                int n = mode == 2 ? 8 : 5;
+                if (t.Length != n || t[2] != ':' || (mode == 2 && t[5] != ':')) return false;
+                string hh = t.Substring(0, 2), mm = t.Substring(3, 2);
+                string ss = mode == 2 ? t.Substring(6) : "00";
+                if (!(MigrateCore.IsDig(hh) && MigrateCore.IsDig(mm) && MigrateCore.IsDig(ss))) return false;
+                int h = int.Parse(hh, CultureInfo.InvariantCulture), m = int.Parse(mm, CultureInfo.InvariantCulture), s = int.Parse(ss, CultureInfo.InvariantCulture);
+                if (mode == 1 && h == 24) return m == 0;
+                return h <= 23 && m <= 59 && s <= 59;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, ValidateErrorCodes.LookValueIsTime, new object[] { t, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>年月（YYYY-MM）の形か調べる</summary>
@@ -178,60 +199,95 @@ namespace MileageTechno.HikariKit.Validate
         /// <summary>郵便番号の形か調べる（存在は調べない。mode 1 はハイフン無しの 7 桁も）</summary>
         public static bool IsPostal(string t, int mode)
         {
-            if (mode < 0 || mode > 1) throw Fail.Invalid(null, "不正な値です", ComErrorCodes.BadEnum);
-            if (t.Length == 8 && t[3] == '-') return MigrateCore.IsDig(t.Substring(0, 3)) && MigrateCore.IsDig(t.Substring(4));
-            return mode == 1 && t.Length == 7 && MigrateCore.IsDig(t);
+            try
+            {
+                if (mode < 0 || mode > 1) throw Fail.Invalid(null, "不正な値です", ComErrorCodes.BadEnum);
+                if (t.Length == 8 && t[3] == '-') return MigrateCore.IsDig(t.Substring(0, 3)) && MigrateCore.IsDig(t.Substring(4));
+                return mode == 1 && t.Length == 7 && MigrateCore.IsDig(t);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, ValidateErrorCodes.LookValueIsPostal, new object[] { t, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>メールアドレスの形か調べる（mode 1 は先頭・末尾の . と .. も許す）</summary>
         public static bool IsEmail(string t, int mode)
         {
-            if (mode < 0 || mode > 1) throw Fail.Invalid(null, "不正な値です", ComErrorCodes.BadEnum);
-            if (t.Length > 254) return false;
-            int at = t.IndexOf('@');
-            if (at < 0 || t.IndexOf('@', at + 1) >= 0) return false;
-            string local = t.Substring(0, at), domain = t.Substring(at + 1);
-            if (local.Length < 1 || local.Length > 64) return false;
-            foreach (char c in local) if (Atext.IndexOf(c) < 0) return false;
-            if (mode == 0 && (local[0] == '.' || local[local.Length - 1] == '.' || local.IndexOf("..", StringComparison.Ordinal) >= 0)) return false;
-            string[] labels = domain.Split('.');
-            if (labels.Length < 2) return false;
-            foreach (string lb in labels)
+            try
             {
-                if (lb.Length < 1 || lb.Length > 63 || lb[0] == '-' || lb[lb.Length - 1] == '-') return false;
-                foreach (char c in lb) if (Alnum.IndexOf(c) < 0 && c != '-') return false;
+                if (mode < 0 || mode > 1) throw Fail.Invalid(null, "不正な値です", ComErrorCodes.BadEnum);
+                if (t.Length > 254) return false;
+                int at = t.IndexOf('@');
+                if (at < 0 || t.IndexOf('@', at + 1) >= 0) return false;
+                string local = t.Substring(0, at), domain = t.Substring(at + 1);
+                if (local.Length < 1 || local.Length > 64) return false;
+                foreach (char c in local) if (Atext.IndexOf(c) < 0) return false;
+                if (mode == 0 && (local[0] == '.' || local[local.Length - 1] == '.' || local.IndexOf("..", StringComparison.Ordinal) >= 0)) return false;
+                string[] labels = domain.Split('.');
+                if (labels.Length < 2) return false;
+                foreach (string lb in labels)
+                {
+                    if (lb.Length < 1 || lb.Length > 63 || lb[0] == '-' || lb[lb.Length - 1] == '-') return false;
+                    foreach (char c in lb) if (Alnum.IndexOf(c) < 0 && c != '-') return false;
+                }
+                return !MigrateCore.IsDig(labels[labels.Length - 1]);
             }
-            return !MigrateCore.IsDig(labels[labels.Length - 1]);
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, ValidateErrorCodes.LookValueIsEmail, new object[] { t, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>使える文字の種類だけでできているか調べる（classes は 1〜2047 のビットの和）</summary>
         public static bool IsCharset(string t, int classes)
         {
-            if (classes < 1 || classes > 2047) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadCharsetClasses);
-            foreach (int cp in CodePoints.ToArray(t))
+            try
             {
-                bool ok = false;
-                for (int bit = 1; bit <= 1024 && !ok; bit <<= 1) if ((classes & bit) != 0 && InClass(bit, cp)) ok = true;
-                if (!ok) return false;
+                if (classes < 1 || classes > 2047) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadCharsetClasses);
+                foreach (int cp in CodePoints.ToArray(t))
+                {
+                    bool ok = false;
+                    for (int bit = 1; bit <= 1024 && !ok; bit <<= 1) if ((classes & bit) != 0 && InClass(bit, cp)) ok = true;
+                    if (!ok) return false;
+                }
+                return true;
             }
-            return true;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, ValidateErrorCodes.LookValueIsCharset, new object[] { t, classes }))
+            {
+                throw;
+            }
         }
 
         /// <summary>型（マスク）に合うか調べる（999-9999 など。9 数字・A 英大・a 英小・Z 英字・N 英数・K カタカナ・* 何でも・\ で文字そのもの）</summary>
         public static bool MatchesMask(string t, string mask)
         {
-            List<MaskItem> m = MaskParse(mask);
-            if (m.Count == 0) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadMask);
-            int[] cps = CodePoints.ToArray(t);
-            if (cps.Length != m.Count) return false;
-            for (int i = 0; i < cps.Length; i++) if (!MaskOk(m[i], cps[i])) return false;
-            return true;
+            try
+            {
+                List<MaskItem> m = MaskParse(mask);
+                if (m.Count == 0) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadMask);
+                int[] cps = CodePoints.ToArray(t);
+                if (cps.Length != m.Count) return false;
+                for (int i = 0; i < cps.Length; i++) if (!MaskOk(m[i], cps[i])) return false;
+                return true;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, ValidateErrorCodes.LookValueMatchesMask, new object[] { t, mask }))
+            {
+                throw;
+            }
         }
 
         /// <summary>2 つの数を比べる（-1・0・1）。読めなければ !PARSE</summary>
         public static int CompareDecimal(string a, string b)
         {
-            return MigrateCore.DecCmp(MigrateCore.ReadNumber(a, 0), MigrateCore.ReadNumber(b, 0));
+            try
+            {
+                return MigrateCore.DecCmp(MigrateCore.ReadNumber(a, 0), MigrateCore.ReadNumber(b, 0));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, ValidateErrorCodes.LookValueCompareDecimal, new object[] { a, b }))
+            {
+                throw;
+            }
         }
     }
 }

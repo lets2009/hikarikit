@@ -3,6 +3,7 @@ import '../bizcore/errors.dart';
 import '../dates_calc/date_calc.dart';
 import 'terms_util.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 const String _ka = 'かヶケカヵ箇';
 
@@ -100,6 +101,15 @@ int _firstBase(int start, int firstDay) => firstDay == 0 ? start : DatesCore.chk
 abstract final class Contract {
   /// 開始日 [start] から期間 [term] の契約が満了する日。
   static Ymd contractEnd(Ymd start, String term, int firstDay) {
+    try {
+      return _origContractEnd(start, term, firstDay);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsContractEnd, [lookDate(start), term, firstDay]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origContractEnd(Ymd start, String term, int firstDay) {
     _needFirstDay(firstDay);
     final (kind, n) = parsePeriod(term);
     return DatesCore.dateOf(periodEndOrd(_firstBase(DatesCore.ordOf(start), firstDay), kind, n));
@@ -107,12 +117,30 @@ abstract final class Contract {
 
   /// 引渡日 [delivery] の翌日から数えた保証期間の満了日。
   static Ymd warrantyEnd(Ymd delivery, String term) {
+    try {
+      return _origWarrantyEnd(delivery, term);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsWarrantyEnd, [lookDate(delivery), term]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origWarrantyEnd(Ymd delivery, String term) {
     final (kind, n) = parsePeriod(term);
     return DatesCore.dateOf(periodEndOrd(DatesCore.chk(DatesCore.ordOf(delivery) + 1), kind, n));
   }
 
   /// 更新ごとの期間 [term] で [n] 回更新した後の満了日（n=0 は最初の期間の満了日。10,000 回まで）。
   static Ymd renewalEnd(Ymd start, String term, int n, int firstDay) {
+    try {
+      return _origRenewalEnd(start, term, n, firstDay);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsRenewalEnd, [lookDate(start), term, n, firstDay]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origRenewalEnd(Ymd start, String term, int n, int firstDay) {
     _needFirstDay(firstDay);
     final (kind, k) = parsePeriod(term);
     if (n < 0) throw invalid(null, '更新の回数が負です', DatesTermsErrorCodes.badCount);
@@ -126,6 +154,15 @@ abstract final class Contract {
 
   /// 日 [on] を含む期間 [初日, 満了日]（開始日 [start] から更新を繰り返したもの）。on が start より前なら !INVALID。
   static List<Ymd> currentTerm(Ymd start, String term, Ymd on, int firstDay) {
+    try {
+      return _origCurrentTerm(start, term, on, firstDay);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsCurrentTerm, [lookDate(start), term, lookDate(on), firstDay]);
+      rethrow;
+    }
+  }
+
+  static List<Ymd> _origCurrentTerm(Ymd start, String term, Ymd on, int firstDay) {
     _needFirstDay(firstDay);
     final (kind, k) = parsePeriod(term);
     final s = DatesCore.ordOf(start), o = DatesCore.ordOf(on);
@@ -146,6 +183,15 @@ abstract final class Contract {
   /// 基準の日 [base]（満了日など）から [notice]（`60日`・`3か月`）さかのぼった通知の期限。
   /// endMode は月の戻し方（0 月末に収める・1 あふれた日数を翌月へ・2 月末は月末へ）、休みの日は adjust で寄せる。
   static Ymd noticeDeadline(Ymd base, String notice, int endMode, String calendar, int adjust) {
+    try {
+      return _origNoticeDeadline(base, notice, endMode, calendar, adjust);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsNoticeDeadline, [lookDate(base), notice, endMode, calendar, adjust]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origNoticeDeadline(Ymd base, String notice, int endMode, String calendar, int adjust) {
     needEnum(endMode, const [0, 1, 2]);
     needEnum(adjust, const [0, 1, 2, 3, 4]);
     final (kind, n) = parsePeriod(notice);

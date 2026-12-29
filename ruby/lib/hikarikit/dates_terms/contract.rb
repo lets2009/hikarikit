@@ -110,12 +110,18 @@ module HikariKit
         need_first_day(first_day)
         kind, n = parse_period(term)
         C.date_of(period_end(first_base(C.ord_of(start), first_day), kind, n))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_CONTRACT_END, [start, term, first_day])
+        raise
       end
 
       # 引渡日 delivery の翌日から数えた保証期間の満了日
       def warranty_end(delivery, term)
         kind, n = parse_period(term)
         C.date_of(period_end(C.chk(C.ord_of(delivery) + 1), kind, n))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_WARRANTY_END, [delivery, term])
+        raise
       end
 
       # 更新ごとの期間 term で n 回更新した後の満了日（10,000 回まで）
@@ -128,6 +134,9 @@ module HikariKit
         e = period_end(first_base(C.ord_of(start), first_day), kind, k)
         n.times { e = period_end(C.chk(e + 1), kind, k) }
         C.date_of(e)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_RENEWAL_END, [start, term, n, first_day])
+        raise
       end
 
       # 日 on を含む期間 [初日, 満了日]。on が start より前なら !INVALID
@@ -149,6 +158,9 @@ module HikariKit
           raise B.range_error('更新の回数が 10000 を超えます', error_code: ErrorCodes::TOO_MANY_RENEWALS) if cnt > U::RENEW_LIMIT
         end
         [C.date_of(frm), C.date_of(e)]
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_CURRENT_TERM, [start, term, on, first_day])
+        raise
       end
 
       # 基準の日 base から notice（60日・3か月）さかのぼった通知の期限
@@ -160,6 +172,9 @@ module HikariKit
         b = C.ord_of(base)
         d = kind == 'd' ? C.chk(b - n) : U.add_months_ord(b, -n, end_mode)
         C.date_of(U.adjust_day(cal, d, adjust))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_NOTICE_DEADLINE, [base, notice, end_mode, calendar, adjust])
+        raise
       end
     end
   end

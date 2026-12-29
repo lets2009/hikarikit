@@ -7,6 +7,8 @@ from ..dates import error_codes as dec
 from . import error_codes as ec
 from ._util import (MONTH_LIMIT, SITE_DAYS_MAX, SITE_MONTHS_MAX, adjust_day, close_of, closing_ord, digits_at, need_enum,
                     parse_calendar, squash)
+from . import error_codes as ek
+from ..com_error_detail import look
 
 
 class _Terms(object):
@@ -158,22 +160,26 @@ class Terms:
     #: 月度の名づけ naming: 0 期間の終わりの月・1 期間の始まりの月（締め日 0〜28 だけ）
 
     @staticmethod
+    @look(ek.LOOK_TERMS_PARSE)
     def parse(text):
         """締めと支払いの書き方を spec（``close=20;after=1;pay=10``）にする。"""
         return read_terms(text).spec()
 
     @staticmethod
+    @look(ek.LOOK_TERMS_FORMAT)
     def format(text):
         """書き方か spec を日本語の書き方（``20日締め翌月10日払い``）にする。"""
         return read_terms(text).japanese()
 
     @staticmethod
+    @look(ek.LOOK_TERMS_CLOSING_DATE)
     def closing_date(date, closing_day):
         """date を含む締めの期間の締め日。"""
         _need_close(closing_day)
         return date_of(closing_ord(ord_of(date), closing_day))
 
     @staticmethod
+    @look(ek.LOOK_TERMS_CLOSING_PERIOD)
     def closing_period(date, closing_day):
         """date を含む締めの期間 [初日, 締め日]。"""
         _need_close(closing_day)
@@ -182,6 +188,7 @@ class Terms:
         return [date_of(_prev_close_next_day(y, m, closing_day)), date_of(e)]
 
     @staticmethod
+    @look(ek.LOOK_TERMS_CLOSING_DATES)
     def closing_dates(from_ym, to_ym, closing_day):
         """年月 from_ym〜to_ym（``YYYY-MM``）の月ごとの締め日の一覧。1,200 か月まで。"""
         ya, ma = parse_ym(from_ym)
@@ -197,6 +204,7 @@ class Terms:
         return out
 
     @staticmethod
+    @look(ek.LOOK_TERMS_FISCAL_MONTH)
     def fiscal_month(date, closing_day, naming):
         """date の月度（``YYYY-MM``）。naming 0 は期間の終わりの月、1 は期間の始まりの月（締め日 0〜28 だけ）。"""
         _need_naming_enum(naming)
@@ -208,6 +216,7 @@ class Terms:
         return fmt_ym(y, m)
 
     @staticmethod
+    @look(ek.LOOK_TERMS_FISCAL_MONTH_RANGE)
     def fiscal_month_range(ym, closing_day, naming):
         """月度 ym（``YYYY-MM``）の期間 [初日, 末日]。"""
         _need_naming_enum(naming)
@@ -220,6 +229,7 @@ class Terms:
         return [date_of(_prev_close_next_day(y, m, closing_day)), date_of(close_of(y, m, closing_day))]
 
     @staticmethod
+    @look(ek.LOOK_TERMS_PAYMENT_DATE)
     def payment_date(date, terms, calendar, adjust):
         """取引日 date の支払日。terms は締めと支払いの書き方、calendar は会社のカレンダーの定義、adjust は休みの日の寄せ方（0〜4）。"""
         need_enum(adjust, (0, 1, 2, 3, 4))
@@ -228,6 +238,7 @@ class Terms:
         return date_of(adjust_day(cal, _pay_ord(ord_of(date), t), adjust))
 
     @staticmethod
+    @look(ek.LOOK_TERMS_PAYMENT_DATES)
     def payment_dates(from_ym, to_ym, terms, calendar, adjust):
         """年月 from_ym〜to_ym の月ごとの支払日の一覧（その月の締め日の分）。1,200 か月まで。"""
         need_enum(adjust, (0, 1, 2, 3, 4))
@@ -245,6 +256,7 @@ class Terms:
         return out
 
     @staticmethod
+    @look(ek.LOOK_TERMS_BILL_DUE_DATE)
     def bill_due_date(date, site, calendar, adjust):
         """手形のサイト（``90日``・``3か月``・``90d``・``3m``）の満期日。休みの日は adjust で寄せる。"""
         need_enum(adjust, (0, 1, 2, 3, 4))

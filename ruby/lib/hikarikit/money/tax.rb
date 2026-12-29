@@ -21,7 +21,7 @@ module HikariKit
       def round(numerator, denominator, mode)
         int!(numerator)
         int!(denominator)
-        raise MoneyError.new("割る数は正にしてください: #{denominator}", error_code: ErrorCodes::DENOMINATOR_NOT_POSITIVE) if denominator <= 0
+        raise MoneyError.new("割る数は正にしてください", error_code: ErrorCodes::DENOMINATOR_NOT_POSITIVE) if denominator <= 0
         # 64 ビットの最小値は符号を変えられない（多くの言語であふれる）。整数の引数は ±(2^63−1) まで（docs/boundary-rules.md の 3）
         raise MoneyError.new("範囲外です: #{numerator}", error_code: ComErrorCodes::INT64_MIN) if numerator < -((1 << 63) - 1)
 
@@ -38,6 +38,9 @@ module HikariKit
           end
         v = up ? q + 1 : q
         numerator < 0 ? -v : v
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TAX_ROUND, [numerator, denominator, mode])
+        raise
       end
 
       # 税抜金額の消費税（外税）。税込は net ＋ 戻り値
@@ -45,11 +48,17 @@ module HikariKit
         check_amount(net)
         check_rate(rate)
         round(net * rate, 100, mode)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TAX_TAX_OF_NET, [net, rate, mode])
+        raise
       end
 
       # 税抜 → 税込
       def gross_of_net(net, rate, mode)
         net + tax_of_net(net, rate, mode)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TAX_GROSS_OF_NET, [net, rate, mode])
+        raise
       end
 
       # 税込金額に含まれる消費税（内税）＝ gross × rate ÷ (100 + rate)。税抜は gross − 戻り値
@@ -57,11 +66,17 @@ module HikariKit
         check_amount(gross)
         check_rate(rate)
         round(gross * rate, 100 + rate, mode)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TAX_TAX_IN_GROSS, [gross, rate, mode])
+        raise
       end
 
       # 税込 → 税抜
       def net_of_gross(gross, rate, mode)
         gross - tax_in_gross(gross, rate, mode)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TAX_NET_OF_GROSS, [gross, rate, mode])
+        raise
       end
 
       # インボイス（適格請求書）の消費税。明細（Line の配列）の金額を税率ごとに合計してから、
@@ -84,6 +99,9 @@ module HikariKit
             RateTotal.new(rate, t, tax, t + tax)
           end
         end
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TAX_INVOICE, [lines, inclusive, mode])
+        raise
       end
 
       def int!(v)
@@ -92,12 +110,12 @@ module HikariKit
 
       def check_amount(a)
         int!(a)
-        raise MoneyError.new("金額が範囲外です（絶対値 1,000 兆円未満）: #{a}", error_code: ErrorCodes::AMOUNT_OUT_OF_RANGE) if a <= -LIMIT || a >= LIMIT
+        raise MoneyError.new("金額が範囲外です（絶対値 1,000 兆円未満）", error_code: ErrorCodes::AMOUNT_OUT_OF_RANGE) if a <= -LIMIT || a >= LIMIT
       end
 
       def check_rate(rate)
         int!(rate)
-        raise MoneyError.new("税率が範囲外です（0〜100）: #{rate}", error_code: ErrorCodes::RATE_OUT_OF_RANGE) if rate < 0 || rate > 100
+        raise MoneyError.new("税率が範囲外です（0〜100）", error_code: ErrorCodes::RATE_OUT_OF_RANGE) if rate < 0 || rate > 100
       end
     end
   end

@@ -11,6 +11,8 @@
 #include <limits.h>
 #include <stdio.h>
 #include <string.h>
+#include "uf_look.h"
+#include "uf_date_look.h"
 
 /* =================================================================== */
 /* 基本                                                                */
@@ -157,7 +159,7 @@ int uf_date_from_wareki(int era, int era_year, int m, int d, int *oy, int *om, i
     return UF_OK;
 }
 
-int uf_wareki_format(int y, int m, int d, int style, char *buf, size_t bufsize)
+static int uf_wareki_format_body(int y, int m, int d, int style, char *buf, size_t bufsize)
 {
     int era, ey, rc, n;
     char year_part[16];
@@ -189,6 +191,13 @@ int uf_wareki_format(int y, int m, int d, int style, char *buf, size_t bufsize)
         return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
     }
     return UF_OK;
+}
+
+int uf_wareki_format(int y, int m, int d, int style, char *buf, size_t bufsize)
+{
+    int rc = uf_wareki_format_body(y, m, d, style, buf, bufsize);
+    if (rc < 0) UF_LOOK(UF_DATE_LOOK_WAREKI_FORMAT, "di", (int)style);
+    return rc;
 }
 
 /* --- 読み取り ------------------------------------------------------- */
@@ -254,7 +263,7 @@ static int read_separator(const char **pp, const char *kanji)
     return 0;
 }
 
-int uf_wareki_parse(const char *s, int *oy, int *om, int *od)
+static int uf_wareki_parse_body(const char *s, int *oy, int *om, int *od)
 {
     static const char *const SHORT_KANJI[6] = {NULL, "明", "大", "昭", "平", "令"};
     char buf[128];
@@ -297,6 +306,13 @@ int uf_wareki_parse(const char *s, int *oy, int *om, int *od)
     if (*p != '\0') return uf_fail(UF_ERR_PARSE, UF_DATE_E_WAREKI_UNREADABLE);
 
     return uf_date_from_wareki(era, ey, m, d, oy, om, od);
+}
+
+int uf_wareki_parse(const char *s, int *oy, int *om, int *od)
+{
+    int rc = uf_wareki_parse_body(s, oy, om, od);
+    if (rc < 0) UF_LOOK(UF_DATE_LOOK_WAREKI_PARSE, "s", s);
+    return rc;
 }
 
 /* =================================================================== */
@@ -440,18 +456,26 @@ const char *uf_holiday_name(int y, int m, int d)
     return NULL;
 }
 
-int uf_is_holiday(int y, int m, int d)
+static int uf_is_holiday_body(int y, int m, int d)
 {
     if (!uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     if (!in_holiday_range(y)) return uf_fail(UF_ERR_RANGE, UF_DATE_E_HOLIDAY_YEAR_OUT_OF_RANGE);
     return uf_holiday_name(y, m, d) != NULL;
 }
 
+int uf_is_holiday(int y, int m, int d)
+{
+    int rc = uf_is_holiday_body(y, m, d);
+    /* dates.holidays.name_of の失敗もこの関数（uf_holiday_name は失敗を返さない）。指定は dates.holidays.is_holiday（UF_DATE_LOOK_HOLIDAYS_IS_HOLIDAY）と同じ */
+    if (rc < 0) UF_LOOK(UF_DATE_LOOK_HOLIDAYS_NAME_OF, "d");
+    return rc;
+}
+
 /* =================================================================== */
 /* 営業日                                                              */
 /* =================================================================== */
 
-int uf_is_business_day(const uf_calendar *cal, int y, int m, int d)
+static int uf_is_business_day_body(const uf_calendar *cal, int y, int m, int d)
 {
     unsigned f;
     int w;
@@ -472,6 +496,13 @@ int uf_is_business_day(const uf_calendar *cal, int y, int m, int d)
     return 1;
 }
 
+int uf_is_business_day(const uf_calendar *cal, int y, int m, int d)
+{
+    int rc = uf_is_business_day_body(cal, y, m, d);
+    if (rc < 0) UF_LOOK(UF_DATE_LOOK_BUSINESS_CALENDAR_IS_BUSINESS_DAY, "d");
+    return rc;
+}
+
 /* 休みが続きすぎる設定（全部休みなど）で止まらないための上限 */
 #define UF_MAX_CONSECUTIVE_OFF 366
 
@@ -489,7 +520,7 @@ static int step_business(const uf_calendar *cal, int *y, int *m, int *d, int ste
     return uf_fail(UF_ERR_INVALID, UF_DATE_E_NO_BUSINESS_DAY);
 }
 
-int uf_add_business_days(const uf_calendar *cal, int y, int m, int d, int n,
+static int uf_add_business_days_body(const uf_calendar *cal, int y, int m, int d, int n,
                          int *oy, int *om, int *od)
 {
     int step = n >= 0 ? 1 : -1, rc;
@@ -506,7 +537,14 @@ int uf_add_business_days(const uf_calendar *cal, int y, int m, int d, int n,
     return UF_OK;
 }
 
-int uf_adjust_business_day(const uf_calendar *cal, int y, int m, int d, int mode,
+int uf_add_business_days(const uf_calendar *cal, int y, int m, int d, int n, int *oy, int *om, int *od)
+{
+    int rc = uf_add_business_days_body(cal, y, m, d, n, oy, om, od);
+    if (rc < 0) UF_LOOK(UF_DATE_LOOK_BUSINESS_CALENDAR_ADD_BUSINESS_DAYS, "di", (int)n);
+    return rc;
+}
+
+static int uf_adjust_business_day_body(const uf_calendar *cal, int y, int m, int d, int mode,
                            int *oy, int *om, int *od)
 {
     int rc, ny = y, nm = m, nd = d;
@@ -542,7 +580,14 @@ int uf_adjust_business_day(const uf_calendar *cal, int y, int m, int d, int mode
     return UF_OK;
 }
 
-int uf_count_business_days(const uf_calendar *cal,
+int uf_adjust_business_day(const uf_calendar *cal, int y, int m, int d, int mode, int *oy, int *om, int *od)
+{
+    int rc = uf_adjust_business_day_body(cal, y, m, d, mode, oy, om, od);
+    if (rc < 0) UF_LOOK(UF_DATE_LOOK_BUSINESS_CALENDAR_ADJUST, "di", (int)mode);
+    return rc;
+}
+
+static int uf_count_business_days_body(const uf_calendar *cal,
                            int fy, int fm, int fd, int ty, int tm, int td, long *count)
 {
     long a, b, s, c = 0;
@@ -562,6 +607,13 @@ int uf_count_business_days(const uf_calendar *cal,
     return UF_OK;
 }
 
+int uf_count_business_days(const uf_calendar *cal, int fy, int fm, int fd, int ty, int tm, int td, long *count)
+{
+    int rc = uf_count_business_days_body(cal, fy, fm, fd, ty, tm, td, count);
+    if (rc < 0) UF_LOOK(UF_DATE_LOOK_BUSINESS_CALENDAR_COUNT_BUSINESS_DAYS, "dd");
+    return rc;
+}
+
 static void add_months(int *y, int *m, int n)
 {
     int idx = *y * 12 + (*m - 1) + n;
@@ -569,7 +621,7 @@ static void add_months(int *y, int *m, int n)
     *m = idx % 12 + 1;
 }
 
-int uf_payment_date(const uf_calendar *cal, int y, int m, int d,
+static int uf_payment_date_body(const uf_calendar *cal, int y, int m, int d,
                     int closing_day, int months_after, int pay_day, int adjust,
                     int *oy, int *om, int *od)
 {
@@ -577,7 +629,7 @@ int uf_payment_date(const uf_calendar *cal, int y, int m, int d,
     if (cal == NULL) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     if (!uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     if (adjust < UF_ADJ_NONE || adjust > UF_ADJ_MODIFIED_PRECEDING) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM); /* 列挙の番号が先（手本の実行役が先に読む） */
-    if (closing_day < 0 || pay_day < 0 || months_after < 0 || months_after > 120) return uf_fail(UF_ERR_INVALID, UF_DATE_E_BAD_PAYMENT_TERMS);
+    if (closing_day < 0 || (closing_day > 31 && closing_day != 99) || pay_day < 0 || (pay_day > 31 && pay_day != 99) || months_after < 0 || months_after > 120) return uf_fail(UF_ERR_INVALID, UF_DATE_E_BAD_PAYMENT_TERMS);
 
     /* 締めの月を決める */
     dim = uf_days_in_month(y, m);
@@ -594,7 +646,15 @@ int uf_payment_date(const uf_calendar *cal, int y, int m, int d,
     return uf_adjust_business_day(cal, py, pm, pd, adjust, oy, om, od);
 }
 
-int uf_nth_business_day(const uf_calendar *cal, int y, int m, int n,
+int uf_payment_date(const uf_calendar *cal, int y, int m, int d, int closing_day, int months_after, int pay_day,
+                    int adjust, int *oy, int *om, int *od)
+{
+    int rc = uf_payment_date_body(cal, y, m, d, closing_day, months_after, pay_day, adjust, oy, om, od);
+    if (rc < 0) UF_LOOK(UF_DATE_LOOK_BUSINESS_CALENDAR_PAYMENT_DATE, "diiii", (int)closing_day, (int)months_after, (int)pay_day, (int)adjust);
+    return rc;
+}
+
+static int uf_nth_business_day_body(const uf_calendar *cal, int y, int m, int n,
                         int *oy, int *om, int *od)
 {
     int dim, d, step, end, rc;
@@ -618,11 +678,18 @@ int uf_nth_business_day(const uf_calendar *cal, int y, int m, int n,
     return uf_fail(UF_ERR_INVALID, UF_DATE_E_NOT_ENOUGH_BUSINESS_DAYS);
 }
 
+int uf_nth_business_day(const uf_calendar *cal, int y, int m, int n, int *oy, int *om, int *od)
+{
+    int rc = uf_nth_business_day_body(cal, y, m, n, oy, om, od);
+    if (rc < 0) UF_LOOK(UF_DATE_LOOK_BUSINESS_CALENDAR_NTH_BUSINESS_DAY_OF_MONTH, "iii", (int)y, (int)m, (int)n);
+    return rc;
+}
+
 /* =================================================================== */
 /* 年齢                                                                */
 /* =================================================================== */
 
-int uf_age(int by, int bm, int bd, int y, int m, int d)
+static int uf_age_body(int by, int bm, int bd, int y, int m, int d)
 {
     int age;
     if (!uf_date_valid(by, bm, bd) || !uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
@@ -632,10 +699,24 @@ int uf_age(int by, int bm, int bd, int y, int m, int d)
     return age;
 }
 
-int uf_school_entry_year(int by, int bm, int bd)
+int uf_age(int by, int bm, int bd, int y, int m, int d)
+{
+    int rc = uf_age_body(by, bm, bd, y, m, d);
+    if (rc < 0) UF_LOOK(UF_DATE_LOOK_AGES_AGE, "dd");
+    return rc;
+}
+
+static int uf_school_entry_year_body(int by, int bm, int bd)
 {
     /* 答えは年の数（日付ではない）なので、9999-12-31 生まれでも 10006 を返す */
     if (!uf_date_valid(by, bm, bd)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     /* 4/2〜翌年4/1 生まれが同じ学年。4/1 生まれは前の学年 */
     return (bm * 100 + bd <= 401) ? by + 6 : by + 7;
+}
+
+int uf_school_entry_year(int by, int bm, int bd)
+{
+    int rc = uf_school_entry_year_body(by, bm, bd);
+    if (rc < 0) UF_LOOK(UF_DATE_LOOK_AGES_SCHOOL_ENTRY_YEAR, "d");
+    return rc;
 }

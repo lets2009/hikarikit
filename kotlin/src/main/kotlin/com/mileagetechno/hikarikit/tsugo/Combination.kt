@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.tsugo
 
+import com.mileagetechno.hikarikit.ComErrorDetail
+
 /** 合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は docs/tsugo.md。 */
 object Combination {
     private const val AMOUNT_MAX = 1000000000000000L
@@ -14,6 +16,14 @@ object Combination {
      * @throws HikariKitTsugoException spec が不正、金額が 0〜10^15 の外のとき
      */
     fun find(amounts: List<Long>, target: Long, spec: String = ""): List<Int> {
+        try {
+            return findImpl(amounts, target, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TsugoErrorCodes.LOOK_COMBINATION_FIND, arrayOf<Any?>(amounts, target, spec))
+        }
+    }
+
+    private fun findImpl(amounts: List<Long>, target: Long, spec: String): List<Int> {
         var mx = 5
         var tol = 0L
         var limit = 1000000L

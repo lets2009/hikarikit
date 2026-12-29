@@ -333,32 +333,47 @@ public enum CompanyCalendar {
 
     // ---------------------------------------------------------------- 公開
     /// 定義を検査して決まった形に並べ直す。誤りは `HikariKitCalendarError`（location に場所）。
-    public static func normalize(_ calendar: String) throws -> String {
-        try parseCalendar(calendar).text
+    public static func normalize(_ calendar: String) throws -> String { do {
+        return try parseCalendar(calendar).text
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_NORMALIZE, [calendar])
+        }
     }
 
     /// 営業日か
-    public static func isBusinessDay(_ date: DatesDate, _ calendar: String) throws -> Bool {
-        try isBd(try parseCalendar(calendar), try DatesCore.ordOf(date))
+    public static func isBusinessDay(_ date: DatesDate, _ calendar: String) throws -> Bool { do {
+        return try isBd(try parseCalendar(calendar), try DatesCore.ordOf(date))
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_IS_BUSINESS_DAY, [date, calendar])
+        }
     }
 
     /// 休みの理由（土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日）。営業日なら nil。
-    public static func closedReason(_ date: DatesDate, _ calendar: String) throws -> String? {
-        try closedReason(try parseCalendar(calendar), try DatesCore.ordOf(date))
+    public static func closedReason(_ date: DatesDate, _ calendar: String) throws -> String? { do {
+        return try closedReason(try parseCalendar(calendar), try DatesCore.ordOf(date))
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_CLOSED_REASON, [date, calendar])
+        }
     }
 
     /// 翌営業日
-    public static func nextBusinessDay(_ date: DatesDate, _ calendar: String) throws -> DatesDate {
-        try DatesCore.dateOf(try step(try parseCalendar(calendar), try DatesCore.ordOf(date), 1))
+    public static func nextBusinessDay(_ date: DatesDate, _ calendar: String) throws -> DatesDate { do {
+        return try DatesCore.dateOf(try step(try parseCalendar(calendar), try DatesCore.ordOf(date), 1))
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_NEXT_BUSINESS_DAY, [date, calendar])
+        }
     }
 
     /// 前営業日
-    public static func prevBusinessDay(_ date: DatesDate, _ calendar: String) throws -> DatesDate {
-        try DatesCore.dateOf(try step(try parseCalendar(calendar), try DatesCore.ordOf(date), -1))
+    public static func prevBusinessDay(_ date: DatesDate, _ calendar: String) throws -> DatesDate { do {
+        return try DatesCore.dateOf(try step(try parseCalendar(calendar), try DatesCore.ordOf(date), -1))
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_PREV_BUSINESS_DAY, [date, calendar])
+        }
     }
 
     /// n 営業日後（起点は数えない。n=0 は起点のまま、負なら前）。
-    public static func addBusinessDays(_ date: DatesDate, _ n: Int, _ calendar: String) throws -> DatesDate {
+    public static func addBusinessDays(_ date: DatesDate, _ n: Int, _ calendar: String) throws -> DatesDate { do {
         var cur = try DatesCore.ordOf(date)
         let cal = try parseCalendar(calendar)
         let s = n >= 0 ? 1 : -1
@@ -368,10 +383,13 @@ public enum CompanyCalendar {
             left -= 1
         }
         return try DatesCore.dateOf(cur)
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_ADD_BUSINESS_DAYS, [date, n, calendar])
+        }
     }
 
     /// 休みの日を営業日に寄せる（mode は 0〜4。`adjustNone` ほか）。
-    public static func adjust(_ date: DatesDate, _ mode: Int, _ calendar: String) throws -> DatesDate {
+    public static func adjust(_ date: DatesDate, _ mode: Int, _ calendar: String) throws -> DatesDate { do {
         let n = try DatesCore.ordOf(date)
         if mode < 0 || mode > 4 { throw HikariKitCalendarError.invalidAt(errorCode: ComErrorCodes.badEnum) }        // 列挙の番号の誤りは、定義の誤りより先
         let cal = try parseCalendar(calendar)
@@ -388,10 +406,13 @@ public enum CompanyCalendar {
         let p = try step(cal, n, -1)
         let (py, pm, _) = DatesCore.fromOrd(p)
         return try DatesCore.dateOf((py == y0 && pm == m0) ? p : try step(cal, n, 1))
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_ADJUST, [date, mode, calendar])
+        }
     }
 
     /// 両端を含む営業日数。from が後なら負。
-    public static func countBusinessDays(_ from: DatesDate, _ to: DatesDate, _ calendar: String) throws -> Int {
+    public static func countBusinessDays(_ from: DatesDate, _ to: DatesDate, _ calendar: String) throws -> Int { do {
         var a = try DatesCore.ordOf(from), b = try DatesCore.ordOf(to)
         let cal = try parseCalendar(calendar)
         var sign = 1
@@ -406,10 +427,13 @@ public enum CompanyCalendar {
             n += 1
         }
         return c * sign
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_COUNT_BUSINESS_DAYS, [from, to, calendar])
+        }
     }
 
     /// 期間の営業日の一覧（3,700 個を超えると RANGE）。
-    public static func listBusinessDays(_ from: DatesDate, _ to: DatesDate, _ calendar: String) throws -> [DatesDate] {
+    public static func listBusinessDays(_ from: DatesDate, _ to: DatesDate, _ calendar: String) throws -> [DatesDate] { do {
         let a = try DatesCore.ordOf(from), b = try DatesCore.ordOf(to)
         let cal = try parseCalendar(calendar)
         var out: [DatesDate] = []
@@ -422,10 +446,13 @@ public enum CompanyCalendar {
             n += 1
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_LIST_BUSINESS_DAYS, [from, to, calendar])
+        }
     }
 
     /// 休みの日と理由の表 `[[YYYY-MM-DD, 理由], ...]`。
-    public static func listClosedDays(_ from: DatesDate, _ to: DatesDate, _ calendar: String) throws -> [[String]] {
+    public static func listClosedDays(_ from: DatesDate, _ to: DatesDate, _ calendar: String) throws -> [[String]] { do {
         let a = try DatesCore.ordOf(from), b = try DatesCore.ordOf(to)
         let cal = try parseCalendar(calendar)
         var out: [[String]] = []
@@ -438,10 +465,13 @@ public enum CompanyCalendar {
             n += 1
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_LIST_CLOSED_DAYS, [from, to, calendar])
+        }
     }
 
     /// 月の営業日数
-    public static func businessDaysInMonth(year: Int, month: Int, _ calendar: String) throws -> Int {
+    public static func businessDaysInMonth(year: Int, month: Int, _ calendar: String) throws -> Int { do {
         let cal = try parseCalendar(calendar)
         let (first, last) = try monthRange(year, month)
         var c = 0
@@ -449,20 +479,29 @@ public enum CompanyCalendar {
             if try isBd(cal, n) { c += 1 }
         }
         return c
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_BUSINESS_DAYS_IN_MONTH, [year, month, calendar])
+        }
     }
 
     /// 月の n 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID。
-    public static func nthBusinessDay(year: Int, month: Int, n: Int, _ calendar: String) throws -> DatesDate {
-        try DatesCore.dateOf(try nthBd(try parseCalendar(calendar), year, month, n))
+    public static func nthBusinessDay(year: Int, month: Int, n: Int, _ calendar: String) throws -> DatesDate { do {
+        return try DatesCore.dateOf(try nthBd(try parseCalendar(calendar), year, month, n))
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_NTH_BUSINESS_DAY, [year, month, n, calendar])
+        }
     }
 
     /// 月の最終営業日
-    public static func lastBusinessDay(year: Int, month: Int, _ calendar: String) throws -> DatesDate {
-        try DatesCore.dateOf(try nthBd(try parseCalendar(calendar), year, month, -1))
+    public static func lastBusinessDay(year: Int, month: Int, _ calendar: String) throws -> DatesDate { do {
+        return try DatesCore.dateOf(try nthBd(try parseCalendar(calendar), year, month, -1))
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_LAST_BUSINESS_DAY, [year, month, calendar])
+        }
     }
 
     /// 営業時間だけを数えて minutes 分後の日時（`YYYY-MM-DD HH:MM`）。hours は `09:00-12:00,13:00-18:00` の形。
-    public static func addBusinessMinutes(_ datetime: String, _ minutes: Int, _ hours: String, _ calendar: String) throws -> String {
+    public static func addBusinessMinutes(_ datetime: String, _ minutes: Int, _ hours: String, _ calendar: String) throws -> String { do {
         let (n, t0) = try parseDt(datetime)
         if minutes < 0 { throw HikariKitCalendarError.invalidAt(errorCode: DatesCalendarErrorCodes.negativeMinutes) }
         let periods = try parseHours(hours)
@@ -486,10 +525,13 @@ public enum CompanyCalendar {
             t = 0
         }
         return try fmtDt(day, at)
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_ADD_BUSINESS_MINUTES, [datetime, minutes, hours, calendar])
+        }
     }
 
     /// 2 つの日時の間の営業時間（分）。from が後なら負。
-    public static func businessMinutesBetween(_ fromDatetime: String, _ toDatetime: String, _ hours: String, _ calendar: String) throws -> Int {
+    public static func businessMinutesBetween(_ fromDatetime: String, _ toDatetime: String, _ hours: String, _ calendar: String) throws -> Int { do {
         var a = try parseDt(fromDatetime)
         var b = try parseDt(toDatetime)
         let periods = try parseHours(hours)
@@ -510,5 +552,8 @@ public enum CompanyCalendar {
             n += 1
         }
         return total * sign
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_CALENDAR_BUSINESS_MINUTES_BETWEEN, [fromDatetime, toDatetime, hours, calendar])
+        }
     }
 }

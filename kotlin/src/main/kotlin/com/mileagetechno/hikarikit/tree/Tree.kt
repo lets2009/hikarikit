@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.tree
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled
@@ -130,6 +131,14 @@ object Tree {
     /** 診断。重複（DUPLICATE）・親が表に無い行（ORPHAN）・循環（CYCLE）を `[種類, id, 補足]` の表で返す。 */
     @JvmStatic
     fun check(table: List<List<String>>): List<List<String>> {
+        try {
+            return checkImpl(table)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_CHECK, arrayOf<Any?>(table))
+        }
+    }
+
+    private fun checkImpl(table: List<List<String>>): List<List<String>> {
         val t = Load.load(Scaled.needRows(table), true)
         val out = ArrayList<List<String>>()
         for (k in t.ids) {
@@ -158,11 +167,25 @@ object Tree {
 
     /** 循環があるか。 */
     @JvmStatic
-    fun hasCycle(table: List<List<String>>): Boolean = Load.load(Scaled.needRows(table), true).cyc.isNotEmpty()
+    fun hasCycle(table: List<List<String>>): Boolean = try {
+        hasCycleImpl(table)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_HAS_CYCLE, arrayOf<Any?>(table))
+    }
+
+    private fun hasCycleImpl(table: List<List<String>>): Boolean = Load.load(Scaled.needRows(table), true).cyc.isNotEmpty()
 
     /** 循環に含まれる id（表の順）。 */
     @JvmStatic
     fun cycleMembers(table: List<List<String>>): List<String> {
+        try {
+            return cycleMembersImpl(table)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_CYCLE_MEMBERS, arrayOf<Any?>(table))
+        }
+    }
+
+    private fun cycleMembersImpl(table: List<List<String>>): List<String> {
         val t = Load.load(Scaled.needRows(table), true)
         val out = ArrayList<String>()
         for (k in t.ids) {
@@ -175,15 +198,35 @@ object Tree {
 
     /** 根（表の順）。 */
     @JvmStatic
-    fun roots(table: List<List<String>>): List<String> = ArrayList(tree(table).roots)
+    fun roots(table: List<List<String>>): List<String> = try {
+        rootsImpl(table)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_ROOTS, arrayOf<Any?>(table))
+    }
+
+    private fun rootsImpl(table: List<List<String>>): List<String> = ArrayList(tree(table).roots)
 
     /** 親が表に無い行（表の順）。 */
     @JvmStatic
-    fun orphans(table: List<List<String>>): List<String> = ArrayList(tree(table).orphans)
+    fun orphans(table: List<List<String>>): List<String> = try {
+        orphansImpl(table)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_ORPHANS, arrayOf<Any?>(table))
+    }
+
+    private fun orphansImpl(table: List<List<String>>): List<String> = ArrayList(tree(table).orphans)
 
     /** 子（表の順）。 */
     @JvmStatic
     fun children(table: List<List<String>>, id: String): List<String> {
+        try {
+            return childrenImpl(table, id)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_CHILDREN, arrayOf<Any?>(table, id))
+        }
+    }
+
+    private fun childrenImpl(table: List<List<String>>, id: String): List<String> {
         val t = tree(table)
         need(t, id)
         return ArrayList(t.kids[id]!!)
@@ -192,6 +235,14 @@ object Tree {
     /** 子孫（深さ優先）。includeSelf なら先頭に自分を含める。 */
     @JvmStatic
     fun descendants(table: List<List<String>>, id: String, includeSelf: Boolean): List<String> {
+        try {
+            return descendantsImpl(table, id, includeSelf)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_DESCENDANTS, arrayOf<Any?>(table, id, includeSelf))
+        }
+    }
+
+    private fun descendantsImpl(table: List<List<String>>, id: String, includeSelf: Boolean): List<String> {
         val t = tree(table)
         need(t, id)
         val out = ArrayList<String>()
@@ -205,6 +256,14 @@ object Tree {
     /** 祖先（親から根の順）。 */
     @JvmStatic
     fun ancestors(table: List<List<String>>, id: String): List<String> {
+        try {
+            return ancestorsImpl(table, id)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_ANCESTORS, arrayOf<Any?>(table, id))
+        }
+    }
+
+    private fun ancestorsImpl(table: List<List<String>>, id: String): List<String> {
         val t = tree(table)
         need(t, id)
         return up(t, id)
@@ -213,6 +272,14 @@ object Tree {
     /** 根から id までの表示名（3 列目。空なら id）を sep でつないだ文字列。 */
     @JvmStatic
     fun path(table: List<List<String>>, id: String, sep: String): String {
+        try {
+            return pathImpl(table, id, sep)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_PATH, arrayOf<Any?>(table, id, sep))
+        }
+    }
+
+    private fun pathImpl(table: List<List<String>>, id: String, sep: String): String {
         val t = tree(table)
         need(t, id)
         val chain = ArrayList<String>()
@@ -233,6 +300,14 @@ object Tree {
     /** 深さ（根が base。base は 0 か 1）。 */
     @JvmStatic
     fun depth(table: List<List<String>>, id: String, base: Int): Int {
+        try {
+            return depthImpl(table, id, base)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_DEPTH, arrayOf<Any?>(table, id, base))
+        }
+    }
+
+    private fun depthImpl(table: List<List<String>>, id: String, base: Int): Int {
         val t = tree(table)
         val b = need01(base)
         need(t, id)
@@ -242,6 +317,14 @@ object Tree {
     /** 葉か。 */
     @JvmStatic
     fun isLeaf(table: List<List<String>>, id: String): Boolean {
+        try {
+            return isLeafImpl(table, id)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_IS_LEAF, arrayOf<Any?>(table, id))
+        }
+    }
+
+    private fun isLeafImpl(table: List<List<String>>, id: String): Boolean {
         val t = tree(table)
         need(t, id)
         return t.kids[id]!!.isEmpty()
@@ -250,6 +333,14 @@ object Tree {
     /** 葉（深さ優先の順）。 */
     @JvmStatic
     fun leaves(table: List<List<String>>): List<String> {
+        try {
+            return leavesImpl(table)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_LEAVES, arrayOf<Any?>(table))
+        }
+    }
+
+    private fun leavesImpl(table: List<List<String>>): List<String> {
         val t = tree(table)
         val out = ArrayList<String>()
         for (n in preorder(t, 0, false)) {
@@ -263,6 +354,14 @@ object Tree {
     /** 部分木の大きさ（自分を含む）。 */
     @JvmStatic
     fun subtreeSize(table: List<List<String>>, id: String): Int {
+        try {
+            return subtreeSizeImpl(table, id)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_SUBTREE_SIZE, arrayOf<Any?>(table, id))
+        }
+    }
+
+    private fun subtreeSizeImpl(table: List<List<String>>, id: String): Int {
         val t = tree(table)
         need(t, id)
         return 1 + descend(t, id).size
@@ -271,6 +370,14 @@ object Tree {
     /** id が ancestor の子孫か（自分自身は false）。 */
     @JvmStatic
     fun isDescendant(table: List<List<String>>, id: String, ancestor: String): Boolean {
+        try {
+            return isDescendantImpl(table, id, ancestor)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_IS_DESCENDANT, arrayOf<Any?>(table, id, ancestor))
+        }
+    }
+
+    private fun isDescendantImpl(table: List<List<String>>, id: String, ancestor: String): Boolean {
         val t = tree(table)
         need(t, id)
         need(t, ancestor)
@@ -280,6 +387,14 @@ object Tree {
     /** 最小共通祖先（自分自身も含む）。無ければ null。 */
     @JvmStatic
     fun lowestCommonAncestor(table: List<List<String>>, a: String, b: String): String? {
+        try {
+            return lowestCommonAncestorImpl(table, a, b)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_LOWEST_COMMON_ANCESTOR, arrayOf<Any?>(table, a, b))
+        }
+    }
+
+    private fun lowestCommonAncestorImpl(table: List<List<String>>, a: String, b: String): String? {
         val t = tree(table)
         need(t, a)
         need(t, b)
@@ -300,6 +415,14 @@ object Tree {
     /** id の親を newParent に付け替えると循環になるか（newParent が空なら根にするので false）。 */
     @JvmStatic
     fun wouldCycle(table: List<List<String>>, id: String, newParent: String): Boolean {
+        try {
+            return wouldCycleImpl(table, id, newParent)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_WOULD_CYCLE, arrayOf<Any?>(table, id, newParent))
+        }
+    }
+
+    private fun wouldCycleImpl(table: List<List<String>>, id: String, newParent: String): Boolean {
         val t = tree(table)
         need(t, id)
         if (newParent.isEmpty()) {
@@ -312,6 +435,14 @@ object Tree {
     /** 深さ優先の番号づけ `[番号, id, 深さ]`。sort が 1 なら兄弟を id のコードポイント順に並べる。 */
     @JvmStatic
     fun dfsOrder(table: List<List<String>>, sort: Int): List<List<String>> {
+        try {
+            return dfsOrderImpl(table, sort)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_DFS_ORDER, arrayOf<Any?>(table, sort))
+        }
+    }
+
+    private fun dfsOrderImpl(table: List<List<String>>, sort: Int): List<List<String>> {
         val t = tree(table)
         val s = need01(sort)
         val out = ArrayList<List<String>>()
@@ -324,6 +455,14 @@ object Tree {
     /** 下から積み上げ。agg は 0 合計・1 件数・2 最大・3 最小。結果は `[id, 自分の値, 集計]`（深さ優先の順）。 */
     @JvmStatic
     fun rollup(table: List<List<String>>, agg: Int): List<List<String>> {
+        try {
+            return rollupImpl(table, agg)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_ROLLUP, arrayOf<Any?>(table, agg))
+        }
+    }
+
+    private fun rollupImpl(table: List<List<String>>, agg: Int): List<List<String>> {
         val rows = Scaled.needRows(table)
         if (agg < 0 || agg > 3) {
             throw HikariKitError.invalidMsg("集計は 0〜3 です", ComErrorCodes.BAD_ENUM)

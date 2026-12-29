@@ -1,5 +1,6 @@
 //! 平均単価（`allocate.average.*`）。
 
+use crate::com_error_detail::Look;
 use crate::allocate::error_codes as ec;
 use super::*;
 
@@ -77,6 +78,12 @@ fn pay_out(q_out: &Big, q_all: &Big, a_all: &Big, price: &Big, ps: usize, mode: 
 /// Σ(単価×数量) ÷ Σ数量。単価・数量は小数の文字列の一覧（全体 12 桁・小数点以下 6 桁まで）で同じ件数・0 以上。
 /// 件数 0・不一致・scale が 0〜6 の外・数量の合計 0 は !INVALID。結果は小数点以下 scale 桁の文字列（10^18 以上は !RANGE）
 pub fn weighted(prices: &[String], quantities: &[String], scale: i64, rounding: i64) -> Res<String> {
+    weighted_body(prices, quantities, scale, rounding)
+        .map_err(|e| e.look(crate::allocate::error_codes::LOOK_AVERAGE_WEIGHTED, &[&prices, &quantities, &scale, &rounding]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn weighted_body(prices: &[String], quantities: &[String], scale: i64, rounding: i64) -> Res<String> {
     let mode = check_enum(rounding, 4)?;
     let pr = parse_dec_list(prices, 12, 6)?;
     let qs = parse_dec_list(quantities, 12, 6)?;
@@ -105,6 +112,12 @@ pub fn weighted(prices: &[String], quantities: &[String], scale: i64, rounding: 
 /// 移動平均法の在庫の推移。rows は ["I", 数量, 受入金額]（受入）と ["O", 数量]（払出）の表。
 /// 結果の各行は [在庫数量, 在庫金額, 平均単価, 払出金額]（文字列）。在庫数量・在庫金額が 10^15 以上は !RANGE
 pub fn moving(rows: &[Vec<String>], price_scale: i64, rounding: i64) -> Res<Vec<Vec<String>>> {
+    moving_body(rows, price_scale, rounding)
+        .map_err(|e| e.look(crate::allocate::error_codes::LOOK_AVERAGE_MOVING, &[&rows, &price_scale, &rounding]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn moving_body(rows: &[Vec<String>], price_scale: i64, rounding: i64) -> Res<Vec<Vec<String>>> {
     let mode = check_enum(rounding, 4)?;
     need_items(rows.len())?;
     if !(0..=6).contains(&price_scale) {
@@ -146,6 +159,12 @@ pub fn moving(rows: &[Vec<String>], price_scale: i64, rounding: i64) -> Res<Vec<
 
 /// 総平均法。rows は ["I", 数量, 金額] の表（期首の繰越も I）。結果は [平均単価, 払出金額, 期末数量, 期末金額]（文字列）
 pub fn total(rows: &[Vec<String>], issue_qty: &str, price_scale: i64, rounding: i64) -> Res<Vec<String>> {
+    total_body(rows, issue_qty, price_scale, rounding)
+        .map_err(|e| e.look(crate::allocate::error_codes::LOOK_AVERAGE_TOTAL, &[&rows, &issue_qty, &price_scale, &rounding]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn total_body(rows: &[Vec<String>], issue_qty: &str, price_scale: i64, rounding: i64) -> Res<Vec<String>> {
     let mode = check_enum(rounding, 4)?;
     need_items(rows.len())?;
     let (iq, isc) = parse_dec(issue_qty, 18, 9)?;

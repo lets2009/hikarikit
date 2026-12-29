@@ -2,6 +2,7 @@ import 'check_digits.dart';
 import 'phone_area_table.dart';
 import 'hikarikit_number_exception.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 電話番号・郵便番号の整形。
 ///
@@ -28,6 +29,15 @@ abstract final class PhoneNumbers {
   ///
   /// 上のどれにも当たらないものは [HikariKitNumberException]。
   static String formatPhone(String? s) {
+    try {
+      return _origFormatPhone(s);
+    } catch (lookErr) {
+      lookAt(lookErr, NumberErrorLook.phoneNumbersFormatPhone, [s]);
+      rethrow;
+    }
+  }
+
+  static String _origFormatPhone(String? s) {
     final d = _phoneDigits(s);
     if (d == null || !d.startsWith('0')) throw _invalid(s, NumberErrorCodes.cannotFormatPhone);
     final n = d.length;
@@ -93,6 +103,15 @@ abstract final class PhoneNumbers {
   /// 郵便番号を 123-4567 の形にする。先頭の 〒・空白・ハイフン類は無視し、全角数字も可。
   /// 7 桁でなければ [HikariKitNumberException]（実在するかは確かめない）。
   static String formatPostalCode(String? s) {
+    try {
+      return _origFormatPostalCode(s);
+    } catch (lookErr) {
+      lookAt(lookErr, NumberErrorLook.phoneNumbersFormatPostalCode, [s]);
+      rethrow;
+    }
+  }
+
+  static String _origFormatPostalCode(String? s) {
     if (s == null) throw _invalid(null, NumberErrorCodes.cannotFormatPostal);
     var a = 0;
     var b = s.length;
@@ -114,5 +133,5 @@ abstract final class PhoneNumbers {
   }
 
   static HikariKitNumberException _invalid(String? s, [String? errorCode]) =>
-      HikariKitNumberException('整形できない番号です: $s', errorCode);
+      HikariKitNumberException('整形できない番号です', errorCode);
 }

@@ -6,6 +6,8 @@
 #include "uf_com_errors.h"
 #include "uf_error.h"
 #include "uf_nayose_errors.h"
+#include "uf_look.h"
+#include "uf_nayose_look.h"
 
 /* 表（uf_nayose_table.c。tools/embed_nayose_c.py で生成）。平らな unsigned int の配列で、_n は要素数 */
 extern const unsigned int uf_nayose_wide[], uf_nayose_wide_n;
@@ -341,9 +343,16 @@ static int run_text(const char *in, int flags, int pre, char *out, size_t outsiz
     return rc;
 }
 
-int uf_nayose_normalize_text(const char *in, int flags, char *out, size_t outsize)
+static int uf_nayose_normalize_text_body(const char *in, int flags, char *out, size_t outsize)
 {
     return run_text(in, flags, PRE_NONE, out, outsize);
+}
+
+int uf_nayose_normalize_text(const char *in, int flags, char *out, size_t outsize)
+{
+    int rc = uf_nayose_normalize_text_body(in, flags, out, outsize);
+    if (rc < 0) UF_LOOK(UF_NAYOSE_LOOK_NAYOSE_NORMALIZE_TEXT, "si", in, (int)flags);
+    return rc;
 }
 
 int uf_nayose_standard_kanji(const char *in, char *out, size_t outsize)
@@ -351,14 +360,28 @@ int uf_nayose_standard_kanji(const char *in, char *out, size_t outsize)
     return run_text(in, UF_NAYOSE_KANJI, PRE_NONE, out, outsize);
 }
 
-int uf_nayose_normalize_person(const char *in, int flags, char *out, size_t outsize)
+static int uf_nayose_normalize_person_body(const char *in, int flags, char *out, size_t outsize)
 {
     return run_text(in, flags, PRE_TRIM, out, outsize);
 }
 
-int uf_nayose_normalize_kana(const char *in, int flags, char *out, size_t outsize)
+int uf_nayose_normalize_person(const char *in, int flags, char *out, size_t outsize)
+{
+    int rc = uf_nayose_normalize_person_body(in, flags, out, outsize);
+    if (rc < 0) UF_LOOK(UF_NAYOSE_LOOK_NAYOSE_NORMALIZE_PERSON, "si", in, (int)flags);
+    return rc;
+}
+
+static int uf_nayose_normalize_kana_body(const char *in, int flags, char *out, size_t outsize)
 {
     return run_text(in, flags, PRE_KANA, out, outsize);
+}
+
+int uf_nayose_normalize_kana(const char *in, int flags, char *out, size_t outsize)
+{
+    int rc = uf_nayose_normalize_kana_body(in, flags, out, outsize);
+    if (rc < 0) UF_LOOK(UF_NAYOSE_LOOK_NAYOSE_NORMALIZE_KANA, "si", in, (int)flags);
+    return rc;
 }
 
 /* ------------------------------------------------------------ 会社・法人 */
@@ -442,7 +465,7 @@ int uf_nayose_company_parts(const char *in, int *type, int *position, char *body
     return rc;
 }
 
-int uf_nayose_normalize_company(const char *in, int flags, int corp_mode, char *out, size_t outsize)
+static int uf_nayose_normalize_company_body(const char *in, int flags, int corp_mode, char *out, size_t outsize)
 {
     buf body = {NULL, 0, 0};
     int t = 0, p = 0, rc;
@@ -477,6 +500,13 @@ int uf_nayose_normalize_company(const char *in, int flags, int corp_mode, char *
     if (!normalize_buf(&body, flags)) return uf_fail(UF_ERR_BUFFER, NULL);
     rc = encode(&body, out, outsize);
     buf_free(&body);
+    return rc;
+}
+
+int uf_nayose_normalize_company(const char *in, int flags, int corp_mode, char *out, size_t outsize)
+{
+    int rc = uf_nayose_normalize_company_body(in, flags, corp_mode, out, outsize);
+    if (rc < 0) UF_LOOK(UF_NAYOSE_LOOK_NAYOSE_NORMALIZE_COMPANY, "sii", in, (int)flags, (int)corp_mode);
     return rc;
 }
 
@@ -640,7 +670,7 @@ static int address_rules(buf *t)
     return 1;
 }
 
-int uf_nayose_normalize_address(const char *in, int flags, char *out, size_t outsize)
+static int uf_nayose_normalize_address_body(const char *in, int flags, char *out, size_t outsize)
 {
     buf cur = {NULL, 0, 0};
     int rc;
@@ -653,5 +683,12 @@ int uf_nayose_normalize_address(const char *in, int flags, char *out, size_t out
     if (!address_rules(&cur)) return uf_fail(UF_ERR_BUFFER, NULL);
     rc = encode(&cur, out, outsize);
     buf_free(&cur);
+    return rc;
+}
+
+int uf_nayose_normalize_address(const char *in, int flags, char *out, size_t outsize)
+{
+    int rc = uf_nayose_normalize_address_body(in, flags, out, outsize);
+    if (rc < 0) UF_LOOK(UF_NAYOSE_LOOK_NAYOSE_NORMALIZE_ADDRESS, "si", in, (int)flags);
     return rc;
 }

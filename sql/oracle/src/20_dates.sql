@@ -54,8 +54,17 @@ create or replace package body uf_dates as
     end;
 
     -- ISO の曜日（月=1 … 日=7）。2000-01-03 は月曜
+    -- Oracle の DATE は 1582-10-15 より前をユリウス暦で数えるので、その前は年月日からグレゴリオ暦の曜日を求める（他の言語と同じ）
     function isodow(p_d date) return number is
+        y number;
+        m number;
     begin
+        if p_d < date '1582-10-15' then
+            m := extract(month from p_d);
+            y := extract(year from p_d) - case when m < 3 then 1 else 0 end;
+            return mod(y + floor(y / 4) - floor(y / 100) + floor(y / 400)
+                       + to_number(substr('032503514624', m, 1)) + extract(day from p_d) + 6, 7) + 1;
+        end if;
         return mod(mod(trunc(p_d) - date '2000-01-03', 7) + 7, 7) + 1;
     end;
 
@@ -574,7 +583,7 @@ end;
 /
 
 -- 締め日・支払日の計算（例: 20日締め翌月10日払い）。
---   closing_day: 締め日（0 なら月末。月の日数より大きければ月末）
+--   closing_day: 締め日（0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末））
 --   months_after: 締めの月から何か月後に払うか（0=当月 1=翌月 2=翌々月）
 --   pay_day: 支払日（0 なら月末）。mode: 支払日が休みのときの寄せ方
 create or replace function dates_business_calendar_payment_date(d in date, closing_day in number, months_after in number,
@@ -593,7 +602,7 @@ begin
     if p_mode is null or p_mode < 0 or p_mode > 4 or p_mode <> trunc(p_mode) then
         uf_err.err_invalid('HK-COM-0001', '寄せ方の番号が不正です: ' || nvl(to_char(p_mode), '(null)'));
     end if;
-    if closing_day < 0 or pay_day < 0 or months_after < 0 or months_after > 120 then
+    if closing_day < 0 or (closing_day > 31 and closing_day <> 99) or pay_day < 0 or (pay_day > 31 and pay_day <> 99) or months_after < 0 or months_after > 120 then
         uf_err.err_invalid('HK-DATE-0009', '締め日・支払日の指定が不正です');
     end if;
     y := uf_dates.year_of(d);

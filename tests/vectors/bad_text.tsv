@@ -1,0 +1,7 @@
+# ありえない値の正解表（text）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+text.zengin.account_name		false						!INVALID@0
+text.zengin.account_name	ニホン生命保険相互会社ニホン生命保険相互会社	false						!INVALID@14
+text.zengin.to_zengin		false						!INVALID@0
+text.zengin.to_zengin_bytes		false						!INVALID@0

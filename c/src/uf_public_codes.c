@@ -9,6 +9,8 @@
 #include "uf_com_errors.h"
 #include "uf_error.h"
 #include "uf_number_errors.h"
+#include "uf_look.h"
+#include "uf_number_look.h"
 
 static const char *const PREFECTURES[47] = {
     "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県", "茨城県", "栃木県", "群馬県",
@@ -48,7 +50,7 @@ const char *uf_prefecture_name(const char *code)
 
 /* ---- 全国地方公共団体コード ------------------------------------------- */
 
-int uf_local_government_code_check_digit(const char *body)
+static int uf_local_government_code_check_digit_body(const char *body)
 {
     static const int w[5] = {6, 5, 4, 3, 2};
     int sum = 0, i;
@@ -56,6 +58,13 @@ int uf_local_government_code_check_digit(const char *body)
     if (!is_digits(body, 5)) return uf_fail(UF_ERR_INVALID, UF_NUMBER_E_BAD_PUBLIC_CODE_BODY);
     for (i = 0; i < 5; i++) sum += (body[i] - '0') * w[i];
     return (11 - sum % 11) % 10;
+}
+
+int uf_local_government_code_check_digit(const char *body)
+{
+    int rc = uf_local_government_code_check_digit_body(body);
+    if (rc < 0) UF_LOOK(UF_NUMBER_LOOK_PUBLIC_CODES_LOCAL_GOVERNMENT_CODE_CHECK_DIGIT, "s", body);
+    return rc;
 }
 
 int uf_is_valid_local_government_code(const char *code)
@@ -95,11 +104,18 @@ static int school_cd(const char *b, int split)
     return (10 - sum % 10) % 10;
 }
 
-int uf_school_code_check_digit(const char *body)
+static int uf_school_code_check_digit_body(const char *body)
 {
     if (!body) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     if (strlen(body) != 12 || !school_shape_ok(body)) return uf_fail(UF_ERR_INVALID, UF_NUMBER_E_BAD_PUBLIC_CODE_BODY);
     return school_cd(body, 1);
+}
+
+int uf_school_code_check_digit(const char *body)
+{
+    int rc = uf_school_code_check_digit_body(body);
+    if (rc < 0) UF_LOOK(UF_NUMBER_LOOK_PUBLIC_CODES_SCHOOL_CODE_CHECK_DIGIT, "s", body);
+    return rc;
 }
 
 /* 学校種（A1〜H2 の組）・都道府県番号 01〜47・設置区分 1〜3・学校番号（先頭が 0 でない 7 桁） */
@@ -135,7 +151,7 @@ int uf_is_valid_school_code(const char *code, int lenient)
 
 /* ---- 保険者番号 ------------------------------------------------------- */
 
-int uf_insurer_number_check_digit(const char *body)
+static int uf_insurer_number_check_digit_body(const char *body)
 {
     size_t len, n;
     int sum = 0;
@@ -147,6 +163,13 @@ int uf_insurer_number_check_digit(const char *body)
         sum += p / 10 + p % 10;
     }
     return (10 - sum % 10) % 10;
+}
+
+int uf_insurer_number_check_digit(const char *body)
+{
+    int rc = uf_insurer_number_check_digit_body(body);
+    if (rc < 0) UF_LOOK(UF_NUMBER_LOOK_PUBLIC_CODES_INSURER_NUMBER_CHECK_DIGIT, "s", body);
+    return rc;
 }
 
 int uf_is_valid_insurer_number(const char *code)

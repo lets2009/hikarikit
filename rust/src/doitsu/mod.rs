@@ -3,6 +3,7 @@
 //! 仕様は `docs/doitsu.md`。名寄せモジュール（`hikarikit::nayose`）に依存する。浮動小数点は使わない。
 
 pub mod error_codes;
+use crate::com_error_detail::Look;
 use crate::doitsu::error_codes as ec;
 use crate::nayose;
 use std::collections::{BTreeSet, HashMap};
@@ -49,6 +50,8 @@ impl DoitsuError {
         self
     }
 }
+
+crate::com_error_detail::impl_look!(DoitsuError);
 
 impl fmt::Display for DoitsuError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -413,6 +416,11 @@ impl PairRow {
 
 /// 1 件 `a`・`b`（文字列の並び）を `spec`（`fields=列:種類:重み,…`）で比べる。spec が不正なら [`DoitsuError`]。
 pub fn score_pair(a: &[String], b: &[String], spec: &str) -> Result<PairScore, DoitsuError> {
+    score_pair_body(a, b, spec).map_err(|e| e.look(crate::doitsu::error_codes::LOOK_SCORE_PAIR, &[&a, &b, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn score_pair_body(a: &[String], b: &[String], spec: &str) -> Result<PairScore, DoitsuError> {
     let sp = parse_spec(spec, &["fields"])?;
     let (s, per) = score(&norm_row(a, &sp.fields)?, &norm_row(b, &sp.fields)?, &sp.fields);
     Ok(PairScore { score: s, fields: sp.fields.iter().zip(per).map(|(f, p)| (f.0, p)).collect() })
@@ -502,6 +510,12 @@ fn find(parent: &mut [usize], mut x: usize) -> usize {
 
 /// 表 `rows` の各件をまとまりに束ね、件番号の順に [`GroupRow`] を返す。
 pub fn cluster_group(rows: &[Vec<String>], spec: &str) -> Result<Vec<GroupRow>, DoitsuError> {
+    cluster_group_body(rows, spec)
+        .map_err(|e| e.look(crate::doitsu::error_codes::LOOK_CLUSTER_GROUP, &[&rows, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn cluster_group_body(rows: &[Vec<String>], spec: &str) -> Result<Vec<GroupRow>, DoitsuError> {
     let (sp, norms, edges) = prepare(rows, spec)?;
     let n = rows.len();
     let mut parent: Vec<usize> = (0..n).collect();
@@ -547,6 +561,12 @@ pub fn cluster_group(rows: &[Vec<String>], spec: &str) -> Result<Vec<GroupRow>, 
 
 /// 比べた組のうち点数がしきい値以上のものを、(A, B) の小さい順に [`PairRow`] で返す。
 pub fn cluster_pairs(rows: &[Vec<String>], spec: &str) -> Result<Vec<PairRow>, DoitsuError> {
+    cluster_pairs_body(rows, spec)
+        .map_err(|e| e.look(crate::doitsu::error_codes::LOOK_CLUSTER_PAIRS, &[&rows, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn cluster_pairs_body(rows: &[Vec<String>], spec: &str) -> Result<Vec<PairRow>, DoitsuError> {
     let (sp, _, edges) = prepare(rows, spec)?;
     let cols: Vec<usize> = sp.fields.iter().map(|f| f.0).collect();
     Ok(edges

@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.number;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
+
 /**
  * 公的なコードの検査数字（全国地方公共団体コード・学校コード・保険者番号）と都道府県コード。
  *
@@ -37,8 +39,16 @@ public final class PublicCodes {
      * @param body 第 1〜5 桁
      */
     public static int localGovernmentCodeCheckDigit(String body) {
+        try {
+            return implLocalGovernmentCodeCheckDigit(body);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_PUBLIC_CODES_LOCAL_GOVERNMENT_CODE_CHECK_DIGIT, new Object[] {body});
+        }
+    }
+
+    private static int implLocalGovernmentCodeCheckDigit(String body) {
         if (!isDigits(body, 5)) {
-            throw new HikariKitNumberException(NumberErrorCodes.BAD_PUBLIC_CODE_BODY, "地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: " + body);
+            throw new HikariKitNumberException(NumberErrorCodes.BAD_PUBLIC_CODE_BODY, "地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください");
         }
         int[] w = {6, 5, 4, 3, 2};
         int sum = 0;
@@ -64,9 +74,17 @@ public final class PublicCodes {
      * @param body 先頭 12 桁（例 "B14821234567"）
      */
     public static int schoolCodeCheckDigit(String body) {
+        try {
+            return implSchoolCodeCheckDigit(body);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_PUBLIC_CODES_SCHOOL_CODE_CHECK_DIGIT, new Object[] {body});
+        }
+    }
+
+    private static int implSchoolCodeCheckDigit(String body) {
         if (body == null || body.length() != 12 || body.charAt(0) < 'A' || body.charAt(0) > 'H'
                 || !isDigits(body.substring(1), 11)) {
-            throw new HikariKitNumberException(NumberErrorCodes.BAD_PUBLIC_CODE_BODY, "学校コードの先頭 12 桁が不正です: " + body);
+            throw new HikariKitNumberException(NumberErrorCodes.BAD_PUBLIC_CODE_BODY, "学校コードの先頭 12 桁が不正です");
         }
         return schoolCd(body, true);
     }
@@ -127,8 +145,16 @@ public final class PublicCodes {
      * @param body 検証番号を除いた 7 桁（国民健康保険は 5 桁）
      */
     public static int insurerNumberCheckDigit(String body) {
+        try {
+            return implInsurerNumberCheckDigit(body);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_PUBLIC_CODES_INSURER_NUMBER_CHECK_DIGIT, new Object[] {body});
+        }
+    }
+
+    private static int implInsurerNumberCheckDigit(String body) {
         if (!isDigits(body, 7) && !isDigits(body, 5)) {
-            throw new HikariKitNumberException(NumberErrorCodes.BAD_PUBLIC_CODE_BODY, "保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: " + body);
+            throw new HikariKitNumberException(NumberErrorCodes.BAD_PUBLIC_CODE_BODY, "保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください");
         }
         int sum = 0;
         for (int n = 1; n <= body.length(); n++) {

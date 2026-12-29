@@ -22,6 +22,17 @@ Namespace MileageTechno.HikariKit.Number
         ''' <summary>郵便番号として整形できません</summary>
         Public Const CannotFormatPostal As String = "HK-NUM-0005"
 
+        ' エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        Friend Const LookCheckDigitsMyNumberCheckDigit As String = "body|HK-NUM-0001=0"
+        Friend Const LookCheckDigitsCorporateNumberCheckDigit As String = "body|HK-NUM-0001=0"
+        Friend Const LookCheckDigitsGtinCheckDigit As String = "body|HK-NUM-0001=0 HK-NUM-0002=0"
+        Friend Const LookCheckDigitsLuhnCheckDigit As String = "body|HK-NUM-0001=0"
+        Friend Const LookPhoneNumbersFormatPhone As String = "input|HK-NUM-0004=0"
+        Friend Const LookPhoneNumbersFormatPostalCode As String = "input|HK-NUM-0005=0"
+        Friend Const LookPublicCodesLocalGovernmentCodeCheckDigit As String = "body|HK-NUM-0003=0"
+        Friend Const LookPublicCodesSchoolCodeCheckDigit As String = "body|HK-NUM-0003=0"
+        Friend Const LookPublicCodesInsurerNumberCheckDigit As String = "body|HK-NUM-0003=0"
+
     End Module
 
 End Namespace

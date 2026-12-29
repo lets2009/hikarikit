@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.nayose;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -378,6 +379,14 @@ public final class Nayose {
      * @throws HikariKitNayoseException flags が 0〜255 でないとき
      */
     public static String normalizeText(String s, int flags) {
+        try {
+            return implNormalizeText(s, flags);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_TEXT, new Object[] {s, flags});
+        }
+    }
+
+    private static String implNormalizeText(String s, int flags) {
         checkFlags(flags);
         return str(normalizeCps(s.codePoints().toArray(), flags));
     }
@@ -472,6 +481,14 @@ public final class Nayose {
      * @throws HikariKitNayoseException flags・corpMode が範囲外のとき
      */
     public static String normalizeCompany(String s, int flags, int corpMode) {
+        try {
+            return implNormalizeCompany(s, flags, corpMode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_COMPANY, new Object[] {s, flags, corpMode});
+        }
+    }
+
+    private static String implNormalizeCompany(String s, int flags, int corpMode) {
         checkFlags(flags);
         if (corpMode < 0 || corpMode > 2) {
             throw new HikariKitNayoseException(ComErrorCodes.BAD_ENUM, "corp_mode は 0〜2");
@@ -492,12 +509,28 @@ public final class Nayose {
 
     /** 個人の氏名のそろえ。前後の空白を取り除いてから {@link #normalizeText(String, int)}。 */
     public static String normalizePerson(String s, int flags) {
+        try {
+            return implNormalizePerson(s, flags);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_PERSON, new Object[] {s, flags});
+        }
+    }
+
+    private static String implNormalizePerson(String s, int flags) {
         checkFlags(flags);
         return str(normalizeCps(trim(s.codePoints().toArray()), flags));
     }
 
     /** 読みのカナのそろえ。ひらがな→カタカナを行い、WIDTH を必ず付けて {@link #normalizeText(String, int)}。 */
     public static String normalizeKana(String s, int flags) {
+        try {
+            return implNormalizeKana(s, flags);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_KANA, new Object[] {s, flags});
+        }
+    }
+
+    private static String implNormalizeKana(String s, int flags) {
         checkFlags(flags);
         int[] cps = s.codePoints().toArray();
         for (int i = 0; i < cps.length; i++) {
@@ -695,6 +728,14 @@ public final class Nayose {
 
     /** 住所のそろえ。COMPAT・WIDTH・HYPHEN を必ず付けて normalizeText し、漢数字・丁目番地号・ヶ・ノ をそろえる。 */
     public static String normalizeAddress(String s, int flags) {
+        try {
+            return implNormalizeAddress(s, flags);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_ADDRESS, new Object[] {s, flags});
+        }
+    }
+
+    private static String implNormalizeAddress(String s, int flags) {
         checkFlags(flags);
         return str(addressRules(normalizeCps(s.codePoints().toArray(), flags | WIDTH | COMPAT | HYPHEN)));
     }

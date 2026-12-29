@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datescalendar
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.date.DateErrorCodes
 import com.mileagetechno.hikarikit.datescalc.DateCore
@@ -394,11 +395,25 @@ object CompanyCalendar {
     // ---------------------------------------------------------------- 公開 API
     /** 定義を検査して決まった形に並べ直す。誤りは [HikariKitCalendarException]（where に場所）。 */
     @JvmStatic
-    fun normalize(calendar: String): String = parseCalendar(calendar).text
+    fun normalize(calendar: String): String = try {
+        normalizeImpl(calendar)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_NORMALIZE, arrayOf<Any?>(calendar))
+    }
+
+    private fun normalizeImpl(calendar: String): String = parseCalendar(calendar).text
 
     /** 営業日か。 */
     @JvmStatic
     fun isBusinessDay(date: LocalDate, calendar: String): Boolean {
+        try {
+            return isBusinessDayImpl(date, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_IS_BUSINESS_DAY, arrayOf<Any?>(date, calendar))
+        }
+    }
+
+    private fun isBusinessDayImpl(date: LocalDate, calendar: String): Boolean {
         val n = ordOf(date)
         return isBd(parseCalendar(calendar), n)
     }
@@ -406,6 +421,14 @@ object CompanyCalendar {
     /** 休みの理由（土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日）。営業日なら null。 */
     @JvmStatic
     fun closedReason(date: LocalDate, calendar: String): String? {
+        try {
+            return closedReasonImpl(date, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_CLOSED_REASON, arrayOf<Any?>(date, calendar))
+        }
+    }
+
+    private fun closedReasonImpl(date: LocalDate, calendar: String): String? {
         val n = ordOf(date)
         return closedReason(parseCalendar(calendar), n)
     }
@@ -413,6 +436,14 @@ object CompanyCalendar {
     /** 翌営業日。 */
     @JvmStatic
     fun nextBusinessDay(date: LocalDate, calendar: String): LocalDate {
+        try {
+            return nextBusinessDayImpl(date, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_NEXT_BUSINESS_DAY, arrayOf<Any?>(date, calendar))
+        }
+    }
+
+    private fun nextBusinessDayImpl(date: LocalDate, calendar: String): LocalDate {
         val n = ordOf(date)
         return dateOf(step(parseCalendar(calendar), n, 1).toLong())
     }
@@ -420,6 +451,14 @@ object CompanyCalendar {
     /** 前営業日。 */
     @JvmStatic
     fun prevBusinessDay(date: LocalDate, calendar: String): LocalDate {
+        try {
+            return prevBusinessDayImpl(date, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_PREV_BUSINESS_DAY, arrayOf<Any?>(date, calendar))
+        }
+    }
+
+    private fun prevBusinessDayImpl(date: LocalDate, calendar: String): LocalDate {
         val n = ordOf(date)
         return dateOf(step(parseCalendar(calendar), n, -1).toLong())
     }
@@ -427,6 +466,14 @@ object CompanyCalendar {
     /** n 営業日後（起点は数えない。n=0 は起点のまま、負なら前）。 */
     @JvmStatic
     fun addBusinessDays(date: LocalDate, n: Int, calendar: String): LocalDate {
+        try {
+            return addBusinessDaysImpl(date, n, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_ADD_BUSINESS_DAYS, arrayOf<Any?>(date, n, calendar))
+        }
+    }
+
+    private fun addBusinessDaysImpl(date: LocalDate, n: Int, calendar: String): LocalDate {
         val o = ordOf(date)
         return dateOf(addBusinessDaysOrd(o, n, calendar).toLong())
     }
@@ -434,6 +481,14 @@ object CompanyCalendar {
     /** 営業日に寄せる（mode は ADJUST_*）。 */
     @JvmStatic
     fun adjust(date: LocalDate, mode: Int, calendar: String): LocalDate {
+        try {
+            return adjustImpl(date, mode, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_ADJUST, arrayOf<Any?>(date, mode, calendar))
+        }
+    }
+
+    private fun adjustImpl(date: LocalDate, mode: Int, calendar: String): LocalDate {
         val o = ordOf(date)
         return dateOf(adjustOrd(o, mode, calendar).toLong())
     }
@@ -441,6 +496,14 @@ object CompanyCalendar {
     /** 両端を含む営業日数。from が後なら負。 */
     @JvmStatic
     fun countBusinessDays(from: LocalDate, to: LocalDate, calendar: String): Int {
+        try {
+            return countBusinessDaysImpl(from, to, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_COUNT_BUSINESS_DAYS, arrayOf<Any?>(from, to, calendar))
+        }
+    }
+
+    private fun countBusinessDaysImpl(from: LocalDate, to: LocalDate, calendar: String): Int {
         var a = ordOf(from)
         var b = ordOf(to)
         val cal = parseCalendar(calendar)
@@ -459,6 +522,14 @@ object CompanyCalendar {
     /** 営業日の一覧。3,700 個を超えると RANGE。 */
     @JvmStatic
     fun listBusinessDays(from: LocalDate, to: LocalDate, calendar: String): List<LocalDate> {
+        try {
+            return listBusinessDaysImpl(from, to, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_LIST_BUSINESS_DAYS, arrayOf<Any?>(from, to, calendar))
+        }
+    }
+
+    private fun listBusinessDaysImpl(from: LocalDate, to: LocalDate, calendar: String): List<LocalDate> {
         val a = ordOf(from)
         val b = ordOf(to)
         val cal = parseCalendar(calendar)
@@ -475,6 +546,14 @@ object CompanyCalendar {
     /** 休みの日と理由の表 `[[YYYY-MM-DD, 理由], ...]`。3,700 行を超えると RANGE。 */
     @JvmStatic
     fun listClosedDays(from: LocalDate, to: LocalDate, calendar: String): List<List<String>> {
+        try {
+            return listClosedDaysImpl(from, to, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_LIST_CLOSED_DAYS, arrayOf<Any?>(from, to, calendar))
+        }
+    }
+
+    private fun listClosedDaysImpl(from: LocalDate, to: LocalDate, calendar: String): List<List<String>> {
         val a = ordOf(from)
         val b = ordOf(to)
         val cal = parseCalendar(calendar)
@@ -492,6 +571,14 @@ object CompanyCalendar {
     /** 月の営業日数。 */
     @JvmStatic
     fun businessDaysInMonth(year: Int, month: Int, calendar: String): Int {
+        try {
+            return businessDaysInMonthImpl(year, month, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_BUSINESS_DAYS_IN_MONTH, arrayOf<Any?>(year, month, calendar))
+        }
+    }
+
+    private fun businessDaysInMonthImpl(year: Int, month: Int, calendar: String): Int {
         val cal = parseCalendar(calendar)
         needMonth(month)
         needYear(year.toLong())
@@ -505,6 +592,14 @@ object CompanyCalendar {
     /** 月の n 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID。 */
     @JvmStatic
     fun nthBusinessDay(year: Int, month: Int, n: Int, calendar: String): LocalDate {
+        try {
+            return nthBusinessDayImpl(year, month, n, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_NTH_BUSINESS_DAY, arrayOf<Any?>(year, month, n, calendar))
+        }
+    }
+
+    private fun nthBusinessDayImpl(year: Int, month: Int, n: Int, calendar: String): LocalDate {
         val cal = parseCalendar(calendar)
         return dateOf(nthBd(cal, year, month, n).toLong())
     }
@@ -512,6 +607,14 @@ object CompanyCalendar {
     /** 月の最後の営業日。 */
     @JvmStatic
     fun lastBusinessDay(year: Int, month: Int, calendar: String): LocalDate {
+        try {
+            return lastBusinessDayImpl(year, month, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_LAST_BUSINESS_DAY, arrayOf<Any?>(year, month, calendar))
+        }
+    }
+
+    private fun lastBusinessDayImpl(year: Int, month: Int, calendar: String): LocalDate {
         val cal = parseCalendar(calendar)
         return dateOf(nthBd(cal, year, month, -1).toLong())
     }
@@ -522,6 +625,14 @@ object CompanyCalendar {
      */
     @JvmStatic
     fun addBusinessMinutes(datetime: String, minutes: Int, hours: String, calendar: String): String {
+        try {
+            return addBusinessMinutesImpl(datetime, minutes, hours, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_ADD_BUSINESS_MINUTES, arrayOf<Any?>(datetime, minutes, hours, calendar))
+        }
+    }
+
+    private fun addBusinessMinutesImpl(datetime: String, minutes: Int, hours: String, calendar: String): String {
         val dt = parseDt(datetime)
         if (minutes < 0) throw invalidAtMsg("分は 0 以上です", DatesCalendarErrorCodes.NEGATIVE_MINUTES)
         val periods = parseHours(hours)
@@ -548,6 +659,14 @@ object CompanyCalendar {
     /** 2 つの日時の間の営業時間（分）。from が後なら負。 */
     @JvmStatic
     fun businessMinutesBetween(fromDatetime: String, toDatetime: String, hours: String, calendar: String): Long {
+        try {
+            return businessMinutesBetweenImpl(fromDatetime, toDatetime, hours, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_BUSINESS_MINUTES_BETWEEN, arrayOf<Any?>(fromDatetime, toDatetime, hours, calendar))
+        }
+    }
+
+    private fun businessMinutesBetweenImpl(fromDatetime: String, toDatetime: String, hours: String, calendar: String): Long {
         var a = parseDt(fromDatetime)
         var b = parseDt(toDatetime)
         val periods = parseHours(hours)

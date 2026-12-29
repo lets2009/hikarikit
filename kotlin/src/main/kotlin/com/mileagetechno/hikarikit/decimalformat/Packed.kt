@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.decimalformat
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.ErrorKind
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
@@ -44,6 +45,14 @@ object Packed {
      */
     @JvmStatic
     fun encode(value: Long, digits: Int, signed: Boolean, positiveSign: Int, overflow: Int): ByteArray {
+        try {
+            return encodeImpl(value, digits, signed, positiveSign, overflow)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_PACKED_ENCODE, arrayOf<Any?>(value, digits, signed, positiveSign, overflow))
+        }
+    }
+
+    private fun encodeImpl(value: Long, digits: Int, signed: Boolean, positiveSign: Int, overflow: Int): ByteArray {
         Core.checkEnum(positiveSign, 2)
         Core.checkEnum(overflow, 2)
         Num.checkLongArg(value)
@@ -67,6 +76,14 @@ object Packed {
      */
     @JvmStatic
     fun decode(data: ByteArray, style: Int, signed: Boolean): Long {
+        try {
+            return decodeImpl(data, style, signed)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_PACKED_DECODE, arrayOf<Any?>(data, style, signed))
+        }
+    }
+
+    private fun decodeImpl(data: ByteArray, style: Int, signed: Boolean): Long {
         Core.checkEnum(style, 3)
         val (digits, neg) = read(data, style, signed)
         if (data.size > Core.MAX_PACKED_BYTES) throw HikariKitError.range("バイト数が多すぎます", DecimalFormatErrorCodes.TOO_MANY_BYTES)
@@ -78,6 +95,14 @@ object Packed {
     /** パック 10 進として正しいか（数値クラステスト）。形が読めなければ false。style の番号の誤りは INVALID。 */
     @JvmStatic
     fun isValid(data: ByteArray, style: Int, signed: Boolean): Boolean {
+        try {
+            return isValidImpl(data, style, signed)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_PACKED_IS_VALID, arrayOf<Any?>(data, style, signed))
+        }
+    }
+
+    private fun isValidImpl(data: ByteArray, style: Int, signed: Boolean): Boolean {
         Core.checkEnum(style, 3)
         try {
             read(data, style, signed)

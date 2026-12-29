@@ -9,3 +9,10 @@ const (
 	// CodeDuplicateAbbreviation は「同じ種類の略語が 2 回あります」。
 	CodeDuplicateAbbreviation = "HK-TEXT-0002"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookZenginToZengin      = "input,ext=|HK-TEXT-0001=0"
+	lookZenginToZenginBytes = "input,ext=|HK-TEXT-0001=0"
+	lookZenginAccountName   = "input,ext=|HK-TEXT-0001=0 HK-TEXT-0002=0"
+)

@@ -126,8 +126,11 @@ enum CsvCore {
 public enum CsvLine {
     private typealias C = CsvCore
 
-    public static func quoteField(_ s: String, _ delim: Int, _ mode: Int) throws -> String {
-        str(try C.quote(cps(s), try C.delimOf(delim), mode))
+    public static func quoteField(_ s: String, _ delim: Int, _ mode: Int) throws -> String { do {
+        return str(try C.quote(cps(s), try C.delimOf(delim), mode))
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_LINE_QUOTE_FIELD, [s, delim, mode])
+        }
     }
 
     public static func neutralizeFormula(_ s: String, _ allowNumbers: Bool) throws -> String {
@@ -139,28 +142,37 @@ public enum CsvLine {
         return s
     }
 
-    public static func parseRecord(_ text: String, _ delim: Int) throws -> [[String]] {
+    public static func parseRecord(_ text: String, _ delim: Int) throws -> [[String]] { do {
         let d = try C.delimOf(delim)
         let recs = try C.parseRecords(cps(text)[...], d)
         if recs.count != 1 { throw BizError.parse("1 件ではありません", errorCode: CsvErrorCodes.notOneRecord) }
         return recs
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_LINE_PARSE_RECORD, [text, delim])
+        }
     }
 
-    public static func formatRecord(_ table: [[String]], _ delim: Int, _ mode: Int) throws -> String {
+    public static func formatRecord(_ table: [[String]], _ delim: Int, _ mode: Int) throws -> String { do {
         let d = try C.delimOf(delim)
         if table.count != 1 { throw BizError.invalid("1 行ではありません", errorCode: CsvErrorCodes.notOneRow) }
         return str(try C.quoteRow(table[0], d, mode))
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_LINE_FORMAT_RECORD, [table, delim, mode])
+        }
     }
 }
 
 public enum CsvSheet {
     private typealias C = CsvCore
 
-    public static func parse(_ text: String, _ delim: Int, _ dropBom: Bool) throws -> [[String]] {
-        try C.sheetParse(text, delim, dropBom)
+    public static func parse(_ text: String, _ delim: Int, _ dropBom: Bool) throws -> [[String]] { do {
+        return try C.sheetParse(text, delim, dropBom)
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_SHEET_PARSE, [text, delim, dropBom])
+        }
     }
 
-    public static func format(_ table: [[String]], _ delim: Int, _ newline: Int, _ mode: Int, _ flags: Int) throws -> String {
+    public static func format(_ table: [[String]], _ delim: Int, _ newline: Int, _ mode: Int, _ flags: Int) throws -> String { do {
         let d = try C.delimOf(delim)
         if newline < 0 || newline > 2 { throw BizError.invalid("改行の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         if flags < 0 || flags > 3 { throw BizError.invalid("flags が不正です", errorCode: CsvErrorCodes.badFlags) }
@@ -173,6 +185,9 @@ public enum CsvSheet {
         if flags & 2 != 0 && !table.isEmpty { body.append(contentsOf: nl) }
         if flags & 1 != 0 { return str([C.bom] + body) }
         return str(body)
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_SHEET_FORMAT, [table, delim, newline, mode, flags])
+        }
     }
 
     public static func detectDelimiter(_ text: String) throws -> Int {
@@ -208,28 +223,42 @@ public enum CsvSheet {
         return best
     }
 
-    public static func recordCount(_ text: String, _ delim: Int) throws -> Int { try C.sheetParse(text, delim, true).count }
+    public static func recordCount(_ text: String, _ delim: Int) throws -> Int { do { return try C.sheetParse(text, delim, true).count
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_SHEET_RECORD_COUNT, [text, delim])
+        }
+    }
 
     private static func columnCountsOf(_ text: String, _ delim: Int) throws -> [Int] {
         try C.sheetParse(text, delim, true).map { $0.count }
     }
 
-    public static func columnCounts(_ text: String, _ delim: Int) throws -> [Int] { try columnCountsOf(text, delim) }
+    public static func columnCounts(_ text: String, _ delim: Int) throws -> [Int] { do { return try columnCountsOf(text, delim)
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_SHEET_COLUMN_COUNTS, [text, delim])
+        }
+    }
 
-    public static func checkColumns(_ text: String, _ delim: Int, _ expected: Int) throws -> Int {
+    public static func checkColumns(_ text: String, _ delim: Int, _ expected: Int) throws -> Int { do {
         if expected < 0 { throw BizError.invalid("項目の数が負です", errorCode: CsvErrorCodes.negativeColumnCount) }
         let counts = try columnCountsOf(text, delim)
         if counts.isEmpty { return 0 }
         let want = expected != 0 ? expected : counts[0]
         for (i, c) in counts.enumerated() where c != want { return i + 1 }
         return 0
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_SHEET_CHECK_COLUMNS, [text, delim, expected])
+        }
     }
 
-    public static func getCell(_ text: String, _ delim: Int, _ row: Int, _ col: Int) throws -> String? {
+    public static func getCell(_ text: String, _ delim: Int, _ row: Int, _ col: Int) throws -> String? { do {
         if row < 1 || col < 1 { throw BizError.invalid("行・列は 1 以上です", errorCode: CsvErrorCodes.rowColTooSmall) }
         let recs = try C.sheetParse(text, delim, true)
         if row > recs.count || col > recs[row - 1].count { return nil }
         return recs[row - 1][col - 1]
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_SHEET_GET_CELL, [text, delim, row, col])
+        }
     }
 }
 
@@ -281,20 +310,30 @@ public enum CsvCell {
         return (col, row)
     }
 
-    public static func columnToNumber(_ letters: String) throws -> Int {
+    public static func columnToNumber(_ letters: String) throws -> Int { do {
         let u = cps(letters)
         if !isLetters(u) { throw BizError.invalid("列名ではありません", errorCode: CsvErrorCodes.badColumnName) }
         return try colNum(u)
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_CELL_COLUMN_TO_NUMBER, [letters])
+        }
     }
 
-    public static func numberToColumn(_ n: Int) throws -> String { try colName(n) }
+    public static func numberToColumn(_ n: Int) throws -> String { do { return try colName(n)
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_CELL_NUMBER_TO_COLUMN, [n])
+        }
+    }
 
-    public static func parseRef(_ reference: String) throws -> [Int] {
+    public static func parseRef(_ reference: String) throws -> [Int] { do {
         let (c, r) = try refOf(reference)
         return [c, r]
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_CELL_PARSE_REF, [reference])
+        }
     }
 
-    public static func formatRef(_ col: Int, _ row: Int, _ absolute: Int) throws -> String {
+    public static func formatRef(_ col: Int, _ row: Int, _ absolute: Int) throws -> String { do {
         if absolute < 0 || absolute > 3 { throw BizError.invalid("絶対参照の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let name = try colName(col)
         if row < 1 { throw BizError.invalid("行番号は 1 以上です", errorCode: CsvErrorCodes.badRowNumber) }
@@ -302,9 +341,12 @@ public enum CsvCell {
         let ca = (absolute == 1 || absolute == 2) ? "$" : ""
         let ra = (absolute == 1 || absolute == 3) ? "$" : ""
         return ca + name + ra + String(row)
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_CELL_FORMAT_REF, [col, row, absolute])
+        }
     }
 
-    public static func parseRange(_ reference: String) throws -> [Int] {
+    public static func parseRange(_ reference: String) throws -> [Int] { do {
         let u = cps(reference)
         if u.filter({ $0 == ":" }).count > 1 { throw BizError.invalid("範囲の書き方が不正です", errorCode: CsvErrorCodes.badRange) }
         let a: String
@@ -319,5 +361,8 @@ public enum CsvCell {
         let (c1, r1) = try refOf(a)
         let (c2, r2) = try refOf(b)
         return [min(c1, c2), min(r1, r2), max(c1, c2), max(r1, r2)]
+        } catch let lookError {
+            throw lookAt(lookError, CsvErrorCodes.LOOK_CELL_PARSE_RANGE, [reference])
+        }
     }
 }

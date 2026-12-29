@@ -9,6 +9,8 @@ from ..bizcore import invalid, range_error, HikariKitError
 from . import error_codes as ec
 from . import _cp932 as _cp
 from ._codec import FFFD, ebcdic_codec, parse_custom
+from . import error_codes as ek
+from ..com_error_detail import look
 
 MAX_MAP = 10000          # 置き換え表の項目数の上限
 _HEX = "0123456789abcdefABCDEF"
@@ -64,6 +66,7 @@ class Convert:
     """外字の置き換え表の適用。"""
 
     @staticmethod
+    @look(ek.LOOK_CONVERT_APPLY_REPLACE_TABLE)
     def apply_replace_table(s, replace_map):
         """置き換え表（``U+301C=U+FF5E`` を ``;`` でつなぐ。右が空なら削除）を 1 回だけ適用する。誤りは !INVALID@map:何番目。"""
         mp = _parse_map(replace_map)
@@ -135,6 +138,7 @@ class Utf8:
         return bytes(out)
 
     @staticmethod
+    @look(ek.LOOK_UTF8_DECODE)
     def decode(data):
         """UTF-8 のバイト列 → 文字列。最短形でない・サロゲート・U+10FFFF 超は !INVALID@不正な並びの先頭のバイト位置。BOM は残す。"""
         return _utf8_decode(_bytes(data))
@@ -154,6 +158,7 @@ class Utf16:
     """UTF-16。endian 0 ビッグ・1 リトル（decode だけ 2 は先頭の BOM で判定）。"""
 
     @staticmethod
+    @look(ek.LOOK_UTF16_ENCODE)
     def encode(s, endian, bom):
         """文字列 → UTF-16 のバイト列。bom が true なら先頭に BOM（U+FEFF）を付ける。"""
         if endian not in (0, 1):
@@ -172,6 +177,7 @@ class Utf16:
         return bytes(out)
 
     @staticmethod
+    @look(ek.LOOK_UTF16_DECODE)
     def decode(data, endian):
         """UTF-16 のバイト列 → 文字列。対のないサロゲート・奇数の長さは !INVALID@バイト位置。endian 2 は先頭の BOM で判定して取り除く（無ければ !INVALID@0）。"""
         if endian not in (0, 1, 2):
@@ -254,6 +260,7 @@ class Cp932:
     """CP932（Windows の Shift_JIS）。同じ字が複数のコードに当たるときは Windows と同じ（髙=FBFC・①=8740）。"""
 
     @staticmethod
+    @look(ek.LOOK_CP932_ENCODE)
     def encode(s, on_error, replace_map=""):
         """文字列 → CP932 のバイト列。置き換え表を先に適用する。on_error（変換できない文字）0 エラー（!INVALID@位置）・1 ?・2 〓・3 読み飛ばす。"""
         if on_error not in (0, 1, 2, 3):
@@ -275,6 +282,7 @@ class Cp932:
         return bytes(out)
 
     @staticmethod
+    @look(ek.LOOK_CP932_FIND_UNCONVERTIBLE)
     def find_unconvertible(s, replace_map=""):
         """CP932 に変換できない最初の文字の位置（置き換え表を適用したあと）。無ければ -1。"""
         mp = _parse_map(replace_map)
@@ -284,6 +292,7 @@ class Cp932:
         return -1
 
     @staticmethod
+    @look(ek.LOOK_CP932_DECODE)
     def decode(data, on_error):
         """CP932 のバイト列 → 文字列。on_error（読めないバイト）0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす。"""
         if on_error not in (0, 1, 2):
@@ -325,6 +334,7 @@ class Ebcdic:
     """IBM の EBCDIC。ccsid は 37・290・930・939・1390・1399（それ以外は !INVALID）。漢字混在の表はシフトコード（0E で入り 0F で戻る）。"""
 
     @staticmethod
+    @look(ek.LOOK_EBCDIC_ENCODE)
     def encode(s, ccsid, on_error):
         """文字列 → EBCDIC のバイト列。on_error 0 エラー（!INVALID@位置）・1 代わりの文字（3F）・2 読み飛ばす。"""
         c = ebcdic_codec(ccsid)
@@ -333,6 +343,7 @@ class Ebcdic:
         return c.encode(s, on_error)
 
     @staticmethod
+    @look(ek.LOOK_EBCDIC_DECODE)
     def decode(data, ccsid, on_error):
         """EBCDIC のバイト列 → 文字列。on_error 0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす。"""
         c = ebcdic_codec(ccsid)
@@ -341,6 +352,7 @@ class Ebcdic:
         return c.decode(_bytes(data), on_error)
 
     @staticmethod
+    @look(ek.LOOK_EBCDIC_FIND_UNCONVERTIBLE)
     def find_unconvertible(s, ccsid):
         """変換できない最初の文字の位置。無ければ -1。"""
         c = ebcdic_codec(ccsid)
@@ -353,6 +365,7 @@ class Ebcdic:
         return -1
 
     @staticmethod
+    @look(ek.LOOK_EBCDIC_IS_VALID)
     def is_valid(data, ccsid):
         """EBCDIC として読めるか（シフトの閉じ忘れも誤り）。"""
         c = ebcdic_codec(ccsid)
@@ -369,12 +382,14 @@ class Custom:
     ``|1`` は Unicode→バイトだけ・``|3`` はバイト→Unicode だけ。省略は往復）。誤りは !INVALID@table:何番目。"""
 
     @staticmethod
+    @look(ek.LOOK_CUSTOM_CHECK_TABLE)
     def check_table(table):
         """表を読んで検査し、変換の項目数（so・si を除く）を返す。"""
         parse_custom(table)
         return sum(1 for it in (table.split(";") if table else []) if not it.startswith(("so=", "si=")))
 
     @staticmethod
+    @look(ek.LOOK_CUSTOM_ENCODE)
     def encode(s, table, on_error):
         """文字列 → バイト列。on_error 0 エラー・1 代わりの文字（3F）・2 読み飛ばす。"""
         c = parse_custom(table)
@@ -383,6 +398,7 @@ class Custom:
         return c.encode(s, on_error)
 
     @staticmethod
+    @look(ek.LOOK_CUSTOM_DECODE)
     def decode(data, table, on_error):
         """バイト列 → 文字列。on_error 0 エラー・1 U+FFFD・2 読み飛ばす。"""
         c = parse_custom(table)

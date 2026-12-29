@@ -9,6 +9,8 @@ use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\Bizcore\Spec;
 use MileageTechno\HikariKit\Report\ErrorCodes as ReportErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Report\ErrorCodes as LookCodes;
 
 /**
  * 改ページ（report.page.*。改ページの行・ページ番号・ページごとの繰越）。
@@ -116,14 +118,18 @@ final class Page
      */
     public static function breaks(array $kinds, int $perPage, string $spec): array
     {
-        $ks = self::kinds(Scaled::needList($kinds));
-        $pp = self::perPage($perPage);
-        $sp = Spec::parse($spec, self::PAGE_KNOWN);
-        $out = [];
-        foreach (self::pageStarts($ks, $pp, $sp) as $s) {
-            $out[] = $s + 1;
+        try {
+            $ks = self::kinds(Scaled::needList($kinds));
+            $pp = self::perPage($perPage);
+            $sp = Spec::parse($spec, self::PAGE_KNOWN);
+            $out = [];
+            foreach (self::pageStarts($ks, $pp, $sp) as $s) {
+                $out[] = $s + 1;
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_PAGE_BREAKS, [$kinds, $perPage, $spec]);
         }
-        return $out;
     }
 
     /**
@@ -134,22 +140,26 @@ final class Page
      */
     public static function numbers(array $kinds, int $perPage, string $spec): array
     {
-        $ks = self::kinds(Scaled::needList($kinds));
-        $pp = self::perPage($perPage);
-        $sp = Spec::parse($spec, self::PAGE_KNOWN);
-        $starts = self::pageStarts($ks, $pp, $sp);
-        $out = [];
-        $pg = 0;
-        $nxt = 0;
-        $n = count($ks);
-        for ($i = 0; $i < $n; $i++) {
-            while ($nxt < count($starts) && $starts[$nxt] <= $i) {
-                $pg++;
-                $nxt++;
+        try {
+            $ks = self::kinds(Scaled::needList($kinds));
+            $pp = self::perPage($perPage);
+            $sp = Spec::parse($spec, self::PAGE_KNOWN);
+            $starts = self::pageStarts($ks, $pp, $sp);
+            $out = [];
+            $pg = 0;
+            $nxt = 0;
+            $n = count($ks);
+            for ($i = 0; $i < $n; $i++) {
+                while ($nxt < count($starts) && $starts[$nxt] <= $i) {
+                    $pg++;
+                    $nxt++;
+                }
+                $out[] = $pg;
             }
-            $out[] = $pg;
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_PAGE_NUMBERS, [$kinds, $perPage, $spec]);
         }
-        return $out;
     }
 
     /**
@@ -161,49 +171,53 @@ final class Page
      */
     public static function carry(array $amounts, array $pages): array
     {
-        $items = array_values(Scaled::needList($amounts));
-        $ps = array_values(Scaled::needList($pages));
-        if (count($items) !== count($ps)) {
-            throw Err::invalid(null, '件数が違います', ReportErrorCodes::COUNT_MISMATCH);
-        }
-        if (count($ps) === 0) {
-            return [];
-        }
-        $bad = $ps[0] !== 1;
-        for ($i = 1; $i < count($ps) && !$bad; $i++) {
-            $d = $ps[$i] - $ps[$i - 1];
-            if ($d !== 0 && $d !== 1) {
-                $bad = true;
+        try {
+            $items = array_values(Scaled::needList($amounts));
+            $ps = array_values(Scaled::needList($pages));
+            if (count($items) !== count($ps)) {
+                throw Err::invalid(null, '件数が違います', ReportErrorCodes::COUNT_MISMATCH);
             }
-        }
-        if ($bad) {
-            throw Err::invalid(null, 'ページ番号は 1 から 0 か 1 ずつ増えます', ReportErrorCodes::BAD_PAGE_NUMBERS);
-        }
-        $parsed = [];
-        $S = 0;
-        foreach ($items as $a) {
-            if ($a !== '') {
-                $p = Scaled::parseDec($a);
-                $parsed[] = $p;
-                $S = max($S, $p[1]);
-            } else {
-                $parsed[] = null;
+            if (count($ps) === 0) {
+                return [];
             }
+            $bad = $ps[0] !== 1;
+            for ($i = 1; $i < count($ps) && !$bad; $i++) {
+                $d = $ps[$i] - $ps[$i - 1];
+                if ($d !== 0 && $d !== 1) {
+                    $bad = true;
+                }
+            }
+            if ($bad) {
+                throw Err::invalid(null, 'ページ番号は 1 から 0 か 1 ずつ増えます', ReportErrorCodes::BAD_PAGE_NUMBERS);
+            }
+            $parsed = [];
+            $S = 0;
+            foreach ($items as $a) {
+                if ($a !== '') {
+                    $p = Scaled::parseDec($a);
+                    $parsed[] = $p;
+                    $S = max($S, $p[1]);
+                } else {
+                    $parsed[] = null;
+                }
+            }
+            $npage = $ps[count($ps) - 1];
+            $tot = array_fill(0, $npage + 1, 0);
+            foreach ($ps as $i => $p) {
+                $pr = $parsed[$i];
+                $x = $pr !== null ? Scaled::rescale($pr[0], $pr[1], $S) : 0;
+                $tot[$p] = N::add($tot[$p], $x);
+            }
+            $out = [];
+            $cin = 0;
+            for ($p = 1; $p <= $npage; $p++) {
+                $cout = N::add($cin, $tot[$p]);
+                $out[] = [(string) $p, Scaled::fmtAns($cin, $S), Scaled::fmtAns($tot[$p], $S), Scaled::fmtAns($cout, $S)];
+                $cin = $cout;
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_PAGE_CARRY, [$amounts, $pages]);
         }
-        $npage = $ps[count($ps) - 1];
-        $tot = array_fill(0, $npage + 1, 0);
-        foreach ($ps as $i => $p) {
-            $pr = $parsed[$i];
-            $x = $pr !== null ? Scaled::rescale($pr[0], $pr[1], $S) : 0;
-            $tot[$p] = N::add($tot[$p], $x);
-        }
-        $out = [];
-        $cin = 0;
-        for ($p = 1; $p <= $npage; $p++) {
-            $cout = N::add($cin, $tot[$p]);
-            $out[] = [(string) $p, Scaled::fmtAns($cin, $S), Scaled::fmtAns($tot[$p], $S), Scaled::fmtAns($cout, $S)];
-            $cin = $cout;
-        }
-        return $out;
     }
 }

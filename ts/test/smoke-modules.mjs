@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const root = await import('hikarikit');
-assert.ok(Object.keys(root).length > 0, 'JP Hikari Kit が何も公開していない');
+// bizcore（内部の共通部品）だけを取り出したときは、まとめの入口（index）は何も公開しない
+const onlyCommon = Object.keys(pkg.exports).every((k) => ['.', './package.json', './bizcore'].includes(k));
+assert.ok(onlyCommon || Object.keys(root).length > 0, 'JP Hikari Kit が何も公開していない');
 let n = 0;
 for (const key of Object.keys(pkg.exports)) {
   if (key === '.' || key === './package.json') continue;

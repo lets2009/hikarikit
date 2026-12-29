@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.allocate;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.bizcore.Decimal;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
@@ -97,6 +98,14 @@ public final class Average {
      * @return 加重平均の文字列
      */
     public static String weighted(List<String> prices, List<String> quantities, int scale, int rounding) {
+        try {
+            return implWeighted(prices, quantities, scale, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_AVERAGE_WEIGHTED, new Object[] {prices, quantities, scale, rounding});
+        }
+    }
+
+    private static String implWeighted(List<String> prices, List<String> quantities, int scale, int rounding) {
         Dec.checkEnum(rounding, 4);
         List<Dec.Dv> pr = Dec.parseDecList(prices, 12, 6);
         List<Dec.Dv> qs = Dec.parseDecList(quantities, 12, 6);
@@ -145,6 +154,14 @@ public final class Average {
      * @return 推移の表
      */
     public static List<List<String>> moving(List<List<String>> rows, int priceScale, int rounding) {
+        try {
+            return implMoving(rows, priceScale, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_AVERAGE_MOVING, new Object[] {rows, priceScale, rounding});
+        }
+    }
+
+    private static List<List<String>> implMoving(List<List<String>> rows, int priceScale, int rounding) {
         Dec.checkEnum(rounding, 4);
         Dec.needItems(rows);
         int ps = priceScale;
@@ -191,6 +208,14 @@ public final class Average {
      * @return {平均単価, 払出金額, 期末数量, 期末金額}
      */
     public static List<String> total(List<List<String>> rows, String issueQty, int priceScale, int rounding) {
+        try {
+            return implTotal(rows, issueQty, priceScale, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_AVERAGE_TOTAL, new Object[] {rows, issueQty, priceScale, rounding});
+        }
+    }
+
+    private static List<String> implTotal(List<List<String>> rows, String issueQty, int priceScale, int rounding) {
         Dec.checkEnum(rounding, 4);
         Dec.needItems(rows);
         Dec.Dv iqv = Dec.parseDec(issueQty);

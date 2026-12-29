@@ -293,16 +293,24 @@ Namespace MileageTechno.HikariKit.Validate
 
         ''' <summary>値を検査の種類 1 つで調べる（0 なら合格、外れたら理由の番号）</summary>
         Public Shared Function CheckValue(text As String, kind As String, parameters As IList(Of String)) As Integer
-            Dim p As Object() = NormRuleParams(kind, parameters)
-            If kind = "required" Then Return If(MigrateCore.Strip(text).Length = 0, 101, 0)
-            If MigrateCore.Strip(text).Length = 0 Then Return 0
-            Return If(RunRuleSafe(kind, text, p), 0, Find(kind).Code)
+            Try
+                Dim p As Object() = NormRuleParams(kind, parameters)
+                If kind = "required" Then Return If(MigrateCore.Strip(text).Length = 0, 101, 0)
+                If MigrateCore.Strip(text).Length = 0 Then Return 0
+                Return If(RunRuleSafe(kind, text, p), 0, Find(kind).Code)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ValidateErrorCodes.LookRuleCheckValue, New Object() {text, kind, parameters})
+                Throw
+            End Try
         End Function
 
         ''' <summary>検査の定義の誤りを調べる（規則の数を返す）</summary>
         Public Shared Function CheckRules(rules As IList(Of String())) As Integer
-            PrepRules(rules)
-            Return rules.Count
+            Try
+                PrepRules(rules)
+                Return rules.Count
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ValidateErrorCodes.LookRuleCheckRules, New Object() {rules})
+                Throw
+            End Try
         End Function
     End Class
 

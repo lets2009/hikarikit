@@ -1,5 +1,6 @@
 //! report.page: 改ページ（ページの先頭行・ページ番号・ページごとの繰越）。
 
+use crate::com_error_detail::Look;
 use crate::report::error_codes as ec;
 use super::util::{KEY_MAX, PER_PAGE_MAX};
 use crate::bizcore::scaled::{ck128, fmt_dec, need_list, parse_dec, rescale, N_MAX};
@@ -79,6 +80,12 @@ fn check_per_page(v: i64) -> Res<i64> {
 
 /// report.page.breaks: 各ページの先頭の行番号（1 始まり）
 pub fn breaks(kinds: &[String], per_page: i64, spec: &str) -> Res<Vec<i64>> {
+    breaks_body(kinds, per_page, spec)
+        .map_err(|e| e.look(crate::report::error_codes::LOOK_PAGE_BREAKS, &[&kinds, &per_page, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn breaks_body(kinds: &[String], per_page: i64, spec: &str) -> Res<Vec<i64>> {
     need_list(kinds.len(), N_MAX)?;
     check_kinds(kinds)?;
     let pp = check_per_page(per_page)?;
@@ -88,6 +95,12 @@ pub fn breaks(kinds: &[String], per_page: i64, spec: &str) -> Res<Vec<i64>> {
 
 /// report.page.numbers: 各行のページ番号（1 始まり）
 pub fn numbers(kinds: &[String], per_page: i64, spec: &str) -> Res<Vec<i64>> {
+    numbers_body(kinds, per_page, spec)
+        .map_err(|e| e.look(crate::report::error_codes::LOOK_PAGE_NUMBERS, &[&kinds, &per_page, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn numbers_body(kinds: &[String], per_page: i64, spec: &str) -> Res<Vec<i64>> {
     need_list(kinds.len(), N_MAX)?;
     check_kinds(kinds)?;
     let pp = check_per_page(per_page)?;
@@ -108,6 +121,11 @@ pub fn numbers(kinds: &[String], per_page: i64, spec: &str) -> Res<Vec<i64>> {
 
 /// report.page.carry: ページごとの前頁繰越・当頁計・次頁繰越
 pub fn carry(amounts: &[String], pages: &[i64]) -> Res<Vec<Vec<String>>> {
+    carry_body(amounts, pages).map_err(|e| e.look(crate::report::error_codes::LOOK_PAGE_CARRY, &[&amounts, &pages]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn carry_body(amounts: &[String], pages: &[i64]) -> Res<Vec<Vec<String>>> {
     need_list(amounts.len(), N_MAX)?;
     need_list(pages.len(), N_MAX)?;
     if amounts.len() != pages.len() {

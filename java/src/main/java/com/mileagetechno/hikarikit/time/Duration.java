@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.time;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
@@ -94,11 +95,27 @@ public final class Duration {
      * 読めない形は PARSE、小数が分で割り切れないものは INVALID、99999 時間 59 分の外は RANGE。
      */
     public static int parse(String text) {
+        try {
+            return implParse(text);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_PARSE, new Object[] {text});
+        }
+    }
+
+    private static int implParse(String text) {
         return (int) durationMinutes(text); // 範囲の外（99999 時間 59 分より大きい）は durationMinutes が RANGE にする
     }
 
     /** 分を時間の書き方にする。style: 0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く。0〜5,999,999 分。 */
     public static String format(long minutes, int style) {
+        try {
+            return implFormat(minutes, style);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_FORMAT, new Object[] {minutes, style});
+        }
+    }
+
+    private static String implFormat(long minutes, int style) {
         if (style < 0 || style > 3) {
             throw HikariKitError.invalidMsg("書き方の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
@@ -124,6 +141,14 @@ public final class Duration {
 
     /** 分を小数の時間にする（例: 465 分 → {@code 7.75}）。digits は小数点以下の桁数（0〜4）、mode は端数処理（0〜3）。 */
     public static String toDecimal(long minutes, int digits, int mode) {
+        try {
+            return implToDecimal(minutes, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_TO_DECIMAL, new Object[] {minutes, digits, mode});
+        }
+    }
+
+    private static String implToDecimal(long minutes, int digits, int mode) {
         Num.checkRoundMode(mode);
         if (digits < 0 || digits > 4) {
             throw HikariKitError.invalidMsg("桁数は 0〜4 です", TimeErrorCodes.BAD_DECIMAL_DIGITS);
@@ -147,6 +172,14 @@ public final class Duration {
 
     /** 小数の時間（{@code 7.75}。全角数字も読む）を分にする。小数点以下は 4 桁まで。 */
     public static int fromDecimal(String text, int mode) {
+        try {
+            return implFromDecimal(text, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_FROM_DECIMAL, new Object[] {text, mode});
+        }
+    }
+
+    private static int implFromDecimal(String text, int mode) {
         Num.checkRoundMode(mode);
         String s = TimeText.readText(text);
         int dotAt = s.indexOf('.');
@@ -169,6 +202,14 @@ public final class Duration {
 
     /** {@code H:MM:SS} を秒にする（全角数字も読む）。読めない形は PARSE、分・秒が 60 以上は INVALID。 */
     public static int hmsToSeconds(String text) {
+        try {
+            return implHmsToSeconds(text);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_HMS_TO_SECONDS, new Object[] {text});
+        }
+    }
+
+    private static int implHmsToSeconds(String text) {
         String s = TimeText.readText(text);
         int c1 = s.indexOf(':');
         int c2 = c1 >= 0 ? s.indexOf(':', c1 + 1) : -1;
@@ -192,6 +233,14 @@ public final class Duration {
 
     /** 秒を {@code H:MM:SS} にする。0〜359,999,999 秒の外は RANGE。 */
     public static String secondsToHms(long seconds) {
+        try {
+            return implSecondsToHms(seconds);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_SECONDS_TO_HMS, new Object[] {seconds});
+        }
+    }
+
+    private static String implSecondsToHms(long seconds) {
         if (seconds < 0 || seconds > SEC_MAX) {
             throw HikariKitError.range("秒は 0〜359999999 です", TimeErrorCodes.DURATION_OUT_OF_RANGE);
         }
@@ -200,6 +249,14 @@ public final class Duration {
 
     /** 分を unit 分（1〜1440）の単位に丸める（例: 62 分を 15 分単位で切り上げ → 75）。 */
     public static long roundMinutes(long minutes, int unit, int mode) {
+        try {
+            return implRoundMinutes(minutes, unit, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_ROUND_MINUTES, new Object[] {minutes, unit, mode});
+        }
+    }
+
+    private static long implRoundMinutes(long minutes, int unit, int mode) {
         Num.checkRoundMode(mode);
         if (unit < 1 || unit > 1440) {
             throw HikariKitError.invalidMsg("単位は 1〜1440 分です", TimeErrorCodes.BAD_ROUND_UNIT);

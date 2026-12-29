@@ -8,6 +8,7 @@ import (
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
 	dt "mileage-techno.com/hikarikit/dates_text"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 	m "mileage-techno.com/hikarikit/migrate"
 	"mileage-techno.com/hikarikit/number"
 )
@@ -311,6 +312,15 @@ func runRuleSafe(f func() bool) (ok bool) {
 
 // RuleCheckValue は値を検査の種類 1 つで調べる（0 なら合格、外れたら理由の番号）。
 func RuleCheckValue(text, kind string, params []string) (r int, err error) {
+	r, err = ruleCheckValueRaw(text, kind, params)
+	if err != nil {
+		err = comcodes.Look(err, lookRuleCheckValue, text, kind, params)
+	}
+	return
+}
+
+// ruleCheckValueRaw は RuleCheckValue の本体（エラーの文に「見る引数」を付ける前）。
+func ruleCheckValueRaw(text, kind string, params []string) (r int, err error) {
 	defer bz.Catch(&err)
 	p := normRuleParams(kind, params)
 	if kind == "required" {
@@ -330,6 +340,15 @@ func RuleCheckValue(text, kind string, params []string) (r int, err error) {
 
 // RuleCheckRules は検査の定義の誤りを調べる。
 func RuleCheckRules(rs [][]string) (r int, err error) {
+	r, err = ruleCheckRulesRaw(rs)
+	if err != nil {
+		err = comcodes.Look(err, lookRuleCheckRules, rs)
+	}
+	return
+}
+
+// ruleCheckRulesRaw は RuleCheckRules の本体（エラーの文に「見る引数」を付ける前）。
+func ruleCheckRulesRaw(rs [][]string) (r int, err error) {
 	defer bz.Catch(&err)
 	prepRules(rs)
 	return len(rs), nil

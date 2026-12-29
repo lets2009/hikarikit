@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.date;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
@@ -27,6 +28,14 @@ public final class Holidays {
 
     /** 祝日・休日の名称。祝日でなければ null。範囲外は {@link HikariKitDateException}（RANGE） */
     public static String nameOf(LocalDate date) {
+        try {
+            return implNameOf(date);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_HOLIDAYS_NAME_OF, new Object[] {date});
+        }
+    }
+
+    private static String implNameOf(LocalDate date) {
         Objects.requireNonNull(date, "date");
         checkRange(date);
         String name = national(date);
@@ -57,13 +66,21 @@ public final class Holidays {
 
     /** 祝日・休日なら true。範囲外は {@link HikariKitDateException}（RANGE） */
     public static boolean isHoliday(LocalDate date) {
+        try {
+            return implIsHoliday(date);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_HOLIDAYS_IS_HOLIDAY, new Object[] {date});
+        }
+    }
+
+    private static boolean implIsHoliday(LocalDate date) {
         return nameOf(date) != null;
     }
 
     private static void checkRange(LocalDate date) {
         if (date.getYear() < MIN_YEAR || date.getYear() > MAX_YEAR) {
             throw new HikariKitDateException(HikariKitDateException.Kind.RANGE, DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE,
-                    "祝日は " + MIN_YEAR + "〜" + MAX_YEAR + " 年だけ扱えます: " + date);
+                    "祝日は " + MIN_YEAR + "〜" + MAX_YEAR + " 年だけ扱えます");
         }
     }
 

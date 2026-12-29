@@ -1,5 +1,6 @@
 //! hiercode.code: 階層コード。コードの定義は spec（widths・sep・pad・chars）。
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::hiercode::error_codes as ec;
 use crate::bizcore::scaled::{need_list, need_rows, N_MAX};
@@ -172,6 +173,11 @@ fn segstr(v: i64, w: usize, c: &Cfg) -> Res<String> {
 
 /// hiercode.code.validate: コードが定義に合うか（定義の誤りはエラー）
 pub fn validate(code: &str, spec: &str) -> Res<bool> {
+    validate_body(code, spec).map_err(|e| e.look(crate::hiercode::error_codes::LOOK_CODE_VALIDATE, &[&code, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn validate_body(code: &str, spec: &str) -> Res<bool> {
     let c = cfg(spec)?;
     // parse_code の失敗はすべて場所なしの INVALID（コードが定義に合わない）
     Ok(parse_code(code, &c).is_ok())
@@ -179,18 +185,33 @@ pub fn validate(code: &str, spec: &str) -> Res<bool> {
 
 /// hiercode.code.level: コードの段の数
 pub fn level(code: &str, spec: &str) -> Res<i64> {
+    level_body(code, spec).map_err(|e| e.look(crate::hiercode::error_codes::LOOK_CODE_LEVEL, &[&code, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn level_body(code: &str, spec: &str) -> Res<i64> {
     let c = cfg(spec)?;
     Ok(parse_code(code, &c)?.len() as i64)
 }
 
 /// hiercode.code.segments: コードを段に分ける
 pub fn segments(code: &str, spec: &str) -> Res<Vec<String>> {
+    segments_body(code, spec).map_err(|e| e.look(crate::hiercode::error_codes::LOOK_CODE_SEGMENTS, &[&code, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn segments_body(code: &str, spec: &str) -> Res<Vec<String>> {
     let c = cfg(spec)?;
     parse_code(code, &c)
 }
 
 /// hiercode.code.join: 段をつないでコードにする
 pub fn join(segments: &[String], spec: &str) -> Res<String> {
+    join_body(segments, spec).map_err(|e| e.look(crate::hiercode::error_codes::LOOK_CODE_JOIN, &[&segments, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn join_body(segments: &[String], spec: &str) -> Res<String> {
     let c = cfg(spec)?;
     need_list(segments.len(), N_MAX)?;
     if segments.is_empty() || segments.len() > c.k {
@@ -206,6 +227,11 @@ pub fn join(segments: &[String], spec: &str) -> Res<String> {
 
 /// hiercode.code.parent: 親のコード（最上位なら None）
 pub fn parent(code: &str, spec: &str) -> Res<Option<String>> {
+    parent_body(code, spec).map_err(|e| e.look(crate::hiercode::error_codes::LOOK_CODE_PARENT, &[&code, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn parent_body(code: &str, spec: &str) -> Res<Option<String>> {
     let c = cfg(spec)?;
     let segs = parse_code(code, &c)?;
     if segs.len() == 1 {
@@ -216,6 +242,11 @@ pub fn parent(code: &str, spec: &str) -> Res<Option<String>> {
 
 /// hiercode.code.ancestors: 祖先のコード（近い親から最上位へ）
 pub fn ancestors(code: &str, spec: &str) -> Res<Vec<String>> {
+    ancestors_body(code, spec).map_err(|e| e.look(crate::hiercode::error_codes::LOOK_CODE_ANCESTORS, &[&code, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn ancestors_body(code: &str, spec: &str) -> Res<Vec<String>> {
     let c = cfg(spec)?;
     let segs = parse_code(code, &c)?;
     Ok((1..segs.len()).rev().map(|k| fmt_code(&segs[..k], &c)).collect())
@@ -223,6 +254,12 @@ pub fn ancestors(code: &str, spec: &str) -> Res<Vec<String>> {
 
 /// hiercode.code.is_ancestor: a が b の真の祖先か
 pub fn is_ancestor(a: &str, b: &str, spec: &str) -> Res<bool> {
+    is_ancestor_body(a, b, spec)
+        .map_err(|e| e.look(crate::hiercode::error_codes::LOOK_CODE_IS_ANCESTOR, &[&a, &b, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_ancestor_body(a: &str, b: &str, spec: &str) -> Res<bool> {
     let c = cfg(spec)?;
     let sa = parse_code(a, &c)?;
     let sb = parse_code(b, &c)?;
@@ -231,6 +268,11 @@ pub fn is_ancestor(a: &str, b: &str, spec: &str) -> Res<bool> {
 
 /// hiercode.code.sort: コードを段ごとの順に並べる（同じなら元の順）
 pub fn sort(codes: &[String], spec: &str) -> Res<Vec<String>> {
+    sort_body(codes, spec).map_err(|e| e.look(crate::hiercode::error_codes::LOOK_CODE_SORT, &[&codes, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn sort_body(codes: &[String], spec: &str) -> Res<Vec<String>> {
     let c = cfg(spec)?;
     need_list(codes.len(), N_MAX)?;
     let mut keyed: Vec<(Vec<String>, usize)> = Vec::with_capacity(codes.len());
@@ -243,6 +285,11 @@ pub fn sort(codes: &[String], spec: &str) -> Res<Vec<String>> {
 
 /// hiercode.code.to_table: コードの一覧 → 子|親の表
 pub fn to_table(codes: &[String], spec: &str) -> Res<Vec<Vec<String>>> {
+    to_table_body(codes, spec).map_err(|e| e.look(crate::hiercode::error_codes::LOOK_CODE_TO_TABLE, &[&codes, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn to_table_body(codes: &[String], spec: &str) -> Res<Vec<Vec<String>>> {
     let c = cfg(spec)?;
     need_list(codes.len(), N_MAX)?;
     let mut out = Vec::with_capacity(codes.len());
@@ -256,6 +303,12 @@ pub fn to_table(codes: &[String], spec: &str) -> Res<Vec<Vec<String>>> {
 
 /// hiercode.code.from_table: 親子の表 → コードを振った表（id|コード）
 pub fn from_table(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
+    from_table_body(table, spec)
+        .map_err(|e| e.look(crate::hiercode::error_codes::LOOK_CODE_FROM_TABLE, &[&table, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn from_table_body(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
     let c = cfg(spec)?;
     need_rows(table.len(), N_MAX)?;
     let t = load(table, false)?;
@@ -282,6 +335,12 @@ pub fn from_table(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
 
 /// hiercode.code.next_sibling: 親の下で次に使える兄弟のコード。fill=0 は最大の次・fill=1 は空いている最小
 pub fn next_sibling(codes: &[String], parent: &str, spec: &str, fill: i64) -> Res<String> {
+    next_sibling_body(codes, parent, spec, fill)
+        .map_err(|e| e.look(crate::hiercode::error_codes::LOOK_CODE_NEXT_SIBLING, &[&codes, &parent, &spec, &fill]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn next_sibling_body(codes: &[String], parent: &str, spec: &str, fill: i64) -> Res<String> {
     let c = cfg(spec)?;
     if !(0..=1).contains(&fill) {
         return Err(invalid("fill は 0 か 1 です").with_code(com::BAD_ENUM));

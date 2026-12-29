@@ -62,7 +62,7 @@ static int zengin_err(rn_err *e, int rc, size_t pos)
     if (rc == UF_ERR_INVALID) {
         char code[64];
         snprintf(code, sizeof code, "!INVALID@%lu", (unsigned long)pos);
-        return rn_failf(e, code, "[%s] 使えない文字があります（%lu 文字目）", uf_last_error_code() ? uf_last_error_code() : "?", (unsigned long)pos);
+        return rn_failf(e, code, "[%s] 使えない文字があります（%lu 文字目）%s", uf_last_error_code() ? uf_last_error_code() : "?", (unsigned long)pos, uf_last_error_detail());
     }
     return rn_rc_code(e, rc);
 }

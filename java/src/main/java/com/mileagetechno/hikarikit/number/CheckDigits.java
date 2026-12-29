@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.number;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
+
 /**
  * 番号の検査用数字（チェックデジット）。
  *
@@ -22,6 +24,14 @@ public final class CheckDigits {
      * @param body 先頭 11 桁
      */
     public static int myNumberCheckDigit(String body) {
+        try {
+            return implMyNumberCheckDigit(body);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_CHECK_DIGITS_MY_NUMBER_CHECK_DIGIT, new Object[] {body});
+        }
+    }
+
+    private static int implMyNumberCheckDigit(String body) {
         requireDigits(body, 11, "個人番号の先頭 11 桁");
         int sum = 0;
         for (int n = 1; n <= 11; n++) {
@@ -45,6 +55,14 @@ public final class CheckDigits {
      * @param body 基礎番号 12 桁
      */
     public static int corporateNumberCheckDigit(String body) {
+        try {
+            return implCorporateNumberCheckDigit(body);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_CHECK_DIGITS_CORPORATE_NUMBER_CHECK_DIGIT, new Object[] {body});
+        }
+    }
+
+    private static int implCorporateNumberCheckDigit(String body) {
         requireDigits(body, 12, "法人番号の基礎番号 12 桁");
         int sum = 0;
         for (int n = 1; n <= 12; n++) {
@@ -71,10 +89,18 @@ public final class CheckDigits {
      * @param body 検査用数字を除いた 7・11・12・13 桁
      */
     public static int gtinCheckDigit(String body) {
+        try {
+            return implGtinCheckDigit(body);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_CHECK_DIGITS_GTIN_CHECK_DIGIT, new Object[] {body});
+        }
+    }
+
+    private static int implGtinCheckDigit(String body) {
         requireDigits(body, -1, "GTIN");
         int len = body.length();
         if (len != 7 && len != 11 && len != 12 && len != 13) {
-            throw new HikariKitNumberException(NumberErrorCodes.BAD_GTIN_LENGTH, "GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: " + len);
+            throw new HikariKitNumberException(NumberErrorCodes.BAD_GTIN_LENGTH, "GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）");
         }
         int sum = 0;
         for (int n = 1; n <= len; n++) {
@@ -100,6 +126,14 @@ public final class CheckDigits {
 
     /** Luhn（クレジットカード番号など）の検査用数字。body は 1 桁以上 */
     public static int luhnCheckDigit(String body) {
+        try {
+            return implLuhnCheckDigit(body);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_CHECK_DIGITS_LUHN_CHECK_DIGIT, new Object[] {body});
+        }
+    }
+
+    private static int implLuhnCheckDigit(String body) {
         requireDigits(body, -1, "Luhn");
         int len = body.length();
         int sum = 0;
@@ -173,7 +207,7 @@ public final class CheckDigits {
 
     private static void requireDigits(String s, int len, String what) {
         if (!isDigits(s, len)) {
-            throw new HikariKitNumberException(NumberErrorCodes.BAD_DIGITS, what + "は半角数字" + (len >= 0 ? len + " 桁" : "") + "で指定してください: " + s);
+            throw new HikariKitNumberException(NumberErrorCodes.BAD_DIGITS, what + "は半角数字" + (len >= 0 ? len + " 桁" : "") + "で指定してください");
         }
     }
 }

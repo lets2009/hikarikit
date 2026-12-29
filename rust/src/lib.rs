@@ -24,6 +24,7 @@ pub mod allocate;
 pub mod bizcore;
 pub mod codemap;
 pub mod com_error_codes;
+mod com_error_detail; // エラーの文に「見る引数」を足す部品（内部用）
 pub mod csv;
 pub mod dates;
 pub mod dates_calc;

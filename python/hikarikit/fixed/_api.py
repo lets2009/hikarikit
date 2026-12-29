@@ -8,6 +8,8 @@ from .. import com_error_codes as com
 from ..bizcore import HikariKitError, invalid, need_columns, parse_error, range_error
 from ..encoding import Cp932
 from . import error_codes as ec
+from . import error_codes as ek
+from ..com_error_detail import look
 
 MAX_WIDTH = 100000       # 幅・レコードの長さの上限（バイト）
 MAX_FIELDS = 1000
@@ -52,12 +54,14 @@ class Width:
     """文字列の幅（CP932 のバイト数）。other は CP932 に無い文字の扱い: 0 エラー（!INVALID@位置）・1 1 バイトと数える・2 2 バイトと数える。"""
 
     @staticmethod
+    @look(ek.LOOK_WIDTH_BYTE_LENGTH)
     def byte_length(s, other):
         """CP932 に直したときのバイト数。"""
         _other_ok(other)
         return _byte_length(s, other)
 
     @staticmethod
+    @look(ek.LOOK_WIDTH_FITS)
     def fits(s, width, other):
         """width バイトに収まるか。width が負は !INVALID・100000 超は !RANGE。"""
         _other_ok(other)
@@ -65,6 +69,7 @@ class Width:
         return _byte_length(s, other) <= width
 
     @staticmethod
+    @look(ek.LOOK_WIDTH_TRUNCATE)
     def truncate(s, width, other):
         """width バイトに収まる先頭の部分（全角を半分に切らない）。"""
         _other_ok(other)
@@ -104,16 +109,19 @@ class Pad:
     """埋め。overflow は幅を超えたときの扱い: 0 !RANGE・1 切り詰める。"""
 
     @staticmethod
+    @look(ek.LOOK_PAD_LJUST)
     def ljust(s, width, fill, overflow, other):
         """左に寄せて右を fill で埋める（幅は CP932 のバイト）。"""
         return _pad(s, width, fill, overflow, other, False)
 
     @staticmethod
+    @look(ek.LOOK_PAD_RJUST)
     def rjust(s, width, fill, overflow, other):
         """右に寄せて左を fill で埋める。"""
         return _pad(s, width, fill, overflow, other, True)
 
     @staticmethod
+    @look(ek.LOOK_PAD_ZERO_PAD)
     def zero_pad(n, width, sign):
         """数を width 桁に 0 埋め。sign 0 負の数は !INVALID・1 先頭に - を付ける（- も 1 桁に数える）。width が 1 未満は !INVALID。"""
         _width_arg(width)
@@ -311,27 +319,32 @@ class Record:
     """固定長のレコード。spec は ``名前:位置:長さ:種類`` を ``,`` でつなぐ。"""
 
     @staticmethod
+    @look(ek.LOOK_RECORD_RECORD_LENGTH)
     def record_length(spec):
         """レコードの長さ（バイト）。"""
         return _reclen(_parse_spec(spec))
 
     @staticmethod
+    @look(ek.LOOK_RECORD_SPLIT)
     def split(line, spec):
         """1 行（文字列）を項目に切る → [[名前, 値], …]（名前が ``_`` で始まる項目は含めない）。CP932 に無い文字は !INVALID@位置・長さの違いは !PARSE。"""
         _parse_spec(spec)
         return _split_bytes(_line_bytes(line), spec)
 
     @staticmethod
+    @look(ek.LOOK_RECORD_SPLIT_HEX)
     def split_hex(data, spec):
         """1 レコード（CP932 のバイト列）を項目に切る。"""
         return _split_bytes(bytes(data), spec)
 
     @staticmethod
+    @look(ek.LOOK_RECORD_JOIN_HEX)
     def join_hex(spec, table):
         """項目の表（[[名前, 値], …]）からレコードのバイト列を作る。足りない項目・知らない名前・重複は !INVALID@名前。"""
         return _join_bytes(spec, table)
 
     @staticmethod
+    @look(ek.LOOK_RECORD_JOIN)
     def join(spec, table):
         """項目の表からレコードの文字列を作る（CP932 で読み戻した文字列）。"""
         b = _join_bytes(spec, table)

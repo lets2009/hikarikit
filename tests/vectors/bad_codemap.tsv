@@ -1,0 +1,59 @@
+# ありえない値の正解表（codemap）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+codemap.map.apply		a|b	fold=1					!INVALID
+codemap.map.apply	 A01 		fold=7					!INVALID
+codemap.map.apply	 A01 	;	fold=7					!INVALID@map:1
+codemap.map.apply	\ta\n	a|b						!INVALID
+codemap.map.apply	\ta\n	a|b						!INVALID@spec
+codemap.map.apply	\ta\n	a|b	 fold=1					!INVALID@ fold
+codemap.map.apply	\ta\n	a|b	fold=					!INVALID@fold
+codemap.map.apply_all	A01|B01|ZZ|	A01|N01;A02|N02;B01|N10;B02|N10;C|X;C|Y;D|Z;D|Z;１|uno; sp |space;abc|lower						!INVALID@3
+codemap.map.apply_all	D	;	blank=1;missing=1					!INVALID@map:1
+codemap.map.apply_all	D	D|;D|;A|z						!INVALID@spec
+codemap.map.apply_all	D	D|;D|;A|z	 blank=1;missing=1					!INVALID@ blank
+codemap.map.apply_all	D	D|;D|;A|z	blank=1;missing=					!INVALID@missing
+codemap.map.apply_all	D	D|漢;D|;A|z	blank=1;missing=1					!INVALID@1
+codemap.map.apply_column	|k;A|k	0	B|A	dup=1;missing=2				!INVALID
+codemap.map.apply_column	|k;A|k	1000000	B|A	dup=1;missing=2				!RANGE
+codemap.map.apply_column	|k;A|k	2	;	dup=1;missing=2				!INVALID@map:1
+codemap.map.apply_column	|k;A|k	2	B|A					!INVALID@1:2
+codemap.map.apply_column	|k;A|k	2	B|A					!INVALID@spec
+codemap.map.apply_column	|k;A|k	2	B|A	 dup=1;missing=2				!INVALID@ dup
+codemap.map.apply_column	|k;A|k	2	B|A	dup=1;missing=				!INVALID@missing
+codemap.map.check	;							!INVALID@map:1
+codemap.map.check	a|b;c|d							!INVALID@spec
+codemap.map.check	a|b;c|d	 fold=7						!INVALID@ fold
+codemap.map.check	a|b;c|d	fold=						!INVALID@fold
+codemap.map.compose		;	unmatched=2					!INVALID@b:1
+codemap.map.compose		B|p;A|p						!INVALID@spec
+codemap.map.compose		B|p;A|p	 unmatched=2					!INVALID@ unmatched
+codemap.map.compose		B|p;A|p	unmatched=					!INVALID@unmatched
+codemap.map.compose	;	A|p;y|p	unmatched=1					!INVALID@a:1
+codemap.map.compose	|	B|p;A|p	unmatched=2					!INVALID@a:1
+codemap.map.find_cycles	;							!INVALID@map:1
+codemap.map.find_cycles	a|b;c|d							!INVALID@spec
+codemap.map.find_cycles	a|b;c|d	 fold=7						!INVALID@ fold
+codemap.map.find_cycles	a|b;c|d	fold=						!INVALID@fold
+codemap.map.invert	;	dup=1						!INVALID@map:1
+codemap.map.invert	n1|n1							!INVALID@spec
+codemap.map.invert	n1|n1	 dup=1						!INVALID@ dup
+codemap.map.invert	n1|n1	dup=						!INVALID@dup
+codemap.map.invert	|	dup=1						!INVALID@map:1
+codemap.map.many_to_one	;							!INVALID@map:1
+codemap.map.many_to_one	a|b;c|d							!INVALID@spec
+codemap.map.many_to_one	a|b;c|d	 fold=7						!INVALID@ fold
+codemap.map.many_to_one	a|b;c|d	fold=						!INVALID@fold
+codemap.map.normalize_key	ａ	-1						!INVALID
+codemap.map.one_to_many	;							!INVALID@map:1
+codemap.map.one_to_many	a|b;c|d							!INVALID@spec
+codemap.map.one_to_many	a|b;c|d	 fold=7						!INVALID@ fold
+codemap.map.one_to_many	a|b;c|d	fold=						!INVALID@fold
+codemap.map.unmapped		;	fold=7					!INVALID@map:1
+codemap.map.unmapped		a|b;c|d						!INVALID@spec
+codemap.map.unmapped		a|b;c|d	 fold=7					!INVALID@ fold
+codemap.map.unmapped		a|b;c|d	fold=					!INVALID@fold
+codemap.map.unused	a|a	;						!INVALID@map:1
+codemap.map.unused	z	a|b;c|d						!INVALID@spec
+codemap.map.unused	z	a|b;c|d	 fold=7					!INVALID@ fold
+codemap.map.unused	z	a|b;c|d	fold=					!INVALID@fold

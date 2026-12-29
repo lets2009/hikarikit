@@ -7,6 +7,8 @@ from .adjust import Adjust
 from . import error_codes as ec
 from .errors import DateErrorKind, HikariKitDateError
 from .holidays import Holidays
+from . import error_codes as ek
+from ..com_error_detail import look
 
 #: 休みが続きすぎる設定で止まらないための上限
 _MAX_CONSECUTIVE_OFF = 366
@@ -58,6 +60,7 @@ class BusinessCalendar:
         """OFF_* の組み合わせ。"""
         return self._flags
 
+    @look(ek.LOOK_BUSINESS_CALENDAR_IS_BUSINESS_DAY)
     def is_business_day(self, date):
         """営業日なら True。祝日を見る設定で範囲外の年は RANGE。"""
         date = to_date(date)
@@ -84,6 +87,7 @@ class BusinessCalendar:
                 return d
         raise HikariKitDateError(DateErrorKind.INVALID, "営業日が見つかりません（休みが続きすぎます）", ec.NO_BUSINESS_DAY)
 
+    @look(ek.LOOK_BUSINESS_CALENDAR_ADD_BUSINESS_DAYS)
     def add_business_days(self, date, n):
         """n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）。"""
         d = to_date(date)
@@ -92,6 +96,7 @@ class BusinessCalendar:
             d = self._step(d, s)
         return d
 
+    @look(ek.LOOK_BUSINESS_CALENDAR_ADJUST)
     def adjust(self, date, mode):
         """休みの日を営業日に寄せる。営業日ならそのまま。"""
         date = to_date(date)
@@ -109,6 +114,7 @@ class BusinessCalendar:
         p = self._step(date, -1)
         return p if p.month == date.month else self._step(date, 1)
 
+    @look(ek.LOOK_BUSINESS_CALENDAR_COUNT_BUSINESS_DAYS)
     def count_business_days(self, start, end):
         """start〜end（両端を含む）の営業日数。start が後なら負（Excel の NETWORKDAYS と同じ）。"""
         a = to_date(start, "start")
@@ -123,17 +129,18 @@ class BusinessCalendar:
                 c += 1
         return c * sign
 
+    @look(ek.LOOK_BUSINESS_CALENDAR_PAYMENT_DATE)
     def payment_date(self, date, closing_day, months_after, pay_day, mode):
         """締め日・支払日の計算（例: 20日締め翌月10日払い）。
 
         :param date: 取引日（納品日・請求日など）
-        :param closing_day: 締め日。0 なら月末。月の日数より大きければ月末
+        :param closing_day: 締め日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
         :param months_after: 締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）
-        :param pay_day: 支払日。0 なら月末。月の日数より大きければ月末
+        :param pay_day: 支払日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
         :param mode: 支払日が休みのときの寄せ方（:class:`Adjust`）
         """
         date = to_date(date)
-        if closing_day < 0 or pay_day < 0 or months_after < 0 or months_after > 120:
+        if closing_day < 0 or (closing_day > 31 and closing_day != 99) or pay_day < 0 or (pay_day > 31 and pay_day != 99) or months_after < 0 or months_after > 120:
             raise HikariKitDateError(DateErrorKind.INVALID, "締め日・支払日の指定が不正です", ec.BAD_PAYMENT_TERMS)
         y, m = date.year, date.month
         length = days_in_month(y, m)
@@ -149,6 +156,7 @@ class BusinessCalendar:
         pd = length if (pay_day == 0 or pay_day > length) else pay_day
         return self.adjust(datetime.date(y, m, pd), mode)
 
+    @look(ek.LOOK_BUSINESS_CALENDAR_NTH_BUSINESS_DAY_OF_MONTH)
     def nth_business_day_of_month(self, year, month, n):
         """その月の n 番目の営業日（n=1 で月初の営業日、n=-1 で月末の営業日）。
 
@@ -157,7 +165,7 @@ class BusinessCalendar:
         if n == 0 or month < 1 or month > 12:
             raise HikariKitDateError(DateErrorKind.INVALID, "n または月が不正です", ec.BAD_NTH_OR_MONTH)
         if year < 1 or year > 9999:
-            raise HikariKitDateError(DateErrorKind.RANGE, "年が範囲外です: %s" % year, ec.YEAR_OUT_OF_RANGE)
+            raise HikariKitDateError(DateErrorKind.RANGE, "年が範囲外です", ec.YEAR_OUT_OF_RANGE)
         length = days_in_month(year, month)
         count = 0
         target = abs(n)

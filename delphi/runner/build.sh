@@ -56,6 +56,7 @@ write_dpr() {
     echo "{\$APPTYPE CONSOLE}"
     echo ""
     echo "uses"
+    echo "  {\$IFDEF UNIX}cwstring,{\$ENDIF}   { Unix の Free Pascal は、これが無いと UnicodeString と string の変換で日本語が ? になる }"
     echo "  $units;"
     echo ""
     echo "begin"

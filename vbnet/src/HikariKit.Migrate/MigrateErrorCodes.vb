@@ -82,6 +82,24 @@ Namespace MileageTechno.HikariKit.Migrate
         ''' <summary>セルの値が読み取れません</summary>
         Public Const CellUnreadable As String = "HK-MIG-0025"
 
+        ' エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        Friend Const LookValueParseBool As String = "text|HK-MIG-0008=0"
+        Friend Const LookValueParseNumber As String = "text,mode=|HK-COM-0001=1 HK-MIG-0005=0 HK-MIG-0007=0"
+        Friend Const LookValueSetScale As String = "number,scale=,mode=|HK-COM-0001=2 HK-MIG-0005=0 HK-MIG-0007=0 HK-MIG-0013=1"
+        Friend Const LookValueFitDecimal As String = "number,precision=,scale=,mode=|HK-COM-0001=3 HK-MIG-0005=0 HK-MIG-0007=0 HK-MIG-0013=1.2"
+        Friend Const LookValueFitInt As String = "number,bits=,signed=|HK-COM-0001=1 HK-MIG-0005=0 HK-MIG-0006=0 HK-MIG-0007=0 HK-MIG-0016=0"
+        Friend Const LookValueLength As String = "text,unit=|HK-COM-0001=1 HK-MIG-0009=0"
+        Friend Const LookValueFitText As String = "text,max=,unit=,mode=|HK-COM-0001=2.3 HK-MIG-0013=1 HK-MIG-0014=1 HK-MIG-0017=0"
+        Friend Const LookValuePad As String = "text,width=,fill,side=|HK-MIG-0013=1.2.3 HK-MIG-0014=1"
+        Friend Const LookValueSubstr As String = "text,start=,length=|HK-MIG-0013=1.2 HK-MIG-0014=1.2"
+        Friend Const LookValueSplitPart As String = "text,delimiter,index=|HK-MIG-0013=1.2 HK-MIG-0014=2"
+        Friend Const LookConvertValue As String = "text,kind,params|HK-MIG-0005=0 HK-MIG-0006=0 HK-MIG-0007=0 HK-MIG-0018=1.2"
+        Friend Const LookConvertApply As String = "table,defs,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0018=1 HK-MIG-0021=1 HK-MIG-0022=1 HK-MIG-0023=1"
+        Friend Const LookConvertApplyColumn As String = "table,col=,kind,params,options|HK-BIZ-0005=4 HK-BIZ-0017=4 HK-BIZ-0018=4 HK-MIG-0003=1 HK-MIG-0004=1 HK-MIG-0008=4 HK-MIG-0018=2.3"
+        Friend Const LookConvertErrors As String = "table,defs,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0018=1 HK-MIG-0021=1 HK-MIG-0022=1 HK-MIG-0023=0.1"
+        Friend Const LookConvertCheckDefs As String = "defs,ncols=|HK-MIG-0013=1 HK-MIG-0018=0 HK-MIG-0021=0 HK-MIG-0022=0 HK-MIG-0023=0"
+        Friend Const LookConvertFindOverflow As String = "table,limits,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0024=1"
+
     End Module
 
 End Namespace

@@ -32,3 +32,11 @@ pub const TOO_MANY_PAIRS: &str = "HK-DOITSU-0010";
 
 /// 列の番号が表の幅を超えています
 pub const COLUMN_BEYOND_WIDTH: &str = "HK-DOITSU-0011";
+
+// エラーの文に足す引数の指定（内部用。crate::com_error_detail の look に渡す）
+#[allow(dead_code)]
+pub(crate) const LOOK_SCORE_PAIR: &str = "a,b,spec|HK-DOITSU-0001=2 HK-DOITSU-0002=2 HK-DOITSU-0004=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_CLUSTER_GROUP: &str = "rows,spec|HK-DOITSU-0001=1 HK-DOITSU-0002=1 HK-DOITSU-0004=1 HK-DOITSU-0007=1 HK-DOITSU-0011=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CLUSTER_PAIRS: &str = "rows,spec|HK-DOITSU-0001=1 HK-DOITSU-0002=1 HK-DOITSU-0004=1 HK-DOITSU-0007=1 HK-DOITSU-0011=0";

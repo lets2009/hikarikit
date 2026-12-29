@@ -7,6 +7,8 @@ namespace MileageTechno\HikariKit\Delta;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Migrate\Core;
 use MileageTechno\HikariKit\Delta\ErrorCodes as DeltaErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Delta\ErrorCodes as LookCodes;
 
 /**
  * 前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出（仕様は docs/migrate.md）。
@@ -189,28 +191,32 @@ final class Diff
      */
     public static function diff(array $before, array $after, string $spec): array
     {
-        $out = [];
-        // キーの列は spec の読み取り後に分かるので、先に読む（誤りの順は delta と同じ: 読み取りが最初）
-        list($key) = self::deltaSpec($spec);
-        self::delta($before, $after, $spec, function ($kind, $ra, $rb, $ch) use (&$out, $key) {
-            if ($kind === 'U') {
-                return null;
-            }
-            $src = $rb !== null ? $rb : $ra;
-            $keycells = [];
-            foreach ($key as $c) {
-                $keycells[] = Core::cell($src, $c);
-            }
-            if ($kind === 'A' || $kind === 'D') {
-                $out[] = array_merge([$kind, '0', '', ''], $keycells);
-            } else {
-                foreach ($ch as $c) {
-                    $out[] = array_merge(['C', (string) $c, Core::cell($ra, $c), Core::cell($rb, $c)], $keycells);
+        try {
+            $out = [];
+            // キーの列は spec の読み取り後に分かるので、先に読む（誤りの順は delta と同じ: 読み取りが最初）
+            list($key) = self::deltaSpec($spec);
+            self::delta($before, $after, $spec, function ($kind, $ra, $rb, $ch) use (&$out, $key) {
+                if ($kind === 'U') {
+                    return null;
                 }
-            }
-            return null;
-        });
-        return $out;
+                $src = $rb !== null ? $rb : $ra;
+                $keycells = [];
+                foreach ($key as $c) {
+                    $keycells[] = Core::cell($src, $c);
+                }
+                if ($kind === 'A' || $kind === 'D') {
+                    $out[] = array_merge([$kind, '0', '', ''], $keycells);
+                } else {
+                    foreach ($ch as $c) {
+                        $out[] = array_merge(['C', (string) $c, Core::cell($ra, $c), Core::cell($rb, $c)], $keycells);
+                    }
+                }
+                return null;
+            });
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_DIFF_DIFF, [$before, $after, $spec]);
+        }
     }
 
     /**
@@ -222,14 +228,18 @@ final class Diff
      */
     public static function added(array $before, array $after, string $spec): array
     {
-        $out = [];
-        self::delta($before, $after, $spec, function ($kind, $ra, $rb) use (&$out) {
-            if ($kind === 'A') {
-                $out[] = array_values($rb);
-            }
-            return null;
-        });
-        return $out;
+        try {
+            $out = [];
+            self::delta($before, $after, $spec, function ($kind, $ra, $rb) use (&$out) {
+                if ($kind === 'A') {
+                    $out[] = array_values($rb);
+                }
+                return null;
+            });
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_DIFF_ADDED, [$before, $after, $spec]);
+        }
     }
 
     /**
@@ -241,14 +251,18 @@ final class Diff
      */
     public static function deleted(array $before, array $after, string $spec): array
     {
-        $out = [];
-        self::delta($before, $after, $spec, function ($kind, $ra) use (&$out) {
-            if ($kind === 'D') {
-                $out[] = array_values($ra);
-            }
-            return null;
-        });
-        return $out;
+        try {
+            $out = [];
+            self::delta($before, $after, $spec, function ($kind, $ra) use (&$out) {
+                if ($kind === 'D') {
+                    $out[] = array_values($ra);
+                }
+                return null;
+            });
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_DIFF_DELETED, [$before, $after, $spec]);
+        }
     }
 
     /**
@@ -260,14 +274,18 @@ final class Diff
      */
     public static function changedRows(array $before, array $after, string $spec): array
     {
-        $out = [];
-        self::delta($before, $after, $spec, function ($kind, $ra, $rb) use (&$out) {
-            if ($kind === 'C') {
-                $out[] = array_values($rb);
-            }
-            return null;
-        });
-        return $out;
+        try {
+            $out = [];
+            self::delta($before, $after, $spec, function ($kind, $ra, $rb) use (&$out) {
+                if ($kind === 'C') {
+                    $out[] = array_values($rb);
+                }
+                return null;
+            });
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_DIFF_CHANGED_ROWS, [$before, $after, $spec]);
+        }
     }
 
     /**
@@ -279,12 +297,16 @@ final class Diff
      */
     public static function summary(array $before, array $after, string $spec): array
     {
-        $n = ['A' => 0, 'C' => 0, 'D' => 0, 'U' => 0];
-        self::delta($before, $after, $spec, function ($kind) use (&$n) {
-            $n[$kind]++;
-            return null;
-        });
-        return [$n['A'], $n['C'], $n['D'], $n['U']];
+        try {
+            $n = ['A' => 0, 'C' => 0, 'D' => 0, 'U' => 0];
+            self::delta($before, $after, $spec, function ($kind) use (&$n) {
+                $n[$kind]++;
+                return null;
+            });
+            return [$n['A'], $n['C'], $n['D'], $n['U']];
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_DIFF_SUMMARY, [$before, $after, $spec]);
+        }
     }
 
     /**
@@ -296,19 +318,23 @@ final class Diff
      */
     public static function changedColumns(array $before, array $after, string $spec): array
     {
-        $cnt = [];
-        self::delta($before, $after, $spec, function ($kind, $ra, $rb, $ch) use (&$cnt) {
-            foreach ($ch as $c) {
-                $cnt[$c] = ($cnt[$c] ?? 0) + 1;
+        try {
+            $cnt = [];
+            self::delta($before, $after, $spec, function ($kind, $ra, $rb, $ch) use (&$cnt) {
+                foreach ($ch as $c) {
+                    $cnt[$c] = ($cnt[$c] ?? 0) + 1;
+                }
+                return null;
+            });
+            ksort($cnt, SORT_NUMERIC);
+            $out = [];
+            foreach ($cnt as $c => $n) {
+                $out[] = [(string) $c, (string) $n];
             }
-            return null;
-        });
-        ksort($cnt, SORT_NUMERIC);
-        $out = [];
-        foreach ($cnt as $c => $n) {
-            $out[] = [(string) $c, (string) $n];
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_DIFF_CHANGED_COLUMNS, [$before, $after, $spec]);
         }
-        return $out;
     }
 
     /**
@@ -319,14 +345,18 @@ final class Diff
      */
     public static function isSame(array $before, array $after, string $spec): bool
     {
-        $same = true;
-        self::delta($before, $after, $spec, function ($kind) use (&$same) {
-            if ($kind !== 'U') {
-                $same = false;
-                return false;
-            }
-            return null;
-        });
-        return $same;
+        try {
+            $same = true;
+            self::delta($before, $after, $spec, function ($kind) use (&$same) {
+                if ($kind !== 'U') {
+                    $same = false;
+                    return false;
+                }
+                return null;
+            });
+            return $same;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_DIFF_IS_SAME, [$before, $after, $spec]);
+        }
     }
 }

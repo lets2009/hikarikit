@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.money;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -22,8 +23,16 @@ public final class Tax {
 
     /** numerator / denominator を端数処理して整数にする（denominator は正） */
     public static long round(long numerator, long denominator, Rounding mode) {
+        try {
+            return implRound(numerator, denominator, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_TAX_ROUND, new Object[] {numerator, denominator, mode == null ? null : (Object) Integer.valueOf(mode.code())});
+        }
+    }
+
+    private static long implRound(long numerator, long denominator, Rounding mode) {
         if (denominator <= 0) {
-            throw new HikariKitMoneyException(MoneyErrorCodes.DENOMINATOR_NOT_POSITIVE, "割る数は正にしてください: " + denominator);
+            throw new HikariKitMoneyException(MoneyErrorCodes.DENOMINATOR_NOT_POSITIVE, "割る数は正にしてください");
         }
         if (numerator == Long.MIN_VALUE) {
             throw new HikariKitMoneyException(ComErrorCodes.INT64_MIN, "範囲外です");
@@ -52,6 +61,14 @@ public final class Tax {
 
     /** 税抜金額の消費税（外税）。税込は net ＋ 戻り値 */
     public static long taxOfNet(long net, int rate, Rounding mode) {
+        try {
+            return implTaxOfNet(net, rate, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_TAX_TAX_OF_NET, new Object[] {net, rate, mode == null ? null : (Object) Integer.valueOf(mode.code())});
+        }
+    }
+
+    private static long implTaxOfNet(long net, int rate, Rounding mode) {
         checkAmount(net);
         checkRate(rate);
         return round(net * rate, 100, mode);
@@ -59,11 +76,27 @@ public final class Tax {
 
     /** 税抜 → 税込 */
     public static long grossOfNet(long net, int rate, Rounding mode) {
+        try {
+            return implGrossOfNet(net, rate, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_TAX_GROSS_OF_NET, new Object[] {net, rate, mode == null ? null : (Object) Integer.valueOf(mode.code())});
+        }
+    }
+
+    private static long implGrossOfNet(long net, int rate, Rounding mode) {
         return net + taxOfNet(net, rate, mode);
     }
 
     /** 税込金額に含まれる消費税（内税）＝ gross × rate ÷ (100 + rate)。税抜は gross − 戻り値 */
     public static long taxInGross(long gross, int rate, Rounding mode) {
+        try {
+            return implTaxInGross(gross, rate, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_TAX_TAX_IN_GROSS, new Object[] {gross, rate, mode == null ? null : (Object) Integer.valueOf(mode.code())});
+        }
+    }
+
+    private static long implTaxInGross(long gross, int rate, Rounding mode) {
         checkAmount(gross);
         checkRate(rate);
         return round(gross * rate, 100 + rate, mode);
@@ -71,6 +104,14 @@ public final class Tax {
 
     /** 税込 → 税抜 */
     public static long netOfGross(long gross, int rate, Rounding mode) {
+        try {
+            return implNetOfGross(gross, rate, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_TAX_NET_OF_GROSS, new Object[] {gross, rate, mode == null ? null : (Object) Integer.valueOf(mode.code())});
+        }
+    }
+
+    private static long implNetOfGross(long gross, int rate, Rounding mode) {
         return gross - taxInGross(gross, rate, mode);
     }
 
@@ -129,6 +170,14 @@ public final class Tax {
      * @return 税率の大きい順の合計（10% → 8% → …）
      */
     public static List<RateTotal> invoice(List<Line> lines, boolean inclusive, Rounding mode) {
+        try {
+            return implInvoice(lines, inclusive, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_TAX_INVOICE, new Object[] {lines, inclusive, mode == null ? null : (Object) Integer.valueOf(mode.code())});
+        }
+    }
+
+    private static List<RateTotal> implInvoice(List<Line> lines, boolean inclusive, Rounding mode) {
         Map<Integer, Long> totals = new TreeMap<>(Collections.reverseOrder());
         for (Line l : lines) {
             checkAmount(l.amount);
@@ -152,13 +201,13 @@ public final class Tax {
 
     static void checkAmount(long a) {
         if (a <= -LIMIT || a >= LIMIT) {
-            throw new HikariKitMoneyException(MoneyErrorCodes.AMOUNT_OUT_OF_RANGE, "金額が範囲外です（絶対値 1,000 兆円未満）: " + a);
+            throw new HikariKitMoneyException(MoneyErrorCodes.AMOUNT_OUT_OF_RANGE, "金額が範囲外です（絶対値 1,000 兆円未満）");
         }
     }
 
     static void checkRate(int rate) {
         if (rate < 0 || rate > 100) {
-            throw new HikariKitMoneyException(MoneyErrorCodes.RATE_OUT_OF_RANGE, "税率が範囲外です（0〜100）: " + rate);
+            throw new HikariKitMoneyException(MoneyErrorCodes.RATE_OUT_OF_RANGE, "税率が範囲外です（0〜100）");
         }
     }
 }

@@ -10,6 +10,8 @@
 #include "uf_bizcore_errors.h"
 #include "uf_com_errors.h"
 #include "uf_dates_calc_errors.h"
+#include "uf_look.h"
+#include "uf_aggregate_look.h"
 
 #define SPAN_MAX 36600
 #define AGE_MAX 200
@@ -112,7 +114,7 @@ static char **all_labels(uf_ctx *c, uf_ymd d1, uf_ymd d2, long long unit, long l
     return labs;
 }
 
-int uf_aggregate_period_of(uf_err *err, const char *date, long long unit, const char *spec, char **out)
+static int uf_aggregate_period_of_body(uf_err *err, const char *date, long long unit, const char *spec, char **out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -124,7 +126,14 @@ int uf_aggregate_period_of(uf_err *err, const char *date, long long unit, const 
     return UF_END(cx, err);
 }
 
-int uf_aggregate_list_periods(uf_err *err, const char *from_date, const char *to_date, long long unit, const char *spec, uf_row *out)
+int uf_aggregate_period_of(uf_err *err, const char *date, long long unit, const char *spec, char **out)
+{
+    int rc = uf_aggregate_period_of_body(err, date, unit, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_AGGREGATE_LOOK_PERIOD_PERIOD_OF, "sls", date, (long long)unit, spec);
+    return rc;
+}
+
+static int uf_aggregate_list_periods_body(uf_err *err, const char *from_date, const char *to_date, long long unit, const char *spec, uf_row *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -145,9 +154,17 @@ int uf_aggregate_list_periods(uf_err *err, const char *from_date, const char *to
     return UF_END(cx, err);
 }
 
+int uf_aggregate_list_periods(uf_err *err, const char *from_date, const char *to_date, long long unit,
+                              const char *spec, uf_row *out)
+{
+    int rc = uf_aggregate_list_periods_body(err, from_date, to_date, unit, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_AGGREGATE_LOOK_PERIOD_LIST_PERIODS, "ssls", from_date, to_date, (long long)unit, spec);
+    return rc;
+}
+
 typedef struct { long long count; uf_big *total; } agg_t;
 
-int uf_aggregate_by_period(uf_err *err, const uf_rows *table, long long unit, const char *spec, uf_rows *out)
+static int uf_aggregate_by_period_body(uf_err *err, const uf_rows *table, long long unit, const char *spec, uf_rows *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -209,6 +226,13 @@ int uf_aggregate_by_period(uf_err *err, const uf_rows *table, long long unit, co
     return UF_END(cx, err);
 }
 
+int uf_aggregate_by_period(uf_err *err, const uf_rows *table, long long unit, const char *spec, uf_rows *out)
+{
+    int rc = uf_aggregate_by_period_body(err, table, unit, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_AGGREGATE_LOOK_PERIOD_BY_PERIOD, "nls", (table ? table->n : (size_t)0), (long long)unit, spec);
+    return rc;
+}
+
 /* ---- 年齢階級 ---- */
 static void need_band(uf_ctx *c, long long width, long long open_from)
 {
@@ -217,7 +241,7 @@ static void need_band(uf_ctx *c, long long width, long long open_from)
     if (open_from > 0 && open_from % width != 0) uf_invalid_code(c, UF_AGGREGATE_E_BAD_OPEN_FROM, NULL);
 }
 
-int uf_aggregate_age_band(uf_err *err, long long age, long long width, long long open_from, char **out)
+static int uf_aggregate_age_band_body(uf_err *err, long long age, long long width, long long open_from, char **out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -233,7 +257,14 @@ int uf_aggregate_age_band(uf_err *err, long long age, long long width, long long
     return UF_END(cx, err);
 }
 
-int uf_aggregate_by_age_band(uf_err *err, char *const *births, size_t n, const char *asof, long long width, long long open_from, uf_rows *out)
+int uf_aggregate_age_band(uf_err *err, long long age, long long width, long long open_from, char **out)
+{
+    int rc = uf_aggregate_age_band_body(err, age, width, open_from, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_AGGREGATE_LOOK_AGE_AGE_BAND, "lll", (long long)age, (long long)width, (long long)open_from);
+    return rc;
+}
+
+static int uf_aggregate_by_age_band_body(uf_err *err, char *const *births, size_t n, const char *asof, long long width, long long open_from, uf_rows *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -279,6 +310,14 @@ int uf_aggregate_by_age_band(uf_err *err, char *const *births, size_t n, const c
     return UF_END(cx, err);
 }
 
+int uf_aggregate_by_age_band(uf_err *err, char *const *births, size_t n, const char *asof, long long width,
+                             long long open_from, uf_rows *out)
+{
+    int rc = uf_aggregate_by_age_band_body(err, births, n, asof, width, open_from, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_AGGREGATE_LOOK_AGE_BY_AGE_BAND, "nsll", (size_t)n, asof, (long long)width, (long long)open_from);
+    return rc;
+}
+
 /* ---- 度数分布 ---- */
 static long long class_index(long long x, long long w, long long st, int right)
 {
@@ -287,7 +326,7 @@ static long long class_index(long long x, long long w, long long st, int right)
     return -uf_floor_div(-q, w) - 1;
 }
 
-int uf_aggregate_bins(uf_err *err, char *const *values, size_t n, const char *spec, uf_rows *out)
+static int uf_aggregate_bins_body(uf_err *err, char *const *values, size_t n, const char *spec, uf_rows *out)
 {
     static const char *const known[] = {"width", "start", "right", NULL};
     static const char *const req[] = {"width", NULL};
@@ -332,7 +371,14 @@ int uf_aggregate_bins(uf_err *err, char *const *values, size_t n, const char *sp
     return UF_END(cx, err);
 }
 
-int uf_aggregate_class_of(uf_err *err, const char *value, const char *width, const char *start, long long right, uf_row *out)
+int uf_aggregate_bins(uf_err *err, char *const *values, size_t n, const char *spec, uf_rows *out)
+{
+    int rc = uf_aggregate_bins_body(err, values, n, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_AGGREGATE_LOOK_HISTOGRAM_BINS, "ns", (size_t)n, spec);
+    return rc;
+}
+
+static int uf_aggregate_class_of_body(uf_err *err, const char *value, const char *width, const char *start, long long right, uf_row *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -361,6 +407,14 @@ int uf_aggregate_class_of(uf_err *err, const char *value, const char *width, con
     return UF_END(cx, err);
 }
 
+int uf_aggregate_class_of(uf_err *err, const char *value, const char *width, const char *start, long long right,
+                          uf_row *out)
+{
+    int rc = uf_aggregate_class_of_body(err, value, width, start, right, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_AGGREGATE_LOOK_HISTOGRAM_CLASS_OF, "sssl", value, width, start, (long long)right);
+    return rc;
+}
+
 /* ---- クロス集計・グループ ---- */
 /* r[col] の値を最初に出た順（asc なら昇順）に並べた重複なしの一覧 */
 static char **uniq_keys(uf_ctx *c, const uf_rows *t, size_t col, int asc, size_t *nk, uf_map *idx)
@@ -381,7 +435,7 @@ static char **uniq_keys(uf_ctx *c, const uf_rows *t, size_t col, int asc, size_t
     return keys;
 }
 
-int uf_aggregate_crosstab(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
+static int uf_aggregate_crosstab_body(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
 {
     static const char *const known[] = {"agg", "order", "total", "label", NULL};
     UF_BEGIN(cx, err);
@@ -464,7 +518,14 @@ int uf_aggregate_crosstab(uf_err *err, const uf_rows *table, const char *spec, u
     return UF_END(cx, err);
 }
 
-int uf_aggregate_group_by(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
+int uf_aggregate_crosstab(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
+{
+    int rc = uf_aggregate_crosstab_body(err, table, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_AGGREGATE_LOOK_CROSS_CROSSTAB, "ns", (table ? table->n : (size_t)0), spec);
+    return rc;
+}
+
+static int uf_aggregate_group_by_body(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
 {
     static const char *const known[] = {"order", "digits", "mode", NULL};
     UF_BEGIN(cx, err);
@@ -511,4 +572,11 @@ int uf_aggregate_group_by(uf_err *err, const uf_rows *table, const char *spec, u
     }
     uf_rows_out(c, &tb, out);
     return UF_END(cx, err);
+}
+
+int uf_aggregate_group_by(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
+{
+    int rc = uf_aggregate_group_by_body(err, table, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_AGGREGATE_LOOK_GROUP_GROUP_BY, "ns", (table ? table->n : (size_t)0), spec);
+    return rc;
 }

@@ -21,6 +21,9 @@ module HikariKit
         raise B.range_error('結果が範囲の外です', error_code: ErrorCodes::VALUE_OUT_OF_RANGE) if v.abs >= FIXED_LIMIT
 
         v
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_FIXED_RESCALE, [value, from_scale, to_scale, rounding])
+        raise
       end
     end
   end

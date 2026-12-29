@@ -3,6 +3,7 @@ package HikariKit::Stats;
 # 途中の計算は Math::BigInt。Python 版 hikarikit/stats/basic.py の Perl 版。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::Bizcore::ErrorCodes;
 use HikariKit::ComErrorCodes;
 use HikariKit::Stats::ErrorCodes;
@@ -294,5 +295,26 @@ sub round {
     return fmt_dec(ck(big($mm) * pow10($d - $s)), $d) if $d >= $s;
     return fmt_dec(round_div($mm, pow10($s - $d), $m), $d);
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Stats',
+    count => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_COUNT, HikariKit::Stats::ErrorCodes::LOOK_BASIC_COUNT_T],
+    covariance => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_COVARIANCE, HikariKit::Stats::ErrorCodes::LOOK_BASIC_COVARIANCE_T],
+    iqr => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_IQR, HikariKit::Stats::ErrorCodes::LOOK_BASIC_IQR_T],
+    max => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_MAX, HikariKit::Stats::ErrorCodes::LOOK_BASIC_MAX_T],
+    mean => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_MEAN, HikariKit::Stats::ErrorCodes::LOOK_BASIC_MEAN_T],
+    median => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_MEDIAN, HikariKit::Stats::ErrorCodes::LOOK_BASIC_MEDIAN_T],
+    min => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_MIN, HikariKit::Stats::ErrorCodes::LOOK_BASIC_MIN_T],
+    mode => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_MODE, HikariKit::Stats::ErrorCodes::LOOK_BASIC_MODE_T],
+    modes => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_MODES, HikariKit::Stats::ErrorCodes::LOOK_BASIC_MODES_T],
+    quantile => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_QUANTILE, HikariKit::Stats::ErrorCodes::LOOK_BASIC_QUANTILE_T],
+    range => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_RANGE, HikariKit::Stats::ErrorCodes::LOOK_BASIC_RANGE_T],
+    round => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_ROUND, HikariKit::Stats::ErrorCodes::LOOK_BASIC_ROUND_T],
+    sqrt => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_SQRT, HikariKit::Stats::ErrorCodes::LOOK_BASIC_SQRT_T],
+    stddev => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_STDDEV, HikariKit::Stats::ErrorCodes::LOOK_BASIC_STDDEV_T],
+    sum => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_SUM, HikariKit::Stats::ErrorCodes::LOOK_BASIC_SUM_T],
+    variance => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_VARIANCE, HikariKit::Stats::ErrorCodes::LOOK_BASIC_VARIANCE_T],
+    weighted_mean => [HikariKit::Stats::ErrorCodes::LOOK_BASIC_WEIGHTED_MEAN, HikariKit::Stats::ErrorCodes::LOOK_BASIC_WEIGHTED_MEAN_T],
+);
 
 1;

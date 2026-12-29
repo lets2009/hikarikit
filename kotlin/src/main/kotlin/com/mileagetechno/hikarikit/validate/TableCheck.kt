@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.validate
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.migrate.MigrateCore
 import com.mileagetechno.hikarikit.migrate.MigrateCore.Dec
@@ -34,6 +35,14 @@ object TableCheck {
     /** 表を検査の定義で検査して、誤りの一覧（行|列|理由の番号|日本語|値）を返す。 */
     @JvmStatic
     fun check(table: List<List<String>>, rules: List<List<String>>, options: String): List<List<String>> {
+        try {
+            return checkImpl(table, rules, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_TABLE_CHECK, arrayOf<Any?>(table, rules, options))
+        }
+    }
+
+    private fun checkImpl(table: List<List<String>>, rules: List<List<String>>, options: String): List<List<String>> {
         val o = MigrateCore.parseOpts(options, "header", "trim", "nulls", "all", "max_errors")
         val header = MigrateCore.optInt(o, "header", 0, 1, 0) == 1
         val trim = MigrateCore.optInt(o, "trim", 0, 1, 0) == 1
@@ -74,6 +83,14 @@ object TableCheck {
     /** 誤りの一覧を理由ごとに数える（番号|日本語|件数）。 */
     @JvmStatic
     fun summary(errors: List<List<String>>): List<List<String>> {
+        try {
+            return summaryImpl(errors)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_TABLE_SUMMARY, arrayOf<Any?>(errors))
+        }
+    }
+
+    private fun summaryImpl(errors: List<List<String>>): List<List<String>> {
         for (r in errors) {
             if (r.size != 5) throw HikariKitError.shape("表の列の数が 5 ではありません") // 誤りの一覧は 行|列|番号|理由|値 の 5 列
         }
@@ -111,6 +128,14 @@ object TableCheck {
     /** キーの重複を見つける（行|先の行|キーの値…）。 */
     @JvmStatic
     fun findDuplicates(table: List<List<String>>, keys: List<String>, options: String): List<List<String>> {
+        try {
+            return findDuplicatesImpl(table, keys, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_TABLE_FIND_DUPLICATES, arrayOf<Any?>(table, keys, options))
+        }
+    }
+
+    private fun findDuplicatesImpl(table: List<List<String>>, keys: List<String>, options: String): List<List<String>> {
         val o = MigrateCore.parseOpts(options, "header", "fold", "skip_blank")
         val header = MigrateCore.optInt(o, "header", 0, 1, 0) == 1
         val fold = MigrateCore.optInt(o, "fold", 0, 7, 0)
@@ -144,6 +169,14 @@ object TableCheck {
         refcols: List<String>,
         options: String,
     ): List<List<String>> {
+        try {
+            return checkRefImpl(table, cols, ref, refcols, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_TABLE_CHECK_REF, arrayOf<Any?>(table, cols, ref, refcols, options))
+        }
+    }
+
+    private fun checkRefImpl(table: List<List<String>>, cols: List<String>, ref: List<List<String>>, refcols: List<String>, options: String): List<List<String>> {
         val o = MigrateCore.parseOpts(options, "header", "ref_header", "fold", "skip_blank")
         val header = MigrateCore.optInt(o, "header", 0, 1, 0) == 1
         val rheader = MigrateCore.optInt(o, "ref_header", 0, 1, 0) == 1
@@ -242,6 +275,14 @@ object TableCheck {
     /** 行の中の列の間を検査する（開始日≦終了日・合計＝和・数量×単価＝金額 など）。 */
     @JvmStatic
     fun checkRows(table: List<List<String>>, rr: List<List<String>>, options: String): List<List<String>> {
+        try {
+            return checkRowsImpl(table, rr, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_TABLE_CHECK_ROWS, arrayOf<Any?>(table, rr, options))
+        }
+    }
+
+    private fun checkRowsImpl(table: List<List<String>>, rr: List<List<String>>, options: String): List<List<String>> {
         val o = MigrateCore.parseOpts(options, "header", "trim")
         val header = MigrateCore.optInt(o, "header", 0, 1, 0) == 1
         val trim = MigrateCore.optInt(o, "trim", 0, 1, 0) == 1
@@ -335,6 +376,14 @@ object TableCheck {
     /** 合計が明細の和と合うか調べる。 */
     @JvmStatic
     fun checkSum(detail: List<List<String>>, totals: List<List<String>>, spec: String): List<List<String>> {
+        try {
+            return checkSumImpl(detail, totals, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_TABLE_CHECK_SUM, arrayOf<Any?>(detail, totals, spec))
+        }
+    }
+
+    private fun checkSumImpl(detail: List<List<String>>, totals: List<List<String>>, spec: String): List<List<String>> {
         val o = MigrateCore.parseOptsReq(
             spec,
             arrayOf("key", "value", "tkey", "tvalue", "header", "total_header", "trim"),

@@ -8,6 +8,7 @@ import { HikariKitError, checkLongArg, fmod, invalid, parseError, rangeError } f
 import * as bec from '../bizcore/error_codes.js';
 import * as com from '../com_error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 /** 桁数（PICTURE の 9 の数）の上限。値は 64 ビットの整数に入る */
 const MAX_DIGITS = 18;
@@ -81,18 +82,22 @@ export class Packed {
    * 符号なしは符号の半バイトが F。
    */
   static encode(value: bigint, digits: number, signed: boolean, positiveSign: number, overflow: number): Uint8Array {
-    checkEnum(positiveSign, 2);
-    checkEnum(overflow, 2);
-    checkLongArg(value);
-    checkDigits(digits);
-    const [a, neg] = storeMagnitude(value, digits, signed, overflow);
-    let sign: number;
-    if (!signed) sign = 0xf;
-    else if (neg) sign = 0xd;
-    else sign = positiveSign === 0 ? 0xc : 0xf;
-    let nibbles = a.toString().padStart(digits, '0');
-    if (digits % 2 === 0) nibbles = '0' + nibbles;
-    return bytesOfHex(nibbles + '0123456789abcdef'[sign]);
+    try {
+      checkEnum(positiveSign, 2);
+      checkEnum(overflow, 2);
+      checkLongArg(value);
+      checkDigits(digits);
+      const [a, neg] = storeMagnitude(value, digits, signed, overflow);
+      let sign: number;
+      if (!signed) sign = 0xf;
+      else if (neg) sign = 0xd;
+      else sign = positiveSign === 0 ? 0xc : 0xf;
+      let nibbles = a.toString().padStart(digits, '0');
+      if (digits % 2 === 0) nibbles = '0' + nibbles;
+      return bytesOfHex(nibbles + '0123456789abcdef'[sign]);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_PACKED_ENCODE, [value, digits, signed, positiveSign, overflow]);
+    }
   }
 
   /**
@@ -100,26 +105,34 @@ export class Packed {
    * 読めなければ !PARSE。16 バイトを超える・18 桁を超える値は !RANGE。
    */
   static decode(data: Uint8Array, style: number, signed: boolean): bigint {
-    checkEnum(style, 3);
-    const h = hexOf(data);
-    const [digits, neg] = packedRead(h, style, signed);
-    if (h.length / 2 > MAX_PACKED_BYTES) throw rangeError('バイト数が多すぎます', ec.TOO_MANY_BYTES);
-    const v = BigInt(digits); // 1 バイト以上なので桁は 1 つ以上
-    if (v >= E18) throw rangeError('18 桁を超えます', ec.VALUE_TOO_MANY_DIGITS);
-    return neg ? -v : v;
+    try {
+      checkEnum(style, 3);
+      const h = hexOf(data);
+      const [digits, neg] = packedRead(h, style, signed);
+      if (h.length / 2 > MAX_PACKED_BYTES) throw rangeError('バイト数が多すぎます', ec.TOO_MANY_BYTES);
+      const v = BigInt(digits); // 1 バイト以上なので桁は 1 つ以上
+      if (v >= E18) throw rangeError('18 桁を超えます', ec.VALUE_TOO_MANY_DIGITS);
+      return neg ? -v : v;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_PACKED_DECODE, [data, style, signed]);
+    }
   }
 
   /** パック 10 進として正しいか（数値クラステスト）。形が読めなければ偽。style の番号の誤りは !INVALID */
   static isValid(data: Uint8Array, style: number, signed: boolean): boolean {
-    checkEnum(style, 3);
     try {
-      packedRead(hexOf(data), style, signed);
-    } catch (e) {
-      /* node:coverage ignore next 4 */
-      if (e instanceof HikariKitError && e.kind === 'PARSE') return false;
-      throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
+      checkEnum(style, 3);
+      try {
+        packedRead(hexOf(data), style, signed);
+      } catch (e) {
+        /* node:coverage ignore next 4 */
+        if (e instanceof HikariKitError && e.kind === 'PARSE') return false;
+        throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
+      }
+      return true;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_PACKED_IS_VALID, [data, style, signed]);
     }
-    return true;
   }
 }
 
@@ -186,54 +199,66 @@ export class Zoned {
    * 3 ASCII の文字の符号（正 `{` A〜I・負 `}` J〜R）。positiveSign は EBCDIC だけ（0 C・1 F）。
    */
   static encode(value: bigint, digits: number, signed: boolean, style: number, positiveSign: number, overflow: number): Uint8Array {
-    checkEnum(style, 4);
-    checkEnum(positiveSign, 2);
-    checkEnum(overflow, 2);
-    checkLongArg(value);
-    checkDigits(digits);
-    const [a, neg] = storeMagnitude(value, digits, signed, overflow);
-    const ds = Array.from(a.toString().padStart(digits, '0'), (c) => Number(c));
-    const out: number[] = [];
-    const ebcdic = style === 0 || style === 1;
-    ds.forEach((d, i) => {
-      const last = i === digits - 1;
-      if (ebcdic) {
-        let zone = 0xf;
-        if (last && signed) zone = neg ? 0xd : positiveSign === 0 ? 0xc : 0xf;
-        out.push(zone * 16 + d);
-      } else if (style === 2) {
-        out.push((last && signed && neg ? 0x70 : 0x30) + d);
-      } else if (last && signed) {
-        out.push((neg ? NEG_LETTERS : POS_LETTERS).charCodeAt(d));
-      } else {
-        out.push(0x30 + d);
-      }
-    });
-    return Uint8Array.from(out);
+    try {
+      checkEnum(style, 4);
+      checkEnum(positiveSign, 2);
+      checkEnum(overflow, 2);
+      checkLongArg(value);
+      checkDigits(digits);
+      const [a, neg] = storeMagnitude(value, digits, signed, overflow);
+      const ds = Array.from(a.toString().padStart(digits, '0'), (c) => Number(c));
+      const out: number[] = [];
+      const ebcdic = style === 0 || style === 1;
+      ds.forEach((d, i) => {
+        const last = i === digits - 1;
+        if (ebcdic) {
+          let zone = 0xf;
+          if (last && signed) zone = neg ? 0xd : positiveSign === 0 ? 0xc : 0xf;
+          out.push(zone * 16 + d);
+        } else if (style === 2) {
+          out.push((last && signed && neg ? 0x70 : 0x30) + d);
+        } else if (last && signed) {
+          out.push((neg ? NEG_LETTERS : POS_LETTERS).charCodeAt(d));
+        } else {
+          out.push(0x30 + d);
+        }
+      });
+      return Uint8Array.from(out);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_ZONED_ENCODE, [value, digits, signed, style, positiveSign, overflow]);
+    }
   }
 
   /** ゾーン 10 進を読む。読めなければ !PARSE。31 バイトを超える・18 桁を超える値は !RANGE */
   static decode(data: Uint8Array, style: number, signed: boolean): bigint {
-    checkEnum(style, 4);
-    const h = hexOf(data);
-    const [digits, neg] = zonedRead(h, style, signed);
-    if (h.length / 2 > MAX_ZONED_BYTES) throw rangeError('バイト数が多すぎます', ec.TOO_MANY_BYTES);
-    const v = BigInt(digits);
-    if (v >= E18) throw rangeError('18 桁を超えます', ec.VALUE_TOO_MANY_DIGITS);
-    return neg ? -v : v;
+    try {
+      checkEnum(style, 4);
+      const h = hexOf(data);
+      const [digits, neg] = zonedRead(h, style, signed);
+      if (h.length / 2 > MAX_ZONED_BYTES) throw rangeError('バイト数が多すぎます', ec.TOO_MANY_BYTES);
+      const v = BigInt(digits);
+      if (v >= E18) throw rangeError('18 桁を超えます', ec.VALUE_TOO_MANY_DIGITS);
+      return neg ? -v : v;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_ZONED_DECODE, [data, style, signed]);
+    }
   }
 
   /** ゾーン 10 進として正しいか。形が読めなければ偽。style の番号の誤りは !INVALID */
   static isValid(data: Uint8Array, style: number, signed: boolean): boolean {
-    checkEnum(style, 4);
     try {
-      zonedRead(hexOf(data), style, signed);
-    } catch (e) {
-      /* node:coverage ignore next 4 */
-      if (e instanceof HikariKitError && e.kind === 'PARSE') return false;
-      throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
+      checkEnum(style, 4);
+      try {
+        zonedRead(hexOf(data), style, signed);
+      } catch (e) {
+        /* node:coverage ignore next 4 */
+        if (e instanceof HikariKitError && e.kind === 'PARSE') return false;
+        throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
+      }
+      return true;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_ZONED_IS_VALID, [data, style, signed]);
     }
-    return true;
   }
 }
 
@@ -247,49 +272,61 @@ function binSize(digits: number, table: number): number {
 export class Binary {
   /** 桁数 → バイト数 */
   static size(digits: number, table: number): number {
-    checkEnum(table, 2);
-    checkDigits(digits);
-    return binSize(digits, table);
+    try {
+      checkEnum(table, 2);
+      checkDigits(digits);
+      return binSize(digits, table);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_BINARY_SIZE, [digits, table]);
+    }
   }
 
   /** 値をバイナリにする。endian: 0 ビッグ・1 リトル。overflow: 0 入らなければ !RANGE・1 桁数で上位を切り捨てる・2 TRUNC(BIN)（バイト数の境界で切る・2 の補数） */
   static encode(value: bigint, digits: number, signed: boolean, endian: number, table: number, overflow: number): Uint8Array {
-    checkEnum(endian, 2);
-    checkEnum(table, 2);
-    checkEnum(overflow, 3);
-    checkLongArg(value);
-    checkDigits(digits);
-    const size = binSize(digits, table);
-    const mod = 1n << BigInt(size * 8);
-    let v: bigint;
-    if (overflow === 2) {
-      v = fmod(value, mod);
-    } else {
-      const [a, neg] = storeMagnitude(value, digits, signed, overflow);
-      v = fmod(neg ? -a : a, mod);
+    try {
+      checkEnum(endian, 2);
+      checkEnum(table, 2);
+      checkEnum(overflow, 3);
+      checkLongArg(value);
+      checkDigits(digits);
+      const size = binSize(digits, table);
+      const mod = 1n << BigInt(size * 8);
+      let v: bigint;
+      if (overflow === 2) {
+        v = fmod(value, mod);
+      } else {
+        const [a, neg] = storeMagnitude(value, digits, signed, overflow);
+        v = fmod(neg ? -a : a, mod);
+      }
+      const out = new Array<number>(size).fill(0);
+      for (let i = 0; i < size; i++) {
+        out[endian === 0 ? size - 1 - i : i] = Number((v >> BigInt(8 * i)) & 0xffn);
+      }
+      return Uint8Array.from(out);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_BINARY_ENCODE, [value, digits, signed, endian, table, overflow]);
     }
-    const out = new Array<number>(size).fill(0);
-    for (let i = 0; i < size; i++) {
-      out[endian === 0 ? size - 1 - i : i] = Number((v >> BigInt(8 * i)) & 0xffn);
-    }
-    return Uint8Array.from(out);
   }
 
   /** バイナリを読む。長さが合わなければ !PARSE。check なら PICTURE の桁数に収まらない値は !RANGE */
   static decode(raw: Uint8Array, digits: number, signed: boolean, endian: number, table: number, check: boolean): bigint {
-    checkEnum(endian, 2);
-    checkEnum(table, 2);
-    checkDigits(digits);
-    const size = binSize(digits, table);
-    if (raw.length !== size) throw parseError('バイト数が合いません', null, ec.BYTE_LENGTH_MISMATCH);
-    let v = 0n;
-    for (let i = 0; i < size; i++) {
-      const b = endian === 0 ? raw[i]! : raw[size - 1 - i]!;
-      v = (v << 8n) | BigInt(b);
+    try {
+      checkEnum(endian, 2);
+      checkEnum(table, 2);
+      checkDigits(digits);
+      const size = binSize(digits, table);
+      if (raw.length !== size) throw parseError('バイト数が合いません', null, ec.BYTE_LENGTH_MISMATCH);
+      let v = 0n;
+      for (let i = 0; i < size; i++) {
+        const b = endian === 0 ? raw[i]! : raw[size - 1 - i]!;
+        v = (v << 8n) | BigInt(b);
+      }
+      if (signed && v >= 1n << BigInt(size * 8 - 1)) v -= 1n << BigInt(size * 8);
+      if (babs(v) > (1n << 63n) - 1n) throw rangeError('64 ビットに入りません', bec.INT64_OVERFLOW);
+      if (check && babs(v) >= 10n ** BigInt(digits)) throw rangeError('PICTURE の桁数に収まりません', ec.PICTURE_OVERFLOW);
+      return v;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_BINARY_DECODE, [raw, digits, signed, endian, table, check]);
     }
-    if (signed && v >= 1n << BigInt(size * 8 - 1)) v -= 1n << BigInt(size * 8);
-    if (babs(v) > (1n << 63n) - 1n) throw rangeError('64 ビットに入りません', bec.INT64_OVERFLOW);
-    if (check && babs(v) >= 10n ** BigInt(digits)) throw rangeError('PICTURE の桁数に収まりません', ec.PICTURE_OVERFLOW);
-    return v;
   }
 }

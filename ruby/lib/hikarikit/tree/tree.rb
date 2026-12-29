@@ -109,41 +109,65 @@ module HikariKit
             end
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_CHECK, [table])
+          raise
         end
 
         def self.has_cycle(table)
           return Bz::Py.t(LoadLib.load(Sc.need_rows(table), true).cyc)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_HAS_CYCLE, [table])
+          raise
         end
 
         def self.cycle_members(table)
           t = LoadLib.load(Sc.need_rows(table), true)
           return t.ids.select { |k| Bz::Py.in?(k, t.cyc) }.map { |k| k }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_CYCLE_MEMBERS, [table])
+          raise
         end
 
         def self.roots(table)
           return TreeLib._tree(table).roots.dup
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_ROOTS, [table])
+          raise
         end
 
         def self.orphans(table)
           return TreeLib._tree(table).orphans.dup
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_ORPHANS, [table])
+          raise
         end
 
         def self.children(table, id_)
           t = TreeLib._tree(table)
           TreeLib._need(t, id_)
           return Bz::Py.iter(t.kids[id_]).to_a.dup
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_CHILDREN, [table, id_])
+          raise
         end
 
         def self.descendants(table, id_, include_self)
           t = TreeLib._tree(table)
           TreeLib._need(t, id_)
           return (Bz::Py.t(include_self) ? [id_] : []) + TreeLib._descend(t, id_)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_DESCENDANTS, [table, id_, include_self])
+          raise
         end
 
         def self.ancestors(table, id_)
           t = TreeLib._tree(table)
           TreeLib._need(t, id_)
           return TreeLib._up(t, id_)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_ANCESTORS, [table, id_])
+          raise
         end
 
         def self.path(table, id_, sep)
@@ -156,6 +180,9 @@ module HikariKit
           chain = [id_] + TreeLib._up(t, id_)
           chain.reverse!
           return chain.map { |k| label.call(k) }.join(sep)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_PATH, [table, id_, sep])
+          raise
         end
 
         def self.depth(table, id_, base)
@@ -163,23 +190,35 @@ module HikariKit
           b = TreeLib._need01(base)
           TreeLib._need(t, id_)
           return TreeLib._up(t, id_).length + b
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_DEPTH, [table, id_, base])
+          raise
         end
 
         def self.is_leaf(table, id_)
           t = TreeLib._tree(table)
           TreeLib._need(t, id_)
           return !Bz::Py.t(t.kids[id_])
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_IS_LEAF, [table, id_])
+          raise
         end
 
         def self.leaves(table)
           t = TreeLib._tree(table)
           return TreeLib._preorder(t).select { |k, _, _| !Bz::Py.t(t.kids[k]) }.map { |k, _, _| k }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_LEAVES, [table])
+          raise
         end
 
         def self.subtree_size(table, id_)
           t = TreeLib._tree(table)
           TreeLib._need(t, id_)
           return 1 + TreeLib._descend(t, id_).length
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_SUBTREE_SIZE, [table, id_])
+          raise
         end
 
         def self.is_descendant(table, id_, ancestor)
@@ -187,6 +226,9 @@ module HikariKit
           TreeLib._need(t, id_)
           TreeLib._need(t, ancestor)
           return TreeLib._up(t, id_).include?(ancestor)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_IS_DESCENDANT, [table, id_, ancestor])
+          raise
         end
 
         def self.lowest_common_ancestor(table, a, b)
@@ -200,6 +242,9 @@ module HikariKit
             end
           end
           return nil
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_LOWEST_COMMON_ANCESTOR, [table, a, b])
+          raise
         end
 
         def self.would_cycle(table, id_, new_parent)
@@ -210,12 +255,18 @@ module HikariKit
           end
           TreeLib._need(t, new_parent)
           return (new_parent == id_ || TreeLib._up(t, new_parent).include?(id_))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_WOULD_CYCLE, [table, id_, new_parent])
+          raise
         end
 
         def self.dfs_order(table, sort)
           t = TreeLib._tree(table)
           s = TreeLib._need01(sort)
           return TreeLib._preorder(t, s, true).map { |k, dep, num| [num, k, dep.to_s] }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_DFS_ORDER, [table, sort])
+          raise
         end
 
         def self.rollup(table, agg)
@@ -271,6 +322,9 @@ module HikariKit
             out << [k, own, tv]
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TREE_ROLLUP, [table, agg])
+          raise
         end
       end
     end

@@ -54,16 +54,25 @@ module HikariKit
         raise B.invalid(nil, '列名ではありません', error_code: ErrorCodes::BAD_COLUMN_NAME) unless letters?(letters)
 
         col_num(letters)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CELL_COLUMN_TO_NUMBER, [letters])
+        raise
       end
 
       # 列番号 → 列名。1 未満は !INVALID・16384 超は !RANGE
       def number_to_column(n)
         col_name(n)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CELL_NUMBER_TO_COLUMN, [n])
+        raise
       end
 
       # セル番地（B2・$B$2・$B2・B$2）→ [列番号, 行番号]
       def parse_ref(ref)
         parse_ref_pair(ref)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CELL_PARSE_REF, [ref])
+        raise
       end
 
       # 列番号・行番号 → セル番地。absolute 0 B2・1 $B$2・2 $B2・3 B$2
@@ -77,6 +86,9 @@ module HikariKit
         ca = [1, 2].include?(absolute) ? '$' : ''
         ra = [1, 3].include?(absolute) ? '$' : ''
         "#{ca}#{name}#{ra}#{row}"
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CELL_FORMAT_REF, [col, row, absolute])
+        raise
       end
 
       # 範囲（A1:C3・1 つのセルも可）→ [左の列, 上の行, 右の列, 下の行]
@@ -91,6 +103,9 @@ module HikariKit
         c1, r1 = parse_ref_pair(a)
         c2, r2 = parse_ref_pair(b)
         [[c1, c2].min, [r1, r2].min, [c1, c2].max, [r1, r2].max]
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CELL_PARSE_RANGE, [ref])
+        raise
       end
     end
   end

@@ -4,6 +4,7 @@ package HikariKit::Time;
 # 時刻は 'HH:MM'、日時は 'YYYY-MM-DD HH:MM' の文字列。時間（長さ）は分の整数。浮動小数点は使わない。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::Bizcore::ErrorCodes;
 use HikariKit::ComErrorCodes;
 use HikariKit::Time::ErrorCodes;
@@ -277,5 +278,25 @@ sub datetime_diff_minutes {
     my $y = _parse_dt($b);
     return $y - $x;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Time',
+    clock_add_minutes => [HikariKit::Time::ErrorCodes::LOOK_CLOCK_ADD_MINUTES, HikariKit::Time::ErrorCodes::LOOK_CLOCK_ADD_MINUTES_T],
+    clock_diff_minutes => [HikariKit::Time::ErrorCodes::LOOK_CLOCK_DIFF_MINUTES, HikariKit::Time::ErrorCodes::LOOK_CLOCK_DIFF_MINUTES_T],
+    clock_format => [HikariKit::Time::ErrorCodes::LOOK_CLOCK_FORMAT, HikariKit::Time::ErrorCodes::LOOK_CLOCK_FORMAT_T],
+    clock_from_minutes => [HikariKit::Time::ErrorCodes::LOOK_CLOCK_FROM_MINUTES, HikariKit::Time::ErrorCodes::LOOK_CLOCK_FROM_MINUTES_T],
+    clock_overlap_minutes => [HikariKit::Time::ErrorCodes::LOOK_CLOCK_OVERLAP_MINUTES, HikariKit::Time::ErrorCodes::LOOK_CLOCK_OVERLAP_MINUTES_T],
+    clock_parse => [HikariKit::Time::ErrorCodes::LOOK_CLOCK_PARSE, HikariKit::Time::ErrorCodes::LOOK_CLOCK_PARSE_T],
+    clock_to_minutes => [HikariKit::Time::ErrorCodes::LOOK_CLOCK_TO_MINUTES, HikariKit::Time::ErrorCodes::LOOK_CLOCK_TO_MINUTES_T],
+    datetime_add_minutes => [HikariKit::Time::ErrorCodes::LOOK_DATETIME_ADD_MINUTES, HikariKit::Time::ErrorCodes::LOOK_DATETIME_ADD_MINUTES_T],
+    datetime_diff_minutes => [HikariKit::Time::ErrorCodes::LOOK_DATETIME_DIFF_MINUTES, HikariKit::Time::ErrorCodes::LOOK_DATETIME_DIFF_MINUTES_T],
+    duration_format => [HikariKit::Time::ErrorCodes::LOOK_DURATION_FORMAT, HikariKit::Time::ErrorCodes::LOOK_DURATION_FORMAT_T],
+    duration_from_decimal => [HikariKit::Time::ErrorCodes::LOOK_DURATION_FROM_DECIMAL, HikariKit::Time::ErrorCodes::LOOK_DURATION_FROM_DECIMAL_T],
+    duration_hms_to_seconds => [HikariKit::Time::ErrorCodes::LOOK_DURATION_HMS_TO_SECONDS, HikariKit::Time::ErrorCodes::LOOK_DURATION_HMS_TO_SECONDS_T],
+    duration_parse => [HikariKit::Time::ErrorCodes::LOOK_DURATION_PARSE, HikariKit::Time::ErrorCodes::LOOK_DURATION_PARSE_T],
+    duration_round_minutes => [HikariKit::Time::ErrorCodes::LOOK_DURATION_ROUND_MINUTES, HikariKit::Time::ErrorCodes::LOOK_DURATION_ROUND_MINUTES_T],
+    duration_seconds_to_hms => [HikariKit::Time::ErrorCodes::LOOK_DURATION_SECONDS_TO_HMS, HikariKit::Time::ErrorCodes::LOOK_DURATION_SECONDS_TO_HMS_T],
+    duration_to_decimal => [HikariKit::Time::ErrorCodes::LOOK_DURATION_TO_DECIMAL, HikariKit::Time::ErrorCodes::LOOK_DURATION_TO_DECIMAL_T],
+);
 
 1;

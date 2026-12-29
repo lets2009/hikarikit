@@ -34,6 +34,16 @@ Namespace MileageTechno.HikariKit.Ranking
         ''' <summary>上位の件数が多すぎます</summary>
         Public Const TopNTooLarge As String = "HK-RANK-0009"
 
+        ' エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        Friend Const LookRankRank As String = "values,order=,ties=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=1.2"
+        Friend Const LookRankRankTable As String = "table,order=,ties=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=1.2 HK-RANK-0001=0"
+        Friend Const LookRankTopN As String = "table,n=,order=,with_ties=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=2 HK-RANK-0001=0 HK-RANK-0002=1 HK-RANK-0009=1"
+        Friend Const LookRankPercentRank As String = "values,value,digits=,mode=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-BIZ-0016=2 HK-COM-0001=3"
+        Friend Const LookRankDeviationScore As String = "values,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2"
+        Friend Const LookAbcClassify As String = "table,spec|HK-BIZ-0005=1 HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0012=1 HK-BIZ-0017=1 HK-BIZ-0018=1 HK-BIZ-0019=1 HK-RANK-0001=0 HK-RANK-0005=0"
+        Friend Const LookAbcSummary As String = "result,digits=,mode=|HK-BIZ-0002=0 HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2 HK-RANK-0001=0 HK-RANK-0007=0"
+        Friend Const LookAbcParetoCount As String = "values,pct|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-RANK-0005=0 HK-RANK-0008=1"
+
     End Module
 
 End Namespace

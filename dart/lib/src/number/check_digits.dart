@@ -1,5 +1,6 @@
 import 'hikarikit_number_exception.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 番号の検査用数字（チェックデジット）。
 ///
@@ -14,6 +15,15 @@ abstract final class CheckDigits {
 
   /// 個人番号の検査用数字（番号法施行令 第 8 条）。[body] は先頭 11 桁
   static int myNumberCheckDigit(String body) {
+    try {
+      return _origMyNumberCheckDigit(body);
+    } catch (lookErr) {
+      lookAt(lookErr, NumberErrorLook.checkDigitsMyNumberCheckDigit, [body]);
+      rethrow;
+    }
+  }
+
+  static int _origMyNumberCheckDigit(String body) {
     _requireDigits(body, 11, '個人番号の先頭 11 桁');
     var sum = 0;
     for (var n = 1; n <= 11; n++) {
@@ -35,6 +45,15 @@ abstract final class CheckDigits {
   /// 法人番号の検査用数字（法人番号の指定等に関する省令 第 2 条）。法人番号では先頭の 1 桁になる。
   /// [body] は基礎番号 12 桁
   static int corporateNumberCheckDigit(String body) {
+    try {
+      return _origCorporateNumberCheckDigit(body);
+    } catch (lookErr) {
+      lookAt(lookErr, NumberErrorLook.checkDigitsCorporateNumberCheckDigit, [body]);
+      rethrow;
+    }
+  }
+
+  static int _origCorporateNumberCheckDigit(String body) {
     _requireDigits(body, 12, '法人番号の基礎番号 12 桁');
     var sum = 0;
     for (var n = 1; n <= 12; n++) {
@@ -61,6 +80,15 @@ abstract final class CheckDigits {
   /// GTIN（JAN・EAN-13 / EAN-8 / UPC-A / ITF-14）の検査用数字。
   /// [body] は検査用数字を除いた 7・11・12・13 桁
   static int gtinCheckDigit(String body) {
+    try {
+      return _origGtinCheckDigit(body);
+    } catch (lookErr) {
+      lookAt(lookErr, NumberErrorLook.checkDigitsGtinCheckDigit, [body]);
+      rethrow;
+    }
+  }
+
+  static int _origGtinCheckDigit(String body) {
     _requireDigits(body, -1, 'GTIN');
     final len = body.length;
     if (len != 7 && len != 11 && len != 12 && len != 13) {
@@ -88,6 +116,15 @@ abstract final class CheckDigits {
 
   /// Luhn（クレジットカード番号など）の検査用数字。[body] は 1 桁以上
   static int luhnCheckDigit(String body) {
+    try {
+      return _origLuhnCheckDigit(body);
+    } catch (lookErr) {
+      lookAt(lookErr, NumberErrorLook.checkDigitsLuhnCheckDigit, [body]);
+      rethrow;
+    }
+  }
+
+  static int _origLuhnCheckDigit(String body) {
     _requireDigits(body, -1, 'Luhn');
     final len = body.length;
     var sum = 0;
@@ -154,7 +191,7 @@ abstract final class CheckDigits {
   static void _requireDigits(String? s, int len, String what) {
     if (!_isDigits(s, len)) {
       throw HikariKitNumberException(
-          '$whatは半角数字${len >= 0 ? '$len 桁' : ''}で指定してください: $s', NumberErrorCodes.badDigits);
+          '$whatは半角数字${len >= 0 ? '$len 桁' : ''}で指定してください', NumberErrorCodes.badDigits);
     }
   }
 }

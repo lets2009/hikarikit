@@ -128,52 +128,66 @@ namespace MileageTechno.HikariKit.Doitsu
         /// <summary>表 <paramref name="rows" /> の各件をまとまりに束ね、件番号の順に <see cref="GroupRow" /> を返す。spec が不正なら <see cref="HikariKitDoitsuException" />。</summary>
         public static IReadOnlyList<GroupRow> Group(IReadOnlyList<IReadOnlyList<string>> rows, string spec)
         {
-            Prepared p = Prepare(rows, spec);
-            int n = rows.Count;
-            int[] parent = new int[n];
-            for (int i = 0; i < n; i++) parent[i] = i;
-            int[] bestScore = new int[n];
-            int[] bestWith = new int[n];
-            for (int i = 0; i < n; i++) bestWith[i] = -1;
-            foreach (Edge e in p.Edges)
+            try
             {
-                int ri = Find(parent, e.I);
-                int rj = Find(parent, e.J);
-                if (ri != rj)
+                Prepared p = Prepare(rows, spec);
+                int n = rows.Count;
+                int[] parent = new int[n];
+                for (int i = 0; i < n; i++) parent[i] = i;
+                int[] bestScore = new int[n];
+                int[] bestWith = new int[n];
+                for (int i = 0; i < n; i++) bestWith[i] = -1;
+                foreach (Edge e in p.Edges)
                 {
-                    if (ri < rj) parent[rj] = ri;
-                    else parent[ri] = rj;
-                }
-                for (int k = 0; k < 2; k++)
-                {
-                    int a = k == 0 ? e.I : e.J;
-                    int b = k == 0 ? e.J : e.I;
-                    if (bestWith[a] < 0 || e.Score > bestScore[a] || (e.Score == bestScore[a] && b < bestWith[a]))
+                    int ri = Find(parent, e.I);
+                    int rj = Find(parent, e.J);
+                    if (ri != rj)
                     {
-                        bestScore[a] = e.Score;
-                        bestWith[a] = b;
+                        if (ri < rj) parent[rj] = ri;
+                        else parent[ri] = rj;
+                    }
+                    for (int k = 0; k < 2; k++)
+                    {
+                        int a = k == 0 ? e.I : e.J;
+                        int b = k == 0 ? e.J : e.I;
+                        if (bestWith[a] < 0 || e.Score > bestScore[a] || (e.Score == bestScore[a] && b < bestWith[a]))
+                        {
+                            bestScore[a] = e.Score;
+                            bestWith[a] = b;
+                        }
                     }
                 }
+                var result = new List<GroupRow>();
+                int[] per = new int[p.Spec.Fields.Count];
+                for (int i = 0; i < n; i++)
+                {
+                    int rep = Find(parent, i);
+                    int rs = rep == i ? 100 : Score.ScoreOf(p.Norms[i], p.Norms[rep], p.Spec.Fields, per);
+                    if (bestWith[i] < 0) result.Add(new GroupRow(i + 1, rep + 1, rep + 1, rs, 0, 0));
+                    else result.Add(new GroupRow(i + 1, rep + 1, rep + 1, rs, bestWith[i] + 1, bestScore[i]));
+                }
+                return result;
             }
-            var result = new List<GroupRow>();
-            int[] per = new int[p.Spec.Fields.Count];
-            for (int i = 0; i < n; i++)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DoitsuErrorCodes.LookClusterGroup, new object[] { rows, spec }))
             {
-                int rep = Find(parent, i);
-                int rs = rep == i ? 100 : Score.ScoreOf(p.Norms[i], p.Norms[rep], p.Spec.Fields, per);
-                if (bestWith[i] < 0) result.Add(new GroupRow(i + 1, rep + 1, rep + 1, rs, 0, 0));
-                else result.Add(new GroupRow(i + 1, rep + 1, rep + 1, rs, bestWith[i] + 1, bestScore[i]));
+                throw;
             }
-            return result;
         }
 
         /// <summary>比べた組のうち点数がしきい値以上のものを、(A, B) の小さい順に <see cref="PairRow" /> で返す。spec が不正なら <see cref="HikariKitDoitsuException" />。</summary>
         public static IReadOnlyList<PairRow> Pairs(IReadOnlyList<IReadOnlyList<string>> rows, string spec)
         {
-            Prepared p = Prepare(rows, spec);
-            var result = new List<PairRow>();
-            foreach (Edge e in p.Edges) result.Add(new PairRow(e.I + 1, e.J + 1, e.Score, Score.Detail(p.Spec.Fields, e.Per)));
-            return result;
+            try
+            {
+                Prepared p = Prepare(rows, spec);
+                var result = new List<PairRow>();
+                foreach (Edge e in p.Edges) result.Add(new PairRow(e.I + 1, e.J + 1, e.Score, Score.Detail(p.Spec.Fields, e.Per)));
+                return result;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DoitsuErrorCodes.LookClusterPairs, new object[] { rows, spec }))
+            {
+                throw;
+            }
         }
     }
 }

@@ -19,6 +19,13 @@ Namespace MileageTechno.HikariKit.Doitsu
             MyBase.New(If(errorCode IsNot Nothing, "[" & errorCode & "] " & message, message))
             Me.ErrorCode = errorCode
         End Sub
+
+        ''' <summary>エラーの文（公開の関数の出入口で「（引数 名前: 形）」が付いていれば、それを含む）</summary>
+        Public Overrides ReadOnly Property Message As String
+            Get
+                Return MileageTechno.HikariKit.ErrorLook.Text(Me, MyBase.Message)
+            End Get
+        End Property
     End Class
 
 End Namespace

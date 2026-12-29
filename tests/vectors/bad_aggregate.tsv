@@ -1,0 +1,68 @@
+# ありえない値の正解表（aggregate）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+aggregate.age.age_band	-1	5	0					!INVALID
+aggregate.age.age_band	0	0	0					!INVALID
+aggregate.age.age_band	0	5	-1					!INVALID
+aggregate.age.age_band	1000000	5	0					!RANGE
+aggregate.age.by_age_band	2000-01-01		10	0				!INVALID
+aggregate.age.by_age_band	2000-01-01	2026-02-30	10	0				!INVALID
+aggregate.age.by_age_band	2000-01-01	2026-12-10	0	0				!INVALID
+aggregate.age.by_age_band	2000-01-01	2026-12-10	10	-1				!INVALID
+aggregate.age.by_age_band	2026-02-30	2026-12-10	10	0				!INVALID
+aggregate.age.by_age_band	;	2026-12-10	10	0				!INVALID
+aggregate.cross.crosstab	;	total=1						!INVALID
+aggregate.cross.crosstab	||	total=1						!INVALID
+aggregate.cross.crosstab	||3							!INVALID@spec
+aggregate.cross.crosstab	||3	 total=1						!INVALID@ total
+aggregate.cross.crosstab	||3	total=						!INVALID@total
+aggregate.cross.crosstab	||9999999999999999999999999999999999999999	total=1						!RANGE
+aggregate.cross.crosstab	東京|A|100;東京|B|50;大阪|A|30;大阪|A|20;名古屋|C|5	order=as						!INVALID@order
+aggregate.group.group_by	;	order=asc						!INVALID
+aggregate.group.group_by	d|91							!INVALID@spec
+aggregate.group.group_by	d|91	 order=asc						!INVALID@ order
+aggregate.group.group_by	d|91	order=as						!INVALID@order
+aggregate.group.group_by	d|9999999999999999999999999999999999999999	order=asc						!RANGE
+aggregate.group.group_by	x|1.5;x|2.25;y|-1	digits=3;mode=						!INVALID@mode
+aggregate.group.group_by	|	order=asc						!INVALID
+aggregate.histogram.bins	3|3|3|7	width=10;start=5;right=						!INVALID@right
+aggregate.histogram.bins	5							!INVALID@width
+aggregate.histogram.bins	5							!INVALID@spec
+aggregate.histogram.bins	5	 width=10						!INVALID@ width
+aggregate.histogram.bins	5	width=１０						!INVALID@width
+aggregate.histogram.bins	9999999999999999999999999999999999999999	width=10						!RANGE
+aggregate.histogram.bins	;	width=10						!INVALID
+aggregate.histogram.class_of		5	2	0				!INVALID
+aggregate.histogram.class_of	0		2	0				!INVALID
+aggregate.histogram.class_of	0	0	2	0				!INVALID
+aggregate.histogram.class_of	0	5		0				!INVALID
+aggregate.histogram.class_of	0	5	2	-1				!INVALID
+aggregate.histogram.class_of	0	5	9999999999999999999999999999999999999999	0				!RANGE
+aggregate.histogram.class_of	0	9999999999999999999999999999999999999999	2	0				!RANGE
+aggregate.histogram.class_of	9999999999999999999999999999999999999999	5	2	0				!RANGE
+aggregate.period.by_period	2026-01-01|	2	fill=1					!INVALID
+aggregate.period.by_period	2026-01-01|5	2						!INVALID@spec
+aggregate.period.by_period	2026-01-01|5	2	 fill=1					!INVALID@ fill
+aggregate.period.by_period	2026-01-01|5	2	fill=					!INVALID@fill
+aggregate.period.by_period	2026-01-01|5	8	fill=1					!INVALID
+aggregate.period.by_period	2026-01-01|9999999999999999999999999999999999999999	2	fill=1					!RANGE
+aggregate.period.by_period	2026-02-30|5	2	fill=1					!INVALID
+aggregate.period.by_period	2026-03-31|1.5;2026-04-01|2;2026-03-30|0.25;2025-04-01|-4;2026-03-31|3	4						!INVALID@start
+aggregate.period.by_period	;	2	fill=1					!INVALID
+aggregate.period.by_period	|	2	fill=1					!INVALID
+aggregate.period.list_periods		2026-12-31	3	start=4				!INVALID
+aggregate.period.list_periods	2026-01-01		3	start=4				!INVALID
+aggregate.period.list_periods	2026-01-01	2026-02-30	3	start=4				!INVALID
+aggregate.period.list_periods	2026-01-01	2026-12-31	3					!INVALID@start
+aggregate.period.list_periods	2026-01-01	2026-12-31	3					!INVALID@spec
+aggregate.period.list_periods	2026-01-01	2026-12-31	3	 start=4				!INVALID@ start
+aggregate.period.list_periods	2026-01-01	2026-12-31	3	start=				!INVALID@start
+aggregate.period.list_periods	2026-01-01	2026-12-31	8	start=4				!INVALID
+aggregate.period.list_periods	2026-02-30	2026-12-31	3	start=4				!INVALID
+aggregate.period.period_of		2	;					!INVALID
+aggregate.period.period_of	2026-01-01	2						!INVALID@spec
+aggregate.period.period_of	2026-01-01	8	;					!INVALID
+aggregate.period.period_of	2026-02-30	2	;					!INVALID
+aggregate.period.period_of	2026-06-01	7						!INVALID@closing
+aggregate.period.period_of	2026-06-01	7	 closing=30					!INVALID@ closing
+aggregate.period.period_of	2026-06-01	7	closing=３０					!INVALID@closing

@@ -5,6 +5,7 @@ import {
   MAX_COLS, cell, checkTable, cmpStr, decCmp, isCatch, optCols, optInt, parseCols, parseOpts, readNumber, strip, width,
 } from '../migrate/core.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 type Table = readonly (readonly string[])[];
 
@@ -111,51 +112,79 @@ function deltaOf(before: Table, after: Table, spec: string): [Event[], number[]]
 export class Diff {
   /** 前後の表の差分（追加・変更の列・削除） */
   static diff(before: Table, after: Table, spec: string): string[][] {
-    const [events, key] = deltaOf(before, after, spec);
-    const out: string[][] = [];
-    for (const [kind, , ra, rb, ch] of events) {
-      const src = rb !== null ? rb : ra!;
-      const keycells = key.map((c) => cell(src, c));
-      if (kind === 'A' || kind === 'D') {
-        out.push([kind, '0', '', '', ...keycells]);
-      } else if (kind === 'C') {
-        for (const c of ch) out.push(['C', String(c), cell(ra!, c), cell(rb!, c), ...keycells]);
+    try {
+      const [events, key] = deltaOf(before, after, spec);
+      const out: string[][] = [];
+      for (const [kind, , ra, rb, ch] of events) {
+        const src = rb !== null ? rb : ra!;
+        const keycells = key.map((c) => cell(src, c));
+        if (kind === 'A' || kind === 'D') {
+          out.push([kind, '0', '', '', ...keycells]);
+        } else if (kind === 'C') {
+          for (const c of ch) out.push(['C', String(c), cell(ra!, c), cell(rb!, c), ...keycells]);
+        }
       }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_DIFF_DIFF, [before, after, spec]);
     }
-    return out;
   }
 
   /** 追加された行 */
   static added(before: Table, after: Table, spec: string): string[][] {
-    return deltaOf(before, after, spec)[0].filter((e) => e[0] === 'A').map((e) => [...e[3]!]);
+    try {
+      return deltaOf(before, after, spec)[0].filter((e) => e[0] === 'A').map((e) => [...e[3]!]);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_DIFF_ADDED, [before, after, spec]);
+    }
   }
 
   /** 削除された行 */
   static deleted(before: Table, after: Table, spec: string): string[][] {
-    return deltaOf(before, after, spec)[0].filter((e) => e[0] === 'D').map((e) => [...e[2]!]);
+    try {
+      return deltaOf(before, after, spec)[0].filter((e) => e[0] === 'D').map((e) => [...e[2]!]);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_DIFF_DELETED, [before, after, spec]);
+    }
   }
 
   /** 変更された行（後の姿） */
   static changedRows(before: Table, after: Table, spec: string): string[][] {
-    return deltaOf(before, after, spec)[0].filter((e) => e[0] === 'C').map((e) => [...e[3]!]);
+    try {
+      return deltaOf(before, after, spec)[0].filter((e) => e[0] === 'C').map((e) => [...e[3]!]);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_DIFF_CHANGED_ROWS, [before, after, spec]);
+    }
   }
 
   /** 追加・変更・削除・変更なしの件数 */
   static summary(before: Table, after: Table, spec: string): number[] {
-    const n = { A: 0, C: 0, D: 0, U: 0 };
-    for (const e of deltaOf(before, after, spec)[0]) n[e[0]] += 1;
-    return [n.A, n.C, n.D, n.U];
+    try {
+      const n = { A: 0, C: 0, D: 0, U: 0 };
+      for (const e of deltaOf(before, after, spec)[0]) n[e[0]] += 1;
+      return [n.A, n.C, n.D, n.U];
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_DIFF_SUMMARY, [before, after, spec]);
+    }
   }
 
   /** 列ごとの変更の件数 */
   static changedColumns(before: Table, after: Table, spec: string): string[][] {
-    const cnt = new Map<number, number>();
-    for (const e of deltaOf(before, after, spec)[0]) for (const c of e[4]) cnt.set(c, (cnt.get(c) ?? 0) + 1);
-    return [...cnt.keys()].sort((a, b) => a - b).map((c) => [String(c), String(cnt.get(c)!)]);
+    try {
+      const cnt = new Map<number, number>();
+      for (const e of deltaOf(before, after, spec)[0]) for (const c of e[4]) cnt.set(c, (cnt.get(c) ?? 0) + 1);
+      return [...cnt.keys()].sort((a, b) => a - b).map((c) => [String(c), String(cnt.get(c)!)]);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_DIFF_CHANGED_COLUMNS, [before, after, spec]);
+    }
   }
 
   /** 前後で差分が無いか */
   static isSame(before: Table, after: Table, spec: string): boolean {
-    return deltaOf(before, after, spec)[0].every((e) => e[0] === 'U');
+    try {
+      return deltaOf(before, after, spec)[0].every((e) => e[0] === 'U');
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_DIFF_IS_SAME, [before, after, spec]);
+    }
   }
 }

@@ -4,6 +4,7 @@ package HikariKit::TextCheck;
 # 依存: HikariKit::Encoding（CP932 の表。検査の 3 関数だけ）。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::TextCheck::ErrorCodes;
 use utf8;
@@ -307,5 +308,24 @@ sub clean_remove_control {
     _flags_ok($flags, 15);
     return join '', grep { !_is_ctl(ord $_, $flags) } split //, $s;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::TextCheck',
+    clean_normalize_newline => [HikariKit::TextCheck::ErrorCodes::LOOK_CLEAN_NORMALIZE_NEWLINE, HikariKit::TextCheck::ErrorCodes::LOOK_CLEAN_NORMALIZE_NEWLINE_T],
+    clean_remove_control => [HikariKit::TextCheck::ErrorCodes::LOOK_CLEAN_REMOVE_CONTROL, HikariKit::TextCheck::ErrorCodes::LOOK_CLEAN_REMOVE_CONTROL_T],
+    clean_squeeze_spaces => [HikariKit::TextCheck::ErrorCodes::LOOK_CLEAN_SQUEEZE_SPACES, HikariKit::TextCheck::ErrorCodes::LOOK_CLEAN_SQUEEZE_SPACES_T],
+    clean_trim => [HikariKit::TextCheck::ErrorCodes::LOOK_CLEAN_TRIM, HikariKit::TextCheck::ErrorCodes::LOOK_CLEAN_TRIM_T],
+    kind_find_control => [HikariKit::TextCheck::ErrorCodes::LOOK_KIND_FIND_CONTROL, HikariKit::TextCheck::ErrorCodes::LOOK_KIND_FIND_CONTROL_T],
+    kind_format_postal_code => [HikariKit::TextCheck::ErrorCodes::LOOK_KIND_FORMAT_POSTAL_CODE, HikariKit::TextCheck::ErrorCodes::LOOK_KIND_FORMAT_POSTAL_CODE_T],
+    kind_is_alnum => [HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_ALNUM, HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_ALNUM_T],
+    kind_is_digits => [HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_DIGITS, HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_DIGITS_T],
+    kind_is_hankaku_kana => [HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_HANKAKU_KANA, HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_HANKAKU_KANA_T],
+    kind_is_hiragana => [HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_HIRAGANA, HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_HIRAGANA_T],
+    kind_is_jis_x0208 => [HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_JIS_X0208, HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_JIS_X0208_T],
+    kind_is_kana_name => [HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_KANA_NAME, HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_KANA_NAME_T],
+    kind_is_postal_code => [HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_POSTAL_CODE, HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_POSTAL_CODE_T],
+    kind_is_zenkaku_kana => [HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_ZENKAKU_KANA, HikariKit::TextCheck::ErrorCodes::LOOK_KIND_IS_ZENKAKU_KANA_T],
+    kind_jis_level => [HikariKit::TextCheck::ErrorCodes::LOOK_KIND_JIS_LEVEL, HikariKit::TextCheck::ErrorCodes::LOOK_KIND_JIS_LEVEL_T],
+);
 
 1;

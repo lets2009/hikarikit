@@ -19,4 +19,15 @@ public final class NumberErrorCodes {
 
     /** 郵便番号として整形できません */
     public static final String CANNOT_FORMAT_POSTAL = "HK-NUM-0005";
+
+    // エラーの文に足す引数の指定（内部用。ComErrorDetail.look に渡す。公開しない）
+    static final String LOOK_CHECK_DIGITS_MY_NUMBER_CHECK_DIGIT = "body|HK-NUM-0001=0";
+    static final String LOOK_CHECK_DIGITS_CORPORATE_NUMBER_CHECK_DIGIT = "body|HK-NUM-0001=0";
+    static final String LOOK_CHECK_DIGITS_GTIN_CHECK_DIGIT = "body|HK-NUM-0001=0 HK-NUM-0002=0";
+    static final String LOOK_CHECK_DIGITS_LUHN_CHECK_DIGIT = "body|HK-NUM-0001=0";
+    static final String LOOK_PHONE_NUMBERS_FORMAT_PHONE = "input|HK-NUM-0004=0";
+    static final String LOOK_PHONE_NUMBERS_FORMAT_POSTAL_CODE = "input|HK-NUM-0005=0";
+    static final String LOOK_PUBLIC_CODES_LOCAL_GOVERNMENT_CODE_CHECK_DIGIT = "body|HK-NUM-0003=0";
+    static final String LOOK_PUBLIC_CODES_SCHOOL_CODE_CHECK_DIGIT = "body|HK-NUM-0003=0";
+    static final String LOOK_PUBLIC_CODES_INSURER_NUMBER_CHECK_DIGIT = "body|HK-NUM-0003=0";
 }

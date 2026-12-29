@@ -35,5 +35,10 @@ namespace MileageTechno.HikariKit.Doitsu
 
         /// <summary>列の番号が表の幅を超えています</summary>
         public const string ColumnBeyondWidth = "HK-DOITSU-0011";
+
+        // エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        internal const string LookScorePair = "a,b,spec|HK-DOITSU-0001=2 HK-DOITSU-0002=2 HK-DOITSU-0004=2";
+        internal const string LookClusterGroup = "rows,spec|HK-DOITSU-0001=1 HK-DOITSU-0002=1 HK-DOITSU-0004=1 HK-DOITSU-0007=1 HK-DOITSU-0011=0";
+        internal const string LookClusterPairs = "rows,spec|HK-DOITSU-0001=1 HK-DOITSU-0002=1 HK-DOITSU-0004=1 HK-DOITSU-0007=1 HK-DOITSU-0011=0";
     }
 }

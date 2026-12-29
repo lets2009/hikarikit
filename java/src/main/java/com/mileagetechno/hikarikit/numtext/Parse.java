@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
@@ -110,6 +111,14 @@ public final class Parse {
      * @return 固定小数の整数
      */
     public static long fixed(String text, int scale, int rounding) {
+        try {
+            return implFixed(text, scale, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_PARSE_FIXED, new Object[] {text, scale, rounding});
+        }
+    }
+
+    private static long implFixed(String text, int scale, int rounding) {
         Check.mode(rounding);
         if (scale < 0 || scale > 9) {
             throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BAD_DIGITS);
@@ -149,6 +158,14 @@ public final class Parse {
      * @return 金額（円）
      */
     public static long amount(String text, int rounding) {
+        try {
+            return implAmount(text, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_PARSE_AMOUNT, new Object[] {text, rounding});
+        }
+    }
+
+    private static long implAmount(String text, int rounding) {
         Check.mode(rounding);
         String[] w = stripWrappers(text);
         String body = w[0];

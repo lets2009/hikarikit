@@ -351,22 +351,30 @@ var
   I, K: Integer;
   Idx: Int64;
 begin
-  ParseMap(ReplaceMap, R);
   try
-    Cps := ToCodePoints(S);
-    B.A := nil;
-    B.N := 0;
-    for I := 0 to High(Cps) do
-      if R.Map.TryGet(Cps[I], Idx) then
-      begin
-        for K := 0 to High(R.Pool[Idx]) do
-          BufAdd(B, R.Pool[Idx][K]);
-      end
-      else
-        BufAdd(B, Cps[I]);
-    Result := CpsToStr(B.A, B.N);
-  finally
-    R.Map.Free;
+    ParseMap(ReplaceMap, R);
+    try
+      Cps := ToCodePoints(S);
+      B.A := nil;
+      B.N := 0;
+      for I := 0 to High(Cps) do
+        if R.Map.TryGet(Cps[I], Idx) then
+        begin
+          for K := 0 to High(R.Pool[Idx]) do
+            BufAdd(B, R.Pool[Idx][K]);
+        end
+        else
+          BufAdd(B, Cps[I]);
+      Result := CpsToStr(B.A, B.N);
+    finally
+      R.Map.Free;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CONVERT_APPLY_REPLACE_TABLE, [S, ReplaceMap]);
+      raise;
+    end;
   end;
 end;
 
@@ -468,9 +476,17 @@ class function TUtf8.Decode(const Data: TUniBytes): UnicodeString;
 var
   Err: Integer;
 begin
-  Result := Utf8Decode(Data, Err);
-  if Err >= 0 then
-    RaiseInvalidAt(IntStr(Err), '不正な値です', ENCODING_E_BAD_UTF8);
+  try
+    Result := Utf8Decode(Data, Err);
+    if Err >= 0 then
+      RaiseInvalidAt(IntStr(Err), '不正な値です', ENCODING_E_BAD_UTF8);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_UTF8_DECODE, [LkBytes(Length(Data))]);
+      raise;
+    end;
+  end;
 end;
 
 class function TUtf8.IsValid(const Data: TUniBytes): Boolean;
@@ -506,26 +522,34 @@ var
 var
   O: Integer;
 begin
-  if (Endian <> 0) and (Endian <> 1) then
-    RaiseInvalid('バイト順が不正です', COM_E_BAD_ENUM);
-  Cps := ToCodePoints(S);
-  B.A := nil;
-  B.N := 0;
-  if Bom then
-    Unit16($FEFF);
-  for I := 0 to High(Cps) do
-  begin
-    O := Cps[I];
-    if O >= $10000 then
+  try
+    if (Endian <> 0) and (Endian <> 1) then
+      RaiseInvalid('バイト順が不正です', COM_E_BAD_ENUM);
+    Cps := ToCodePoints(S);
+    B.A := nil;
+    B.N := 0;
+    if Bom then
+      Unit16($FEFF);
+    for I := 0 to High(Cps) do
     begin
-      O := O - $10000;
-      Unit16($D800 or (O shr 10));
-      Unit16($DC00 or (O and $3FF));
-    end
-    else
-      Unit16(O);
+      O := Cps[I];
+      if O >= $10000 then
+      begin
+        O := O - $10000;
+        Unit16($D800 or (O shr 10));
+        Unit16($DC00 or (O and $3FF));
+      end
+      else
+        Unit16(O);
+    end;
+    Result := BytesResult(B);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_UTF16_ENCODE, [S, Endian, Bom]);
+      raise;
+    end;
   end;
-  Result := BytesResult(B);
 end;
 
 class function TUtf16.Decode(const Data: TUniBytes; Endian: Int64): UnicodeString;
@@ -542,48 +566,56 @@ var
   end;
 
 begin
-  if (Endian < 0) or (Endian > 2) then
-    RaiseInvalid('バイト順が不正です', COM_E_BAD_ENUM);
-  E := Integer(Endian);
-  Start := 0;
-  if E = 2 then
-  begin
-    if (Length(Data) >= 2) and (Data[0] = $FE) and (Data[1] = $FF) then
-      E := 0
-    else if (Length(Data) >= 2) and (Data[0] = $FF) and (Data[1] = $FE) then
-      E := 1
-    else
-      RaiseInvalidAt('0', '不正な値です', ENCODING_E_NO_BOM);
-    Start := 2;
-  end;
-  B.A := nil;
-  B.N := 0;
-  I := Start;
-  N := Length(Data);
-  while I < N do
-  begin
-    if I + 1 >= N then
-      RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_UTF16);
-    U := U16(I);
-    if (U >= $D800) and (U <= $DBFF) then
+  try
+    if (Endian < 0) or (Endian > 2) then
+      RaiseInvalid('バイト順が不正です', COM_E_BAD_ENUM);
+    E := Integer(Endian);
+    Start := 0;
+    if E = 2 then
     begin
-      if I + 3 >= N then
-        RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_UTF16);
-      V := U16(I + 2);
-      if (V < $DC00) or (V > $DFFF) then
-        RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_UTF16);
-      BufAdd(B, $10000 + ((U - $D800) shl 10) + (V - $DC00));
-      Inc(I, 4);
-    end
-    else if (U >= $DC00) and (U <= $DFFF) then
-      RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_UTF16)
-    else
+      if (Length(Data) >= 2) and (Data[0] = $FE) and (Data[1] = $FF) then
+        E := 0
+      else if (Length(Data) >= 2) and (Data[0] = $FF) and (Data[1] = $FE) then
+        E := 1
+      else
+        RaiseInvalidAt('0', '不正な値です', ENCODING_E_NO_BOM);
+      Start := 2;
+    end;
+    B.A := nil;
+    B.N := 0;
+    I := Start;
+    N := Length(Data);
+    while I < N do
     begin
-      BufAdd(B, U);
-      Inc(I, 2);
+      if I + 1 >= N then
+        RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_UTF16);
+      U := U16(I);
+      if (U >= $D800) and (U <= $DBFF) then
+      begin
+        if I + 3 >= N then
+          RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_UTF16);
+        V := U16(I + 2);
+        if (V < $DC00) or (V > $DFFF) then
+          RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_UTF16);
+        BufAdd(B, $10000 + ((U - $D800) shl 10) + (V - $DC00));
+        Inc(I, 4);
+      end
+      else if (U >= $DC00) and (U <= $DFFF) then
+        RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_UTF16)
+      else
+      begin
+        BufAdd(B, U);
+        Inc(I, 2);
+      end;
+    end;
+    Result := CpsToStr(B.A, B.N);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_UTF16_DECODE, [LkBytes(Length(Data)), Endian]);
+      raise;
     end;
   end;
-  Result := CpsToStr(B.A, B.N);
 end;
 
 { ---- BOM ---- }
@@ -775,41 +807,49 @@ var
   N, I, B1, B2, L, Q: Integer;
   B: TByteBuf;
 begin
-  if (OnError < 0) or (OnError > 3) then
-    RaiseInvalid('変換できない文字の扱いが不正です', COM_E_BAD_ENUM);
-  ParseMap(ReplaceMap, R);
   try
-    Cps := ToCodePoints(S);
-    ReplPieces(Cps, R, Pos_, Chars, N);
-  finally
-    R.Map.Free;
-  end;
-  B.A := nil;
-  B.N := 0;
-  for I := 0 to N - 1 do
-  begin
-    L := Cp932EncodeChar(Chars[I], B1, B2);
-    if L = 0 then
-    begin
-      if OnError = 0 then
-        RaiseInvalidAt(IntStr(Pos_[I]), '不正な値です', ENCODING_E_CHAR_NOT_CONVERTIBLE);
-      if OnError = 1 then
-      begin
-        L := 1;
-        B1 := Ord('?');
-      end
-      else if OnError = 2 then
-        L := Cp932EncodeChar($3013, B1, B2)
-      else
-        Continue;
+    if (OnError < 0) or (OnError > 3) then
+      RaiseInvalid('変換できない文字の扱いが不正です', COM_E_BAD_ENUM);
+    ParseMap(ReplaceMap, R);
+    try
+      Cps := ToCodePoints(S);
+      ReplPieces(Cps, R, Pos_, Chars, N);
+    finally
+      R.Map.Free;
     end;
-    BytesAdd(B, B1);
-    if L = 2 then
-      BytesAdd(B, B2);
-    Q := 0;
-    if Q = 1 then;
+    B.A := nil;
+    B.N := 0;
+    for I := 0 to N - 1 do
+    begin
+      L := Cp932EncodeChar(Chars[I], B1, B2);
+      if L = 0 then
+      begin
+        if OnError = 0 then
+          RaiseInvalidAt(IntStr(Pos_[I]), '不正な値です', ENCODING_E_CHAR_NOT_CONVERTIBLE);
+        if OnError = 1 then
+        begin
+          L := 1;
+          B1 := Ord('?');
+        end
+        else if OnError = 2 then
+          L := Cp932EncodeChar($3013, B1, B2)
+        else
+          Continue;
+      end;
+      BytesAdd(B, B1);
+      if L = 2 then
+        BytesAdd(B, B2);
+      Q := 0;
+      if Q = 1 then;
+    end;
+    Result := BytesResult(B);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CP932_ENCODE, [S, OnError, ReplaceMap]);
+      raise;
+    end;
   end;
-  Result := BytesResult(B);
 end;
 
 class function TEncCp932.FindUnconvertible(const S, ReplaceMap: UnicodeString): Int64;
@@ -818,20 +858,28 @@ var
   Cps, Pos_, Chars: TUniCodePoints;
   N, I, B1, B2: Integer;
 begin
-  ParseMap(ReplaceMap, R);
   try
-    Cps := ToCodePoints(S);
-    ReplPieces(Cps, R, Pos_, Chars, N);
-  finally
-    R.Map.Free;
-  end;
-  Result := -1;
-  for I := 0 to N - 1 do
-    if Cp932EncodeChar(Chars[I], B1, B2) = 0 then
-    begin
-      Result := Pos_[I];
-      Exit;
+    ParseMap(ReplaceMap, R);
+    try
+      Cps := ToCodePoints(S);
+      ReplPieces(Cps, R, Pos_, Chars, N);
+    finally
+      R.Map.Free;
     end;
+    Result := -1;
+    for I := 0 to N - 1 do
+      if Cp932EncodeChar(Chars[I], B1, B2) = 0 then
+      begin
+        Result := Pos_[I];
+        Exit;
+      end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CP932_FIND_UNCONVERTIBLE, [S, ReplaceMap]);
+      raise;
+    end;
+  end;
 end;
 
 class function TEncCp932.Decode(const Data: TUniBytes; OnError: Int64): UnicodeString;
@@ -839,25 +887,33 @@ var
   I, CP, Used: Integer;
   B: TBuf;
 begin
-  if (OnError < 0) or (OnError > 2) then
-    RaiseInvalid('読めないバイトの扱いが不正です', COM_E_BAD_ENUM);
-  B.A := nil;
-  B.N := 0;
-  I := 0;
-  while I < Length(Data) do
-  begin
-    if not Cp932DecodeAt(Data, I, CP, Used) then
+  try
+    if (OnError < 0) or (OnError > 2) then
+      RaiseInvalid('読めないバイトの扱いが不正です', COM_E_BAD_ENUM);
+    B.A := nil;
+    B.N := 0;
+    I := 0;
+    while I < Length(Data) do
     begin
-      if OnError = 0 then
-        RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_BYTES);
-      if OnError = 1 then
-        BufAdd(B, FFFD);
-    end
-    else
-      BufAdd(B, CP);
-    Inc(I, Used);
+      if not Cp932DecodeAt(Data, I, CP, Used) then
+      begin
+        if OnError = 0 then
+          RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_BYTES);
+        if OnError = 1 then
+          BufAdd(B, FFFD);
+      end
+      else
+        BufAdd(B, CP);
+      Inc(I, Used);
+    end;
+    Result := CpsToStr(B.A, B.N);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CP932_DECODE, [LkBytes(Length(Data)), OnError]);
+      raise;
+    end;
   end;
-  Result := CpsToStr(B.A, B.N);
 end;
 
 { ---- 表で変換する部品（EBCDIC と利用者の変換表で共通） ---- }
@@ -1351,20 +1407,36 @@ class function TEbcdic.Encode(const S: UnicodeString; Ccsid, OnError: Int64): TU
 var
   C: TCodec;
 begin
-  C := EbcdicCodec(Ccsid);
-  if (OnError < 0) or (OnError > 2) then
-    RaiseInvalid('変換できない文字の扱いが不正です', COM_E_BAD_ENUM);
-  Result := C.Encode(ToCodePoints(S), Integer(OnError));
+  try
+    C := EbcdicCodec(Ccsid);
+    if (OnError < 0) or (OnError > 2) then
+      RaiseInvalid('変換できない文字の扱いが不正です', COM_E_BAD_ENUM);
+    Result := C.Encode(ToCodePoints(S), Integer(OnError));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_EBCDIC_ENCODE, [S, Ccsid, OnError]);
+      raise;
+    end;
+  end;
 end;
 
 class function TEbcdic.Decode(const Data: TUniBytes; Ccsid, OnError: Int64): UnicodeString;
 var
   C: TCodec;
 begin
-  C := EbcdicCodec(Ccsid);
-  if (OnError < 0) or (OnError > 2) then
-    RaiseInvalid('読めないバイトの扱いが不正です', COM_E_BAD_ENUM);
-  Result := C.Decode(Data, Integer(OnError));
+  try
+    C := EbcdicCodec(Ccsid);
+    if (OnError < 0) or (OnError > 2) then
+      RaiseInvalid('読めないバイトの扱いが不正です', COM_E_BAD_ENUM);
+    Result := C.Decode(Data, Integer(OnError));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_EBCDIC_DECODE, [LkBytes(Length(Data)), Ccsid, OnError]);
+      raise;
+    end;
+  end;
 end;
 
 class function TEbcdic.FindUnconvertible(const S: UnicodeString; Ccsid: Int64): Int64;
@@ -1374,32 +1446,48 @@ var
   I, Len, Code: Integer;
   IsS: Boolean;
 begin
-  C := EbcdicCodec(Ccsid);
-  Cps := ToCodePoints(S);
-  I := 0;
-  while I < Length(Cps) do
-  begin
-    if not C.Find(Cps, I, Len, IsS, Code) then
+  try
+    C := EbcdicCodec(Ccsid);
+    Cps := ToCodePoints(S);
+    I := 0;
+    while I < Length(Cps) do
     begin
-      Result := I;
-      Exit;
+      if not C.Find(Cps, I, Len, IsS, Code) then
+      begin
+        Result := I;
+        Exit;
+      end;
+      Inc(I, Len);
     end;
-    Inc(I, Len);
+    Result := -1;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_EBCDIC_FIND_UNCONVERTIBLE, [S, Ccsid]);
+      raise;
+    end;
   end;
-  Result := -1;
 end;
 
 class function TEbcdic.IsValid(const Data: TUniBytes; Ccsid: Int64): Boolean;
 var
   C: TCodec;
 begin
-  C := EbcdicCodec(Ccsid);
-  Result := True;
   try
-    C.Decode(Data, 0);
+    C := EbcdicCodec(Ccsid);
+    Result := True;
+    try
+      C.Decode(Data, 0);
+    except
+      on EBizError do
+        Result := False;
+    end;
   except
-    on EBizError do
-      Result := False;
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_EBCDIC_IS_VALID, [LkBytes(Length(Data)), Ccsid]);
+      raise;
+    end;
   end;
 end;
 
@@ -1544,15 +1632,23 @@ var
   Items: TUniStringArray;
   I: Integer;
 begin
-  C := ParseCustom(Table);
-  C.Free;
-  Result := 0;
-  if Table <> '' then
-  begin
-    Items := SplitChar(Table, ';');
-    for I := 0 to High(Items) do
-      if not (StrStarts(Items[I], 'so=') or StrStarts(Items[I], 'si=')) then
-        Inc(Result);
+  try
+    C := ParseCustom(Table);
+    C.Free;
+    Result := 0;
+    if Table <> '' then
+    begin
+      Items := SplitChar(Table, ';');
+      for I := 0 to High(Items) do
+        if not (StrStarts(Items[I], 'so=') or StrStarts(Items[I], 'si=')) then
+          Inc(Result);
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CUSTOM_CHECK_TABLE, [Table]);
+      raise;
+    end;
   end;
 end;
 
@@ -1560,13 +1656,21 @@ class function TCustom.Encode(const S, Table: UnicodeString; OnError: Int64): TU
 var
   C: TCodec;
 begin
-  C := ParseCustom(Table);
   try
-    if (OnError < 0) or (OnError > 2) then
-      RaiseInvalid('変換できない文字の扱いが不正です', COM_E_BAD_ENUM);
-    Result := C.Encode(ToCodePoints(S), Integer(OnError));
-  finally
-    C.Free;
+    C := ParseCustom(Table);
+    try
+      if (OnError < 0) or (OnError > 2) then
+        RaiseInvalid('変換できない文字の扱いが不正です', COM_E_BAD_ENUM);
+      Result := C.Encode(ToCodePoints(S), Integer(OnError));
+    finally
+      C.Free;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CUSTOM_ENCODE, [S, Table, OnError]);
+      raise;
+    end;
   end;
 end;
 
@@ -1574,13 +1678,21 @@ class function TCustom.Decode(const Data: TUniBytes; const Table: UnicodeString;
 var
   C: TCodec;
 begin
-  C := ParseCustom(Table);
   try
-    if (OnError < 0) or (OnError > 2) then
-      RaiseInvalid('読めないバイトの扱いが不正です', COM_E_BAD_ENUM);
-    Result := C.Decode(Data, Integer(OnError));
-  finally
-    C.Free;
+    C := ParseCustom(Table);
+    try
+      if (OnError < 0) or (OnError > 2) then
+        RaiseInvalid('読めないバイトの扱いが不正です', COM_E_BAD_ENUM);
+      Result := C.Decode(Data, Integer(OnError));
+    finally
+      C.Free;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CUSTOM_DECODE, [LkBytes(Length(Data)), Table, OnError]);
+      raise;
+    end;
   end;
 end;
 

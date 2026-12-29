@@ -11,6 +11,7 @@ import * as bec from '../bizcore/error_codes.js';
 import * as dtec from '../dates/error_codes.js';
 import * as calec from '../dates_calendar/error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt, lookDate } from '../com_error_detail.js';
 
 const REC_COMMON = ['type', 'include', 'adjust'];
 const REC_KEYS: Record<string, string[]> = {
@@ -259,25 +260,29 @@ export class Recur {
    * n 件（1〜3700）返す。休みの日の寄せ方は規則の `adjust`。9999-12-31 までに n 件なければ !RANGE。
    */
   static recurNext(rule: string, anchor: string, fromDate: string, n: number, calendar: string): string[] {
-    const r = parseRule(rule);
-    if (n < 1) throw invalid(null, '個数は 1 以上です', ec.BAD_COUNT);
-    if (n > LIST_LIMIT) throw rangeError('個数は 3700 までです', bec.TOO_MANY_ITEMS);
-    const cal = new Budget(parseCalendar(calendar));
-    const a = ordOf(anchor);
-    const f = ordOf(fromDate);
-    const lo = Math.max(a, f + (r.include ? 0 : 1));
-    const rawLo = Math.max(a, lo - REC_BACK);
-    const out: string[] = [];
-    let last = 0;
-    for (const c of candidates(r, a, rawLo, cal)) {
-      const adj = cal.adjust(c, r.adjust);
-      if (adj <= last) continue;
-      last = adj;
-      if (adj >= lo) {
-        out.push(dateOf(adj));
-        if (out.length === n) return out;
+    try {
+      const r = parseRule(rule);
+      if (n < 1) throw invalid(null, '個数は 1 以上です', ec.BAD_COUNT);
+      if (n > LIST_LIMIT) throw rangeError('個数は 3700 までです', bec.TOO_MANY_ITEMS);
+      const cal = new Budget(parseCalendar(calendar));
+      const a = ordOf(anchor);
+      const f = ordOf(fromDate);
+      const lo = Math.max(a, f + (r.include ? 0 : 1));
+      const rawLo = Math.max(a, lo - REC_BACK);
+      const out: string[] = [];
+      let last = 0;
+      for (const c of candidates(r, a, rawLo, cal)) {
+        const adj = cal.adjust(c, r.adjust);
+        if (adj <= last) continue;
+        last = adj;
+        if (adj >= lo) {
+          out.push(dateOf(adj));
+          if (out.length === n) return out;
+        }
       }
+      throw rangeError('予定が 9999-12-31 までに足りません', dtec.DATE_OUT_OF_RANGE);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_RECUR_NEXT, [rule, lookDate(anchor), lookDate(fromDate), n, calendar]);
     }
-    throw rangeError('予定が 9999-12-31 までに足りません', dtec.DATE_OUT_OF_RANGE);
   }
 }

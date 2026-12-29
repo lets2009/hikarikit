@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.doitsu
 
+import com.mileagetechno.hikarikit.ComErrorDetail
+
 /** 1 つの表の中の「同じ」を束ねる。仕様は docs/doitsu.md。浮動小数点は使わない。 */
 object Cluster {
     /** しきい値以上の組（i < j、0 始まり）。 */
@@ -78,6 +80,14 @@ object Cluster {
 
     /** 表 [rows] の各件をまとまりに束ね、件番号の順に [GroupRow] を返す。 */
     fun group(rows: List<List<String>>, spec: String): List<GroupRow> {
+        try {
+            return groupImpl(rows, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DoitsuErrorCodes.LOOK_CLUSTER_GROUP, arrayOf<Any?>(rows, spec))
+        }
+    }
+
+    private fun groupImpl(rows: List<List<String>>, spec: String): List<GroupRow> {
         val p = prepare(rows, spec)
         val n = rows.size
         val parent = IntArray(n) { it }
@@ -111,6 +121,14 @@ object Cluster {
 
     /** 比べた組のうち点数がしきい値以上のものを、(A, B) の小さい順に [PairRow] で返す。 */
     fun pairs(rows: List<List<String>>, spec: String): List<PairRow> {
+        try {
+            return pairsImpl(rows, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DoitsuErrorCodes.LOOK_CLUSTER_PAIRS, arrayOf<Any?>(rows, spec))
+        }
+    }
+
+    private fun pairsImpl(rows: List<List<String>>, spec: String): List<PairRow> {
         val p = prepare(rows, spec)
         return p.edges.map { PairRow(it.i + 1, it.j + 1, it.score, Score.detail(p.spec.fields, it.per)) }
     }

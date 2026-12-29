@@ -17,16 +17,22 @@ public enum Zengin {
     private static let dashes = codePoints("ーｰ-‐‑–—―−")
 
     /// 全銀フォーマット用の半角カナにする
-    public static func toZengin(_ s: String, ext: Bool = false) throws -> String {
-        try convert(s, ext: ext, offset: 0)
+    public static func toZengin(_ s: String, ext: Bool = false) throws -> String { do {
+        return try convert(s, ext: ext, offset: 0)
+        } catch let lookError {
+            throw lookAt(lookError, TextErrorCodes.LOOK_ZENGIN_TO_ZENGIN, [s, ext])
+        }
     }
 
     /// 全銀フォーマット用の半角カナにし、JIS X 0201（Shift_JIS の 1 バイト文字）のバイト列で返す
-    public static func toZenginBytes(_ s: String, ext: Bool = false) throws -> [UInt8] {
+    public static func toZenginBytes(_ s: String, ext: Bool = false) throws -> [UInt8] { do {
         let z = try toZengin(s, ext: ext)
         return z.unicodeScalars.map { u in
             let c = u.value
             return UInt8(truncatingIfNeeded: c < 0x80 ? c : c - 0xFF61 + 0xA1)
+        }
+        } catch let lookError {
+            throw lookAt(lookError, TextErrorCodes.LOOK_ZENGIN_TO_ZENGIN_BYTES, [s, ext])
         }
     }
 
@@ -186,7 +192,7 @@ public enum Zengin {
     /// 法人略語・営業所略語は先頭なら「ｶ)」、途中なら「(ｶ)」、末尾なら「(ｶ」。事業略語はかっこを付けない。
     /// 略語に隣り合う空白と、前後の空白は取り除く。同じ種類の略語が 2 回出たら `HikariKitTextError`。
     /// 漢字の名称（商事 など）が残っていても `HikariKitTextError`（名称部分はカナで渡す）。
-    public static func accountName(_ s: String, ext: Bool = false) throws -> String {
+    public static func accountName(_ s: String, ext: Bool = false) throws -> String { do {
         let cps = codePoints(s)
         var start = 0
         var end = cps.count
@@ -230,6 +236,9 @@ public enum Zengin {
         }
         out += try textPart(cps, bufStart, end, afterAbbrev, false, ext)
         return out
+        } catch let lookError {
+            throw lookAt(lookError, TextErrorCodes.LOOK_ZENGIN_ACCOUNT_NAME, [s, ext])
+        }
     }
 
     private static func matches(_ cps: [UInt32], _ at: Int, _ end: Int, _ w: [UInt32]) -> Bool {

@@ -3,6 +3,7 @@ package HikariKit::Doitsu;
 # 名寄せ（HikariKit::Nayose）に依存する。浮動小数点は使わない。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::Doitsu::ErrorCodes;
 use utf8;
 
@@ -337,5 +338,12 @@ sub pair_to_list {
     my ($r) = @_;
     return [ "$r->{a}", "$r->{b}", "$r->{score}", $r->{detail} ];
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Doitsu',
+    cluster_group => [HikariKit::Doitsu::ErrorCodes::LOOK_CLUSTER_GROUP, HikariKit::Doitsu::ErrorCodes::LOOK_CLUSTER_GROUP_T],
+    cluster_pairs => [HikariKit::Doitsu::ErrorCodes::LOOK_CLUSTER_PAIRS, HikariKit::Doitsu::ErrorCodes::LOOK_CLUSTER_PAIRS_T],
+    score_pair => [HikariKit::Doitsu::ErrorCodes::LOOK_SCORE_PAIR, HikariKit::Doitsu::ErrorCodes::LOOK_SCORE_PAIR_T],
+);
 
 1;

@@ -528,7 +528,7 @@ END;
 GO
 
 -- 締め日・支払日の計算（例: 20日締め翌月10日払い）。
---   closing_day: 締め日（0 なら月末。月の日数より大きければ月末）
+--   closing_day: 締め日（0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末））
 --   months_after: 締めの月から何か月後に払うか（0=当月 1=翌月 2=翌々月）
 --   pay_day: 支払日（0 なら月末）。mode: 支払日が休みのときの寄せ方
 CREATE OR ALTER FUNCTION hikarikit.dates_business_calendar_payment_date(@d date, @closing_day int, @months_after int, @pay_day int, @mode int,
@@ -538,7 +538,7 @@ AS
 BEGIN
     DECLARE @e int, @tm int, @yy int, @mm int, @dim int, @close int, @pd int;
     IF @d IS NULL RETURN NULL;
-    IF @closing_day < 0 OR @pay_day < 0 OR @months_after < 0 OR @months_after > 120
+    IF @closing_day < 0 OR (@closing_day > 31 AND @closing_day <> 99) OR @pay_day < 0 OR (@pay_day > 31 AND @pay_day <> 99) OR @months_after < 0 OR @months_after > 120
     BEGIN
         -- 寄せ方の番号も不正なら、手本の実行役と同じく番号の誤りを先に言う（止まる入力・種類は変わらない）
         IF @mode IS NULL OR @mode < 0 OR @mode > 4

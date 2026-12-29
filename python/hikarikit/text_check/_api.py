@@ -8,6 +8,8 @@ from .. import com_error_codes as com
 from ..bizcore import invalid
 from ..encoding import Cp932
 from . import error_codes as ec
+from . import error_codes as ek
+from ..com_error_detail import look
 
 SPACE_FULL = 0x3000
 SPACE_HALF = 0x20
@@ -105,6 +107,7 @@ class Kind:
     """文字の検査。``is_*`` は空の文字列なら False。位置を返す関数は、無ければ -1。flags は足し合わせる整数（決めたビット以外は !INVALID）。"""
 
     @staticmethod
+    @look(ek.LOOK_KIND_IS_ZENKAKU_KANA)
     def is_zenkaku_kana(s, flags):
         """全部が全角カタカナ（ァ〜ヺ・ー・ヽ・ヾ）。flags 1 空白（全角・半角）も許す・2 中黒（・）も許す。"""
         _flags_ok(flags, 3)
@@ -122,6 +125,7 @@ class Kind:
         return True
 
     @staticmethod
+    @look(ek.LOOK_KIND_IS_HANKAKU_KANA)
     def is_hankaku_kana(s, flags):
         """全部が半角カタカナ（ｦ〜ﾟ）。flags 1 半角空白・2 ･・4 ｡ ｢ ｣ ､（0〜7）。"""
         _flags_ok(flags, 7)
@@ -141,6 +145,7 @@ class Kind:
         return True
 
     @staticmethod
+    @look(ek.LOOK_KIND_IS_HIRAGANA)
     def is_hiragana(s, flags):
         """全部がひらがな（ぁ〜ゖ・ゝ・ゞ・ー）。flags 1 空白・2 中黒（・）。"""
         _flags_ok(flags, 3)
@@ -158,6 +163,7 @@ class Kind:
         return True
 
     @staticmethod
+    @look(ek.LOOK_KIND_IS_ALNUM)
     def is_alnum(s, width):
         """英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも。"""
         if width not in (0, 1, 2):
@@ -165,6 +171,7 @@ class Kind:
         return s != "" and all(_alnum_ch(ord(c), width, True) for c in s)
 
     @staticmethod
+    @look(ek.LOOK_KIND_IS_DIGITS)
     def is_digits(s, width):
         """数字だけ。width は is_alnum と同じ。"""
         if width not in (0, 1, 2):
@@ -181,6 +188,7 @@ class Kind:
         return -1
 
     @staticmethod
+    @look(ek.LOOK_KIND_JIS_LEVEL)
     def jis_level(ch):
         """1 文字の水準。0 1 バイト文字・1 JIS X 0208 の非漢字・2 第 1 水準・3 第 2 水準・4 JIS X 0208 の外の CP932 の字・-1 CP932 に無い。1 文字でなければ !INVALID。"""
         if len(ch) != 1:
@@ -188,6 +196,7 @@ class Kind:
         return _level(ch)
 
     @staticmethod
+    @look(ek.LOOK_KIND_IS_JIS_X0208)
     def is_jis_x0208(s, max_level, single_byte):
         """全部が JIS X 0208 の字。max_level 1 は第 1 水準まで・2 は第 2 水準まで（ほかは !INVALID）。single_byte が true なら半角（ASCII・半角カナ）も許す。"""
         if max_level not in (1, 2):
@@ -222,6 +231,7 @@ class Kind:
         return sum(1 for c in s if ord(c) >= 0x10000)
 
     @staticmethod
+    @look(ek.LOOK_KIND_FIND_CONTROL)
     def find_control(s, flags):
         """flags の種類の文字の最初の位置。1 制御文字・2 タブ・改行・4 ゼロ幅・向きの制御・BOM・8 私用領域（0〜15）。無ければ -1。"""
         _flags_ok(flags, 15)
@@ -231,11 +241,13 @@ class Kind:
         return -1
 
     @staticmethod
+    @look(ek.LOOK_KIND_IS_POSTAL_CODE)
     def is_postal_code(s, style):
         """半角数字 3 桁＋4 桁。style 0 ``123-4567``・1 ``1234567``・2 どちらでも。実在は調べない。"""
         return _postal_digits(s, style) is not None
 
     @staticmethod
+    @look(ek.LOOK_KIND_FORMAT_POSTAL_CODE)
     def format_postal_code(s, hyphen):
         """どちらの形も受けて、hyphen が true なら ``123-4567``、false なら ``1234567``。形が違えば !INVALID。"""
         d = _postal_digits(s, 2)
@@ -268,6 +280,7 @@ class Kind:
         return not all("0" <= c <= "9" for c in labels[-1])
 
     @staticmethod
+    @look(ek.LOOK_KIND_IS_KANA_NAME)
     def is_kana_name(s, kind, sep):
         """カナ（ひらがな）の氏名。kind 0 全角カナ・1 半角カナ・2 ひらがな。sep 0 空白 1 つで姓と名を区切る・1 区切りなし・2 どちらでも。"""
         if kind not in (0, 1, 2) or sep not in (0, 1, 2):
@@ -299,6 +312,7 @@ class Clean:
     """文字の整え。空白の範囲 scope 0 空白類（U+0020・U+3000・U+00A0・タブ）・1 Unicode の White_Space 全部。"""
 
     @staticmethod
+    @look(ek.LOOK_CLEAN_TRIM)
     def trim(s, scope, mode):
         """前後の空白を取り除く。mode 0 両端・1 前だけ・2 後ろだけ。"""
         ws = _ws(scope)
@@ -314,6 +328,7 @@ class Clean:
         return s[a:b]
 
     @staticmethod
+    @look(ek.LOOK_CLEAN_SQUEEZE_SPACES)
     def squeeze_spaces(s, scope, keep):
         """空白の並びを 1 つにする。keep 0 半角空白にする・1 並びの最初の文字を残す。"""
         ws = _ws(scope)
@@ -334,6 +349,7 @@ class Clean:
         return "".join(out)
 
     @staticmethod
+    @look(ek.LOOK_CLEAN_NORMALIZE_NEWLINE)
     def normalize_newline(s, style):
         """CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない。"""
         if style not in (0, 1, 2):
@@ -370,6 +386,7 @@ class Clean:
         return s if s[:1] == BOM_CHAR else BOM_CHAR + s
 
     @staticmethod
+    @look(ek.LOOK_CLEAN_REMOVE_CONTROL)
     def remove_control(s, flags):
         """find_control と同じ種類の文字を取り除く。"""
         _flags_ok(flags, 15)

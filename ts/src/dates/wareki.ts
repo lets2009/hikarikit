@@ -12,6 +12,7 @@ import type { Era } from './era.js';
 import { HikariKitDateError } from './error.js';
 import * as com from '../com_error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt, lookDate, lookEnum } from '../com_error_detail.js';
 
 /**
  * 書式。
@@ -29,7 +30,7 @@ const SHORT_KANJI = ['明', '大', '昭', '平', '令'];
 
 function eraOfDays(days: number, text: string): Era {
   if (days < MIN_DAYS) {
-    throw new HikariKitDateError('RANGE', '1873-01-01 より前は扱えません: ' + text, ec.WAREKI_OUT_OF_RANGE);
+    throw new HikariKitDateError('RANGE', '1873-01-01 より前は扱えません', ec.WAREKI_OUT_OF_RANGE);
   }
   for (let i = ERAS.length - 1; i >= 0; i--) {
     if (days >= ERAS[i]!.startDays) {
@@ -58,19 +59,18 @@ export function eraYear(date: DateInput): number {
 export function toDate(era: Era, year: number, month: number, day: number): string {
   if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)
       || year < 1 || year > 9999 - era.startYear + 1) {
-    throw invalid('和暦の年が不正です: ' + year, ec.BAD_ERA_YEAR);
+    throw invalid('和暦の年が不正です', ec.BAD_ERA_YEAR);
   }
   const y = era.startYear + year - 1;
-  const label = era.kanji + year + '年' + month + '月' + day + '日';
   if (month < 1 || month > 12 || day < 1 || day > daysInMonth(y, month)) {
-    throw invalid('存在しない日付です: ' + label, com.NO_SUCH_DATE);
+    throw invalid('存在しない日付です', com.NO_SUCH_DATE);
   }
   const n = toDays(y, month, day);
   if (n < MIN_DAYS) {
-    throw new HikariKitDateError('RANGE', '1873-01-01 より前は扱えません: ' + formatDays(n), ec.WAREKI_OUT_OF_RANGE);
+    throw new HikariKitDateError('RANGE', '1873-01-01 より前は扱えません', ec.WAREKI_OUT_OF_RANGE);
   }
   if (eraOfDays(n, formatDays(n)) !== era) {
-    throw invalid(era.kanji + 'の期間外です: ' + label, ec.OUTSIDE_ERA);
+    throw invalid(era.kanji + 'の期間外です', ec.OUTSIDE_ERA);
   }
   return formatDays(n);
 }
@@ -81,21 +81,25 @@ function pad2(n: number): string {
 
 /** 和暦の文字列にする（書式の既定は 'KANJI'） */
 export function format(date: DateInput, style: WarekiStyle = 'KANJI'): string {
-  const n = parseInput(date);
-  const era = eraOfDays(n, formatDays(n));
-  const c = fromDays(n);
-  const ey = c.y - era.startYear + 1;
-  switch (style) {
-    case 'KANJI':
-      return era.kanji + (ey === 1 ? '元' : String(ey)) + '年' + c.m + '月' + c.d + '日';
-    case 'KANJI_NUM':
-      return era.kanji + ey + '年' + c.m + '月' + c.d + '日';
-    case 'ALPHA':
-      return era.letter + ey + '.' + c.m + '.' + c.d;
-    case 'ALPHA_PAD':
-      return era.letter + pad2(ey) + '.' + pad2(c.m) + '.' + pad2(c.d);
-    default:
-      throw invalid('書式が不正です: ' + String(style));
+  try {
+    const n = parseInput(date);
+    const era = eraOfDays(n, formatDays(n));
+    const c = fromDays(n);
+    const ey = c.y - era.startYear + 1;
+    switch (style) {
+      case 'KANJI':
+        return era.kanji + (ey === 1 ? '元' : String(ey)) + '年' + c.m + '月' + c.d + '日';
+      case 'KANJI_NUM':
+        return era.kanji + ey + '年' + c.m + '月' + c.d + '日';
+      case 'ALPHA':
+        return era.letter + ey + '.' + c.m + '.' + c.d;
+      case 'ALPHA_PAD':
+        return era.letter + pad2(ey) + '.' + pad2(c.m) + '.' + pad2(c.d);
+      default:
+        throw invalid('書式が不正です: ' + String(style));
+    }
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_WAREKI_FORMAT, [lookDate(date), lookEnum(style, [[0, 'KANJI'], [1, 'KANJI_NUM'], [2, 'ALPHA'], [3, 'ALPHA_PAD']])]);
   }
 }
 
@@ -109,68 +113,72 @@ export function format(date: DateInput, style: WarekiStyle = 'KANJI'): string {
  * 結果は 'YYYY-MM-DD'。
  */
 export function parse(text: string): string {
-  if (typeof text !== 'string') {
-    throw parseError(text, ec.WAREKI_UNREADABLE);
-  }
-  let s = normalize(text);
-  if (/^[1-5][0-9]{6}$/.test(s)) {
-    // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
-    s = `${ERAS[Number(s[0]) - 1]!.letter}${s.slice(1, 3)}.${s.slice(3, 5)}.${s.slice(5, 7)}`;
-  }
-  const pos = { p: 0 };
+  try {
+    if (typeof text !== 'string') {
+      throw parseError(text, ec.WAREKI_UNREADABLE);
+    }
+    let s = normalize(text);
+    if (/^[1-5][0-9]{6}$/.test(s)) {
+      // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+      s = `${ERAS[Number(s[0]) - 1]!.letter}${s.slice(1, 3)}.${s.slice(3, 5)}.${s.slice(5, 7)}`;
+    }
+    const pos = { p: 0 };
 
-  let era: Era | null = null;
-  for (const e of ERAS) {
-    if (s.startsWith(e.kanji)) {
-      era = e;
-      pos.p = e.kanji.length;
-      break;
-    }
-  }
-  for (let i = 0; era === null && i < ERAS.length; i++) {
-    if (s.startsWith(SHORT_KANJI[i]!)) {
-      era = ERAS[i]!;
-      pos.p = 1;
-    }
-  }
-  if (era === null && s.length > 0 && s.charCodeAt(0) < 0x80) {
-    const c = s.charAt(0).toUpperCase();
+    let era: Era | null = null;
     for (const e of ERAS) {
-      if (c === e.letter) {
+      if (s.startsWith(e.kanji)) {
         era = e;
-        pos.p = 1;
+        pos.p = e.kanji.length;
         break;
       }
     }
-  }
-  if (era === null) {
-    throw parseError(text, ec.WAREKI_UNREADABLE);
-  }
+    for (let i = 0; era === null && i < ERAS.length; i++) {
+      if (s.startsWith(SHORT_KANJI[i]!)) {
+        era = ERAS[i]!;
+        pos.p = 1;
+      }
+    }
+    if (era === null && s.length > 0 && s.charCodeAt(0) < 0x80) {
+      const c = s.charAt(0).toUpperCase();
+      for (const e of ERAS) {
+        if (c === e.letter) {
+          era = e;
+          pos.p = 1;
+          break;
+        }
+      }
+    }
+    if (era === null) {
+      throw parseError(text, ec.WAREKI_UNREADABLE);
+    }
 
-  let ey: number;
-  if (s.startsWith('元', pos.p)) {
-    ey = 1;
-    pos.p++;
-  } else {
-    ey = readNumber(s, pos, text);
+    let ey: number;
+    if (s.startsWith('元', pos.p)) {
+      ey = 1;
+      pos.p++;
+    } else {
+      ey = readNumber(s, pos, text);
+    }
+    const sep1 = readSeparator(s, pos, '年');
+    if (sep1 === 0) {
+      throw parseError(text, ec.WAREKI_UNREADABLE);
+    }
+    const m = readNumber(s, pos, text);
+    const sep2 = readSeparator(s, pos, '月');
+    if (sep2 === 0 || sep1 !== sep2) {
+      throw parseError(text, ec.WAREKI_UNREADABLE);
+    }
+    const d = readNumber(s, pos, text);
+    if (sep1 === 1 && s.startsWith('日', pos.p)) {
+      pos.p++;
+    }
+    if (pos.p !== s.length) {
+      throw parseError(text, ec.WAREKI_UNREADABLE);
+    }
+    return toDate(era, ey, m, d);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_WAREKI_PARSE, [text]);
   }
-  const sep1 = readSeparator(s, pos, '年');
-  if (sep1 === 0) {
-    throw parseError(text, ec.WAREKI_UNREADABLE);
-  }
-  const m = readNumber(s, pos, text);
-  const sep2 = readSeparator(s, pos, '月');
-  if (sep2 === 0 || sep1 !== sep2) {
-    throw parseError(text, ec.WAREKI_UNREADABLE);
-  }
-  const d = readNumber(s, pos, text);
-  if (sep1 === 1 && s.startsWith('日', pos.p)) {
-    pos.p++;
-  }
-  if (pos.p !== s.length) {
-    throw parseError(text, ec.WAREKI_UNREADABLE);
-  }
-  return toDate(era, ey, m, d);
 }
 
 /** 全角英数記号→半角、空白を除く */
@@ -226,7 +234,7 @@ function readSeparator(s: string, pos: { p: number }, kanji: string): number {
 }
 
 function parseError(text: unknown, errorCode: string | null = null): HikariKitDateError {
-  return new HikariKitDateError('PARSE', '和暦として読めません: ' + String(text), errorCode);
+  return new HikariKitDateError('PARSE', '和暦として読めません', errorCode);
 }
 
 function invalid(message: string, errorCode: string | null = null): HikariKitDateError {

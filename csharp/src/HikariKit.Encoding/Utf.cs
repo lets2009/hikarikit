@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using MileageTechno.HikariKit.Bizcore;
@@ -77,7 +78,14 @@ namespace MileageTechno.HikariKit.CharEncoding
         /// <summary>UTF-8 のバイト列 → 文字列。最短形でない・サロゲート・U+10FFFF 超は !INVALID@不正な並びの先頭のバイト位置。BOM は残す</summary>
         public static string Decode(byte[] data)
         {
-            return Decode0(data);
+            try
+            {
+                return Decode0(data);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, EncodingErrorCodes.LookUtf8Decode, new object[] { data }))
+            {
+                throw;
+            }
         }
 
         /// <summary>UTF-8 として正しいか</summary>
@@ -101,27 +109,34 @@ namespace MileageTechno.HikariKit.CharEncoding
         /// <summary>文字列 → UTF-16 のバイト列。bom が true なら先頭に BOM（U+FEFF）を付ける</summary>
         public static byte[] Encode(string s, int endian, bool bom)
         {
-            if (endian != 0 && endian != 1) throw Fail.Invalid(null, "バイト順が不正です", ComErrorCodes.BadEnum);
-            var units = new List<int>();
-            if (bom) units.Add(0xFEFF);
-            foreach (int c0 in CodePoints.ToArray(s))
+            try
             {
-                int c = c0;
-                if (c >= 0x10000)
+                if (endian != 0 && endian != 1) throw Fail.Invalid(null, "バイト順が不正です", ComErrorCodes.BadEnum);
+                var units = new List<int>();
+                if (bom) units.Add(0xFEFF);
+                foreach (int c0 in CodePoints.ToArray(s))
                 {
-                    c -= 0x10000;
-                    units.Add(0xD800 | (c >> 10));
-                    units.Add(0xDC00 | (c & 0x3FF));
+                    int c = c0;
+                    if (c >= 0x10000)
+                    {
+                        c -= 0x10000;
+                        units.Add(0xD800 | (c >> 10));
+                        units.Add(0xDC00 | (c & 0x3FF));
+                    }
+                    else units.Add(c);
                 }
-                else units.Add(c);
+                var o = new List<byte>();
+                foreach (int u in units)
+                {
+                    if (endian == 0) { o.Add((byte)(u >> 8)); o.Add((byte)(u & 0xFF)); }
+                    else { o.Add((byte)(u & 0xFF)); o.Add((byte)(u >> 8)); }
+                }
+                return o.ToArray();
             }
-            var o = new List<byte>();
-            foreach (int u in units)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, EncodingErrorCodes.LookUtf16Encode, new object[] { s, endian, bom }))
             {
-                if (endian == 0) { o.Add((byte)(u >> 8)); o.Add((byte)(u & 0xFF)); }
-                else { o.Add((byte)(u & 0xFF)); o.Add((byte)(u >> 8)); }
+                throw;
             }
-            return o.ToArray();
         }
 
         /// <summary>
@@ -130,38 +145,46 @@ namespace MileageTechno.HikariKit.CharEncoding
         /// </summary>
         public static string Decode(byte[] data, int endian)
         {
-            if (endian < 0 || endian > 2) throw Fail.Invalid(null, "バイト順が不正です", ComErrorCodes.BadEnum);
-            byte[] d = data;
-            int start = 0;
-            if (endian == 2)
+            var lookEndian = endian;
+            try
             {
-                if (d.Length >= 2 && d[0] == 0xFE && d[1] == 0xFF) endian = 0;
-                else if (d.Length >= 2 && d[0] == 0xFF && d[1] == 0xFE) endian = 1;
-                else throw Fail.Invalid("0", "不正な値です", EncodingErrorCodes.NoBom);
-                start = 2;
+                if (endian < 0 || endian > 2) throw Fail.Invalid(null, "バイト順が不正です", ComErrorCodes.BadEnum);
+                byte[] d = data;
+                int start = 0;
+                if (endian == 2)
+                {
+                    if (d.Length >= 2 && d[0] == 0xFE && d[1] == 0xFF) endian = 0;
+                    else if (d.Length >= 2 && d[0] == 0xFF && d[1] == 0xFE) endian = 1;
+                    else throw Fail.Invalid("0", "不正な値です", EncodingErrorCodes.NoBom);
+                    start = 2;
+                }
+                var sb = new StringBuilder();
+                int i = start, n = d.Length;
+                while (i < n)
+                {
+                    if (i + 1 >= n) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16);
+                    int u = endian == 0 ? ((d[i] << 8) | d[i + 1]) : ((d[i + 1] << 8) | d[i]);
+                    if (u >= 0xD800 && u <= 0xDBFF)
+                    {
+                        if (i + 3 >= n) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16);
+                        int v = endian == 0 ? ((d[i + 2] << 8) | d[i + 3]) : ((d[i + 3] << 8) | d[i + 2]);
+                        if (v < 0xDC00 || v > 0xDFFF) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16);
+                        sb.Append(CodePoints.ToStr(0x10000 + ((u - 0xD800) << 10) + (v - 0xDC00)));
+                        i += 4;
+                    }
+                    else if (u >= 0xDC00 && u <= 0xDFFF) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16);
+                    else
+                    {
+                        sb.Append((char)u);
+                        i += 2;
+                    }
+                }
+                return sb.ToString();
             }
-            var sb = new StringBuilder();
-            int i = start, n = d.Length;
-            while (i < n)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, EncodingErrorCodes.LookUtf16Decode, new object[] { data, lookEndian }))
             {
-                if (i + 1 >= n) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16);
-                int u = endian == 0 ? ((d[i] << 8) | d[i + 1]) : ((d[i + 1] << 8) | d[i]);
-                if (u >= 0xD800 && u <= 0xDBFF)
-                {
-                    if (i + 3 >= n) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16);
-                    int v = endian == 0 ? ((d[i + 2] << 8) | d[i + 3]) : ((d[i + 3] << 8) | d[i + 2]);
-                    if (v < 0xDC00 || v > 0xDFFF) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16);
-                    sb.Append(CodePoints.ToStr(0x10000 + ((u - 0xD800) << 10) + (v - 0xDC00)));
-                    i += 4;
-                }
-                else if (u >= 0xDC00 && u <= 0xDFFF) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16);
-                else
-                {
-                    sb.Append((char)u);
-                    i += 2;
-                }
+                throw;
             }
-            return sb.ToString();
         }
     }
 

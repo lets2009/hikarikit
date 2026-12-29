@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datescalc;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.LIST_LIMIT;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.WAREKI_MAX_YEAR;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.WAREKI_MIN_YEAR;
@@ -137,6 +138,14 @@ public final class DateCalc {
     // ---------------------------------------------------------------- 曜日
     /** 曜日の番号。style 0: ISO（1=月〜7=日）、1: 0=日〜6=土。 */
     public static int weekday(LocalDate date, int style) {
+        try {
+            return implWeekday(date, style);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_WEEKDAY, new Object[] {date, style});
+        }
+    }
+
+    private static int implWeekday(LocalDate date, int style) {
         int w = isoWd(ordOf(date));
         if (style == 0) {
             return w;
@@ -149,6 +158,14 @@ public final class DateCalc {
 
     /** 曜日の名前。style 0 {@code 月}・1 {@code 月曜日}・2 {@code Mon}・3 {@code Monday}。 */
     public static String weekdayName(LocalDate date, int style) {
+        try {
+            return implWeekdayName(date, style);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_WEEKDAY_NAME, new Object[] {date, style});
+        }
+    }
+
+    private static String implWeekdayName(LocalDate date, int style) {
         int w = isoWd(ordOf(date)) - 1;
         switch (style) {
             case 0:
@@ -166,11 +183,27 @@ public final class DateCalc {
 
     /** 土曜か日曜か。 */
     public static boolean isWeekend(LocalDate date) {
+        try {
+            return implIsWeekend(date);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_IS_WEEKEND, new Object[] {date});
+        }
+    }
+
+    private static boolean implIsWeekend(LocalDate date) {
         return isoWd(ordOf(date)) >= 6;
     }
 
     /** その日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める。 */
     public static LocalDate nextWeekday(LocalDate date, int weekday, boolean include) {
+        try {
+            return implNextWeekday(date, weekday, include);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_NEXT_WEEKDAY, new Object[] {date, weekday, include});
+        }
+    }
+
+    private static LocalDate implNextWeekday(LocalDate date, int weekday, boolean include) {
         int n = ordOf(date);
         if (weekday < 1 || weekday > 7) {
             throw invalid("曜日は 1〜7 です", ComErrorCodes.BAD_ENUM);
@@ -184,6 +217,14 @@ public final class DateCalc {
 
     /** その日より前の最初の ○曜日。 */
     public static LocalDate prevWeekday(LocalDate date, int weekday, boolean include) {
+        try {
+            return implPrevWeekday(date, weekday, include);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_PREV_WEEKDAY, new Object[] {date, weekday, include});
+        }
+    }
+
+    private static LocalDate implPrevWeekday(LocalDate date, int weekday, boolean include) {
         int n = ordOf(date);
         if (weekday < 1 || weekday > 7) {
             throw invalid("曜日は 1〜7 です", ComErrorCodes.BAD_ENUM);
@@ -197,6 +238,14 @@ public final class DateCalc {
 
     /** 第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ INVALID。 */
     public static LocalDate nthWeekday(int year, int month, int n, int weekday) {
+        try {
+            return implNthWeekday(year, month, n, weekday);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_NTH_WEEKDAY, new Object[] {year, month, n, weekday});
+        }
+    }
+
+    private static LocalDate implNthWeekday(int year, int month, int n, int weekday) {
         needMonth(month);
         if (weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5) {
             throw invalid("n か曜日が範囲外です", DatesCalcErrorCodes.BAD_NTH_OR_WEEKDAY);
@@ -219,16 +268,40 @@ public final class DateCalc {
     // ---------------------------------------------------------------- 足し引き
     /** n 日後（負なら前）。 */
     public static LocalDate addDays(LocalDate date, int n) {
+        try {
+            return implAddDays(date, n);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ADD_DAYS, new Object[] {date, n});
+        }
+    }
+
+    private static LocalDate implAddDays(LocalDate date, int n) {
         return dateOf((long) ordOf(date) + n);
     }
 
     /** n 週間後。 */
     public static LocalDate addWeeks(LocalDate date, int n) {
+        try {
+            return implAddWeeks(date, n);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ADD_WEEKS, new Object[] {date, n});
+        }
+    }
+
+    private static LocalDate implAddWeeks(LocalDate date, int n) {
         return dateOf((long) ordOf(date) + 7L * n);
     }
 
     /** n か月後（endMode: 0 丸める・1 あふれる・2 月末を保つ）。 */
     public static LocalDate addMonths(LocalDate date, int n, int endMode) {
+        try {
+            return implAddMonths(date, n, endMode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ADD_MONTHS, new Object[] {date, n, endMode});
+        }
+    }
+
+    private static LocalDate implAddMonths(LocalDate date, int n, int endMode) {
         return dateOf(addMonthsOrd(ordOf(date), n, endMode));
     }
 
@@ -239,6 +312,14 @@ public final class DateCalc {
 
     /** 年を足す。2/29 だけ leapMode（0: 2/28、1: 3/1）で扱う。 */
     public static LocalDate addYears(LocalDate date, int n, int leapMode) {
+        try {
+            return implAddYears(date, n, leapMode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ADD_YEARS, new Object[] {date, n, leapMode});
+        }
+    }
+
+    private static LocalDate implAddYears(LocalDate date, int n, int leapMode) {
         if (leapMode != 0 && leapMode != 1) {
             throw invalid("leap_mode は 0 か 1 です", ComErrorCodes.BAD_ENUM);
         }
@@ -259,6 +340,14 @@ public final class DateCalc {
 
     /** 年・月・日を順に足す（年と月は月に直して endMode で足し、そのあと日を足す）。 */
     public static LocalDate addYmd(LocalDate date, int years, int months, int days, int endMode) {
+        try {
+            return implAddYmd(date, years, months, days, endMode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ADD_YMD, new Object[] {date, years, months, days, endMode});
+        }
+    }
+
+    private static LocalDate implAddYmd(LocalDate date, int years, int months, int days, int endMode) {
         long r = addMonthsOrd(ordOf(date), (long) years * 12 + months, endMode);
         return dateOf(r + days);
     }
@@ -266,6 +355,14 @@ public final class DateCalc {
     // ---------------------------------------------------------------- 差
     /** 日数の差（to - from）。 */
     public static int diffDays(LocalDate from, LocalDate to) {
+        try {
+            return implDiffDays(from, to);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DIFF_DAYS, new Object[] {from, to});
+        }
+    }
+
+    private static int implDiffDays(LocalDate from, LocalDate to) {
         int b = ordOf(to);
         int a = ordOf(from);
         return b - a;
@@ -273,6 +370,14 @@ public final class DateCalc {
 
     /** 週数の差（0 の方へ切り捨て）。 */
     public static int diffWeeks(LocalDate from, LocalDate to) {
+        try {
+            return implDiffWeeks(from, to);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DIFF_WEEKS, new Object[] {from, to});
+        }
+    }
+
+    private static int implDiffWeeks(LocalDate from, LocalDate to) {
         int b = ordOf(to);
         int a = ordOf(from);
         return (b - a) / 7;
@@ -280,6 +385,14 @@ public final class DateCalc {
 
     /** 満の月数（addMonths(from, m, 丸める) が to 以下となる最大の m。to が前なら符号を逆にする）。 */
     public static int diffMonths(LocalDate from, LocalDate to) {
+        try {
+            return implDiffMonths(from, to);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DIFF_MONTHS, new Object[] {from, to});
+        }
+    }
+
+    private static int implDiffMonths(LocalDate from, LocalDate to) {
         int b = ordOf(to);
         int a = ordOf(from);
         return diffMonthsOrd(a, b);
@@ -287,6 +400,14 @@ public final class DateCalc {
 
     /** 満の年数（満の月数を 12 で 0 の方へ切り捨て）。 */
     public static int diffYears(LocalDate from, LocalDate to) {
+        try {
+            return implDiffYears(from, to);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DIFF_YEARS, new Object[] {from, to});
+        }
+    }
+
+    private static int implDiffYears(LocalDate from, LocalDate to) {
         int b = ordOf(to);
         int a = ordOf(from);
         return diffMonthsOrd(a, b) / 12;
@@ -294,6 +415,14 @@ public final class DateCalc {
 
     /** {年, 月, 日} の差。to が from より前なら INVALID。 */
     public static List<Integer> diffYmd(LocalDate from, LocalDate to) {
+        try {
+            return implDiffYmd(from, to);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DIFF_YMD, new Object[] {from, to});
+        }
+    }
+
+    private static List<Integer> implDiffYmd(LocalDate from, LocalDate to) {
         int a = ordOf(from);
         int b = ordOf(to);
         if (b < a) {
@@ -307,18 +436,42 @@ public final class DateCalc {
     // ---------------------------------------------------------------- 月・年
     /** 月の 1 日。 */
     public static LocalDate firstOfMonth(LocalDate date) {
+        try {
+            return implFirstOfMonth(date);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_FIRST_OF_MONTH, new Object[] {date});
+        }
+    }
+
+    private static LocalDate implFirstOfMonth(LocalDate date) {
         int[] v = fromOrd(ordOf(date));
         return dateOf(toOrd(v[0], v[1], 1));
     }
 
     /** 月末日。 */
     public static LocalDate endOfMonth(LocalDate date) {
+        try {
+            return implEndOfMonth(date);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_END_OF_MONTH, new Object[] {date});
+        }
+    }
+
+    private static LocalDate implEndOfMonth(LocalDate date) {
         int[] v = fromOrd(ordOf(date));
         return dateOf(toOrd(v[0], v[1], dim(v[0], v[1])));
     }
 
     /** 月の日数。 */
     public static int daysInMonth(int year, int month) {
+        try {
+            return implDaysInMonth(year, month);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DAYS_IN_MONTH, new Object[] {year, month});
+        }
+    }
+
+    private static int implDaysInMonth(int year, int month) {
         needMonth(month);
         needYear(year);
         return dim(year, month);
@@ -326,12 +479,28 @@ public final class DateCalc {
 
     /** うるう年か。 */
     public static boolean isLeapYear(int year) {
+        try {
+            return implIsLeapYear(year);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_IS_LEAP_YEAR, new Object[] {year});
+        }
+    }
+
+    private static boolean implIsLeapYear(int year) {
         needYear(year);
         return isLeap(year);
     }
 
     /** 年の何日目か（1〜366）。 */
     public static int dayOfYear(LocalDate date) {
+        try {
+            return implDayOfYear(date);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DAY_OF_YEAR, new Object[] {date});
+        }
+    }
+
+    private static int implDayOfYear(LocalDate date) {
         int n = ordOf(date);
         int y = fromOrd(n)[0];
         return n - toOrd(y, 1, 1) + 1;
@@ -339,6 +508,14 @@ public final class DateCalc {
 
     /** 年月（YYYY-MM）に n か月を足す。 */
     public static String addYearMonth(String ym, int n) {
+        try {
+            return implAddYearMonth(ym, n);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ADD_YEAR_MONTH, new Object[] {ym, n});
+        }
+    }
+
+    private static String implAddYearMonth(String ym, int n) {
         int[] v = DateCore.parseYm(ym);
         int[] r = ymAdd(v[0], v[1], n);
         return DateCore.fmtYm(r[0], r[1]);
@@ -346,6 +523,14 @@ public final class DateCalc {
 
     /** 年月（YYYY-MM）の月数の差（to - from）。 */
     public static int diffYearMonth(String fromYm, String toYm) {
+        try {
+            return implDiffYearMonth(fromYm, toYm);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DIFF_YEAR_MONTH, new Object[] {fromYm, toYm});
+        }
+    }
+
+    private static int implDiffYearMonth(String fromYm, String toYm) {
         int[] f = DateCore.parseYm(fromYm);
         int[] t = DateCore.parseYm(toYm);
         return (t[0] * 12 + t[1]) - (f[0] * 12 + f[1]);
@@ -353,6 +538,14 @@ public final class DateCalc {
 
     /** 両端を含む年月（YYYY-MM）の一覧。from が後なら空。3,700 個を超えると RANGE。 */
     public static List<String> listYearMonths(String fromYm, String toYm) {
+        try {
+            return implListYearMonths(fromYm, toYm);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_LIST_YEAR_MONTHS, new Object[] {fromYm, toYm});
+        }
+    }
+
+    private static List<String> implListYearMonths(String fromYm, String toYm) {
         int[] f = DateCore.parseYm(fromYm);
         int[] t = DateCore.parseYm(toYm);
         int cnt = (t[0] * 12 + t[1]) - (f[0] * 12 + f[1]) + 1;
@@ -373,18 +566,42 @@ public final class DateCalc {
     // ---------------------------------------------------------------- 週
     /** 週の最初の日（start 0 月曜始まり・1 日曜始まり）。 */
     public static LocalDate weekStart(LocalDate date, int start) {
+        try {
+            return implWeekStart(date, start);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_WEEK_START, new Object[] {date, start});
+        }
+    }
+
+    private static LocalDate implWeekStart(LocalDate date, int start) {
         int n = ordOf(date);
         return dateOf((long) n - weekOffset(n, start));
     }
 
     /** 週の最後の日。 */
     public static LocalDate weekEnd(LocalDate date, int start) {
+        try {
+            return implWeekEnd(date, start);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_WEEK_END, new Object[] {date, start});
+        }
+    }
+
+    private static LocalDate implWeekEnd(LocalDate date, int start) {
         int n = ordOf(date);
         return dateOf((long) n - weekOffset(n, start) + 6);
     }
 
     /** ISO 週番号（1〜53）。 */
     public static int isoWeek(LocalDate date) {
+        try {
+            return implIsoWeek(date);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ISO_WEEK, new Object[] {date});
+        }
+    }
+
+    private static int implIsoWeek(LocalDate date) {
         int n = ordOf(date);
         int th = n - isoWd(n) + 4; // その週の木曜日
         int y = fromOrd(th)[0];
@@ -393,6 +610,14 @@ public final class DateCalc {
 
     /** ISO 週番号の年。 */
     public static int isoWeekYear(LocalDate date) {
+        try {
+            return implIsoWeekYear(date);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ISO_WEEK_YEAR, new Object[] {date});
+        }
+    }
+
+    private static int implIsoWeekYear(LocalDate date) {
         int n = ordOf(date);
         int th = n - isoWd(n) + 4;
         return fromOrd(th)[0];
@@ -400,6 +625,14 @@ public final class DateCalc {
 
     /** 1 日を含む週を第 1 週として、何週目か。 */
     public static int weekOfMonth(LocalDate date, int start) {
+        try {
+            return implWeekOfMonth(date, start);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_WEEK_OF_MONTH, new Object[] {date, start});
+        }
+    }
+
+    private static int implWeekOfMonth(LocalDate date, int start) {
         int[] v = fromOrd(ordOf(date));
         int off = weekOffset(toOrd(v[0], v[1], 1), start);
         return (off + v[2] - 1) / 7 + 1;
@@ -408,6 +641,14 @@ public final class DateCalc {
     // ---------------------------------------------------------------- 年度・期
     /** 年度（名前は始まる年。4 月始まりで 2027-03-31 は 2026 年度）。 */
     public static int fiscalYear(LocalDate date, int startMonth) {
+        try {
+            return implFiscalYear(date, startMonth);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_FISCAL_YEAR, new Object[] {date, startMonth});
+        }
+    }
+
+    private static int implFiscalYear(LocalDate date, int startMonth) {
         needStart(startMonth);
         int[] v = fromOrd(ordOf(date));
         return v[1] >= startMonth ? v[0] : v[0] - 1;
@@ -415,6 +656,14 @@ public final class DateCalc {
 
     /** 年度の最初の日。 */
     public static LocalDate fiscalYearStart(int fiscalYear, int startMonth) {
+        try {
+            return implFiscalYearStart(fiscalYear, startMonth);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_FISCAL_YEAR_START, new Object[] {fiscalYear, startMonth});
+        }
+    }
+
+    private static LocalDate implFiscalYearStart(int fiscalYear, int startMonth) {
         needStart(startMonth);
         needYear(fiscalYear);
         return dateOf(toOrd(fiscalYear, startMonth, 1));
@@ -422,6 +671,14 @@ public final class DateCalc {
 
     /** 年度の最後の日。 */
     public static LocalDate fiscalYearEnd(int fiscalYear, int startMonth) {
+        try {
+            return implFiscalYearEnd(fiscalYear, startMonth);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_FISCAL_YEAR_END, new Object[] {fiscalYear, startMonth});
+        }
+    }
+
+    private static LocalDate implFiscalYearEnd(int fiscalYear, int startMonth) {
         needStart(startMonth);
         needYear(fiscalYear);
         if (startMonth == 1) {
@@ -433,12 +690,28 @@ public final class DateCalc {
 
     /** 年度の四半期（1〜4）。 */
     public static int fiscalQuarter(LocalDate date, int startMonth) {
+        try {
+            return implFiscalQuarter(date, startMonth);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_FISCAL_QUARTER, new Object[] {date, startMonth});
+        }
+    }
+
+    private static int implFiscalQuarter(LocalDate date, int startMonth) {
         needStart(startMonth);
         return fiscalK(ordOf(date), startMonth)[2] / 3 + 1;
     }
 
     /** 四半期の最初の日。 */
     public static LocalDate quarterStart(LocalDate date, int startMonth) {
+        try {
+            return implQuarterStart(date, startMonth);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_QUARTER_START, new Object[] {date, startMonth});
+        }
+    }
+
+    private static LocalDate implQuarterStart(LocalDate date, int startMonth) {
         needStart(startMonth);
         int[] k = fiscalK(ordOf(date), startMonth);
         int[] r = ymAdd(k[0], k[1], -(k[2] % 3));
@@ -447,6 +720,14 @@ public final class DateCalc {
 
     /** 四半期の最後の日。 */
     public static LocalDate quarterEnd(LocalDate date, int startMonth) {
+        try {
+            return implQuarterEnd(date, startMonth);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_QUARTER_END, new Object[] {date, startMonth});
+        }
+    }
+
+    private static LocalDate implQuarterEnd(LocalDate date, int startMonth) {
         needStart(startMonth);
         int[] k = fiscalK(ordOf(date), startMonth);
         int[] r = ymAdd(k[0], k[1], 3 - (k[2] % 3)); // 次の四半期の最初の月
@@ -455,6 +736,14 @@ public final class DateCalc {
 
     /** 1 上期・2 下期。 */
     public static int fiscalHalf(LocalDate date, int startMonth) {
+        try {
+            return implFiscalHalf(date, startMonth);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_FISCAL_HALF, new Object[] {date, startMonth});
+        }
+    }
+
+    private static int implFiscalHalf(LocalDate date, int startMonth) {
         needStart(startMonth);
         return fiscalK(ordOf(date), startMonth)[2] < 6 ? 1 : 2;
     }
@@ -462,6 +751,14 @@ public final class DateCalc {
     // ---------------------------------------------------------------- 期間
     /** 2 つの期間（両端を含む）が重なるか。始めが終わりより後なら INVALID。 */
     public static boolean overlaps(LocalDate aFrom, LocalDate aTo, LocalDate bFrom, LocalDate bTo) {
+        try {
+            return implOverlaps(aFrom, aTo, bFrom, bTo);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_OVERLAPS, new Object[] {aFrom, aTo, bFrom, bTo});
+        }
+    }
+
+    private static boolean implOverlaps(LocalDate aFrom, LocalDate aTo, LocalDate bFrom, LocalDate bTo) {
         int af = ordOf(aFrom);
         int at = ordOf(aTo);
         int bf = ordOf(bFrom);
@@ -474,6 +771,14 @@ public final class DateCalc {
 
     /** 2 つの期間が重なる日数。 */
     public static int overlapDays(LocalDate aFrom, LocalDate aTo, LocalDate bFrom, LocalDate bTo) {
+        try {
+            return implOverlapDays(aFrom, aTo, bFrom, bTo);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_OVERLAP_DAYS, new Object[] {aFrom, aTo, bFrom, bTo});
+        }
+    }
+
+    private static int implOverlapDays(LocalDate aFrom, LocalDate aTo, LocalDate bFrom, LocalDate bTo) {
         int af = ordOf(aFrom);
         int at = ordOf(aTo);
         int bf = ordOf(bFrom);
@@ -486,6 +791,14 @@ public final class DateCalc {
 
     /** 期間の日付の一覧（weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ）。3,700 個を超えると RANGE。 */
     public static List<LocalDate> listDays(LocalDate from, LocalDate to, int weekdays) {
+        try {
+            return implListDays(from, to, weekdays);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_LIST_DAYS, new Object[] {from, to, weekdays});
+        }
+    }
+
+    private static List<LocalDate> implListDays(LocalDate from, LocalDate to, int weekdays) {
         int f = ordOf(from);
         int t = ordOf(to);
         if (weekdays < 1 || weekdays > 127) {
@@ -516,11 +829,27 @@ public final class DateCalc {
     // ---------------------------------------------------------------- 暦の周辺
     /** 元号（令和 など）。1873-01-01〜2099-12-31 の外は RANGE。 */
     public static String eraOf(LocalDate date) {
+        try {
+            return implEraOf(date);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_ERA_OF, new Object[] {date});
+        }
+    }
+
+    private static String implEraOf(LocalDate date) {
         return DateCore.eraOfOrd(ordOf(date)).name;
     }
 
     /** 元号の年（元年は 1）。 */
     public static int eraYear(LocalDate date) {
+        try {
+            return implEraYear(date);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_ERA_YEAR, new Object[] {date});
+        }
+    }
+
+    private static int implEraYear(LocalDate date) {
         int n = ordOf(date);
         return DateCore.eraYear(n, DateCore.eraOfOrd(n));
     }
@@ -536,6 +865,14 @@ public final class DateCalc {
 
     /** 元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE。 */
     public static int toSeireki(String era, int year) {
+        try {
+            return implToSeireki(era, year);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_TO_SEIREKI, new Object[] {era, year});
+        }
+    }
+
+    private static int implToSeireki(String era, int year) {
         EraRow e = eraByName(era);
         if (e == null || year < 1) {
             throw invalid("元号か年が不正です", DatesCalcErrorCodes.BAD_ERA_NAME_OR_YEAR);
@@ -632,6 +969,14 @@ public final class DateCalc {
      * 年が 00・その元号に無い年・rule が 0/1 以外は INVALID、1873〜2099 年の外は RANGE。
      */
     public static int yearFromCode(String text, int rule) {
+        try {
+            return implYearFromCode(text, rule);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_YEAR_FROM_CODE, new Object[] {text, rule});
+        }
+    }
+
+    private static int implYearFromCode(String text, int rule) {
         int[] gy = splitCode(text, 3);
         return codeYear(gy[0], gy[1], needRule(rule));
     }
@@ -647,6 +992,14 @@ public final class DateCalc {
      * （rule 0 の {@code "4310501"} = 平成 31 年 5 月 1 日 など）は INVALID。
      */
     public static LocalDate fromCode(String text, int rule) {
+        try {
+            return implFromCode(text, rule);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_FROM_CODE, new Object[] {text, rule});
+        }
+    }
+
+    private static LocalDate implFromCode(String text, int rule) {
         int[] gy = splitCode(text, 7);
         int r = needRule(rule);
         int y = codeYear(gy[0], gy[1], r);
@@ -669,6 +1022,14 @@ public final class DateCalc {
 
     /** 日付を元号の番号つきの 7 けた {@code GYYMMDD} にする（例 2022-04-01 → {@code "5040401"}）。1873-01-01〜2099-12-31 の外は RANGE。 */
     public static String toCode(LocalDate date, int rule) {
+        try {
+            return implToCode(date, rule);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_TO_CODE, new Object[] {date, rule});
+        }
+    }
+
+    private static String implToCode(LocalDate date, int rule) {
         int n = ordOf(date);
         DateCore.eraOfOrd(n); // 1873〜2099 年の外は RANGE（rule より先）
         int r = needRule(rule);
@@ -684,6 +1045,14 @@ public final class DateCalc {
 
     /** 元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。決まりは {@link #fromCode(String, int)} と同じ。 */
     public static String codeToYmd(String text, int rule) {
+        try {
+            return implCodeToYmd(text, rule);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_CODE_TO_YMD, new Object[] {text, rule});
+        }
+    }
+
+    private static String implCodeToYmd(String text, int rule) {
         int[] v = fromOrd(ordOf(fromCode(text, rule)));
         return DateCore.zpad(v[0], 4) + DateCore.zpad(v[1], 2) + DateCore.zpad(v[2], 2);
     }
@@ -698,6 +1067,14 @@ public final class DateCalc {
      * 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
      */
     public static String ymdToCode(String text, int rule) {
+        try {
+            return implYmdToCode(text, rule);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_YMD_TO_CODE, new Object[] {text, rule});
+        }
+    }
+
+    private static String implYmdToCode(String text, int rule) {
         if (text == null || text.length() != 8 || !isDig(text)) {
             throw parseError("半角数字 8 けたで書いてください", DatesCalcErrorCodes.CODE_DIGITS);
         }
@@ -721,6 +1098,14 @@ public final class DateCalc {
      * rule 1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。style・rule の範囲外は INVALID。
      */
     public static String formatWithRule(LocalDate date, int style, int rule) {
+        try {
+            return implFormatWithRule(date, style, rule);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_FORMAT_WITH_RULE, new Object[] {date, style, rule});
+        }
+    }
+
+    private static String implFormatWithRule(LocalDate date, int style, int rule) {
         int n = ordOf(date);
         DateCore.eraOfOrd(n); // 1873〜2099 年の外は RANGE（style・rule より先）
         if (style < 0 || style > 3) {
@@ -745,6 +1130,14 @@ public final class DateCalc {
 
     /** 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）。 */
     public static String etoOfYear(int year) {
+        try {
+            return implEtoOfYear(year);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ETO_OF_YEAR, new Object[] {year});
+        }
+    }
+
+    private static String implEtoOfYear(int year) {
         needYear(year);
         int i = Math.floorMod(year - 4, 60); // 4 年が甲子
         return STEMS.substring(i % 10, i % 10 + 1) + BRANCHES.substring(i % 12, i % 12 + 1);
@@ -752,6 +1145,14 @@ public final class DateCalc {
 
     /** 日の干支（60 日の周期。2000-01-01 は戊午）。 */
     public static String etoOfDay(LocalDate date) {
+        try {
+            return implEtoOfDay(date);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ETO_OF_DAY, new Object[] {date});
+        }
+    }
+
+    private static String implEtoOfDay(LocalDate date) {
         int n = ordOf(date);
         int i = (n + 1721425 + 49) % 60; // 通日 + 1721425 = ユリウス通日。(JDN + 49) mod 60 が 0 なら甲子
         return STEMS.substring(i % 10, i % 10 + 1) + BRANCHES.substring(i % 12, i % 12 + 1);
@@ -759,6 +1160,14 @@ public final class DateCalc {
 
     /** 基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる）。 */
     public static int schoolGrade(LocalDate birth, LocalDate on) {
+        try {
+            return implSchoolGrade(birth, on);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_AGES_SCHOOL_GRADE, new Object[] {birth, on});
+        }
+    }
+
+    private static int implSchoolGrade(LocalDate birth, LocalDate on) {
         int b = ordOf(birth);
         int o = ordOf(on);
         if (o < b) {

@@ -34,4 +34,9 @@ public enum DoitsuErrorCodes {
 
     /// 列の番号が表の幅を超えています
     public static let columnBeyondWidth = "HK-DOITSU-0011"
+
+    // エラーの文に足す引数の指定（内部用。ComErrorDetail.swift の lookAt に渡す。公開しない）
+    static let LOOK_SCORE_PAIR = "a,b,spec|HK-DOITSU-0001=2 HK-DOITSU-0002=2 HK-DOITSU-0004=2"
+    static let LOOK_CLUSTER_GROUP = "rows,spec|HK-DOITSU-0001=1 HK-DOITSU-0002=1 HK-DOITSU-0004=1 HK-DOITSU-0007=1 HK-DOITSU-0011=0"
+    static let LOOK_CLUSTER_PAIRS = "rows,spec|HK-DOITSU-0001=1 HK-DOITSU-0002=1 HK-DOITSU-0004=1 HK-DOITSU-0007=1 HK-DOITSU-0011=0"
 }

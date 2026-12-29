@@ -1,0 +1,45 @@
+# ありえない値の正解表（delta）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+delta.diff.added	1|a	1|a;2|b						!INVALID@key
+delta.diff.added	1|a	1|a;2|b						!INVALID@spec
+delta.diff.added	1|a	1|a;2|b	 key=1					!INVALID@ key
+delta.diff.added	1|a	1|a;2|b	key=					!INVALID@key
+delta.diff.added	1|a	;	key=1					!INVALID@after:2
+delta.diff.added	;	1|a;2|b	key=1					!INVALID@before:2
+delta.diff.changed_columns	1|a|x;2|b|y	1|a|z;2|c|y						!INVALID@key
+delta.diff.changed_columns	1|a|x;2|b|y	1|a|z;2|c|y						!INVALID@spec
+delta.diff.changed_columns	1|a|x;2|b|y	1|a|z;2|c|y	 key=1					!INVALID@ key
+delta.diff.changed_columns	1|a|x;2|b|y	1|a|z;2|c|y	key=					!INVALID@key
+delta.diff.changed_columns	1|a|x;2|b|y	;	key=1					!INVALID@after:2
+delta.diff.changed_columns	;	1|a|z;2|c|y	key=1					!INVALID@before:2
+delta.diff.changed_rows	9|b|2	17|n|1						!INVALID@key
+delta.diff.changed_rows	9|b|2	17|n|1						!INVALID@spec
+delta.diff.changed_rows	9|b|2	17|n|1	 key=1					!INVALID@ key
+delta.diff.changed_rows	9|b|2	17|n|1	key=					!INVALID@key
+delta.diff.changed_rows	9|b|2	;	key=1					!INVALID@after:2
+delta.diff.changed_rows	;	17|n|1	key=1					!INVALID@before:2
+delta.diff.deleted	1|a;2|b	1|a						!INVALID@key
+delta.diff.deleted	1|a;2|b	1|a						!INVALID@spec
+delta.diff.deleted	1|a;2|b	1|a	 key=1					!INVALID@ key
+delta.diff.deleted	1|a;2|b	1|a	key=					!INVALID@key
+delta.diff.deleted	1|a;2|b	;	key=1					!INVALID@after:2
+delta.diff.deleted	;	1|a	key=1					!INVALID@before:2
+delta.diff.diff	;	a	key=1					!INVALID@before:2
+delta.diff.diff	a|	;	key=1					!INVALID@after:2
+delta.diff.diff	a|	a						!INVALID@key
+delta.diff.diff	a|	a						!INVALID@spec
+delta.diff.diff	a|	a	 key=1					!INVALID@ key
+delta.diff.diff	a|	a	key=					!INVALID@key
+delta.diff.is_same	1|a	1|a						!INVALID@key
+delta.diff.is_same	1|a	1|a						!INVALID@spec
+delta.diff.is_same	1|a	1|a	 key=1					!INVALID@ key
+delta.diff.is_same	1|a	1|a	key=					!INVALID@key
+delta.diff.is_same	1|a	;	key=1					!INVALID@after:2
+delta.diff.is_same	;	1|a	key=1					!INVALID@before:2
+delta.diff.summary	1|a;2|b	1|a;2|c;3|d						!INVALID@key
+delta.diff.summary	1|a;2|b	1|a;2|c;3|d						!INVALID@spec
+delta.diff.summary	1|a;2|b	1|a;2|c;3|d	 key=1					!INVALID@ key
+delta.diff.summary	1|a;2|b	1|a;2|c;3|d	key=					!INVALID@key
+delta.diff.summary	1|a;2|b	;	key=1					!INVALID@after:2
+delta.diff.summary	;	1|a;2|c;3|d	key=1					!INVALID@before:2

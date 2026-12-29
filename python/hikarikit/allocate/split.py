@@ -5,6 +5,8 @@ from hikarikit.money import Rounding, Tax
 
 from . import error_codes as ec
 from ._dec import AMOUNT_LIMIT, amount_ok, check_enum, check_longs, need_items
+from . import error_codes as ek
+from ..com_error_detail import look
 
 REMAINDER_MODES = 4     # 0 最大剰余法・1 先頭に寄せる・2 最後に寄せる・3 四捨五入して最後で調整
 
@@ -48,6 +50,7 @@ class Split(object):
     """按分・均等割り・値引きの配分・消費税の明細への戻し。金額は整数（円）。"""
 
     @staticmethod
+    @look(ek.LOOK_SPLIT_BY_RATIO)
     def by_ratio(total, weights, remainder):
         """total を重み（0 以上の整数の一覧）の比で配る。合計は必ず total に合う。負の total は絶対値で配って符号を戻す。
 
@@ -61,6 +64,7 @@ class Split(object):
         return _by_ratio(total, weights, remainder)
 
     @staticmethod
+    @look(ek.LOOK_SPLIT_EQUAL)
     def equal(total, n, remainder):
         """total を n 等分する。remainder: 0 先頭から 1 円ずつ・1 最後から 1 円ずつ・2 先頭にまとめる・3 最後にまとめる。
         n < 1 は !INVALID、n > 1000・|total| ≥ 10^15 は !RANGE。負の total は符号を戻す。"""
@@ -103,6 +107,7 @@ class Split(object):
         return _discount_shares(list(amounts), discount, remainder)
 
     @staticmethod
+    @look(ek.LOOK_SPLIT_DISCOUNT)
     def discount(amounts, discount, remainder):
         """明細ごとの値引きの配分。値引きの合計を明細の金額の比で配り、**値引き後の金額**を返す（``discount_shares`` を引いた残り）。
         明細が空・負の金額・値引きが負・値引きが合計より大きいは !INVALID。値引き 0 はそのまま返す。
@@ -122,6 +127,7 @@ class Split(object):
         return [a - s for a, s in zip(amounts, sh)]
 
     @staticmethod
+    @look(ek.LOOK_SPLIT_TAX_TO_LINES)
     def tax_to_lines(nets, rate, rounding, remainder):
         """税抜の合計に 1 回だけ消費税を計算し（money の ``Tax.tax_of_net``）、その税を明細の税抜金額の比で配る。
         行は ``[税抜, 消費税, 税込]``（文字列）。税率 0〜100 以外・明細が空・負の金額は !INVALID、合計 ≥ 10^15 は !RANGE。合計 0 なら全行 0。"""

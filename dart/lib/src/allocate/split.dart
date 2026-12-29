@@ -4,6 +4,7 @@ import '../money/rounding.dart';
 import '../money/tax.dart';
 import 'allocate_dec.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 const int _remainderModes = 4; // 0 最大剰余法・1 先頭に寄せる・2 最後に寄せる・3 四捨五入して最後で調整
 
@@ -94,6 +95,15 @@ abstract final class AllocateSplit {
   /// total を重み（0 以上の整数の一覧）の比で配る。合計は必ず total に合う。負の total は絶対値で配って符号を戻す。
   /// remainder: 0 最大剰余法・1 先頭に寄せる・2 最後に寄せる・3 四捨五入して最後で調整。
   static List<int> byRatio(int total, List<int> weights, int remainder) {
+    try {
+      return _origByRatio(total, weights, remainder);
+    } catch (lookErr) {
+      lookAt(lookErr, AllocateErrorLook.splitByRatio, [total, weights, remainder]);
+      rethrow;
+    }
+  }
+
+  static List<int> _origByRatio(int total, List<int> weights, int remainder) {
     checkEnum(remainder, _remainderModes);
     checkLongs([total]);
     checkLongs(weights);
@@ -103,6 +113,15 @@ abstract final class AllocateSplit {
 
   /// total を n 等分する。remainder: 0 先頭から 1 円ずつ・1 最後から 1 円ずつ・2 先頭にまとめる・3 最後にまとめる。
   static List<int> equal(int total, int n, int remainder) {
+    try {
+      return _origEqual(total, n, remainder);
+    } catch (lookErr) {
+      lookAt(lookErr, AllocateErrorLook.splitEqual, [total, n, remainder]);
+      rethrow;
+    }
+  }
+
+  static List<int> _origEqual(int total, int n, int remainder) {
     checkEnum(remainder, 4);
     checkLongs([total]);
     if (n < 1) throw invalid(null, '人数が 1 未満です', AllocateErrorCodes.peopleLessThan1);
@@ -143,6 +162,15 @@ abstract final class AllocateSplit {
 
   /// 明細ごとの値引きの配分。値引きの合計を明細の金額の比で配り、**値引き後の金額**を返す。
   static List<int> discount(List<int> amounts, int discount, int remainder) {
+    try {
+      return _origDiscount(amounts, discount, remainder);
+    } catch (lookErr) {
+      lookAt(lookErr, AllocateErrorLook.splitDiscount, [amounts, discount, remainder]);
+      rethrow;
+    }
+  }
+
+  static List<int> _origDiscount(List<int> amounts, int discount, int remainder) {
     checkEnum(remainder, _remainderModes);
     checkLongs(amounts);
     checkLongs([discount]);
@@ -162,6 +190,15 @@ abstract final class AllocateSplit {
   /// 税抜の合計に 1 回だけ消費税を計算し（money の `Tax.taxOfNet`）、その税を明細の税抜金額の比で配る。
   /// 行は `[税抜, 消費税, 税込]`（文字列）。
   static List<List<String>> taxToLines(List<int> nets, int rate, int rounding, int remainder) {
+    try {
+      return _origTaxToLines(nets, rate, rounding, remainder);
+    } catch (lookErr) {
+      lookAt(lookErr, AllocateErrorLook.splitTaxToLines, [nets, rate, rounding, remainder]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origTaxToLines(List<int> nets, int rate, int rounding, int remainder) {
     checkEnum(rounding, 4);
     checkEnum(remainder, _remainderModes);
     checkLongs(nets);

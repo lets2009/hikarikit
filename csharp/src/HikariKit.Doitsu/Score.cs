@@ -333,19 +333,26 @@ namespace MileageTechno.HikariKit.Doitsu
         /// </summary>
         public static PairScore Pair(IReadOnlyList<string> a, IReadOnlyList<string> b, string spec)
         {
-            if (a == null) throw new ArgumentNullException(nameof(a));
-            if (b == null) throw new ArgumentNullException(nameof(b));
-            Spec sp = ParseSpec(spec, "fields");
-            int[] per = new int[sp.Fields.Count];
-            int s = ScoreOf(new NormRow(a, sp.Fields), new NormRow(b, sp.Fields), sp.Fields, per);
-            var cols = new List<int>();
-            var pts = new List<int?>();
-            for (int i = 0; i < per.Length; i++)
+            try
             {
-                cols.Add(sp.Fields[i].Col);
-                pts.Add(per[i] < 0 ? (int?)null : per[i]);
+                if (a == null) throw new ArgumentNullException(nameof(a));
+                if (b == null) throw new ArgumentNullException(nameof(b));
+                Spec sp = ParseSpec(spec, "fields");
+                int[] per = new int[sp.Fields.Count];
+                int s = ScoreOf(new NormRow(a, sp.Fields), new NormRow(b, sp.Fields), sp.Fields, per);
+                var cols = new List<int>();
+                var pts = new List<int?>();
+                for (int i = 0; i < per.Length; i++)
+                {
+                    cols.Add(sp.Fields[i].Col);
+                    pts.Add(per[i] < 0 ? (int?)null : per[i]);
+                }
+                return new PairScore(s, cols, pts);
             }
-            return new PairScore(s, cols, pts);
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DoitsuErrorCodes.LookScorePair, new object[] { a, b, spec }))
+            {
+                throw;
+            }
         }
     }
 }

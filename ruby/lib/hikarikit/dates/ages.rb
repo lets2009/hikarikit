@@ -14,12 +14,18 @@ module HikariKit
         a = on.year - birth.year
         a -= 1 if on.month * 100 + on.day < birth.month * 100 + birth.day
         a
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_AGES_AGE, [birth, on])
+        raise
       end
 
       # 小学校に入学する年（その年の 4 月に入学）。4/1 生まれは前の学年になる。
       def school_entry_year(birth)
         md = birth.month * 100 + birth.day
         md <= 401 ? birth.year + 6 : birth.year + 7
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_AGES_SCHOOL_ENTRY_YEAR, [birth])
+        raise
       end
     end
   end

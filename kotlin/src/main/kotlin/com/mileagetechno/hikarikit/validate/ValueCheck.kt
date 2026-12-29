@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.validate
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.date.HikariKitDateException
@@ -112,6 +113,14 @@ object ValueCheck {
     /** DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる。 */
     @JvmStatic
     fun isDecimal(t: String, prec: Int, scale: Int): Boolean {
+        try {
+            return isDecimalImpl(t, prec, scale)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_IS_DECIMAL, arrayOf<Any?>(t, prec, scale))
+        }
+    }
+
+    private fun isDecimalImpl(t: String, prec: Int, scale: Int): Boolean {
         if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_DECIMAL_SPEC)
         val body = if (t.startsWith("+") || t.startsWith("-")) t.substring(1) else t
         val dot = body.indexOf('.')
@@ -126,6 +135,14 @@ object ValueCheck {
     /** 日付の形か調べる（mode 0 YYYY-MM-DD・1 区切り違いも・2 和暦などの読み取りで読めるか）。 */
     @JvmStatic
     fun isDate(t: String, mode: Int): Boolean {
+        try {
+            return isDateImpl(t, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_IS_DATE, arrayOf<Any?>(t, mode))
+        }
+    }
+
+    private fun isDateImpl(t: String, mode: Int): Boolean {
         if (mode < 0 || mode > 2) throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM)
         if (mode == 2) return dateOk(t)
         if (dateParts(t, "-") != null) return true
@@ -135,6 +152,14 @@ object ValueCheck {
     /** 時刻の形か調べる（mode 0 HH:MM・1 24:00 も・2 HH:MM:SS）。 */
     @JvmStatic
     fun isTime(t: String, mode: Int): Boolean {
+        try {
+            return isTimeImpl(t, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_IS_TIME, arrayOf<Any?>(t, mode))
+        }
+    }
+
+    private fun isTimeImpl(t: String, mode: Int): Boolean {
         if (mode < 0 || mode > 2) throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM)
         val n = if (mode == 2) 8 else 5
         if (t.length != n || t[2] != ':' || (mode == 2 && t[5] != ':')) return false
@@ -160,6 +185,14 @@ object ValueCheck {
     /** 郵便番号の形か調べる（存在は調べない）。 */
     @JvmStatic
     fun isPostal(t: String, mode: Int): Boolean {
+        try {
+            return isPostalImpl(t, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_IS_POSTAL, arrayOf<Any?>(t, mode))
+        }
+    }
+
+    private fun isPostalImpl(t: String, mode: Int): Boolean {
         if (mode < 0 || mode > 1) throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM)
         if (t.length == 8 && t[3] == '-') return isDig(t.substring(0, 3)) && isDig(t.substring(4))
         return mode == 1 && t.length == 7 && isDig(t)
@@ -168,6 +201,14 @@ object ValueCheck {
     /** メールアドレスの形か調べる。 */
     @JvmStatic
     fun isEmail(t: String, mode: Int): Boolean {
+        try {
+            return isEmailImpl(t, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_IS_EMAIL, arrayOf<Any?>(t, mode))
+        }
+    }
+
+    private fun isEmailImpl(t: String, mode: Int): Boolean {
         if (mode < 0 || mode > 1) throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM)
         if (MigrateCore.cpLen(t) > 254) return false
         val at = t.indexOf('@')
@@ -195,6 +236,14 @@ object ValueCheck {
     /** 使える文字の種類だけでできているか調べる（classes は 1〜2047 のビットの和）。 */
     @JvmStatic
     fun isCharset(t: String, classes: Int): Boolean {
+        try {
+            return isCharsetImpl(t, classes)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_IS_CHARSET, arrayOf<Any?>(t, classes))
+        }
+    }
+
+    private fun isCharsetImpl(t: String, classes: Int): Boolean {
         if (classes < 1 || classes > 2047) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_CHARSET_CLASSES)
         var i = 0
         while (i < t.length) {
@@ -214,6 +263,14 @@ object ValueCheck {
     /** 型（マスク）に合うか調べる（999-9999 など）。 */
     @JvmStatic
     fun matchesMask(t: String, mask: String): Boolean {
+        try {
+            return matchesMaskImpl(t, mask)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_MATCHES_MASK, arrayOf<Any?>(t, mask))
+        }
+    }
+
+    private fun matchesMaskImpl(t: String, mask: String): Boolean {
         val m = maskParse(mask)
         if (m.isEmpty()) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_MASK)
         if (MigrateCore.cpLen(t) != m.size) return false
@@ -230,6 +287,12 @@ object ValueCheck {
 
     /** 2 つの数を比べる（-1・0・1）。 */
     @JvmStatic
-    fun compareDecimal(a: String, b: String): Int =
+    fun compareDecimal(a: String, b: String): Int = try {
+        compareDecimalImpl(a, b)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_COMPARE_DECIMAL, arrayOf<Any?>(a, b))
+    }
+
+    private fun compareDecimalImpl(a: String, b: String): Int =
         MigrateCore.decCmp(MigrateCore.readNumber(a, 0), MigrateCore.readNumber(b, 0))
 }

@@ -289,6 +289,14 @@ select uf_test.chk('payment', '!INVALID[HK-DATE-0009]', $uf$(hikarikit.dates_bus
 select uf_test.chk('payment', '!INVALID[HK-DATE-0009]', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', -1, 1, 0, 0, 7, '{}'::date[]))::text$uf$, '番号まで');
 select uf_test.chk('payment', '!INVALID[HK-DATE-0009]', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 0, 1, -1, 0, 7, '{}'::date[]))::text$uf$, '番号まで');
 select uf_test.chk('payment', '2026-12-31', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 0, 0, 0, 0, 7, '{}'::date[]))::text$uf$);
+select uf_test.chk('payment', '2027-01-31', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 31, 1, 31, 0, 7, '{}'::date[]))::text$uf$);
+select uf_test.chk('payment', '2027-01-31', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 99, 1, 99, 0, 7, '{}'::date[]))::text$uf$);
+select uf_test.chk('payment', '!INVALID[HK-DATE-0009]', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 32, 1, 0, 0, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('payment', '!INVALID[HK-DATE-0009]', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 98, 1, 0, 0, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('payment', '!INVALID[HK-DATE-0009]', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 100, 1, 0, 0, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('payment', '!INVALID[HK-DATE-0009]', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 0, 1, 32, 0, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('payment', '!INVALID[HK-DATE-0009]', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 0, 1, 98, 0, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('payment', '!INVALID[HK-DATE-0009]', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 0, 1, 100, 0, 7, '{}'::date[]))::text$uf$, '番号まで');
 select uf_test.chk('bd_nth', '2026-12-01', $uf$(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 12, 1, 7, '{}'::date[]))::text$uf$);
 select uf_test.chk('bd_nth', '2026-12-31', $uf$(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 12, -1, 7, '{}'::date[]))::text$uf$);
 select uf_test.chk('bd_nth', '2026-12-28', $uf$(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 12, -1, 15, '{}'::date[]))::text$uf$);
@@ -352,6 +360,32 @@ select uf_test.chk('errcode', '!INVALID[HK-DATE-0007]', $uf$(hikarikit.dates_age
 select uf_test.chk('errcode', '!INVALID[HK-DATE-0009]', $uf$(hikarikit.dates_business_calendar_payment_date(date '1874-11-29', 7, -1, 1, 1, 8, '{}'::date[]))::text$uf$, '番号まで');
 select uf_test.chk('errcode', '!INVALID[HK-DATE-0010]', $uf$(hikarikit.dates_business_calendar_nth_business_day_of_month(0, 0, 1, 0, '{}'::date[]))::text$uf$, '番号まで');
 select uf_test.chk('errcode', '!INVALID[HK-DATE-0012]', $uf$(hikarikit.dates_business_calendar_nth_business_day_of_month(1, 1, 366, 0, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-DATE-0007]', $uf$(hikarikit.dates_ages_age(date '2000-02-29', date '0001-01-01'))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-DATE-0007]', $uf$(hikarikit.dates_ages_age(date '2100-01-01', date '2026-12-08'))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0001]', $uf$(hikarikit.dates_business_calendar_add_business_days(date '0001-01-01', 1, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0001]', $uf$(hikarikit.dates_business_calendar_add_business_days(date '2024-02-28', 1000000, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0002]', $uf$(hikarikit.dates_business_calendar_add_business_days(date '9999-12-31', 1, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0001]', $uf$(hikarikit.dates_business_calendar_adjust(date '0001-01-01', 3, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-COM-0001]', $uf$(hikarikit.dates_business_calendar_adjust(date '2026-01-31', 5, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0001]', $uf$(hikarikit.dates_business_calendar_adjust(date '9999-12-31', 2, -1, array[date '9999-12-31']::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0001]', $uf$(hikarikit.dates_business_calendar_count_business_days(date '0001-01-01', date '2024-02-29', 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0001]', $uf$(hikarikit.dates_business_calendar_count_business_days(date '2024-02-01', date '0001-01-01', 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0001]', $uf$(case when hikarikit.dates_business_calendar_is_business_day(date '0001-01-01', 7, '{}'::date[]) then '1' else '0' end)$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0011]', $uf$(hikarikit.dates_business_calendar_nth_business_day_of_month(0, 8, 10, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-DATE-0010]', $uf$(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 0, 10, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-DATE-0010]', $uf$(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 8, 0, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-DATE-0012]', $uf$(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 8, 1000000, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0001]', $uf$(hikarikit.dates_business_calendar_payment_date(date '0001-01-01', 20, 1, 10, 1, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-DATE-0009]', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-21', -1, 1, 10, 1, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-DATE-0009]', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-21', 20, -1, 10, 1, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-DATE-0009]', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-21', 20, 1, -1, 1, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-COM-0001]', $uf$(hikarikit.dates_business_calendar_payment_date(date '2026-12-21', 20, 1, 10, 5, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0002]', $uf$(hikarikit.dates_business_calendar_payment_date(date '9999-12-31', 20, 1, 10, 1, 7, '{}'::date[]))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0001]', $uf$(case when hikarikit.dates_holidays_is_holiday(date '0001-01-01') then '1' else '0' end)$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0001]', $uf$(hikarikit.dates_holidays_name_of(date '0001-01-01'))$uf$, '番号まで');
+select uf_test.chk('bad', '!RANGE[HK-DATE-0003]', $uf$(hikarikit.dates_wareki_format(date '0001-01-01', 0))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-COM-0001]', $uf$(hikarikit.dates_wareki_format(date '1873-01-01', 4))$uf$, '番号まで');
+select uf_test.chk('bad', '!PARSE[HK-DATE-0006]', $uf$(hikarikit.dates_wareki_parse(''))::text$uf$, '番号まで');
 \o /dev/null
 create table uf_test.holiday_expect (day date primary key, name text not null);
 insert into uf_test.holiday_expect (day, name) values

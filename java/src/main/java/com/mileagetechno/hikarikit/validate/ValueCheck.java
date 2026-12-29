@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.validate;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.isDig;
 
 import com.mileagetechno.hikarikit.ComErrorCodes;
@@ -156,6 +157,14 @@ public final class ValueCheck {
 
     /** DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる。 */
     public static boolean isDecimal(String t, int prec, int scale) {
+        try {
+            return implIsDecimal(t, prec, scale);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_IS_DECIMAL, new Object[] {t, prec, scale});
+        }
+    }
+
+    private static boolean implIsDecimal(String t, int prec, int scale) {
         if (prec < 1 || prec > 38 || scale < 0 || scale > prec) {
             throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_DECIMAL_SPEC);
         }
@@ -175,6 +184,14 @@ public final class ValueCheck {
 
     /** 日付の形か調べる（mode 0 YYYY-MM-DD・1 区切り違いも・2 和暦などの読み取りで読めるか）。 */
     public static boolean isDate(String t, int mode) {
+        try {
+            return implIsDate(t, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_IS_DATE, new Object[] {t, mode});
+        }
+    }
+
+    private static boolean implIsDate(String t, int mode) {
         if (mode < 0 || mode > 2) {
             throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM);
         }
@@ -189,6 +206,14 @@ public final class ValueCheck {
 
     /** 時刻の形か調べる（mode 0 HH:MM・1 24:00 も・2 HH:MM:SS）。 */
     public static boolean isTime(String t, int mode) {
+        try {
+            return implIsTime(t, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_IS_TIME, new Object[] {t, mode});
+        }
+    }
+
+    private static boolean implIsTime(String t, int mode) {
         if (mode < 0 || mode > 2) {
             throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM);
         }
@@ -222,6 +247,14 @@ public final class ValueCheck {
 
     /** 郵便番号の形か調べる（存在は調べない）。 */
     public static boolean isPostal(String t, int mode) {
+        try {
+            return implIsPostal(t, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_IS_POSTAL, new Object[] {t, mode});
+        }
+    }
+
+    private static boolean implIsPostal(String t, int mode) {
         if (mode < 0 || mode > 1) {
             throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM);
         }
@@ -233,6 +266,14 @@ public final class ValueCheck {
 
     /** メールアドレスの形か調べる。 */
     public static boolean isEmail(String t, int mode) {
+        try {
+            return implIsEmail(t, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_IS_EMAIL, new Object[] {t, mode});
+        }
+    }
+
+    private static boolean implIsEmail(String t, int mode) {
         if (mode < 0 || mode > 1) {
             throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM);
         }
@@ -278,6 +319,14 @@ public final class ValueCheck {
 
     /** 使える文字の種類だけでできているか調べる（classes は 1〜2047 のビットの和）。 */
     public static boolean isCharset(String t, int classes) {
+        try {
+            return implIsCharset(t, classes);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_IS_CHARSET, new Object[] {t, classes});
+        }
+    }
+
+    private static boolean implIsCharset(String t, int classes) {
         if (classes < 1 || classes > 2047) {
             throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_CHARSET_CLASSES);
         }
@@ -299,6 +348,14 @@ public final class ValueCheck {
 
     /** 型（マスク）に合うか調べる（999-9999 など）。 */
     public static boolean matchesMask(String t, String mask) {
+        try {
+            return implMatchesMask(t, mask);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_MATCHES_MASK, new Object[] {t, mask});
+        }
+    }
+
+    private static boolean implMatchesMask(String t, String mask) {
         List<MaskItem> m = maskParse(mask);
         if (m.isEmpty()) {
             throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_MASK);
@@ -319,6 +376,14 @@ public final class ValueCheck {
 
     /** 2 つの数を比べる（-1・0・1）。 */
     public static int compareDecimal(String a, String b) {
+        try {
+            return implCompareDecimal(a, b);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_VALUE_COMPARE_DECIMAL, new Object[] {a, b});
+        }
+    }
+
+    private static int implCompareDecimal(String a, String b) {
         return MigrateCore.decCmp(MigrateCore.readNumber(a, 0), MigrateCore.readNumber(b, 0));
     }
 }

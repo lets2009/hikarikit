@@ -12,6 +12,8 @@ use MileageTechno\HikariKit\DatesCalc\Core;
 use MileageTechno\HikariKit\DatesCalc\DateCalc;
 use MileageTechno\HikariKit\DatesCalendar\CompanyCalendar;
 use MileageTechno\HikariKit\DatesTerms\ErrorCodes as DatesTermsErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\DatesTerms\ErrorCodes as LookCodes;
 
 /**
  * 契約の期間・保証・更新・通知の期限（関数 id dates.terms.contract_end ほか）。
@@ -150,34 +152,46 @@ final class Contract
     /** 開始日 start から期間 term の契約が満了する日。 */
     public static function contractEnd(DateTimeInterface $start, string $term, int $firstDay): DateTimeImmutable
     {
-        self::needFirstDay($firstDay);
-        list($kind, $n) = self::parsePeriod($term);
-        return Core::dateOf(self::periodEnd(self::firstBase(Core::ordOf($start), $firstDay), $kind, $n));
+        try {
+            self::needFirstDay($firstDay);
+            list($kind, $n) = self::parsePeriod($term);
+            return Core::dateOf(self::periodEnd(self::firstBase(Core::ordOf($start), $firstDay), $kind, $n));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_CONTRACT_END, [$start, $term, $firstDay]);
+        }
     }
 
     /** 引渡日 delivery の翌日から数えた保証期間の満了日。 */
     public static function warrantyEnd(DateTimeInterface $delivery, string $term): DateTimeImmutable
     {
-        list($kind, $n) = self::parsePeriod($term);
-        return Core::dateOf(self::periodEnd(Core::chk(Core::ordOf($delivery) + 1), $kind, $n));
+        try {
+            list($kind, $n) = self::parsePeriod($term);
+            return Core::dateOf(self::periodEnd(Core::chk(Core::ordOf($delivery) + 1), $kind, $n));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_WARRANTY_END, [$delivery, $term]);
+        }
     }
 
     /** 更新ごとの期間 term で n 回更新した後の満了日（n=0 は最初の期間の満了日。10,000 回まで）。 */
     public static function renewalEnd(DateTimeInterface $start, string $term, int $n, int $firstDay): DateTimeImmutable
     {
-        self::needFirstDay($firstDay);
-        list($kind, $k) = self::parsePeriod($term);
-        if ($n < 0) {
-            throw Err::invalid(null, '更新の回数が負です', DatesTermsErrorCodes::BAD_COUNT);
+        try {
+            self::needFirstDay($firstDay);
+            list($kind, $k) = self::parsePeriod($term);
+            if ($n < 0) {
+                throw Err::invalid(null, '更新の回数が負です', DatesTermsErrorCodes::BAD_COUNT);
+            }
+            if ($n > Util::RENEW_LIMIT) {
+                throw Err::range('更新の回数は 10000 までです', DatesTermsErrorCodes::TOO_MANY_RENEWALS);
+            }
+            $e = self::periodEnd(self::firstBase(Core::ordOf($start), $firstDay), $kind, $k);
+            for ($i = 0; $i < $n; $i++) {
+                $e = self::periodEnd(Core::chk($e + 1), $kind, $k);
+            }
+            return Core::dateOf($e);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_RENEWAL_END, [$start, $term, $n, $firstDay]);
         }
-        if ($n > Util::RENEW_LIMIT) {
-            throw Err::range('更新の回数は 10000 までです', DatesTermsErrorCodes::TOO_MANY_RENEWALS);
-        }
-        $e = self::periodEnd(self::firstBase(Core::ordOf($start), $firstDay), $kind, $k);
-        for ($i = 0; $i < $n; $i++) {
-            $e = self::periodEnd(Core::chk($e + 1), $kind, $k);
-        }
-        return Core::dateOf($e);
     }
 
     /**
@@ -187,26 +201,30 @@ final class Contract
      */
     public static function currentTerm(DateTimeInterface $start, string $term, DateTimeInterface $on, int $firstDay): array
     {
-        self::needFirstDay($firstDay);
-        list($kind, $k) = self::parsePeriod($term);
-        $s = Core::ordOf($start);
-        $o = Core::ordOf($on);
-        $base = self::firstBase($s, $firstDay);
-        if ($o < $s) {
-            throw Err::invalid(null, '調べる日が開始日より前です', DatesTermsErrorCodes::ON_BEFORE_START);
-        }
-        $frm = $s;
-        $e = self::periodEnd($base, $kind, $k);
-        $cnt = 0;
-        while ($e < $o) {
-            $frm = Core::chk($e + 1);
-            $e = self::periodEnd($frm, $kind, $k);
-            $cnt++;
-            if ($cnt > Util::RENEW_LIMIT) {
-                throw Err::range('更新の回数が 10000 を超えます', DatesTermsErrorCodes::TOO_MANY_RENEWALS);
+        try {
+            self::needFirstDay($firstDay);
+            list($kind, $k) = self::parsePeriod($term);
+            $s = Core::ordOf($start);
+            $o = Core::ordOf($on);
+            $base = self::firstBase($s, $firstDay);
+            if ($o < $s) {
+                throw Err::invalid(null, '調べる日が開始日より前です', DatesTermsErrorCodes::ON_BEFORE_START);
             }
+            $frm = $s;
+            $e = self::periodEnd($base, $kind, $k);
+            $cnt = 0;
+            while ($e < $o) {
+                $frm = Core::chk($e + 1);
+                $e = self::periodEnd($frm, $kind, $k);
+                $cnt++;
+                if ($cnt > Util::RENEW_LIMIT) {
+                    throw Err::range('更新の回数が 10000 を超えます', DatesTermsErrorCodes::TOO_MANY_RENEWALS);
+                }
+            }
+            return [Core::dateOf($frm), Core::dateOf($e)];
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_CURRENT_TERM, [$start, $term, $on, $firstDay]);
         }
-        return [Core::dateOf($frm), Core::dateOf($e)];
     }
 
     /**
@@ -215,12 +233,16 @@ final class Contract
      */
     public static function noticeDeadline(DateTimeInterface $base, string $notice, int $endMode, string $calendar, int $adjust): DateTimeImmutable
     {
-        Util::needEnum($endMode, [0, 1, 2]);
-        Util::needEnum($adjust, [0, 1, 2, 3, 4]);
-        list($kind, $n) = self::parsePeriod($notice);
-        $cal = CompanyCalendar::parse($calendar);
-        $b = Core::ordOf($base);
-        $d = $kind === 'd' ? Core::chk($b - $n) : DateCalc::addMonthsOrd($b, -$n, $endMode);
-        return Core::dateOf(Util::adjustDay($cal, $d, $adjust));
+        try {
+            Util::needEnum($endMode, [0, 1, 2]);
+            Util::needEnum($adjust, [0, 1, 2, 3, 4]);
+            list($kind, $n) = self::parsePeriod($notice);
+            $cal = CompanyCalendar::parse($calendar);
+            $b = Core::ordOf($base);
+            $d = $kind === 'd' ? Core::chk($b - $n) : DateCalc::addMonthsOrd($b, -$n, $endMode);
+            return Core::dateOf(Util::adjustDay($cal, $d, $adjust));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_NOTICE_DEADLINE, [$base, $notice, $endMode, $calendar, $adjust]);
+        }
     }
 }

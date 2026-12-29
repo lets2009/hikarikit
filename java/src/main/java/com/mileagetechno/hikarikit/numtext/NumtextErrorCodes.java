@@ -28,4 +28,16 @@ public final class NumtextErrorCodes {
 
     /** 小数点以下の桁数が 0〜18 の外です */
     public static final String SCALE_OUT_OF_RANGE = "HK-NTEXT-0008";
+
+    // エラーの文に足す引数の指定（内部用。ComErrorDetail.look に渡す。公開しない）
+    static final String LOOK_PARSE_AMOUNT = "text,rounding=|HK-COM-0001=1 HK-NTEXT-0001=0 HK-NTEXT-0004=0 HK-NTEXT-0006=0";
+    static final String LOOK_PARSE_FIXED = "text,scale=,rounding=|HK-BIZ-0016=1 HK-COM-0001=2 HK-NTEXT-0001=0 HK-NTEXT-0004=0 HK-NTEXT-0006=0";
+    static final String LOOK_KANJI_PARSE = "text|HK-NTEXT-0001=0 HK-NTEXT-0004=0";
+    static final String LOOK_KANJI_TO_POSITIONAL = "number|HK-COM-0005=0 HK-NTEXT-0007=0";
+    static final String LOOK_FORMAT_FIXED = "value,scale=,comma=|HK-COM-0005=0 HK-NTEXT-0008=1";
+    static final String LOOK_FORMAT_NEGATIVE = "amount,style=|HK-COM-0001=1 HK-COM-0005=0";
+    static final String LOOK_FORMAT_MAN_OKU = "amount,style=|HK-COM-0001=1 HK-COM-0005=0 HK-NTEXT-0007=0";
+    static final String LOOK_FORMAT_TO_UNIT = "amount,unit=,scale=,rounding=|HK-BIZ-0016=2 HK-COM-0001=1.3 HK-COM-0005=0 HK-NTEXT-0007=0";
+    static final String LOOK_FORMAT_FROM_UNIT = "value,scale=,unit=,rounding=|HK-BIZ-0016=1 HK-COM-0001=2.3 HK-COM-0005=0 HK-NTEXT-0007=0";
+    static final String LOOK_FIXED_RESCALE = "value,from_scale=,to_scale=,rounding=|HK-COM-0001=3 HK-COM-0005=0 HK-NTEXT-0007=0 HK-NTEXT-0008=1.2";
 }

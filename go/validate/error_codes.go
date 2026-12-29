@@ -27,3 +27,23 @@ const (
 	// CodeBadSumColumn は「合計の突き合わせの列の指定が不正です」。
 	CodeBadSumColumn = "HK-VALID-0011"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookValueIsDecimal      = "text,precision=,scale=|HK-VALID-0002=1.2"
+	lookValueIsDate         = "text,mode=|HK-COM-0001=1"
+	lookValueIsTime         = "text,mode=|HK-COM-0001=1"
+	lookValueIsPostal       = "text,mode=|HK-COM-0001=1"
+	lookValueIsEmail        = "text,mode=|HK-COM-0001=1"
+	lookValueIsCharset      = "text,classes=|HK-VALID-0003=1"
+	lookValueMatchesMask    = "text,mask|HK-VALID-0001=1"
+	lookValueCompareDecimal = "a,b|HK-MIG-0005=0.1 HK-MIG-0007=0.1"
+	lookRuleCheckValue      = "text,kind,params|HK-MIG-0005=2 HK-MIG-0007=2 HK-VALID-0004=1 HK-VALID-0005=2"
+	lookRuleCheckRules      = "rules|HK-VALID-0004=0 HK-VALID-0005=0 HK-VALID-0007=0"
+	lookTableCheck          = "table,rules,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-VALID-0004=1 HK-VALID-0005=1 HK-VALID-0007=1"
+	lookTableSummary        = "errors|HK-VALID-0010=0"
+	lookTableFindDuplicates = "table,keys,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-VALID-0008=1"
+	lookTableCheckRef       = "table,cols,ref,refcols,options|HK-BIZ-0005=4 HK-BIZ-0017=4 HK-BIZ-0018=4 HK-VALID-0008=1.3"
+	lookTableCheckRows      = "table,rules,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-VALID-0007=1"
+	lookTableCheckSum       = "detail,totals,spec|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-BIZ-0019=2 HK-VALID-0011=2"
+)

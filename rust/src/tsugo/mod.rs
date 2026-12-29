@@ -3,6 +3,7 @@
 //! 名寄せモジュール（`hikarikit::nayose`）に依存する。浮動小数点は使わない。
 
 pub mod error_codes;
+use crate::com_error_detail::Look;
 use crate::tsugo::error_codes as ec;
 use crate::nayose;
 use std::collections::HashMap;
@@ -50,6 +51,8 @@ impl TsugoError {
         self
     }
 }
+
+crate::com_error_detail::impl_look!(TsugoError);
 
 impl fmt::Display for TsugoError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -313,6 +316,12 @@ fn evaluate(spec: &Spec, lrow: &[String], rrow: &[String]) -> (&'static str, Str
 
 /// `left`・`right`（文字列の表）を `spec` に従って突き合わせ、結果の行を返す。
 pub fn reconcile(left: &[Vec<String>], right: &[Vec<String>], spec: &str) -> Result<Vec<MatchRow>, TsugoError> {
+    reconcile_body(left, right, spec)
+        .map_err(|e| e.look(crate::tsugo::error_codes::LOOK_MATCH_RECONCILE, &[&left, &right, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn reconcile_body(left: &[Vec<String>], right: &[Vec<String>], spec: &str) -> Result<Vec<MatchRow>, TsugoError> {
     let sp = parse_spec(spec)?;
     for (tbl, side) in [(left, 0), (right, 1)] {
         if let Some(width) = tbl.iter().map(|r| r.len()).max() {
@@ -410,6 +419,11 @@ pub fn reconcile(left: &[Vec<String>], right: &[Vec<String>], spec: &str) -> Res
 
 /// 結果を数えて `MATCH 件数|DIFF 件数|LEFT 件数|RIGHT 件数|BAD 件数` にする。状態が不正な行があればエラー。
 pub fn summary(result: &[MatchRow]) -> Result<String, TsugoError> {
+    summary_body(result).map_err(|e| e.look(crate::tsugo::error_codes::LOOK_MATCH_SUMMARY, &[&result]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn summary_body(result: &[MatchRow]) -> Result<String, TsugoError> {
     let mut counts = [0usize; 5];
     for r in result {
         match STATUSES.iter().position(|s| *s == r.status) {
@@ -428,6 +442,12 @@ pub fn summary(result: &[MatchRow]) -> Result<String, TsugoError> {
 /// `amounts`（金額の並び）から、合計が `target`（± tol）になる組み合わせを 1 つ探し、件番号（1 始まり・昇順）を返す。
 /// 見つからなければ空。`spec` は `max=…;tol=…;limit=…`（省略可。空文字なら全部既定）。
 pub fn find(amounts: &[i64], target: i64, spec: &str) -> Result<Vec<usize>, TsugoError> {
+    find_body(amounts, target, spec)
+        .map_err(|e| e.look(crate::tsugo::error_codes::LOOK_COMBINATION_FIND, &[&amounts, &target, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn find_body(amounts: &[i64], target: i64, spec: &str) -> Result<Vec<usize>, TsugoError> {
     let (mut mx, mut tol, mut limit) = (5usize, 0i64, 1_000_000u64);
     if !spec.is_empty() {
         let mut seen: Vec<&str> = Vec::new();

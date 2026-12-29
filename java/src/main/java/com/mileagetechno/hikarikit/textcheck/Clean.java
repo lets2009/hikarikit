@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.textcheck;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 
@@ -24,6 +25,14 @@ public final class Clean {
 
     /** 前後の空白を取り除く。mode 0 両端・1 前だけ・2 後ろだけ。 */
     public static String trim(String s, int scope, int mode) {
+        try {
+            return implTrim(s, scope, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_CLEAN_TRIM, new Object[] {s, scope, mode});
+        }
+    }
+
+    private static String implTrim(String s, int scope, int mode) {
         scopeOk(scope);
         if (mode < 0 || mode > 2) {
             throw HikariKitError.invalidMsg("取り除く側の番号が不正です", ComErrorCodes.BAD_ENUM);
@@ -46,6 +55,14 @@ public final class Clean {
 
     /** 空白の並びを 1 つにする。keep 0 半角空白にする・1 並びの最初の文字を残す。 */
     public static String squeezeSpaces(String s, int scope, int keep) {
+        try {
+            return implSqueezeSpaces(s, scope, keep);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_CLEAN_SQUEEZE_SPACES, new Object[] {s, scope, keep});
+        }
+    }
+
+    private static String implSqueezeSpaces(String s, int scope, int keep) {
         scopeOk(scope);
         if (keep != 0 && keep != 1) {
             throw HikariKitError.invalidMsg("残し方の番号が不正です", ComErrorCodes.BAD_ENUM);
@@ -71,6 +88,14 @@ public final class Clean {
 
     /** CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない。 */
     public static String normalizeNewline(String s, int style) {
+        try {
+            return implNormalizeNewline(s, style);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_CLEAN_NORMALIZE_NEWLINE, new Object[] {s, style});
+        }
+    }
+
+    private static String implNormalizeNewline(String s, int style) {
         if (style < 0 || style > 2) {
             throw HikariKitError.invalidMsg("改行の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
@@ -110,6 +135,14 @@ public final class Clean {
 
     /** {@link Kind#findControl} と同じ種類の文字を取り除く。 */
     public static String removeControl(String s, int flags) {
+        try {
+            return implRemoveControl(s, flags);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_CLEAN_REMOVE_CONTROL, new Object[] {s, flags});
+        }
+    }
+
+    private static String implRemoveControl(String s, int flags) {
         if (flags < 0 || flags > 15) {
             throw HikariKitError.invalidMsg("flags が不正です", TextCheckErrorCodes.BAD_FLAGS);
         }

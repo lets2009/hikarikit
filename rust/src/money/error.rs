@@ -43,6 +43,8 @@ impl MoneyError {
     }
 }
 
+crate::com_error_detail::impl_look!(MoneyError);
+
 impl fmt::Display for MoneyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.message)

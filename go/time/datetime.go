@@ -5,6 +5,7 @@ import (
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
 	dc "mileage-techno.com/hikarikit/dates_calc"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const dtAddLimit = int64(10000000000) // time.datetime.add_minutes の分の絶対値の上限
@@ -25,6 +26,15 @@ func parseDT(s string) int64 {
 
 // DatetimeAddMinutes は日時に分（負も可）を足す。0001-01-01 00:00〜9999-12-31 23:59 の外、または分の絶対値が 10^10 を超えたら !RANGE。
 func DatetimeAddMinutes(text string, minutes int64) (r string, err error) {
+	r, err = datetimeAddMinutesRaw(text, minutes)
+	if err != nil {
+		err = comcodes.Look(err, lookDatetimeAddMinutes, text, minutes)
+	}
+	return
+}
+
+// datetimeAddMinutesRaw は DatetimeAddMinutes の本体（エラーの文に「見る引数」を付ける前）。
+func datetimeAddMinutesRaw(text string, minutes int64) (r string, err error) {
 	defer bz.Catch(&err)
 	t := parseDT(text)
 	if minutes > dtAddLimit || minutes < -dtAddLimit {
@@ -40,6 +50,15 @@ func DatetimeAddMinutes(text string, minutes int64) (r string, err error) {
 
 // DatetimeDiffMinutes は 2 つの日時の間の分（終了 − 開始。終了が前なら負）。
 func DatetimeDiffMinutes(from, to string) (r int64, err error) {
+	r, err = datetimeDiffMinutesRaw(from, to)
+	if err != nil {
+		err = comcodes.Look(err, lookDatetimeDiffMinutes, from, to)
+	}
+	return
+}
+
+// datetimeDiffMinutesRaw は DatetimeDiffMinutes の本体（エラーの文に「見る引数」を付ける前）。
+func datetimeDiffMinutesRaw(from, to string) (r int64, err error) {
 	defer bz.Catch(&err)
 	a := parseDT(from)
 	b := parseDT(to)

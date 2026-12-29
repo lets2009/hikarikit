@@ -21,6 +21,9 @@ module HikariKit
       # 真偽のゆれ（1・Y・有・○ など）を真偽にする
       def parse_bool(t)
         K.parse_bool(t)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_PARSE_BOOL, [t])
+        raise
       end
 
       # 数のゆれ（1,234・△5・(5)・¥1,234円・全角）を数にする
@@ -29,6 +32,9 @@ module HikariKit
 
         v, s = K.read_number(t, mode)
         K.fmt_dec(v, s)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_PARSE_NUMBER, [t, mode])
+        raise
       end
 
       # 小数点以下の桁数をそろえる（端数処理を選ぶ）
@@ -41,6 +47,9 @@ module HikariKit
         raise B.range_error(error_code: ErrorCodes::NUMBER_TOO_LONG) if K.ndigits(r) > K::MAX_DIGITS
 
         K.fmt_dec(r, scale)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_SET_SCALE, [t, scale, mode])
+        raise
       end
 
       # DECIMAL(全体の桁数, 小数点以下)に収める（整数部が溢れたら誤り）
@@ -54,6 +63,9 @@ module HikariKit
         raise B.range_error(error_code: ErrorCodes::DECIMAL_OVERFLOW) if (ip.zero? ? 0 : ip.to_s.length) > prec - scale
 
         K.fmt_dec(r, scale)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_FIT_DECIMAL, [t, prec, scale, mode])
+        raise
       end
 
       # 整数の型（8・16・32・64 ビット）に収まるか確かめる
@@ -65,6 +77,9 @@ module HikariKit
         raise B.range_error(error_code: ErrorCodes::INT_OVERFLOW) if v < lo || v > hi
 
         v.to_s
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_FIT_INT, [t, bits, signed])
+        raise
       end
 
       # 文字列の長さを数える（文字数・CP932 のバイト数・UTF-8 のバイト数）
@@ -73,6 +88,9 @@ module HikariKit
 
         K.surrogate_free(t)
         K.text_length(t, unit)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_LENGTH, [t, unit])
+        raise
       end
 
       # 文字列を上限の長さに切る／誤りにする
@@ -93,6 +111,9 @@ module HikariKit
         raise B.range_error(error_code: ErrorCodes::TEXT_TOO_LONG) if k < chars.length && mode == 1
 
         chars[0, k].join
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_FIT_TEXT, [t, mx, unit, mode])
+        raise
       end
 
       # 決まった幅まで詰める（ゼロ埋めなど）
@@ -105,6 +126,9 @@ module HikariKit
         return t if n >= w
 
         side.zero? ? (fill * (w - n)) + t : t + (fill * (w - n))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_PAD, [t, w, fill, side])
+        raise
       end
 
       # 文字列を切り出す（1 始まり・文字単位）
@@ -113,6 +137,9 @@ module HikariKit
         raise B.range_error(error_code: ErrorCodes::VALUE_TOO_LARGE) if start > K::MAX_LEN || ln > K::MAX_LEN
 
         t[start - 1, ln] || ''
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_SUBSTR, [t, start, ln])
+        raise
       end
 
       # 区切り文字で分けて n 番目を取る
@@ -122,6 +149,9 @@ module HikariKit
 
         parts = split_str(t, delim)
         idx <= parts.length ? parts[idx - 1] : ''
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_SPLIT_PART, [t, delim, idx])
+        raise
       end
 
       # Python の str.split(delim)（delim は空でない・末尾の空の部分も残す・空の文字列は ['']）

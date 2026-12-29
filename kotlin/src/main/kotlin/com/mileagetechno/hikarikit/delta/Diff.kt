@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.delta
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.migrate.MigrateCore
 import com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_COLS
@@ -134,6 +135,14 @@ object Diff {
     /** 前後の表の差分（種別|列|前|後|キー…。追加 A・削除 D・変更 C は変わった列ごと）。 */
     @JvmStatic
     fun diff(before: List<List<String>>, after: List<List<String>>, spec: String): List<List<String>> {
+        try {
+            return diffImpl(before, after, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_DIFF, arrayOf<Any?>(before, after, spec))
+        }
+    }
+
+    private fun diffImpl(before: List<List<String>>, after: List<List<String>>, spec: String): List<List<String>> {
         val r = delta(before, after, spec)
         val out = ArrayList<List<String>>()
         for (e in r.events) {
@@ -165,22 +174,48 @@ object Diff {
 
     /** 追加された行。 */
     @JvmStatic
-    fun added(before: List<List<String>>, after: List<List<String>>, spec: String): List<List<String>> =
+    fun added(before: List<List<String>>, after: List<List<String>>, spec: String): List<List<String>> = try {
+        addedImpl(before, after, spec)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_ADDED, arrayOf<Any?>(before, after, spec))
+    }
+
+    private fun addedImpl(before: List<List<String>>, after: List<List<String>>, spec: String): List<List<String>> =
         rowsOf(delta(before, after, spec), 'A', true)
 
     /** 削除された行。 */
     @JvmStatic
-    fun deleted(before: List<List<String>>, after: List<List<String>>, spec: String): List<List<String>> =
+    fun deleted(before: List<List<String>>, after: List<List<String>>, spec: String): List<List<String>> = try {
+        deletedImpl(before, after, spec)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_DELETED, arrayOf<Any?>(before, after, spec))
+    }
+
+    private fun deletedImpl(before: List<List<String>>, after: List<List<String>>, spec: String): List<List<String>> =
         rowsOf(delta(before, after, spec), 'D', false)
 
     /** 変更された行（後の姿）。 */
     @JvmStatic
-    fun changedRows(before: List<List<String>>, after: List<List<String>>, spec: String): List<List<String>> =
+    fun changedRows(before: List<List<String>>, after: List<List<String>>, spec: String): List<List<String>> = try {
+        changedRowsImpl(before, after, spec)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_CHANGED_ROWS, arrayOf<Any?>(before, after, spec))
+    }
+
+    private fun changedRowsImpl(before: List<List<String>>, after: List<List<String>>, spec: String): List<List<String>> =
         rowsOf(delta(before, after, spec), 'C', true)
 
     /** 追加・変更・削除・変更なしの件数。 */
     @JvmStatic
     fun summary(before: List<List<String>>, after: List<List<String>>, spec: String): List<Int> {
+        try {
+            return summaryImpl(before, after, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_SUMMARY, arrayOf<Any?>(before, after, spec))
+        }
+    }
+
+    private fun summaryImpl(before: List<List<String>>, after: List<List<String>>, spec: String): List<Int> {
         val n = IntArray(4)
         for (e in delta(before, after, spec).events) {
             n[if (e.kind == 'A') 0 else if (e.kind == 'C') 1 else if (e.kind == 'D') 2 else 3]++
@@ -191,6 +226,14 @@ object Diff {
     /** 列ごとの変更の件数（列|件数）。 */
     @JvmStatic
     fun changedColumns(before: List<List<String>>, after: List<List<String>>, spec: String): List<List<String>> {
+        try {
+            return changedColumnsImpl(before, after, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_CHANGED_COLUMNS, arrayOf<Any?>(before, after, spec))
+        }
+    }
+
+    private fun changedColumnsImpl(before: List<List<String>>, after: List<List<String>>, spec: String): List<List<String>> {
         val cnt = TreeMap<Int, Int>()
         for (e in delta(before, after, spec).events) {
             for (c in e.ch) cnt[c] = (cnt[c] ?: 0) + 1
@@ -203,6 +246,14 @@ object Diff {
     /** 前後で差分が無いか。 */
     @JvmStatic
     fun isSame(before: List<List<String>>, after: List<List<String>>, spec: String): Boolean {
+        try {
+            return isSameImpl(before, after, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_IS_SAME, arrayOf<Any?>(before, after, spec))
+        }
+    }
+
+    private fun isSameImpl(before: List<List<String>>, after: List<List<String>>, spec: String): Boolean {
         for (e in delta(before, after, spec).events) {
             if (e.kind != 'U') return false
         }

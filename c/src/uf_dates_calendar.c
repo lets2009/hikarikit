@@ -12,6 +12,8 @@
 #include "uf_dates_calendar_errors.h"
 #include "uf_date_errors.h"
 #include "uf_dates_calc_errors.h"
+#include "uf_look.h"
+#include "uf_dates_calendar_look.h"
 
 typedef long long ll;
 
@@ -467,7 +469,7 @@ int uf_cal_def_step(const uf_cal_def *cal, long ord, int dir, long *out) { retur
 #define ORD(dv, var) long var; do { int rc_ = uf_calc_ord_of((dv), &(var)); if (rc_) return rc_; } while (0)
 #define DONE(c, rc) do { cal_free(&(c)); return (rc); } while (0)
 
-int uf_cal_normalize(const char *calendar, char *buf, size_t size, uf_cal_err *err)
+static int uf_cal_normalize_body(const char *calendar, char *buf, size_t size, uf_cal_err *err)
 {
     int rc;
     LOAD(c, calendar, err);
@@ -475,7 +477,14 @@ int uf_cal_normalize(const char *calendar, char *buf, size_t size, uf_cal_err *e
     DONE(c, rc);
 }
 
-int uf_cal_is_business_day(uf_ymd d, const char *calendar, int *out, uf_cal_err *err)
+int uf_cal_normalize(const char *calendar, char *buf, size_t size, uf_cal_err *err)
+{
+    int rc = uf_cal_normalize_body(calendar, buf, size, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_NORMALIZE, "s", calendar);
+    return rc;
+}
+
+static int uf_cal_is_business_day_body(uf_ymd d, const char *calendar, int *out, uf_cal_err *err)
 {
     int rc;
     ORD(d, n);
@@ -484,7 +493,14 @@ int uf_cal_is_business_day(uf_ymd d, const char *calendar, int *out, uf_cal_err 
     DONE(c, rc);
 }
 
-int uf_cal_closed_reason(uf_ymd d, const char *calendar, char *buf, size_t size, int *closed, uf_cal_err *err)
+int uf_cal_is_business_day(uf_ymd d, const char *calendar, int *out, uf_cal_err *err)
+{
+    int rc = uf_cal_is_business_day_body(d, calendar, out, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_IS_BUSINESS_DAY, "ds", calendar);
+    return rc;
+}
+
+static int uf_cal_closed_reason_body(uf_ymd d, const char *calendar, char *buf, size_t size, int *closed, uf_cal_err *err)
 {
     char r[96];
     int rc;
@@ -495,7 +511,14 @@ int uf_cal_closed_reason(uf_ymd d, const char *calendar, char *buf, size_t size,
     DONE(c, rc);
 }
 
-int uf_cal_next_business_day(uf_ymd d, const char *calendar, uf_ymd *out, uf_cal_err *err)
+int uf_cal_closed_reason(uf_ymd d, const char *calendar, char *buf, size_t size, int *closed, uf_cal_err *err)
+{
+    int rc = uf_cal_closed_reason_body(d, calendar, buf, size, closed, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_CLOSED_REASON, "ds", calendar);
+    return rc;
+}
+
+static int uf_cal_next_business_day_body(uf_ymd d, const char *calendar, uf_ymd *out, uf_cal_err *err)
 {
     long r;
     int rc;
@@ -506,7 +529,14 @@ int uf_cal_next_business_day(uf_ymd d, const char *calendar, uf_ymd *out, uf_cal
     DONE(c, rc);
 }
 
-int uf_cal_prev_business_day(uf_ymd d, const char *calendar, uf_ymd *out, uf_cal_err *err)
+int uf_cal_next_business_day(uf_ymd d, const char *calendar, uf_ymd *out, uf_cal_err *err)
+{
+    int rc = uf_cal_next_business_day_body(d, calendar, out, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_NEXT_BUSINESS_DAY, "ds", calendar);
+    return rc;
+}
+
+static int uf_cal_prev_business_day_body(uf_ymd d, const char *calendar, uf_ymd *out, uf_cal_err *err)
 {
     long r;
     int rc;
@@ -517,7 +547,14 @@ int uf_cal_prev_business_day(uf_ymd d, const char *calendar, uf_ymd *out, uf_cal
     DONE(c, rc);
 }
 
-int uf_cal_add_business_days(uf_ymd d, ll k, const char *calendar, uf_ymd *out, uf_cal_err *err)
+int uf_cal_prev_business_day(uf_ymd d, const char *calendar, uf_ymd *out, uf_cal_err *err)
+{
+    int rc = uf_cal_prev_business_day_body(d, calendar, out, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_PREV_BUSINESS_DAY, "ds", calendar);
+    return rc;
+}
+
+static int uf_cal_add_business_days_body(uf_ymd d, ll k, const char *calendar, uf_ymd *out, uf_cal_err *err)
 {
     long n2;
     int rc = UF_OK, dir = k >= 0 ? 1 : -1;
@@ -533,7 +570,14 @@ int uf_cal_add_business_days(uf_ymd d, ll k, const char *calendar, uf_ymd *out, 
     DONE(c, rc);
 }
 
-int uf_cal_adjust(uf_ymd d, int mode, const char *calendar, uf_ymd *out, uf_cal_err *err)
+int uf_cal_add_business_days(uf_ymd d, ll k, const char *calendar, uf_ymd *out, uf_cal_err *err)
+{
+    int rc = uf_cal_add_business_days_body(d, k, calendar, out, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_ADD_BUSINESS_DAYS, "dls", (long long)k, calendar);
+    return rc;
+}
+
+static int uf_cal_adjust_body(uf_ymd d, int mode, const char *calendar, uf_ymd *out, uf_cal_err *err)
 {
     long r = 0;
     int rc = UF_OK, bd;
@@ -559,7 +603,14 @@ int uf_cal_adjust(uf_ymd d, int mode, const char *calendar, uf_ymd *out, uf_cal_
     DONE(c, rc);
 }
 
-int uf_cal_count_business_days(uf_ymd from, uf_ymd to, const char *calendar, ll *out, uf_cal_err *err)
+int uf_cal_adjust(uf_ymd d, int mode, const char *calendar, uf_ymd *out, uf_cal_err *err)
+{
+    int rc = uf_cal_adjust_body(d, mode, calendar, out, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_ADJUST, "dis", (int)mode, calendar);
+    return rc;
+}
+
+static int uf_cal_count_business_days_body(uf_ymd from, uf_ymd to, const char *calendar, ll *out, uf_cal_err *err)
 {
     long n, a, b;
     ll cnt = 0;
@@ -579,7 +630,14 @@ int uf_cal_count_business_days(uf_ymd from, uf_ymd to, const char *calendar, ll 
     DONE(c, rc);
 }
 
-int uf_cal_list_business_days(uf_ymd from, uf_ymd to, const char *calendar, uf_ymd **out, size_t *cntp, uf_cal_err *err)
+int uf_cal_count_business_days(uf_ymd from, uf_ymd to, const char *calendar, ll *out, uf_cal_err *err)
+{
+    int rc = uf_cal_count_business_days_body(from, to, calendar, out, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_COUNT_BUSINESS_DAYS, "dds", calendar);
+    return rc;
+}
+
+static int uf_cal_list_business_days_body(uf_ymd from, uf_ymd to, const char *calendar, uf_ymd **out, size_t *cntp, uf_cal_err *err)
 {
     long n;
     size_t cnt = 0, cap;
@@ -613,6 +671,14 @@ int uf_cal_list_business_days(uf_ymd from, uf_ymd to, const char *calendar, uf_y
     DONE(c, UF_OK);
 }
 
+int uf_cal_list_business_days(uf_ymd from, uf_ymd to, const char *calendar, uf_ymd **out, size_t *cntp,
+                              uf_cal_err *err)
+{
+    int rc = uf_cal_list_business_days_body(from, to, calendar, out, cntp, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_LIST_BUSINESS_DAYS, "dds", calendar);
+    return rc;
+}
+
 /* 2 列の表に行を足す */
 static int table_add(uf_table *t, size_t *cap, const char *c0, const char *c1)
 {
@@ -633,7 +699,7 @@ static int table_add(uf_table *t, size_t *cap, const char *c0, const char *c1)
     return 1;
 }
 
-int uf_cal_list_closed_days(uf_ymd from, uf_ymd to, const char *calendar, uf_table *out, uf_cal_err *err)
+static int uf_cal_list_closed_days_body(uf_ymd from, uf_ymd to, const char *calendar, uf_table *out, uf_cal_err *err)
 {
     long n;
     size_t cap = 0;
@@ -657,6 +723,13 @@ int uf_cal_list_closed_days(uf_ymd from, uf_ymd to, const char *calendar, uf_tab
     DONE(c, rc);
 }
 
+int uf_cal_list_closed_days(uf_ymd from, uf_ymd to, const char *calendar, uf_table *out, uf_cal_err *err)
+{
+    int rc = uf_cal_list_closed_days_body(from, to, calendar, out, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_LIST_CLOSED_DAYS, "dds", calendar);
+    return rc;
+}
+
 /* 月の日の通日の範囲。年・月の誤りは INVALID / RANGE */
 static int month_range(ll y, ll m, long *first, int *dm)
 {
@@ -667,7 +740,7 @@ static int month_range(ll y, ll m, long *first, int *dm)
     return UF_OK;
 }
 
-int uf_cal_business_days_in_month(ll year, ll month, const char *calendar, ll *out, uf_cal_err *err)
+static int uf_cal_business_days_in_month_body(ll year, ll month, const char *calendar, ll *out, uf_cal_err *err)
 {
     long first;
     int dm, rc, i;
@@ -681,6 +754,13 @@ int uf_cal_business_days_in_month(ll year, ll month, const char *calendar, ll *o
     }
     *out = cnt;
     DONE(c, UF_OK);
+}
+
+int uf_cal_business_days_in_month(ll year, ll month, const char *calendar, ll *out, uf_cal_err *err)
+{
+    int rc = uf_cal_business_days_in_month_body(year, month, calendar, out, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_BUSINESS_DAYS_IN_MONTH, "lls", (long long)year, (long long)month, calendar);
+    return rc;
 }
 
 static int nth_bd(const cal_t *c, ll y, ll m, ll k, uf_ymd *out)
@@ -703,7 +783,7 @@ static int nth_bd(const cal_t *c, ll y, ll m, ll k, uf_ymd *out)
     return uf_fail(UF_ERR_INVALID, UF_DATE_E_NOT_ENOUGH_BUSINESS_DAYS);
 }
 
-int uf_cal_nth_business_day(ll year, ll month, ll n, const char *calendar, uf_ymd *out, uf_cal_err *err)
+static int uf_cal_nth_business_day_body(ll year, ll month, ll n, const char *calendar, uf_ymd *out, uf_cal_err *err)
 {
     int rc;
     LOAD(c, calendar, err);
@@ -711,12 +791,26 @@ int uf_cal_nth_business_day(ll year, ll month, ll n, const char *calendar, uf_ym
     DONE(c, rc);
 }
 
-int uf_cal_last_business_day(ll year, ll month, const char *calendar, uf_ymd *out, uf_cal_err *err)
+int uf_cal_nth_business_day(ll year, ll month, ll n, const char *calendar, uf_ymd *out, uf_cal_err *err)
+{
+    int rc = uf_cal_nth_business_day_body(year, month, n, calendar, out, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_NTH_BUSINESS_DAY, "llls", (long long)year, (long long)month, (long long)n, calendar);
+    return rc;
+}
+
+static int uf_cal_last_business_day_body(ll year, ll month, const char *calendar, uf_ymd *out, uf_cal_err *err)
 {
     int rc;
     LOAD(c, calendar, err);
     rc = nth_bd(&c, year, month, -1, out);
     DONE(c, rc);
+}
+
+int uf_cal_last_business_day(ll year, ll month, const char *calendar, uf_ymd *out, uf_cal_err *err)
+{
+    int rc = uf_cal_last_business_day_body(year, month, calendar, out, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_LAST_BUSINESS_DAY, "lls", (long long)year, (long long)month, calendar);
+    return rc;
 }
 
 /* ---- 営業時間 ---- */
@@ -801,7 +895,7 @@ int uf_cal_parse_datetime(const char *s, long *n, int *minutes)
     return hm(r + 1, 0, minutes, UF_DATES_CALENDAR_E_BAD_DATETIME);
 }
 
-int uf_cal_add_business_minutes(const char *datetime, ll minutes, const char *hours, const char *calendar,
+static int uf_cal_add_business_minutes_body(const char *datetime, ll minutes, const char *hours, const char *calendar,
                                 char *buf, size_t size, uf_cal_err *err)
 {
     long n, day, r;
@@ -856,7 +950,15 @@ done:
     }
 }
 
-int uf_cal_business_minutes_between(const char *from_datetime, const char *to_datetime, const char *hours,
+int uf_cal_add_business_minutes(const char *datetime, ll minutes, const char *hours, const char *calendar, char *buf,
+                                size_t size, uf_cal_err *err)
+{
+    int rc = uf_cal_add_business_minutes_body(datetime, minutes, hours, calendar, buf, size, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_ADD_BUSINESS_MINUTES, "slss", datetime, (long long)minutes, hours, calendar);
+    return rc;
+}
+
+static int uf_cal_business_minutes_between_body(const char *from_datetime, const char *to_datetime, const char *hours,
                                     const char *calendar, ll *out, uf_cal_err *err)
 {
     long an, bn, n;
@@ -894,6 +996,14 @@ int uf_cal_business_minutes_between(const char *from_datetime, const char *to_da
     }
 }
 
+int uf_cal_business_minutes_between(const char *from_datetime, const char *to_datetime, const char *hours,
+                                    const char *calendar, ll *out, uf_cal_err *err)
+{
+    int rc = uf_cal_business_minutes_between_body(from_datetime, to_datetime, hours, calendar, out, err);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_CALENDAR_BUSINESS_MINUTES_BETWEEN, "ssss", from_datetime, to_datetime, hours, calendar);
+    return rc;
+}
+
 /* ====================================================================== */
 /* 祝日の一覧                                                             */
 /* ====================================================================== */
@@ -918,14 +1028,21 @@ static int hol_rows(long a, long b, uf_table *out)
     return UF_OK;
 }
 
-int uf_hol_list_year(ll year, uf_table *out)
+static int uf_hol_list_year_body(ll year, uf_table *out)
 {
     out->nrows = out->ncols = 0; out->cells = NULL;
     if (year < HOL_MIN || year > HOL_MAX) return uf_fail(UF_ERR_RANGE, UF_DATE_E_HOLIDAY_YEAR_OUT_OF_RANGE);
     return hol_rows(uf_calc_to_ord(year, 1, 1), uf_calc_to_ord(year, 12, 31), out);
 }
 
-int uf_hol_list_range(uf_ymd from, uf_ymd to, uf_table *out)
+int uf_hol_list_year(ll year, uf_table *out)
+{
+    int rc = uf_hol_list_year_body(year, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_HOLIDAYS_LIST_YEAR, "l", (long long)year);
+    return rc;
+}
+
+static int uf_hol_list_range_body(uf_ymd from, uf_ymd to, uf_table *out)
 {
     out->nrows = out->ncols = 0; out->cells = NULL;
     {
@@ -936,7 +1053,14 @@ int uf_hol_list_range(uf_ymd from, uf_ymd to, uf_table *out)
     }
 }
 
-int uf_hol_next_holiday(uf_ymd d, uf_ymd *date, const char **name)
+int uf_hol_list_range(uf_ymd from, uf_ymd to, uf_table *out)
+{
+    int rc = uf_hol_list_range_body(from, to, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_HOLIDAYS_LIST_RANGE, "dd");
+    return rc;
+}
+
+static int uf_hol_next_holiday_body(uf_ymd d, uf_ymd *date, const char **name)
 {
     long c, last;
     ORD(d, n);
@@ -953,4 +1077,11 @@ int uf_hol_next_holiday(uf_ymd d, uf_ymd *date, const char **name)
         }
     }
     return uf_fail(UF_ERR_RANGE, UF_DATE_E_HOLIDAY_YEAR_OUT_OF_RANGE);
+}
+
+int uf_hol_next_holiday(uf_ymd d, uf_ymd *date, const char **name)
+{
+    int rc = uf_hol_next_holiday_body(d, date, name);
+    if (rc < 0) UF_LOOK(UF_DATES_CALENDAR_LOOK_HOLIDAYS_NEXT_HOLIDAY, "d");
+    return rc;
 }

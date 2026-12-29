@@ -14,6 +14,7 @@ import * as com from '../com_error_codes.js';
 import * as dtec from '../dates/error_codes.js';
 import * as cec from '../dates_calc/error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt, lookDate } from '../com_error_detail.js';
 
 /** format_range の書式 */
 export const RANGE_SEIREKI = 0; // 2026年4月1日〜2027年3月31日
@@ -438,26 +439,46 @@ function formatYearMonthText(ym: string, style: number): string {
 
 /** 西暦・和暦・漢数字・曜日つきの日付を読んで 'YYYY-MM-DD' にする。 */
 export function parseDate(text: string): string {
-  return dateOf(parseDateOrd(text));
+  try {
+    return dateOf(parseDateOrd(text));
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_TEXT_PARSE_DATE, [text]);
+  }
 }
 
 /** Excel の表示形式の日付の記号（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd "…"）で書く。 */
 export function formatDate(date: DateInput, pattern: string): string {
-  return formatDateOrd(ordOf(date), pattern);
+  try {
+    return formatDateOrd(ordOf(date), pattern);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_TEXT_FORMAT_DATE, [lookDate(date), pattern]);
+  }
 }
 
 /** 期間を文字にする。from が後なら INVALID。 */
 export function formatRange(from: DateInput, to: DateInput, style: number = 0): string {
-  const a = ordOf(from);
-  return formatRangeOrd(a, ordOf(to), style);
+  try {
+    const a = ordOf(from);
+    return formatRangeOrd(a, ordOf(to), style);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_TEXT_FORMAT_RANGE, [lookDate(from), lookDate(to), style]);
+  }
 }
 
 /** 年月を読んで `YYYY-MM` にする。 */
 export function parseYearMonth(text: string): string {
-  return parseYearMonthText(text);
+  try {
+    return parseYearMonthText(text);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_TEXT_PARSE_YEAR_MONTH, [text]);
+  }
 }
 
 /** `YYYY-MM` を文字にする（元号をまたぐ月は月末の日の元号）。 */
 export function formatYearMonth(ym: string, style: number = 0): string {
-  return formatYearMonthText(ym, style);
+  try {
+    return formatYearMonthText(ym, style);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_TEXT_FORMAT_YEAR_MONTH, [ym, style]);
+  }
 }

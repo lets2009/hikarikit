@@ -462,73 +462,118 @@ module HikariKit
         # 定義を検査して決まった形に並べ直す。誤りは CalendarError（where に場所）。
         def normalize(calendar)
           Engine.parse_calendar(calendar).text
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_NORMALIZE, [calendar])
+          raise
         end
 
         def business_day?(date, calendar)
           n = C.ord_of(date)
           Engine.bd?(Engine.parse_calendar(calendar), n)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_IS_BUSINESS_DAY, [date, calendar])
+          raise
         end
 
         # 休みの理由（土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日）。営業日なら nil。
         def closed_reason(date, calendar)
           n = C.ord_of(date)
           Engine.closed_reason(Engine.parse_calendar(calendar), n)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_CLOSED_REASON, [date, calendar])
+          raise
         end
 
         def next_business_day(date, calendar)
           n = C.ord_of(date)
           C.date_of(Engine.step(Engine.parse_calendar(calendar), n, 1))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_NEXT_BUSINESS_DAY, [date, calendar])
+          raise
         end
 
         def prev_business_day(date, calendar)
           n = C.ord_of(date)
           C.date_of(Engine.step(Engine.parse_calendar(calendar), n, -1))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_PREV_BUSINESS_DAY, [date, calendar])
+          raise
         end
 
         # n 営業日後（起点は数えない。n=0 は起点のまま、負なら前）。
         def add_business_days(date, n, calendar)
           C.date_of(Engine.add_business_days(C.ord_of(date), n, calendar))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_ADD_BUSINESS_DAYS, [date, n, calendar])
+          raise
         end
 
         def adjust(date, mode, calendar)
           C.date_of(Engine.adjust(C.ord_of(date), mode, calendar))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_ADJUST, [date, mode, calendar])
+          raise
         end
 
         # 両端を含む営業日数。from が後なら負。
         def count_business_days(from_date, to_date, calendar)
           Engine.count_business_days(C.ord_of(from_date, 'from'), C.ord_of(to_date, 'to'), calendar)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_COUNT_BUSINESS_DAYS, [from_date, to_date, calendar])
+          raise
         end
 
         def list_business_days(from_date, to_date, calendar)
           Engine.list_business_days(C.ord_of(from_date, 'from'), C.ord_of(to_date, 'to'), calendar).map { |n| C.date_of(n) }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_LIST_BUSINESS_DAYS, [from_date, to_date, calendar])
+          raise
         end
 
         # 休みの日と理由の表 [[YYYY-MM-DD, 理由], ...]。
         def list_closed_days(from_date, to_date, calendar)
           Engine.list_closed_days(C.ord_of(from_date, 'from'), C.ord_of(to_date, 'to'), calendar)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_LIST_CLOSED_DAYS, [from_date, to_date, calendar])
+          raise
         end
 
         def business_days_in_month(year, month, calendar)
           Engine.business_days_in_month(year, month, calendar)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_BUSINESS_DAYS_IN_MONTH, [year, month, calendar])
+          raise
         end
 
         # 月の n 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID。
         def nth_business_day(year, month, n, calendar)
           C.date_of(Engine.nth_bd(Engine.parse_calendar(calendar), year, month, n))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_NTH_BUSINESS_DAY, [year, month, n, calendar])
+          raise
         end
 
         def last_business_day(year, month, calendar)
           C.date_of(Engine.nth_bd(Engine.parse_calendar(calendar), year, month, -1))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_LAST_BUSINESS_DAY, [year, month, calendar])
+          raise
         end
 
         # 営業時間だけを数えて minutes 分後の日時（YYYY-MM-DD HH:MM）。hours は 09:00-12:00,13:00-18:00 の形。
         def add_business_minutes(datetime_text, minutes, hours, calendar)
           Engine.add_business_minutes(datetime_text, minutes, hours, calendar)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_ADD_BUSINESS_MINUTES, [datetime_text, minutes, hours, calendar])
+          raise
         end
 
         # 2 つの日時の間の営業時間（分）。from が後なら負。
         def business_minutes_between(from_datetime, to_datetime, hours, calendar)
           Engine.business_minutes_between(from_datetime, to_datetime, hours, calendar)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALENDAR_BUSINESS_MINUTES_BETWEEN, [from_datetime, to_datetime, hours, calendar])
+          raise
         end
       end
     end
@@ -539,15 +584,24 @@ module HikariKit
         # その年の祝日の表 [[YYYY-MM-DD, 名前], ...]（振替休日・国民の休日を含む）。
         def list_year(year)
           Engine.hol_list_year(year)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_HOLIDAYS_LIST_YEAR, [year])
+          raise
         end
 
         def list_range(from_date, to_date)
           Engine.hol_list_range(C.ord_of(from_date, 'from'), C.ord_of(to_date, 'to'))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_HOLIDAYS_LIST_RANGE, [from_date, to_date])
+          raise
         end
 
         # その日より後の最初の祝日（[YYYY-MM-DD, 名前]）。2099 年を超えるなら RANGE。
         def next_holiday(date)
           Engine.hol_next_holiday(C.ord_of(date))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_HOLIDAYS_NEXT_HOLIDAY, [date])
+          raise
         end
       end
     end

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import java.io.ByteArrayOutputStream
@@ -19,6 +20,14 @@ object Utf16 {
     /** 文字列 → UTF-16 のバイト列。bom が true なら先頭に BOM（U+FEFF）を付ける。 */
     @JvmStatic
     fun encode(s: String, endian: Int, bom: Boolean): ByteArray {
+        try {
+            return encodeImpl(s, endian, bom)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_UTF16_ENCODE, arrayOf<Any?>(s, endian, bom))
+        }
+    }
+
+    private fun encodeImpl(s: String, endian: Int, bom: Boolean): ByteArray {
         if (endian != 0 && endian != 1) throw HikariKitError.invalidMsg("バイト順が不正です", ComErrorCodes.BAD_ENUM)
         val out = ByteArrayOutputStream(s.length * 2 + 4)
         if (bom) unit(out, 0xFEFF, endian)
@@ -44,6 +53,14 @@ object Utf16 {
      */
     @JvmStatic
     fun decode(d: ByteArray, endian: Int): String {
+        try {
+            return decodeImpl(d, endian)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_UTF16_DECODE, arrayOf<Any?>(d, endian))
+        }
+    }
+
+    private fun decodeImpl(d: ByteArray, endian: Int): String {
         if (endian < 0 || endian > 2) throw HikariKitError.invalidMsg("バイト順が不正です", ComErrorCodes.BAD_ENUM)
         var en = endian
         var start = 0

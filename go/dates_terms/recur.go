@@ -9,6 +9,7 @@ import (
 	"mileage-techno.com/hikarikit/dates"
 	dc "mileage-techno.com/hikarikit/dates_calc"
 	cc "mileage-techno.com/hikarikit/dates_calendar"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 var (
@@ -373,6 +374,15 @@ func candidates(r *rule, anchor, lo int, b *budget, yield func(c int) bool) {
 // RecurNext は規則 rule（type=monthly_nth;nth=2;weekday=tue など）の予定を、起点 anchor から数えて from より後（include=1 ならその日も）の
 // n 件（1〜3700）返す。休みの日の寄せ方は規則の adjust。9999-12-31 までに n 件なければ !RANGE。
 func RecurNext(ruleText string, anchor, from time.Time, n int, calendar string) (r []time.Time, err error) {
+	r, err = recurNextRaw(ruleText, anchor, from, n, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsRecurNext, ruleText, anchor, from, n, calendar)
+	}
+	return
+}
+
+// recurNextRaw は RecurNext の本体（エラーの文に「見る引数」を付ける前）。
+func recurNextRaw(ruleText string, anchor, from time.Time, n int, calendar string) (r []time.Time, err error) {
 	defer bz.Catch(&err)
 	rl := parseRule(ruleText)
 	if n < 1 {

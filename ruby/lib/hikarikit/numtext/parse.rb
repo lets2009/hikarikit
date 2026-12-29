@@ -26,6 +26,9 @@ module HikariKit
         raise B.range_error('範囲の外です', error_code: ErrorCodes::VALUE_OUT_OF_RANGE) if v >= FIXED_LIMIT
 
         neg ? -v : v
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PARSE_FIXED, [text, scale, rounding])
+        raise
       end
 
       # 数字のゆれ（全角・,・円・¥・▲△・(1,234)・1.2万・3億5千万 など）を読んで金額（円）にする
@@ -93,6 +96,9 @@ module HikariKit
         raise B.range_error('範囲の外です', error_code: ErrorCodes::VALUE_OUT_OF_RANGE) if v >= AMOUNT_LIMIT
 
         neg ? -v : v
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PARSE_AMOUNT, [text, rounding])
+        raise
       end
     end
   end

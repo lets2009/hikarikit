@@ -5,6 +5,7 @@ import (
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
 	dc "mileage-techno.com/hikarikit/dates_calc"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 func prorateArgs(amount int64, a, b int) (y, m, da, db int) {
@@ -33,6 +34,15 @@ func fromOrd4(n int) (int, int, int, int) {
 // Prorate は月額 amount を fromDate〜toDate の日数で日割りする。basis: 0 その月の日数で割る・1 30 日で割る（30 日を超えない）。
 // 月の初日から末日までなら amount そのまま。端数処理 mode: 0 切り捨て・1 四捨五入・2 切り上げ・3 銀行型。
 func Prorate(amount int64, fromDate, toDate time.Time, basis, mode int) (r int64, err error) {
+	r, err = prorateRaw(amount, fromDate, toDate, basis, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsProrate, amount, fromDate, toDate, basis, mode)
+	}
+	return
+}
+
+// prorateRaw は Prorate の本体（エラーの文に「見る引数」を付ける前）。
+func prorateRaw(amount int64, fromDate, toDate time.Time, basis, mode int) (r int64, err error) {
 	defer bz.Catch(&err)
 	needEnum(basis, 0, 1)
 	needEnum(mode, 0, 1, 2, 3)
@@ -52,6 +62,15 @@ func Prorate(amount int64, fromDate, toDate time.Time, basis, mode int) (r int64
 
 // ProrateBusiness は月額 amount を営業日の数で日割りする（その月の営業日のうち fromDate〜toDate にある日数 ÷ その月の営業日数）。
 func ProrateBusiness(amount int64, fromDate, toDate time.Time, calendar string, mode int) (r int64, err error) {
+	r, err = prorateBusinessRaw(amount, fromDate, toDate, calendar, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsProrateBusiness, amount, fromDate, toDate, calendar, mode)
+	}
+	return
+}
+
+// prorateBusinessRaw は ProrateBusiness の本体（エラーの文に「見る引数」を付ける前）。
+func prorateBusinessRaw(amount int64, fromDate, toDate time.Time, calendar string, mode int) (r int64, err error) {
 	defer bz.Catch(&err)
 	needEnum(mode, 0, 1, 2, 3)
 	a, b := ordOf(fromDate), ordOf(toDate)

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.report;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtAns;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.needList;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.parseDec;
@@ -90,6 +91,14 @@ public final class Page {
 
     /** 各ページの先頭の行番号（1 始まり）。spec: head（見出しの行数）・keep（小計・合計を明細から離さない）・newpage（この段以上の小計の後で改ページ）。 */
     public static List<Integer> breaks(List<String> kinds, int perPage, String spec) {
+        try {
+            return implBreaks(kinds, perPage, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_PAGE_BREAKS, new Object[] {kinds, perPage, spec});
+        }
+    }
+
+    private static List<Integer> implBreaks(List<String> kinds, int perPage, String spec) {
         List<String> ks = kinds(needList(kinds));
         int pp = perPage(perPage);
         Map<String, String> sp = Spec.parse(spec, PAGE_KNOWN, Util.NONE);
@@ -102,6 +111,14 @@ public final class Page {
 
     /** 各行のページ番号（1 始まり）。 */
     public static List<Integer> numbers(List<String> kinds, int perPage, String spec) {
+        try {
+            return implNumbers(kinds, perPage, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_PAGE_NUMBERS, new Object[] {kinds, perPage, spec});
+        }
+    }
+
+    private static List<Integer> implNumbers(List<String> kinds, int perPage, String spec) {
         List<String> ks = kinds(needList(kinds));
         int pp = perPage(perPage);
         Map<String, String> sp = Spec.parse(spec, PAGE_KNOWN, Util.NONE);
@@ -121,6 +138,14 @@ public final class Page {
 
     /** ページごとの繰越 {@code [ページ, 前から繰越, このページの計, 次へ繰越]}。金額の空欄は 0。 */
     public static List<List<String>> carry(List<String> amounts, List<Integer> pages) {
+        try {
+            return implCarry(amounts, pages);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_PAGE_CARRY, new Object[] {amounts, pages});
+        }
+    }
+
+    private static List<List<String>> implCarry(List<String> amounts, List<Integer> pages) {
         List<String> items = needList(amounts);
         List<Integer> ps = needList(pages);
         if (items.size() != ps.size()) {

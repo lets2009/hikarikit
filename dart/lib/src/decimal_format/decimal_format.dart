@@ -9,6 +9,7 @@ import '../bizcore/num.dart';
 import '../bizcore/error_codes.dart';
 import '../com_error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 const int _maxDigits = 18;
 const int _maxPackedBytes = 16;
@@ -67,6 +68,15 @@ bool? _packedSign(int sign, int style, bool signed) {
 abstract final class DecimalFormatPacked {
   /// 値をパック 10 進にする。positivesign: 0 は C・1 は F（符号つきの正）。overflow: 0 は入らなければ !RANGE・1 は桁数で上位を切り捨てる。
   static Uint8List encode(int value, int digits, bool signed, int positiveSign, int overflow) {
+    try {
+      return _origEncode(value, digits, signed, positiveSign, overflow);
+    } catch (lookErr) {
+      lookAt(lookErr, DecimalFormatErrorLook.packedEncode, [value, digits, null, positiveSign, overflow]);
+      rethrow;
+    }
+  }
+
+  static Uint8List _origEncode(int value, int digits, bool signed, int positiveSign, int overflow) {
     _checkEnum(positiveSign, 2);
     _checkEnum(overflow, 2);
     checkLongArg(value);
@@ -88,6 +98,15 @@ abstract final class DecimalFormatPacked {
   /// パック 10 進を読む。style: 0 IBM（C・D・F）・1 IBM 拡張（A〜F）・2 GnuCOBOL（D だけ負）。
   /// 読めなければ !PARSE。16 バイトを超える・18 桁を超える値は !RANGE。
   static int decode(List<int> data, int style, bool signed) {
+    try {
+      return _origDecode(data, style, signed);
+    } catch (lookErr) {
+      lookAt(lookErr, DecimalFormatErrorLook.packedDecode, [lookBytes(data), style]);
+      rethrow;
+    }
+  }
+
+  static int _origDecode(List<int> data, int style, bool signed) {
     _checkEnum(style, 3);
     final h = _hex(data);
     final (digits, neg) = _packedRead(h, style, signed);
@@ -99,6 +118,15 @@ abstract final class DecimalFormatPacked {
 
   /// パック 10 進として正しいか（数値クラステスト）。形が読めなければ偽。style の番号の誤りは !INVALID。
   static bool isValid(List<int> data, int style, bool signed) {
+    try {
+      return _origIsValid(data, style, signed);
+    } catch (lookErr) {
+      lookAt(lookErr, DecimalFormatErrorLook.packedIsValid, [null, style]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsValid(List<int> data, int style, bool signed) {
     _checkEnum(style, 3);
     try {
       _packedRead(_hex(data), style, signed);
@@ -171,6 +199,15 @@ abstract final class DecimalFormatZoned {
   /// 値をゾーン 10 進にする。style: 0 EBCDIC（F0〜F9・符号は最後のゾーン C/D/F）・1 EBCDIC 拡張・2 ASCII（負は 0x70〜0x79）・
   /// 3 ASCII の文字の符号（正 `{` A〜I・負 `}` J〜R）。positiveSign は EBCDIC だけ（0 C・1 F）。
   static Uint8List encode(int value, int digits, bool signed, int style, int positiveSign, int overflow) {
+    try {
+      return _origEncode(value, digits, signed, style, positiveSign, overflow);
+    } catch (lookErr) {
+      lookAt(lookErr, DecimalFormatErrorLook.zonedEncode, [value, digits, null, style, positiveSign, overflow]);
+      rethrow;
+    }
+  }
+
+  static Uint8List _origEncode(int value, int digits, bool signed, int style, int positiveSign, int overflow) {
     _checkEnum(style, 4);
     _checkEnum(positiveSign, 2);
     _checkEnum(overflow, 2);
@@ -202,6 +239,15 @@ abstract final class DecimalFormatZoned {
 
   /// ゾーン 10 進を読む。読めなければ !PARSE。31 バイトを超える・18 桁を超える値は !RANGE。
   static int decode(List<int> data, int style, bool signed) {
+    try {
+      return _origDecode(data, style, signed);
+    } catch (lookErr) {
+      lookAt(lookErr, DecimalFormatErrorLook.zonedDecode, [lookBytes(data), style]);
+      rethrow;
+    }
+  }
+
+  static int _origDecode(List<int> data, int style, bool signed) {
     _checkEnum(style, 4);
     final (digits, neg) = _zonedRead(data, style, signed);
     if (data.length > _maxZonedBytes) throw rangeError('バイト数が多すぎます', DecimalFormatErrorCodes.tooManyBytes);
@@ -212,6 +258,15 @@ abstract final class DecimalFormatZoned {
 
   /// ゾーン 10 進として正しいか。形が読めなければ偽。style の番号の誤りは !INVALID。
   static bool isValid(List<int> data, int style, bool signed) {
+    try {
+      return _origIsValid(data, style, signed);
+    } catch (lookErr) {
+      lookAt(lookErr, DecimalFormatErrorLook.zonedIsValid, [null, style]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsValid(List<int> data, int style, bool signed) {
     _checkEnum(style, 4);
     try {
       _zonedRead(data, style, signed);
@@ -233,6 +288,15 @@ int _binSize(int digits, int table) {
 abstract final class DecimalFormatBinary {
   /// 桁数 → バイト数。
   static int size(int digits, int table) {
+    try {
+      return _origSize(digits, table);
+    } catch (lookErr) {
+      lookAt(lookErr, DecimalFormatErrorLook.binarySize, [digits, table]);
+      rethrow;
+    }
+  }
+
+  static int _origSize(int digits, int table) {
     _checkEnum(table, 2);
     _checkDigits(digits);
     return _binSize(digits, table);
@@ -241,6 +305,15 @@ abstract final class DecimalFormatBinary {
   /// 値をバイナリにする。endian: 0 ビッグ・1 リトル。overflow: 0 入らなければ !RANGE・1 桁数で上位を切り捨てる・
   /// 2 TRUNC(BIN)（バイト数の境界で切る・2 の補数）。
   static Uint8List encode(int value, int digits, bool signed, int endian, int table, int overflow) {
+    try {
+      return _origEncode(value, digits, signed, endian, table, overflow);
+    } catch (lookErr) {
+      lookAt(lookErr, DecimalFormatErrorLook.binaryEncode, [value, digits, null, endian, table, overflow]);
+      rethrow;
+    }
+  }
+
+  static Uint8List _origEncode(int value, int digits, bool signed, int endian, int table, int overflow) {
     _checkEnum(endian, 2);
     _checkEnum(table, 2);
     _checkEnum(overflow, 3);
@@ -266,6 +339,15 @@ abstract final class DecimalFormatBinary {
 
   /// バイナリを読む。長さが合わなければ !PARSE。[check] なら PICTURE の桁数に収まらない値は !RANGE。
   static int decode(List<int> data, int digits, bool signed, int endian, int table, bool check) {
+    try {
+      return _origDecode(data, digits, signed, endian, table, check);
+    } catch (lookErr) {
+      lookAt(lookErr, DecimalFormatErrorLook.binaryDecode, [lookBytes(data), digits, null, endian, table]);
+      rethrow;
+    }
+  }
+
+  static int _origDecode(List<int> data, int digits, bool signed, int endian, int table, bool check) {
     _checkEnum(endian, 2);
     _checkEnum(table, 2);
     _checkDigits(digits);

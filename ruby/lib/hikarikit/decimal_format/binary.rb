@@ -23,6 +23,9 @@ module HikariKit
         Util.check_enum(table, 2)
         Util.check_digits(digits)
         bin_size(digits, table)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BINARY_SIZE, [digits, table])
+        raise
       end
 
       # 値をバイナリにする。endian: 0 ビッグ・1 リトル。overflow: 0 入らなければ !RANGE・1 桁数で上位を切り捨てる・2 TRUNC(BIN)
@@ -43,6 +46,9 @@ module HikariKit
         bytes = (0...sz).map { |i| (v >> (8 * (sz - 1 - i))) & 0xFF }
         bytes.reverse! if endian == 1
         bytes.pack('C*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BINARY_ENCODE, [value, digits, signed, endian, table, overflow])
+        raise
       end
 
       # バイナリを読む。長さが合わなければ !PARSE。check なら PICTURE の桁数に収まらない値は !RANGE
@@ -61,6 +67,9 @@ module HikariKit
         raise B.range_error('PICTURE の桁数に収まりません', error_code: ErrorCodes::PICTURE_OVERFLOW) if check && v.abs >= 10**digits
 
         v
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BINARY_DECODE, [data, digits, signed, endian, table, check])
+        raise
       end
     end
   end

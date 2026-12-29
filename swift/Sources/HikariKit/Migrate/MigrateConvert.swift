@@ -303,30 +303,42 @@ public enum MigrateConvert {
         return out
     }
 
-    public static func value(_ text: String, _ kind: String, _ params: [String]) throws -> String {
-        try convertValue(text, kind, params)
+    public static func value(_ text: String, _ kind: String, _ params: [String]) throws -> String { do {
+        return try convertValue(text, kind, params)
+        } catch let lookError {
+            throw lookAt(lookError, MigrateErrorCodes.LOOK_CONVERT_VALUE, [text, kind, params])
+        }
     }
 
     public static func kinds() throws -> [String] { kindNames.sorted { before($0, $1) } }
 
-    public static func apply(_ table: [[String]], _ defs: [[String]], _ options: String) throws -> [[String]] {
+    public static func apply(_ table: [[String]], _ defs: [[String]], _ options: String) throws -> [[String]] { do {
         let (header, onError) = try convOpts(options)
         let rules = try prepDefs(defs, M.width(table))
         return try convertTable(table, rules, header, onError, collect: false).0
+        } catch let lookError {
+            throw lookAt(lookError, MigrateErrorCodes.LOOK_CONVERT_APPLY, [table, defs, options])
+        }
     }
 
-    public static func checkDefs(_ defs: [[String]], _ ncols: Int) throws -> Int {
+    public static func checkDefs(_ defs: [[String]], _ ncols: Int) throws -> Int { do {
         if ncols < 0 { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.badArgument) }
         return try prepDefs(defs, ncols).count
+        } catch let lookError {
+            throw lookAt(lookError, MigrateErrorCodes.LOOK_CONVERT_CHECK_DEFS, [defs, ncols])
+        }
     }
 
-    public static func errors(_ table: [[String]], _ defs: [[String]], _ options: String) throws -> [[String]] {
+    public static func errors(_ table: [[String]], _ defs: [[String]], _ options: String) throws -> [[String]] { do {
         let (header, _) = try convOpts(options)
         let rules = try prepDefs(defs, M.width(table))
         return try convertTable(table, rules, header, 1, collect: true).1
+        } catch let lookError {
+            throw lookAt(lookError, MigrateErrorCodes.LOOK_CONVERT_ERRORS, [table, defs, options])
+        }
     }
 
-    public static func applyColumn(_ table: [[String]], _ col: Int, _ kind: String, _ params: [String], _ options: String) throws -> [[String]] {
+    public static func applyColumn(_ table: [[String]], _ col: Int, _ kind: String, _ params: [String], _ options: String) throws -> [[String]] { do {
         let (header, onError) = try convOpts(options)
         _ = try M.needCol(col)
         _ = try normParams(kind, params)
@@ -351,9 +363,12 @@ public enum MigrateConvert {
             out.append(row)
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, MigrateErrorCodes.LOOK_CONVERT_APPLY_COLUMN, [table, col, kind, params, options])
+        }
     }
 
-    public static func findOverflow(_ table: [[String]], _ limits: [[String]], _ options: String) throws -> [[String]] {
+    public static func findOverflow(_ table: [[String]], _ limits: [[String]], _ options: String) throws -> [[String]] { do {
         let o = try M.parseOpts(options, ["header"])
         let header = try M.optInt(o, "header", 0, 1, 0) == 1
         let lim = try prepLimits(limits)
@@ -389,5 +404,8 @@ public enum MigrateConvert {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, MigrateErrorCodes.LOOK_CONVERT_FIND_OVERFLOW, [table, limits, options])
+        }
     }
 }

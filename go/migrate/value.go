@@ -22,12 +22,30 @@ func ValueIsBlank(t string) (r bool, err error) {
 
 // ValueParseBool は真偽のゆれ（1・Y・有・○ など）を真偽にする。空のゆれは nil。
 func ValueParseBool(t string) (r *bool, err error) {
+	r, err = valueParseBoolRaw(t)
+	if err != nil {
+		err = comcodes.Look(err, lookValueParseBool, t)
+	}
+	return
+}
+
+// valueParseBoolRaw は ValueParseBool の本体（エラーの文に「見る引数」を付ける前）。
+func valueParseBoolRaw(t string) (r *bool, err error) {
 	defer bz.Catch(&err)
 	return ParseBool(t), nil
 }
 
 // ValueParseNumber は数のゆれ（1,234・△5・(5)・¥1,234円・全角）を数にする。mode 0 そのまま・1 整数だけ・2 小数点以下の末尾の 0 を落とす。
 func ValueParseNumber(t string, mode int) (r string, err error) {
+	r, err = valueParseNumberRaw(t, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookValueParseNumber, t, mode)
+	}
+	return
+}
+
+// valueParseNumberRaw は ValueParseNumber の本体（エラーの文に「見る引数」を付ける前）。
+func valueParseNumberRaw(t string, mode int) (r string, err error) {
 	defer bz.Catch(&err)
 	if mode < 0 || mode > 2 {
 		panic(bz.Invalid("不正な値です", comcodes.CodeBadEnum))
@@ -38,6 +56,15 @@ func ValueParseNumber(t string, mode int) (r string, err error) {
 
 // ValueSetScale は小数点以下の桁数をそろえる（端数処理を選ぶ）。
 func ValueSetScale(t string, scale, mode int) (r string, err error) {
+	r, err = valueSetScaleRaw(t, scale, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookValueSetScale, t, scale, mode)
+	}
+	return
+}
+
+// valueSetScaleRaw は ValueSetScale の本体（エラーの文に「見る引数」を付ける前）。
+func valueSetScaleRaw(t string, scale, mode int) (r string, err error) {
 	defer bz.Catch(&err)
 	return setScale(t, scale, mode), nil
 }
@@ -57,6 +84,15 @@ func setScale(t string, scale, mode int) string {
 
 // ValueFitDecimal は DECIMAL(全体の桁数, 小数点以下)に収める（整数部が溢れたら誤り）。
 func ValueFitDecimal(t string, prec, scale, mode int) (r string, err error) {
+	r, err = valueFitDecimalRaw(t, prec, scale, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookValueFitDecimal, t, prec, scale, mode)
+	}
+	return
+}
+
+// valueFitDecimalRaw は ValueFitDecimal の本体（エラーの文に「見る引数」を付ける前）。
+func valueFitDecimalRaw(t string, prec, scale, mode int) (r string, err error) {
 	defer bz.Catch(&err)
 	return fitDecimal(t, prec, scale, mode), nil
 }
@@ -81,6 +117,15 @@ func fitDecimal(t string, prec, scale, mode int) string {
 
 // ValueFitInt は整数の型（8・16・32・64 ビット）に収まるか確かめる。
 func ValueFitInt(t string, bits int, signed bool) (r string, err error) {
+	r, err = valueFitIntRaw(t, bits, signed)
+	if err != nil {
+		err = comcodes.Look(err, lookValueFitInt, t, bits, signed)
+	}
+	return
+}
+
+// valueFitIntRaw は ValueFitInt の本体（エラーの文に「見る引数」を付ける前）。
+func valueFitIntRaw(t string, bits int, signed bool) (r string, err error) {
 	defer bz.Catch(&err)
 	return fitInt(t, bits, signed), nil
 }
@@ -106,6 +151,15 @@ func fitInt(t string, bits int, signed bool) string {
 
 // ValueLength は文字列の長さを数える（unit 0 文字数・1 CP932 のバイト数・2 UTF-8 のバイト数）。
 func ValueLength(t string, unit int) (r int, err error) {
+	r, err = valueLengthRaw(t, unit)
+	if err != nil {
+		err = comcodes.Look(err, lookValueLength, t, unit)
+	}
+	return
+}
+
+// valueLengthRaw は ValueLength の本体（エラーの文に「見る引数」を付ける前）。
+func valueLengthRaw(t string, unit int) (r int, err error) {
 	defer bz.Catch(&err)
 	if unit < 0 || unit > 2 {
 		panic(bz.Invalid("不正な値です", comcodes.CodeBadEnum))
@@ -115,6 +169,15 @@ func ValueLength(t string, unit int) (r int, err error) {
 
 // ValueFitText は文字列を上限の長さに切る／誤りにする。mode 0 切る・1 誤り。
 func ValueFitText(t string, mx, unit, mode int) (r string, err error) {
+	r, err = valueFitTextRaw(t, mx, unit, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookValueFitText, t, mx, unit, mode)
+	}
+	return
+}
+
+// valueFitTextRaw は ValueFitText の本体（エラーの文に「見る引数」を付ける前）。
+func valueFitTextRaw(t string, mx, unit, mode int) (r string, err error) {
 	defer bz.Catch(&err)
 	return fitText(t, mx, unit, mode), nil
 }
@@ -147,6 +210,15 @@ func fitText(t string, mx, unit, mode int) string {
 
 // ValuePad は決まった幅まで詰める（ゼロ埋めなど）。side 0 左に詰める・1 右に詰める。
 func ValuePad(t string, w int, fill string, side int) (r string, err error) {
+	r, err = valuePadRaw(t, w, fill, side)
+	if err != nil {
+		err = comcodes.Look(err, lookValuePad, t, w, fill, side)
+	}
+	return
+}
+
+// valuePadRaw は ValuePad の本体（エラーの文に「見る引数」を付ける前）。
+func valuePadRaw(t string, w int, fill string, side int) (r string, err error) {
 	defer bz.Catch(&err)
 	return pad(t, w, fill, side), nil
 }
@@ -173,6 +245,15 @@ func pad(t string, w int, fill string, side int) string {
 
 // ValueSubstr は文字列を切り出す（1 始まり・文字単位）。
 func ValueSubstr(t string, start, ln int) (r string, err error) {
+	r, err = valueSubstrRaw(t, start, ln)
+	if err != nil {
+		err = comcodes.Look(err, lookValueSubstr, t, start, ln)
+	}
+	return
+}
+
+// valueSubstrRaw は ValueSubstr の本体（エラーの文に「見る引数」を付ける前）。
+func valueSubstrRaw(t string, start, ln int) (r string, err error) {
 	defer bz.Catch(&err)
 	return substr(t, start, ln), nil
 }
@@ -198,6 +279,15 @@ func substr(t string, start, ln int) string {
 
 // ValueSplitPart は区切り文字で分けて n 番目を取る（1 始まり。無ければ空）。
 func ValueSplitPart(t, delim string, idx int) (r string, err error) {
+	r, err = valueSplitPartRaw(t, delim, idx)
+	if err != nil {
+		err = comcodes.Look(err, lookValueSplitPart, t, delim, idx)
+	}
+	return
+}
+
+// valueSplitPartRaw は ValueSplitPart の本体（エラーの文に「見る引数」を付ける前）。
+func valueSplitPartRaw(t, delim string, idx int) (r string, err error) {
 	defer bz.Catch(&err)
 	return splitPart(t, delim, idx), nil
 }

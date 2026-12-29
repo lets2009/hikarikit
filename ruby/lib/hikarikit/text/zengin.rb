@@ -34,12 +34,18 @@ module HikariKit
       # 全銀フォーマット用の半角カナにする。使えない文字は TextError。
       def to_zengin(s, ext = false)
         convert(s, ext, 0)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_ZENGIN_TO_ZENGIN, [s, ext])
+        raise
       end
 
       # 全銀フォーマット用の半角カナにし、JIS X 0201（Shift_JIS の 1 バイト文字）のバイト列（ASCII-8BIT の String）で返す。
       def to_zengin_bytes(s, ext = false)
         z = to_zengin(s, ext)
         z.codepoints.map { |c| c < 0x80 ? c : c - 0xFF61 + 0xA1 }.pack('C*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_ZENGIN_TO_ZENGIN_BYTES, [s, ext])
+        raise
       end
 
       def convert(s, ext, offset)
@@ -204,6 +210,9 @@ module HikariKit
         end
         append_text(out, cps, buf_start, fin, after_abbrev, false, ext)
         out.join
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_ZENGIN_ACCOUNT_NAME, [s, ext])
+        raise
       end
 
       def space?(c)

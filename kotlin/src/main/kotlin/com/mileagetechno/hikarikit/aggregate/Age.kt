@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.aggregate
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.aggregate.AggUtil.pdate
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled.needList
@@ -27,6 +28,14 @@ object Age {
     /** 年齢の階級名（幅 width ごと「35-39」、openFrom 以上は「65+」。openFrom 0 はまとめない）。 */
     @JvmStatic
     fun ageBand(age: Int, width: Int, openFrom: Int): String {
+        try {
+            return ageBandImpl(age, width, openFrom)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_AGE_AGE_BAND, arrayOf<Any?>(age, width, openFrom))
+        }
+    }
+
+    private fun ageBandImpl(age: Int, width: Int, openFrom: Int): String {
         if (age < 0) throw HikariKitError.invalidMsg("年齢が負です", AggregateErrorCodes.AGE_NEGATIVE)
         if (age > AGE_MAX) throw HikariKitError.range("年齢は 200 までです", AggregateErrorCodes.AGE_TOO_LARGE)
         needBand(width, openFrom)
@@ -38,6 +47,14 @@ object Age {
     /** 生年月日の一覧を基準日 asof の年齢で階級に分けて [階級, 人数] を返す（空の階級も補う）。 */
     @JvmStatic
     fun byAgeBand(births: List<String>, asof: String, width: Int, openFrom: Int): List<List<String>> {
+        try {
+            return byAgeBandImpl(births, asof, width, openFrom)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_AGE_BY_AGE_BAND, arrayOf<Any?>(births, asof, width, openFrom))
+        }
+    }
+
+    private fun byAgeBandImpl(births: List<String>, asof: String, width: Int, openFrom: Int): List<List<String>> {
         val bs = needList(births)
         val on = pdate(asof)
         needBand(width, openFrom)

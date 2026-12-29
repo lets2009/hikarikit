@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.csv
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 
@@ -48,6 +49,14 @@ object Cell {
     /** 列名 → 列番号（A=1・XFD=16384。大文字小文字は区別しない）。英字以外・空は !INVALID・XFD を超えると !RANGE。 */
     @JvmStatic
     fun columnToNumber(letters: String): Int {
+        try {
+            return columnToNumberImpl(letters)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CsvErrorCodes.LOOK_CELL_COLUMN_TO_NUMBER, arrayOf<Any?>(letters))
+        }
+    }
+
+    private fun columnToNumberImpl(letters: String): Int {
         if (letters.isEmpty()) throw HikariKitError.invalidMsg("列名ではありません", CsvErrorCodes.BAD_COLUMN_NAME)
         for (c in letters) {
             if (!isAsciiLetter(c)) throw HikariKitError.invalidMsg("列名ではありません", CsvErrorCodes.BAD_COLUMN_NAME)
@@ -57,15 +66,35 @@ object Cell {
 
     /** 列番号 → 列名。1 未満は !INVALID・16384 超は !RANGE。 */
     @JvmStatic
-    fun numberToColumn(n: Long): String = colName(n)
+    fun numberToColumn(n: Long): String = try {
+        numberToColumnImpl(n)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, CsvErrorCodes.LOOK_CELL_NUMBER_TO_COLUMN, arrayOf<Any?>(n))
+    }
+
+    private fun numberToColumnImpl(n: Long): String = colName(n)
 
     /** セル番地（`B2`・`$B$2`・`$B2`・`B$2`）→ {列番号, 行番号}。 */
     @JvmStatic
-    fun parseRef(ref: String): IntArray = refOf(ref)
+    fun parseRef(ref: String): IntArray = try {
+        parseRefImpl(ref)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, CsvErrorCodes.LOOK_CELL_PARSE_REF, arrayOf<Any?>(ref))
+    }
+
+    private fun parseRefImpl(ref: String): IntArray = refOf(ref)
 
     /** 列番号・行番号 → セル番地。absolute 0 `B2`・1 `$B$2`・2 `$B2`・3 `B$2`。 */
     @JvmStatic
     fun formatRef(col: Long, row: Long, absolute: Int): String {
+        try {
+            return formatRefImpl(col, row, absolute)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CsvErrorCodes.LOOK_CELL_FORMAT_REF, arrayOf<Any?>(col, row, absolute))
+        }
+    }
+
+    private fun formatRefImpl(col: Long, row: Long, absolute: Int): String {
         if (absolute < 0 || absolute > 3) throw HikariKitError.invalidMsg("絶対参照の番号が不正です", ComErrorCodes.BAD_ENUM)
         val name = colName(col)
         if (row < 1) throw HikariKitError.invalidMsg("行番号は 1 以上です", CsvErrorCodes.BAD_ROW_NUMBER)
@@ -78,6 +107,14 @@ object Cell {
     /** 範囲（`A1:C3`・1 つのセルも可）→ {左の列, 上の行, 右の列, 下の行}。逆向きは小さい順にそろえる。 */
     @JvmStatic
     fun parseRange(ref: String): IntArray {
+        try {
+            return parseRangeImpl(ref)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CsvErrorCodes.LOOK_CELL_PARSE_RANGE, arrayOf<Any?>(ref))
+        }
+    }
+
+    private fun parseRangeImpl(ref: String): IntArray {
         val colon = ref.indexOf(':')
         if (colon >= 0 && ref.indexOf(':', colon + 1) >= 0) throw HikariKitError.invalidMsg("範囲の書き方が不正です", CsvErrorCodes.BAD_RANGE)
         val a = if (colon >= 0) ref.substring(0, colon) else ref

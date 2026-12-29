@@ -74,3 +74,31 @@ pub const ADJUSTED_NEGATIVE: &str = "HK-ALLOC-0024";
 
 /// 人数が多すぎます
 pub const PEOPLE_TOO_MANY: &str = "HK-ALLOC-0025";
+
+// エラーの文に足す引数の指定（内部用。crate::com_error_detail の look に渡す）
+#[allow(dead_code)]
+pub(crate) const LOOK_SPLIT_BY_RATIO: &str = "total,weights,remainder=|HK-ALLOC-0016=1 HK-ALLOC-0020=0 HK-COM-0001=2 HK-COM-0005=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_SPLIT_EQUAL: &str = "total,n=,remainder=|HK-ALLOC-0017=1 HK-ALLOC-0020=0 HK-ALLOC-0025=1 HK-COM-0001=2 HK-COM-0005=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_SPLIT_DISCOUNT: &str = "amounts,discount,remainder=|HK-ALLOC-0018=0.1 HK-COM-0001=2 HK-COM-0005=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_SPLIT_TAX_TO_LINES: &str = "nets,rate=,rounding=,remainder=|HK-ALLOC-0019=0.1 HK-COM-0001=2.3";
+#[allow(dead_code)]
+pub(crate) const LOOK_PRICE_LINE_TOTAL: &str = "unit_price,quantity,rounding=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-COM-0001=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_PRICE_APPLY_RATE: &str = "amount,rate,rounding=|HK-ALLOC-0002=1 HK-ALLOC-0020=0 HK-BIZ-0008=1 HK-BIZ-0011=1 HK-COM-0001=2 HK-COM-0005=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_PRICE_DISCOUNT: &str = "amount,kind=,value,rounding=|HK-ALLOC-0002=0.2 HK-ALLOC-0013=0.2 HK-ALLOC-0020=0 HK-BIZ-0008=2 HK-BIZ-0011=2 HK-COM-0001=1.3 HK-COM-0005=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_PRICE_MARGIN_TO_MARKUP: &str = "margin,scale=,rounding=|HK-ALLOC-0014=1 HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_PRICE_MARKUP_TO_MARGIN: &str = "markup,scale=,rounding=|HK-ALLOC-0015=1 HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_PRICE_PRICE_FROM_COST: &str = "cost,kind=,percent,rounding=|HK-ALLOC-0002=0 HK-ALLOC-0020=0 HK-BIZ-0008=2 HK-BIZ-0011=2 HK-COM-0001=1.3 HK-COM-0005=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_AVERAGE_WEIGHTED: &str = "prices,quantities,scale=,rounding=|HK-ALLOC-0002=0.1 HK-ALLOC-0007=0.1.2 HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-COM-0001=3";
+#[allow(dead_code)]
+pub(crate) const LOOK_AVERAGE_MOVING: &str = "rows,price_scale=,rounding=|HK-ALLOC-0002=0 HK-ALLOC-0004=0 HK-ALLOC-0005=0 HK-ALLOC-0006=0 HK-ALLOC-0009=1 HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_AVERAGE_TOTAL: &str = "rows,issue_qty,price_scale=,rounding=|HK-ALLOC-0002=0 HK-ALLOC-0004=0 HK-ALLOC-0005=0 HK-ALLOC-0006=0 HK-ALLOC-0009=2 HK-ALLOC-0010=1 HK-ALLOC-0011=1 HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-COM-0001=3";

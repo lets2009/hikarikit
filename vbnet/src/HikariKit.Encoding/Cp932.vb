@@ -66,27 +66,31 @@ Namespace MileageTechno.HikariKit.CharEncoding
         ''' onError（変換できない文字）0 エラー（!INVALID@位置）・1 ?・2 〓・3 読み飛ばす
         ''' </summary>
         Public Shared Function Encode(s As String, onError As Integer, replaceMap As String) As Byte()
-            If onError < 0 OrElse onError > 3 Then Throw Fail.Invalid(Nothing, "変換できない文字の扱いが不正です", ComErrorCodes.BadEnum)
-            Dim mp As Dictionary(Of Integer, Integer()) = CharConvert.ParseMap(replaceMap)
-            Dim pos As New List(Of Integer)()
-            Dim chars As New List(Of Integer)()
-            Pieces(CodePoints.ToArray(s), mp, pos, chars)
-            Dim o As New List(Of Byte)()
-            For k As Integer = 0 To chars.Count - 1
-                Dim b As Byte() = Cp932Table.EncodeChar(chars(k))
-                If b Is Nothing Then
-                    If onError = 0 Then Throw Fail.Invalid(Num.Str(pos(k)), "不正な値です", EncodingErrorCodes.CharNotConvertible)
-                    If onError = 1 Then
-                        b = New Byte() {&H3F}
-                    ElseIf onError = 2 Then
-                        b = Cp932Table.EncodeChar(&H3013)
-                    Else
-                        Continue For
+            Try
+                If onError < 0 OrElse onError > 3 Then Throw Fail.Invalid(Nothing, "変換できない文字の扱いが不正です", ComErrorCodes.BadEnum)
+                Dim mp As Dictionary(Of Integer, Integer()) = CharConvert.ParseMap(replaceMap)
+                Dim pos As New List(Of Integer)()
+                Dim chars As New List(Of Integer)()
+                Pieces(CodePoints.ToArray(s), mp, pos, chars)
+                Dim o As New List(Of Byte)()
+                For k As Integer = 0 To chars.Count - 1
+                    Dim b As Byte() = Cp932Table.EncodeChar(chars(k))
+                    If b Is Nothing Then
+                        If onError = 0 Then Throw Fail.Invalid(Num.Str(pos(k)), "不正な値です", EncodingErrorCodes.CharNotConvertible)
+                        If onError = 1 Then
+                            b = New Byte() {&H3F}
+                        ElseIf onError = 2 Then
+                            b = Cp932Table.EncodeChar(&H3013)
+                        Else
+                            Continue For
+                        End If
                     End If
-                End If
-                o.AddRange(b)
-            Next
-            Return o.ToArray()
+                    o.AddRange(b)
+                Next
+                Return o.ToArray()
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookCp932Encode, New Object() {s, onError, replaceMap})
+                Throw
+            End Try
         End Function
 
         ''' <summary>CP932 に変換できない最初の文字の位置（置き換え表なし）。無ければ −1</summary>
@@ -96,33 +100,41 @@ Namespace MileageTechno.HikariKit.CharEncoding
 
         ''' <summary>CP932 に変換できない最初の文字の位置（置き換え表を適用したあと）。無ければ −1</summary>
         Public Shared Function FindUnconvertible(s As String, replaceMap As String) As Long
-            Dim mp As Dictionary(Of Integer, Integer()) = CharConvert.ParseMap(replaceMap)
-            Dim pos As New List(Of Integer)()
-            Dim chars As New List(Of Integer)()
-            Pieces(CodePoints.ToArray(s), mp, pos, chars)
-            For k As Integer = 0 To chars.Count - 1
-                If Cp932Table.EncodeChar(chars(k)) Is Nothing Then Return pos(k)
-            Next
-            Return -1
+            Try
+                Dim mp As Dictionary(Of Integer, Integer()) = CharConvert.ParseMap(replaceMap)
+                Dim pos As New List(Of Integer)()
+                Dim chars As New List(Of Integer)()
+                Pieces(CodePoints.ToArray(s), mp, pos, chars)
+                For k As Integer = 0 To chars.Count - 1
+                    If Cp932Table.EncodeChar(chars(k)) Is Nothing Then Return pos(k)
+                Next
+                Return -1
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookCp932FindUnconvertible, New Object() {s, replaceMap})
+                Throw
+            End Try
         End Function
 
         ''' <summary>CP932 のバイト列 → 文字列。onError（読めないバイト）0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす</summary>
         Public Shared Function Decode(data As Byte(), onError As Integer) As String
-            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "読めないバイトの扱いが不正です", ComErrorCodes.BadEnum)
-            Dim sb As New StringBuilder()
-            Dim i As Integer = 0
-            While i < data.Length
-                Dim n As Integer
-                Dim c As Integer = Cp932Table.DecodeAt(data, i, n)
-                If c < 0 Then
-                    If onError = 0 Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadBytes)
-                    If onError = 1 Then sb.Append(ChrW(&HFFFD))
-                Else
-                    sb.Append(ChrW(c))
-                End If
-                i += n
-            End While
-            Return sb.ToString()
+            Try
+                If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "読めないバイトの扱いが不正です", ComErrorCodes.BadEnum)
+                Dim sb As New StringBuilder()
+                Dim i As Integer = 0
+                While i < data.Length
+                    Dim n As Integer
+                    Dim c As Integer = Cp932Table.DecodeAt(data, i, n)
+                    If c < 0 Then
+                        If onError = 0 Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadBytes)
+                        If onError = 1 Then sb.Append(ChrW(&HFFFD))
+                    Else
+                        sb.Append(ChrW(c))
+                    End If
+                    i += n
+                End While
+                Return sb.ToString()
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookCp932Decode, New Object() {data, onError})
+                Throw
+            End Try
         End Function
 
         Private Shared Function OneChar(ch As String) As Integer

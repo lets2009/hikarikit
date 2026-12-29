@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.hiercode;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.needList;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.needRows;
 
@@ -227,6 +228,14 @@ public final class HierCode {
 
     /** コードが定義に合うか。定義（spec）の誤りは例外、コードの誤りは false。 */
     public static boolean validate(String code, String spec) {
+        try {
+            return implValidate(code, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_VALIDATE, new Object[] {code, spec});
+        }
+    }
+
+    private static boolean implValidate(String code, String spec) {
         Cfg c = cfg(spec);
         try {
             parseCode(code, c);
@@ -238,18 +247,42 @@ public final class HierCode {
 
     /** 段数。 */
     public static int level(String code, String spec) {
+        try {
+            return implLevel(code, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_LEVEL, new Object[] {code, spec});
+        }
+    }
+
+    private static int implLevel(String code, String spec) {
         Cfg c = cfg(spec);
         return parseCode(code, c).size();
     }
 
     /** 段ごとの文字列。 */
     public static List<String> segments(String code, String spec) {
+        try {
+            return implSegments(code, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_SEGMENTS, new Object[] {code, spec});
+        }
+    }
+
+    private static List<String> implSegments(String code, String spec) {
         Cfg c = cfg(spec);
         return parseCode(code, c);
     }
 
     /** 段ごとの文字列からコードを作る。 */
     public static String join(List<String> segments, String spec) {
+        try {
+            return implJoin(segments, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_JOIN, new Object[] {segments, spec});
+        }
+    }
+
+    private static String implJoin(List<String> segments, String spec) {
         Cfg c = cfg(spec);
         List<String> segs = needList(segments);
         if (segs.isEmpty() || segs.size() > c.k) {
@@ -265,6 +298,14 @@ public final class HierCode {
 
     /** 親のコード。1 段なら null。 */
     public static String parent(String code, String spec) {
+        try {
+            return implParent(code, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_PARENT, new Object[] {code, spec});
+        }
+    }
+
+    private static String implParent(String code, String spec) {
         Cfg c = cfg(spec);
         List<String> segs = parseCode(code, c);
         if (segs.size() == 1) {
@@ -275,6 +316,14 @@ public final class HierCode {
 
     /** 祖先のコード（親から最上位の順）。 */
     public static List<String> ancestors(String code, String spec) {
+        try {
+            return implAncestors(code, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_ANCESTORS, new Object[] {code, spec});
+        }
+    }
+
+    private static List<String> implAncestors(String code, String spec) {
         Cfg c = cfg(spec);
         List<String> segs = parseCode(code, c);
         List<String> out = new ArrayList<String>();
@@ -286,6 +335,14 @@ public final class HierCode {
 
     /** a が b の祖先か（自分自身は false）。 */
     public static boolean isAncestor(String a, String b, String spec) {
+        try {
+            return implIsAncestor(a, b, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_IS_ANCESTOR, new Object[] {a, b, spec});
+        }
+    }
+
+    private static boolean implIsAncestor(String a, String b, String spec) {
         Cfg c = cfg(spec);
         List<String> sa = parseCode(a, c);
         List<String> sb = parseCode(b, c);
@@ -317,6 +374,14 @@ public final class HierCode {
 
     /** 階層の順（親が子より先・同じ段は番号順）に並べる。同じ順のものは元の順。 */
     public static List<String> sort(List<String> codes, String spec) {
+        try {
+            return implSort(codes, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_SORT, new Object[] {codes, spec});
+        }
+    }
+
+    private static List<String> implSort(List<String> codes, String spec) {
         Cfg c = cfg(spec);
         List<String> cs = needList(codes);
         List<Keyed> keyed = new ArrayList<Keyed>();
@@ -339,6 +404,14 @@ public final class HierCode {
 
     /** コードの一覧を {@code [コード, 親のコード（最上位なら空）]} の表にする。 */
     public static List<List<String>> toTable(List<String> codes, String spec) {
+        try {
+            return implToTable(codes, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_TO_TABLE, new Object[] {codes, spec});
+        }
+    }
+
+    private static List<List<String>> implToTable(List<String> codes, String spec) {
         Cfg c = cfg(spec);
         List<String> cs = needList(codes);
         List<List<String>> out = new ArrayList<List<String>>();
@@ -367,6 +440,14 @@ public final class HierCode {
 
     /** 親子の表 {@code 子|親|…} に、表の順の番号でコードをふる {@code [id, コード]}（深さ優先の順）。 */
     public static List<List<String>> fromTable(List<List<String>> table, String spec) {
+        try {
+            return implFromTable(table, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_FROM_TABLE, new Object[] {table, spec});
+        }
+    }
+
+    private static List<List<String>> implFromTable(List<List<String>> table, String spec) {
         Cfg c = cfg(spec);
         Load t = Load.load(needRows(table));
         List<List<String>> out = new ArrayList<List<String>>();
@@ -396,6 +477,14 @@ public final class HierCode {
 
     /** parent の下の次の兄弟のコード。fill が 0 なら最大の次、1 なら空いている最小の番号。 */
     public static String nextSibling(List<String> codes, String parent, String spec, int fill) {
+        try {
+            return implNextSibling(codes, parent, spec, fill);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_NEXT_SIBLING, new Object[] {codes, parent, spec, fill});
+        }
+    }
+
+    private static String implNextSibling(List<String> codes, String parent, String spec, int fill) {
         Cfg c = cfg(spec);
         if (fill < 0 || fill > 1) {
             throw bad("fill は 0 か 1 です", ComErrorCodes.BAD_ENUM);

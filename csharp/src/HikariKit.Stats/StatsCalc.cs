@@ -131,203 +131,322 @@ namespace MileageTechno.HikariKit.Stats
         /// <summary>件数</summary>
         public static int Count(IList<string> values)
         {
-            int S;
-            return Scaled.ParseDlist(values, out S).Count;
+            try
+            {
+                int S;
+                return Scaled.ParseDlist(values, out S).Count;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicCount, new object[] { values }))
+            {
+                throw;
+            }
         }
 
         /// <summary>合計（答えが 64 ビットに入らなければ !RANGE）</summary>
         public static string Sum(IList<string> values)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            return Scaled.FmtAns(Sum(xs), S);
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                return Scaled.FmtAns(Sum(xs), S);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicSum, new object[] { values }))
+            {
+                throw;
+            }
         }
 
         /// <summary>最小（空なら null）</summary>
         public static string Min(IList<string> values)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            return xs.Count > 0 ? Scaled.FmtDec(Min(xs), S) : null;
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                return xs.Count > 0 ? Scaled.FmtDec(Min(xs), S) : null;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicMin, new object[] { values }))
+            {
+                throw;
+            }
         }
 
         /// <summary>最大（空なら null）</summary>
         public static string Max(IList<string> values)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            return xs.Count > 0 ? Scaled.FmtDec(Max(xs), S) : null;
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                return xs.Count > 0 ? Scaled.FmtDec(Max(xs), S) : null;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicMax, new object[] { values }))
+            {
+                throw;
+            }
         }
 
         /// <summary>範囲（最大 − 最小。空なら null）</summary>
         public static string Range(IList<string> values)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            return xs.Count > 0 ? Scaled.FmtDec(Max(xs) - Min(xs), S) : null;
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                return xs.Count > 0 ? Scaled.FmtDec(Max(xs) - Min(xs), S) : null;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicRange, new object[] { values }))
+            {
+                throw;
+            }
         }
 
         /// <summary>平均（空なら null）</summary>
         public static string Mean(IList<string> values, long digits, long mode)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            if (xs.Count == 0) return null;
-            return Scaled.FmtDec(Scaled.ScaledDiv(Sum(xs), xs.Count, S, d, m), d);
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
+                if (xs.Count == 0) return null;
+                return Scaled.FmtDec(Scaled.ScaledDiv(Sum(xs), xs.Count, S, d, m), d);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicMean, new object[] { values, digits, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>中央値（空なら null）</summary>
         public static string Median(IList<string> values, long digits, long mode)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            if (xs.Count == 0) return null;
-            xs.Sort();
-            int n = xs.Count;
-            if (n % 2 == 1) return Scaled.FmtDec(Scaled.ScaledDiv(xs[n / 2], 1, S, d, m), d);
-            return Scaled.FmtDec(Scaled.ScaledDiv(xs[n / 2 - 1] + xs[n / 2], 2, S, d, m), d);
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
+                if (xs.Count == 0) return null;
+                xs.Sort();
+                int n = xs.Count;
+                if (n % 2 == 1) return Scaled.FmtDec(Scaled.ScaledDiv(xs[n / 2], 1, S, d, m), d);
+                return Scaled.FmtDec(Scaled.ScaledDiv(xs[n / 2 - 1] + xs[n / 2], 2, S, d, m), d);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicMedian, new object[] { values, digits, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>最頻値（tie 0: 小さい方・1: 大きい方）。全部 1 回ずつなら null</summary>
         public static string Mode(IList<string> values, long tie)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            int t = NeedFlag(tie);
-            if (xs.Count == 0) return null;
-            var cnt = ModeCounts(xs);
-            int mx = cnt.Values.Max();
-            if (mx == 1) return null;
-            var cands = cnt.Where(kv => kv.Value == mx).Select(kv => kv.Key).ToList();
-            cands.Sort();
-            return Scaled.FmtDec(t == 0 ? cands[0] : cands[cands.Count - 1], S);
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                int t = NeedFlag(tie);
+                if (xs.Count == 0) return null;
+                var cnt = ModeCounts(xs);
+                int mx = cnt.Values.Max();
+                if (mx == 1) return null;
+                var cands = cnt.Where(kv => kv.Value == mx).Select(kv => kv.Key).ToList();
+                cands.Sort();
+                return Scaled.FmtDec(t == 0 ? cands[0] : cands[cands.Count - 1], S);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicMode, new object[] { values, tie }))
+            {
+                throw;
+            }
         }
 
         /// <summary>最頻値の全部（昇順）。全部 1 回ずつなら null</summary>
         public static IList<string> Modes(IList<string> values)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            if (xs.Count == 0) return null;
-            var cnt = ModeCounts(xs);
-            int mx = cnt.Values.Max();
-            if (mx == 1) return null;
-            var cands = cnt.Where(kv => kv.Value == mx).Select(kv => kv.Key).ToList();
-            cands.Sort();
-            return cands.Select(k => Scaled.FmtDec(k, S)).ToList();
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                if (xs.Count == 0) return null;
+                var cnt = ModeCounts(xs);
+                int mx = cnt.Values.Max();
+                if (mx == 1) return null;
+                var cands = cnt.Where(kv => kv.Value == mx).Select(kv => kv.Key).ToList();
+                cands.Sort();
+                return cands.Select(k => Scaled.FmtDec(k, S)).ToList();
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicModes, new object[] { values }))
+            {
+                throw;
+            }
         }
 
         /// <summary>分位（p は 0〜1 の小数・方法 1〜9）</summary>
         public static string Quantile(IList<string> values, string p, long method, long digits, long mode)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            BigInteger[] pr = ParseP(p);
-            int meth = NeedMethod(method);
-            int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            if (xs.Count == 0) return null;
-            xs.Sort();
-            BigInteger[] q = QuantileRat(xs, pr[0], pr[1], meth);
-            return Scaled.FmtDec(Scaled.ScaledDiv(q[0], q[1], S, d, m), d);
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                BigInteger[] pr = ParseP(p);
+                int meth = NeedMethod(method);
+                int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
+                if (xs.Count == 0) return null;
+                xs.Sort();
+                BigInteger[] q = QuantileRat(xs, pr[0], pr[1], meth);
+                return Scaled.FmtDec(Scaled.ScaledDiv(q[0], q[1], S, d, m), d);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicQuantile, new object[] { values, p, method, digits, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>四分位範囲</summary>
         public static string Iqr(IList<string> values, long method, long digits, long mode)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            int meth = NeedMethod(method);
-            int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            if (xs.Count == 0) return null;
-            xs.Sort();
-            BigInteger[] a = QuantileRat(xs, 1, 4, meth);
-            BigInteger[] b = QuantileRat(xs, 3, 4, meth);
-            return Scaled.FmtDec(Scaled.ScaledDiv(b[0] * a[1] - a[0] * b[1], a[1] * b[1], S, d, m), d);
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                int meth = NeedMethod(method);
+                int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
+                if (xs.Count == 0) return null;
+                xs.Sort();
+                BigInteger[] a = QuantileRat(xs, 1, 4, meth);
+                BigInteger[] b = QuantileRat(xs, 3, 4, meth);
+                return Scaled.FmtDec(Scaled.ScaledDiv(b[0] * a[1] - a[0] * b[1], a[1] * b[1], S, d, m), d);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicIqr, new object[] { values, method, digits, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>分散（kind 0: 母集団・1: 標本）</summary>
         public static string Variance(IList<string> values, long kind, long digits, long mode)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            int k = NeedFlag(kind);
-            int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            int n = xs.Count;
-            if (n == 0 || (k == 1 && n < 2)) return null;
-            BigInteger w = Ss(xs);
-            return Scaled.FmtDec(Scaled.ScaledDiv(w, VarDen(n, k), 2 * S, d, m), d);
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                int k = NeedFlag(kind);
+                int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
+                int n = xs.Count;
+                if (n == 0 || (k == 1 && n < 2)) return null;
+                BigInteger w = Ss(xs);
+                return Scaled.FmtDec(Scaled.ScaledDiv(w, VarDen(n, k), 2 * S, d, m), d);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicVariance, new object[] { values, kind, digits, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>標準偏差</summary>
         public static string Stddev(IList<string> values, long kind, long digits, long mode)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            int k = NeedFlag(kind);
-            int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            int n = xs.Count;
-            if (n == 0 || (k == 1 && n < 2)) return null;
-            BigInteger w = Ss(xs);
-            return Scaled.FmtDec(Scaled.SqrtRatioRound(w, VarDen(n, k) * Scaled.Pow10(2 * S), d, m), d);
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                int k = NeedFlag(kind);
+                int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
+                int n = xs.Count;
+                if (n == 0 || (k == 1 && n < 2)) return null;
+                BigInteger w = Ss(xs);
+                return Scaled.FmtDec(Scaled.SqrtRatioRound(w, VarDen(n, k) * Scaled.Pow10(2 * S), d, m), d);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicStddev, new object[] { values, kind, digits, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>共分散</summary>
         public static string Covariance(IList<string> xsIn, IList<string> ysIn, long kind, long digits, long mode)
         {
-            int sx, sy;
-            var xs = Scaled.ParseDlist(xsIn, out sx);
-            var ys = Scaled.ParseDlist(ysIn, out sy);
-            int k = NeedFlag(kind);
-            int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            if (xs.Count != ys.Count) throw Fail.Invalid(null, "件数が違います", StatsErrorCodes.CountMismatch);
-            int n = xs.Count;
-            if (n == 0 || (k == 1 && n < 2)) return null;
-            BigInteger tx = BigInteger.Zero, ty = BigInteger.Zero, q = BigInteger.Zero;
-            for (int i = 0; i < n; i++)
+            try
             {
-                BigInteger rx = xs[i] - xs[0], ry = ys[i] - ys[0];
-                tx += rx;
-                ty += ry;
-                q += rx * ry;
+                int sx, sy;
+                var xs = Scaled.ParseDlist(xsIn, out sx);
+                var ys = Scaled.ParseDlist(ysIn, out sy);
+                int k = NeedFlag(kind);
+                int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
+                if (xs.Count != ys.Count) throw Fail.Invalid(null, "件数が違います", StatsErrorCodes.CountMismatch);
+                int n = xs.Count;
+                if (n == 0 || (k == 1 && n < 2)) return null;
+                BigInteger tx = BigInteger.Zero, ty = BigInteger.Zero, q = BigInteger.Zero;
+                for (int i = 0; i < n; i++)
+                {
+                    BigInteger rx = xs[i] - xs[0], ry = ys[i] - ys[0];
+                    tx += rx;
+                    ty += ry;
+                    q += rx * ry;
+                }
+                return Scaled.FmtDec(Scaled.ScaledDiv(n * q - tx * ty, VarDen(n, k), sx + sy, d, m), d);
             }
-            return Scaled.FmtDec(Scaled.ScaledDiv(n * q - tx * ty, VarDen(n, k), sx + sy, d, m), d);
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicCovariance, new object[] { xsIn, ysIn, kind, digits, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>加重平均</summary>
         public static string WeightedMean(IList<string> values, IList<string> weights, long digits, long mode)
         {
-            int sx, sw;
-            var xs = Scaled.ParseDlist(values, out sx);
-            var ws = Scaled.ParseDlist(weights, out sw);
-            int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            if (xs.Count != ws.Count) throw Fail.Invalid(null, "件数が違います", StatsErrorCodes.CountMismatch);
-            if (ws.Any(w => w.Sign < 0)) throw Fail.Invalid(null, "重みが負です", StatsErrorCodes.NegativeWeight);
-            if (xs.Count == 0) return null;
-            BigInteger num = BigInteger.Zero;
-            for (int i = 0; i < xs.Count; i++) num += xs[i] * ws[i];
-            BigInteger tw = Sum(ws);
-            if (tw.IsZero) return null;
-            return Scaled.FmtDec(Scaled.ScaledDiv(num, tw, sx, d, m), d);
+            try
+            {
+                int sx, sw;
+                var xs = Scaled.ParseDlist(values, out sx);
+                var ws = Scaled.ParseDlist(weights, out sw);
+                int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
+                if (xs.Count != ws.Count) throw Fail.Invalid(null, "件数が違います", StatsErrorCodes.CountMismatch);
+                if (ws.Any(w => w.Sign < 0)) throw Fail.Invalid(null, "重みが負です", StatsErrorCodes.NegativeWeight);
+                if (xs.Count == 0) return null;
+                BigInteger num = BigInteger.Zero;
+                for (int i = 0; i < xs.Count; i++) num += xs[i] * ws[i];
+                BigInteger tw = Sum(ws);
+                if (tw.IsZero) return null;
+                return Scaled.FmtDec(Scaled.ScaledDiv(num, tw, sx, d, m), d);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicWeightedMean, new object[] { values, weights, digits, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>平方根（整数の開平。浮動小数点を使わない）</summary>
         public static string Sqrt(string value, long digits, long mode)
         {
-            Dec v = Scaled.ParseDec(value);
-            int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            if (v.M.Sign < 0) throw Fail.Invalid(null, "負の値の平方根です", BizcoreErrorCodes.NegativeSqrt);
-            return Scaled.FmtDec(Scaled.SqrtRatioRound(v.M, Scaled.Pow10(v.Sc), d, m), d);
+            try
+            {
+                Dec v = Scaled.ParseDec(value);
+                int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
+                if (v.M.Sign < 0) throw Fail.Invalid(null, "負の値の平方根です", BizcoreErrorCodes.NegativeSqrt);
+                return Scaled.FmtDec(Scaled.SqrtRatioRound(v.M, Scaled.Pow10(v.Sc), d, m), d);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicSqrt, new object[] { value, digits, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>桁数をそろえる（端数処理）</summary>
         public static string Round(string value, long digits, long mode)
         {
-            Dec v = Scaled.ParseDec(value);
-            int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            if (d >= v.Sc) return Scaled.FmtDec(Scaled.Ck(v.M * Scaled.Pow10(d - v.Sc)), d);
-            return Scaled.FmtDec(Num.RoundDiv(v.M, Scaled.Pow10(v.Sc - d), m), d);
+            try
+            {
+                Dec v = Scaled.ParseDec(value);
+                int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
+                if (d >= v.Sc) return Scaled.FmtDec(Scaled.Ck(v.M * Scaled.Pow10(d - v.Sc)), d);
+                return Scaled.FmtDec(Num.RoundDiv(v.M, Scaled.Pow10(v.Sc - d), m), d);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, StatsErrorCodes.LookBasicRound, new object[] { value, digits, mode }))
+            {
+                throw;
+            }
         }
     }
 }

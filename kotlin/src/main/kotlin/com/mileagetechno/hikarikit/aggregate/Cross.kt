@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.aggregate
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.aggregate.AggUtil.colDec
 import com.mileagetechno.hikarikit.aggregate.AggUtil.sortedCp
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
@@ -25,6 +26,14 @@ object Cross {
      */
     @JvmStatic
     fun crosstab(table: List<List<String>>, spec: String): List<List<String>> {
+        try {
+            return crosstabImpl(table, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_CROSS_CROSSTAB, arrayOf<Any?>(table, spec))
+        }
+    }
+
+    private fun crosstabImpl(table: List<List<String>>, spec: String): List<List<String>> {
         val rows = needRows(table)
         val sp = Spec.parse(spec, KNOWN, emptyList<String>())
         val agg = sp["agg"] ?: "sum"

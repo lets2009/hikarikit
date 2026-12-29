@@ -8,6 +8,8 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Migrate\Core;
 use MileageTechno\HikariKit\Validate\ErrorCodes as ValidateErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Validate\ErrorCodes as LookCodes;
 
 /**
  * 表の検査: 規則による誤りの一覧と集計、キーの重複、参照先の有無、行の中の列の間、合計と明細
@@ -159,56 +161,60 @@ final class TableCheck
      */
     public static function check(array $table, array $rules, string $options): array
     {
-        list($header, $trim, $nulls, $allf, $maxe) = self::optsCheck($options);
-        $cols = RuleCheck::prepRules($rules);
-        Core::checkTable($table);
-        ksort($cols);
-        $reasons = RuleCheck::REASONS;
-        $ruleTable = RuleCheck::rules();
-        $out = [];
-        $ri = 0;
-        foreach ($table as $row) {
-            $ri++;
-            if ($header === 1 && $ri === 1) {
-                continue;
-            }
-            foreach ($cols as $col => $list) {
-                $raw = Core::cell($row, $col);
-                $v = $trim === 1 ? Core::strip($raw) : $raw;
-                $blank = $nulls === 1 ? Core::isBlank($v) : Core::strip($v) === '';
-                foreach ($list as $kp) {
-                    $kind = $kp[0];
-                    $code = $ruleTable[$kind][1];
-                    if ($kind === 'required') {
-                        $bad = $blank;
-                    } elseif ($blank) {
-                        continue;
-                    } else {
-                        try {
-                            $bad = !RuleCheck::runRule($kind, $v, $kp[1]);
-                        } catch (\Throwable $e) {
-                            if (!Core::isCatch($e)) {
-                                throw $e;
-                            }
-                            $bad = true;
-                        }
-                    }
-                    if ($bad) {
-                        $out[] = [(string) $ri, (string) $col, (string) $code, $reasons[$code], $raw];
-                        if (count($out) >= $maxe) {
-                            return $out;
-                        }
-                        if ($allf === 0) {
-                            break;
-                        }
+        try {
+            list($header, $trim, $nulls, $allf, $maxe) = self::optsCheck($options);
+            $cols = RuleCheck::prepRules($rules);
+            Core::checkTable($table);
+            ksort($cols);
+            $reasons = RuleCheck::REASONS;
+            $ruleTable = RuleCheck::rules();
+            $out = [];
+            $ri = 0;
+            foreach ($table as $row) {
+                $ri++;
+                if ($header === 1 && $ri === 1) {
+                    continue;
+                }
+                foreach ($cols as $col => $list) {
+                    $raw = Core::cell($row, $col);
+                    $v = $trim === 1 ? Core::strip($raw) : $raw;
+                    $blank = $nulls === 1 ? Core::isBlank($v) : Core::strip($v) === '';
+                    foreach ($list as $kp) {
+                        $kind = $kp[0];
+                        $code = $ruleTable[$kind][1];
                         if ($kind === 'required') {
-                            break;
+                            $bad = $blank;
+                        } elseif ($blank) {
+                            continue;
+                        } else {
+                            try {
+                                $bad = !RuleCheck::runRule($kind, $v, $kp[1]);
+                            } catch (\Throwable $e) {
+                                if (!Core::isCatch($e)) {
+                                    throw $e;
+                                }
+                                $bad = true;
+                            }
+                        }
+                        if ($bad) {
+                            $out[] = [(string) $ri, (string) $col, (string) $code, $reasons[$code], $raw];
+                            if (count($out) >= $maxe) {
+                                return $out;
+                            }
+                            if ($allf === 0) {
+                                break;
+                            }
+                            if ($kind === 'required') {
+                                break;
+                            }
                         }
                     }
                 }
             }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TABLE_CHECK, [$table, $rules, $options]);
         }
-        return $out;
     }
 
     /**
@@ -219,33 +225,37 @@ final class TableCheck
      */
     public static function summary(array $errors): array
     {
-        foreach ($errors as $r) {
-            if (count($r) !== 5) {
-                throw Err::shape();          // 誤りの一覧は 行|列|番号|理由|値 の 5 列（boundary-rules §2.1）
+        try {
+            foreach ($errors as $r) {
+                if (count($r) !== 5) {
+                    throw Err::shape();          // 誤りの一覧は 行|列|番号|理由|値 の 5 列（boundary-rules §2.1）
+                }
             }
-        }
-        $cnt = [];
-        foreach ($errors as $r) {
-            if (!Core::isDig($r[2])) {
-                throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_ERROR_LIST);
+            $cnt = [];
+            foreach ($errors as $r) {
+                if (!Core::isDig($r[2])) {
+                    throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_ERROR_LIST);
+                }
+                $d = ltrim($r[2], '0');
+                $k = 'k' . ($d === '' ? '0' : $d);
+                $cnt[$k] = ($cnt[$k] ?? 0) + 1;
             }
-            $d = ltrim($r[2], '0');
-            $k = 'k' . ($d === '' ? '0' : $d);
-            $cnt[$k] = ($cnt[$k] ?? 0) + 1;
+            $keys = array_keys($cnt);
+            usort($keys, function ($a, $b) {
+                $la = strlen($a);
+                $lb = strlen($b);
+                return $la !== $lb ? $la <=> $lb : (strcmp($a, $b) <=> 0);
+            });
+            $out = [];
+            foreach ($keys as $k) {
+                $n = substr($k, 1);
+                $reason = (strlen($n) <= 4 && isset(RuleCheck::REASONS[(int) $n])) ? RuleCheck::REASONS[(int) $n] : '';
+                $out[] = [$n, $reason, (string) $cnt[$k]];
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TABLE_SUMMARY, [$errors]);
         }
-        $keys = array_keys($cnt);
-        usort($keys, function ($a, $b) {
-            $la = strlen($a);
-            $lb = strlen($b);
-            return $la !== $lb ? $la <=> $lb : (strcmp($a, $b) <=> 0);
-        });
-        $out = [];
-        foreach ($keys as $k) {
-            $n = substr($k, 1);
-            $reason = (strlen($n) <= 4 && isset(RuleCheck::REASONS[(int) $n])) ? RuleCheck::REASONS[(int) $n] : '';
-            $out[] = [$n, $reason, (string) $cnt[$k]];
-        }
-        return $out;
     }
 
     /**
@@ -272,29 +282,33 @@ final class TableCheck
      */
     public static function findDuplicates(array $table, array $keys, string $options): array
     {
-        $o = Core::parseOpts($options, ['header', 'fold', 'skip_blank']);
-        $header = Core::optInt($o, 'header', 0, 1, 0) === 1;
-        $fold = Core::optInt($o, 'fold', 0, 7, 0);
-        $skip = Core::optInt($o, 'skip_blank', 0, 1, 0) === 1;
-        $kc = self::keyCols($keys);
-        $seen = [];
-        $out = [];
-        foreach (Core::dataRows($table, $header) as $ir) {
-            $cs = [];
-            foreach ($kc as $c) {
-                $cs[] = Core::cell($ir[1], $c);
+        try {
+            $o = Core::parseOpts($options, ['header', 'fold', 'skip_blank']);
+            $header = Core::optInt($o, 'header', 0, 1, 0) === 1;
+            $fold = Core::optInt($o, 'fold', 0, 7, 0);
+            $skip = Core::optInt($o, 'skip_blank', 0, 1, 0) === 1;
+            $kc = self::keyCols($keys);
+            $seen = [];
+            $out = [];
+            foreach (Core::dataRows($table, $header) as $ir) {
+                $cs = [];
+                foreach ($kc as $c) {
+                    $cs[] = Core::cell($ir[1], $c);
+                }
+                if ($skip && self::allBlank($cs)) {
+                    continue;
+                }
+                $k = self::keyOf($cs, $fold);
+                if (isset($seen[$k])) {
+                    $out[] = array_merge([(string) $ir[0], (string) $seen[$k]], $cs);
+                } else {
+                    $seen[$k] = $ir[0];
+                }
             }
-            if ($skip && self::allBlank($cs)) {
-                continue;
-            }
-            $k = self::keyOf($cs, $fold);
-            if (isset($seen[$k])) {
-                $out[] = array_merge([(string) $ir[0], (string) $seen[$k]], $cs);
-            } else {
-                $seen[$k] = $ir[0];
-            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TABLE_FIND_DUPLICATES, [$table, $keys, $options]);
         }
-        return $out;
     }
 
     /** @param string[] $cs */
@@ -319,39 +333,43 @@ final class TableCheck
      */
     public static function checkRef(array $table, array $cols, array $ref, array $refcols, string $options): array
     {
-        $o = Core::parseOpts($options, ['header', 'ref_header', 'fold', 'skip_blank']);
-        $header = Core::optInt($o, 'header', 0, 1, 0) === 1;
-        $rheader = Core::optInt($o, 'ref_header', 0, 1, 0) === 1;
-        $fold = Core::optInt($o, 'fold', 0, 7, 0);
-        $skip = Core::optInt($o, 'skip_blank', 0, 1, 1) === 1;
-        $kc = self::keyCols($cols);
-        $rc = self::keyCols($refcols);
-        if (count($kc) !== count($rc)) {
-            throw Err::invalid(null, '不正な値です', ValidateErrorCodes::KEY_COLUMN_COUNT_MISMATCH);
+        try {
+            $o = Core::parseOpts($options, ['header', 'ref_header', 'fold', 'skip_blank']);
+            $header = Core::optInt($o, 'header', 0, 1, 0) === 1;
+            $rheader = Core::optInt($o, 'ref_header', 0, 1, 0) === 1;
+            $fold = Core::optInt($o, 'fold', 0, 7, 0);
+            $skip = Core::optInt($o, 'skip_blank', 0, 1, 1) === 1;
+            $kc = self::keyCols($cols);
+            $rc = self::keyCols($refcols);
+            if (count($kc) !== count($rc)) {
+                throw Err::invalid(null, '不正な値です', ValidateErrorCodes::KEY_COLUMN_COUNT_MISMATCH);
+            }
+            $keys = [];
+            foreach (Core::dataRows($ref, $rheader) as $ir) {
+                $cs = [];
+                foreach ($rc as $c) {
+                    $cs[] = Core::cell($ir[1], $c);
+                }
+                $keys[self::keyOf($cs, $fold)] = true;
+            }
+            $out = [];
+            $label = implode('+', $kc);
+            foreach (Core::dataRows($table, $header) as $ir) {
+                $cs = [];
+                foreach ($kc as $c) {
+                    $cs[] = Core::cell($ir[1], $c);
+                }
+                if ($skip && self::allBlank($cs)) {
+                    continue;
+                }
+                if (!isset($keys[self::keyOf($cs, $fold)])) {
+                    $out[] = [(string) $ir[0], $label, '191', RuleCheck::REASONS[191], implode(',', $cs)];
+                }
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TABLE_CHECK_REF, [$table, $cols, $ref, $refcols, $options]);
         }
-        $keys = [];
-        foreach (Core::dataRows($ref, $rheader) as $ir) {
-            $cs = [];
-            foreach ($rc as $c) {
-                $cs[] = Core::cell($ir[1], $c);
-            }
-            $keys[self::keyOf($cs, $fold)] = true;
-        }
-        $out = [];
-        $label = implode('+', $kc);
-        foreach (Core::dataRows($table, $header) as $ir) {
-            $cs = [];
-            foreach ($kc as $c) {
-                $cs[] = Core::cell($ir[1], $c);
-            }
-            if ($skip && self::allBlank($cs)) {
-                continue;
-            }
-            if (!isset($keys[self::keyOf($cs, $fold)])) {
-                $out[] = [(string) $ir[0], $label, '191', RuleCheck::REASONS[191], implode(',', $cs)];
-            }
-        }
-        return $out;
     }
 
     /**
@@ -363,106 +381,110 @@ final class TableCheck
      */
     public static function checkRows(array $table, array $rr, string $options): array
     {
-        $o = Core::parseOpts($options, ['header', 'trim']);
-        $header = Core::optInt($o, 'header', 0, 1, 0) === 1;
-        $trim = Core::optInt($o, 'trim', 0, 1, 0) === 1;
-        $rules = self::prepRowRules($rr);
-        $out = [];
-        $reasons = RuleCheck::REASONS;
-        foreach (Core::dataRows($table, $header) as $ir) {
-            $ri = $ir[0];
-            $row = $ir[1];
-            foreach ($rules as $rule) {
-                $k = $rule[0];
-                $cols = $rule[1];
-                $extra = $rule[2];
-                $vals = [];
-                foreach ($cols as $c) {
-                    $v = Core::cell($row, $c);
-                    $vals[] = $trim ? Core::strip($v) : $v;
-                }
-                $code = 0;
-                if ($k === 'le' || $k === 'lt' || $k === 'eq' || $k === 'ne') {
-                    list($a, $b) = $vals;
-                    if (Core::strip($a) === '' || Core::strip($b) === '') {
-                        continue;
+        try {
+            $o = Core::parseOpts($options, ['header', 'trim']);
+            $header = Core::optInt($o, 'header', 0, 1, 0) === 1;
+            $trim = Core::optInt($o, 'trim', 0, 1, 0) === 1;
+            $rules = self::prepRowRules($rr);
+            $out = [];
+            $reasons = RuleCheck::REASONS;
+            foreach (Core::dataRows($table, $header) as $ir) {
+                $ri = $ir[0];
+                $row = $ir[1];
+                foreach ($rules as $rule) {
+                    $k = $rule[0];
+                    $cols = $rule[1];
+                    $extra = $rule[2];
+                    $vals = [];
+                    foreach ($cols as $c) {
+                        $v = Core::cell($row, $c);
+                        $vals[] = $trim ? Core::strip($v) : $v;
                     }
-                    $x = self::readCmp($a, $extra);
-                    $y = self::readCmp($b, $extra);
-                    if ($x === null || $y === null) {
-                        $code = 185;
-                    } else {
-                        $c = self::cmpVals($x, $y, $extra);
-                        if ($k === 'le') {
-                            $bad = $c > 0;
-                        } elseif ($k === 'lt') {
-                            $bad = $c >= 0;
-                        } elseif ($k === 'eq') {
-                            $bad = $c !== 0;
+                    $code = 0;
+                    if ($k === 'le' || $k === 'lt' || $k === 'eq' || $k === 'ne') {
+                        list($a, $b) = $vals;
+                        if (Core::strip($a) === '' || Core::strip($b) === '') {
+                            continue;
+                        }
+                        $x = self::readCmp($a, $extra);
+                        $y = self::readCmp($b, $extra);
+                        if ($x === null || $y === null) {
+                            $code = 185;
                         } else {
-                            $bad = $c === 0;
-                        }
-                        if ($bad) {
-                            $code = ['le' => 181, 'lt' => 182, 'eq' => 183, 'ne' => 184][$k];
-                        }
-                    }
-                } elseif ($k === 'sumeq') {
-                    if (Core::strip($vals[0]) === '') {
-                        continue;
-                    }
-                    try {
-                        $tot = Core::readNumber($vals[0], 0);
-                        $parts = [];
-                        for ($j = 1, $n = count($vals); $j < $n; $j++) {
-                            if (Core::strip($vals[$j]) !== '') {
-                                $parts[] = Core::readNumber($vals[$j], 0);
+                            $c = self::cmpVals($x, $y, $extra);
+                            if ($k === 'le') {
+                                $bad = $c > 0;
+                            } elseif ($k === 'lt') {
+                                $bad = $c >= 0;
+                            } elseif ($k === 'eq') {
+                                $bad = $c !== 0;
+                            } else {
+                                $bad = $c === 0;
+                            }
+                            if ($bad) {
+                                $code = ['le' => 181, 'lt' => 182, 'eq' => 183, 'ne' => 184][$k];
                             }
                         }
-                    } catch (\Throwable $e) {
-                        if (!Core::isCatch($e)) {
-                            throw $e;
+                    } elseif ($k === 'sumeq') {
+                        if (Core::strip($vals[0]) === '') {
+                            continue;
                         }
-                        $out[] = self::errRow($ri, $cols, 185, $vals);
-                        continue;
-                    }
-                    $parts[] = [0, 0];
-                    list($s, $sc) = Core::sumScaled($parts, false);
-                    if (Core::decCmp($tot, [$s, $sc]) !== 0) {
-                        $code = 186;
-                    }
-                } elseif ($k === 'prodeq') {
-                    if (Core::strip($vals[0]) === '' || Core::strip($vals[1]) === '' || Core::strip($vals[2]) === '') {
-                        continue;
-                    }
-                    try {
-                        $tot = Core::readNumber($vals[0], 0);
-                        $a = Core::readNumber($vals[1], 0);
-                        $b = Core::readNumber($vals[2], 0);
-                    } catch (\Throwable $e) {
-                        if (!Core::isCatch($e)) {
-                            throw $e;
+                        try {
+                            $tot = Core::readNumber($vals[0], 0);
+                            $parts = [];
+                            for ($j = 1, $n = count($vals); $j < $n; $j++) {
+                                if (Core::strip($vals[$j]) !== '') {
+                                    $parts[] = Core::readNumber($vals[$j], 0);
+                                }
+                            }
+                        } catch (\Throwable $e) {
+                            if (!Core::isCatch($e)) {
+                                throw $e;
+                            }
+                            $out[] = self::errRow($ri, $cols, 185, $vals);
+                            continue;
                         }
-                        $out[] = self::errRow($ri, $cols, 185, $vals);
-                        continue;
+                        $parts[] = [0, 0];
+                        list($s, $sc) = Core::sumScaled($parts, false);
+                        if (Core::decCmp($tot, [$s, $sc]) !== 0) {
+                            $code = 186;
+                        }
+                    } elseif ($k === 'prodeq') {
+                        if (Core::strip($vals[0]) === '' || Core::strip($vals[1]) === '' || Core::strip($vals[2]) === '') {
+                            continue;
+                        }
+                        try {
+                            $tot = Core::readNumber($vals[0], 0);
+                            $a = Core::readNumber($vals[1], 0);
+                            $b = Core::readNumber($vals[2], 0);
+                        } catch (\Throwable $e) {
+                            if (!Core::isCatch($e)) {
+                                throw $e;
+                            }
+                            $out[] = self::errRow($ri, $cols, 185, $vals);
+                            continue;
+                        }
+                        if (Core::decCmp($tot, [N::mul($a[0], $b[0]), $a[1] + $b[1]]) !== 0) {
+                            $code = 187;
+                        }
+                    } elseif ($k === 'reqif') {
+                        if ($vals[0] === $extra && Core::strip($vals[1]) === '') {
+                            $code = 188;
+                        }
+                    } else {
+                        if (self::allBlank($vals)) {
+                            $code = 189;
+                        }
                     }
-                    if (Core::decCmp($tot, [N::mul($a[0], $b[0]), $a[1] + $b[1]]) !== 0) {
-                        $code = 187;
+                    if ($code !== 0) {
+                        $out[] = self::errRow($ri, $cols, $code, $vals);
                     }
-                } elseif ($k === 'reqif') {
-                    if ($vals[0] === $extra && Core::strip($vals[1]) === '') {
-                        $code = 188;
-                    }
-                } else {
-                    if (self::allBlank($vals)) {
-                        $code = 189;
-                    }
-                }
-                if ($code !== 0) {
-                    $out[] = self::errRow($ri, $cols, $code, $vals);
                 }
             }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TABLE_CHECK_ROWS, [$table, $rr, $options]);
         }
-        return $out;
     }
 
     /**
@@ -486,90 +508,94 @@ final class TableCheck
      */
     public static function checkSum(array $detail, array $totals, string $spec): array
     {
-        $o = Core::parseOpts($spec, ['key', 'value', 'tkey', 'tvalue', 'header', 'total_header', 'trim'], ['key', 'value', 'tkey', 'tvalue']);
-        $cs = [];
-        foreach (['key', 'value', 'tkey', 'tvalue'] as $name) {
-            $cs[] = self::colNum($o[$name], $name, ValidateErrorCodes::BAD_SUM_COLUMN);
-        }
-        list($kcol, $vcol, $tkcol, $tvcol) = $cs;
-        $h = Core::optInt($o, 'header', 0, 1, 0) === 1;
-        $th = Core::optInt($o, 'total_header', 0, 1, 0) === 1;
-        $trim = Core::optInt($o, 'trim', 0, 1, 0) === 1;
-        $reasons = RuleCheck::REASONS;
+        try {
+            $o = Core::parseOpts($spec, ['key', 'value', 'tkey', 'tvalue', 'header', 'total_header', 'trim'], ['key', 'value', 'tkey', 'tvalue']);
+            $cs = [];
+            foreach (['key', 'value', 'tkey', 'tvalue'] as $name) {
+                $cs[] = self::colNum($o[$name], $name, ValidateErrorCodes::BAD_SUM_COLUMN);
+            }
+            list($kcol, $vcol, $tkcol, $tvcol) = $cs;
+            $h = Core::optInt($o, 'header', 0, 1, 0) === 1;
+            $th = Core::optInt($o, 'total_header', 0, 1, 0) === 1;
+            $trim = Core::optInt($o, 'trim', 0, 1, 0) === 1;
+            $reasons = RuleCheck::REASONS;
 
-        $sums = [];       // キー => [桁数 => 和]
-        $badRows = [];
-        $drows = Core::dataRows($detail, $h);
-        foreach ($drows as $ir) {
-            $k = Core::cell($ir[1], $kcol);
-            if ($trim) {
-                $k = Core::strip($k);
-            }
-            $v = Core::cell($ir[1], $vcol);
-            if (Core::strip($v) === '') {
-                continue;
-            }
-            try {
-                list($nv, $ns) = Core::readNumber($v, 0);
-            } catch (\Throwable $e) {
-                if (!Core::isCatch($e)) {
-                    throw $e;
+            $sums = [];       // キー => [桁数 => 和]
+            $badRows = [];
+            $drows = Core::dataRows($detail, $h);
+            foreach ($drows as $ir) {
+                $k = Core::cell($ir[1], $kcol);
+                if ($trim) {
+                    $k = Core::strip($k);
                 }
-                $badRows[] = $ir;
-                continue;
-            }
-            if (!isset($sums[$k])) {
-                $sums[$k] = [];
-            }
-            $sums[$k][$ns] = isset($sums[$k][$ns]) ? N::add($sums[$k][$ns], $nv) : $nv;
-        }
-        $out203 = [];
-        foreach ($badRows as $ir) {
-            $out203[] = [(string) $ir[0], (string) $vcol, '203', $reasons[203], Core::cell($ir[1], $vcol)];
-        }
-        $tkeys = [];
-        $e201 = [];
-        $t203 = [];
-        foreach (Core::dataRows($totals, $th) as $ir) {
-            $k = Core::cell($ir[1], $tkcol);
-            if ($trim) {
-                $k = Core::strip($k);
-            }
-            $tkeys[$k] = true;
-            $tv = Core::cell($ir[1], $tvcol);
-            if (Core::strip($tv) === '') {
-                continue;
-            }
-            try {
-                $t = Core::readNumber($tv, 0);
-            } catch (\Throwable $e) {
-                if (!Core::isCatch($e)) {
-                    throw $e;
+                $v = Core::cell($ir[1], $vcol);
+                if (Core::strip($v) === '') {
+                    continue;
                 }
-                $t203[] = [(string) $ir[0], (string) $tvcol, '203', $reasons[203], $tv];
-                continue;
+                try {
+                    list($nv, $ns) = Core::readNumber($v, 0);
+                } catch (\Throwable $e) {
+                    if (!Core::isCatch($e)) {
+                        throw $e;
+                    }
+                    $badRows[] = $ir;
+                    continue;
+                }
+                if (!isset($sums[$k])) {
+                    $sums[$k] = [];
+                }
+                $sums[$k][$ns] = isset($sums[$k][$ns]) ? N::add($sums[$k][$ns], $nv) : $nv;
             }
-            $pairs = [[0, 0]];
-            if (isset($sums[$k])) {
-                foreach ($sums[$k] as $sc0 => $sv) {
-                    $pairs[] = [$sv, (int) $sc0];
+            $out203 = [];
+            foreach ($badRows as $ir) {
+                $out203[] = [(string) $ir[0], (string) $vcol, '203', $reasons[203], Core::cell($ir[1], $vcol)];
+            }
+            $tkeys = [];
+            $e201 = [];
+            $t203 = [];
+            foreach (Core::dataRows($totals, $th) as $ir) {
+                $k = Core::cell($ir[1], $tkcol);
+                if ($trim) {
+                    $k = Core::strip($k);
+                }
+                $tkeys[$k] = true;
+                $tv = Core::cell($ir[1], $tvcol);
+                if (Core::strip($tv) === '') {
+                    continue;
+                }
+                try {
+                    $t = Core::readNumber($tv, 0);
+                } catch (\Throwable $e) {
+                    if (!Core::isCatch($e)) {
+                        throw $e;
+                    }
+                    $t203[] = [(string) $ir[0], (string) $tvcol, '203', $reasons[203], $tv];
+                    continue;
+                }
+                $pairs = [[0, 0]];
+                if (isset($sums[$k])) {
+                    foreach ($sums[$k] as $sc0 => $sv) {
+                        $pairs[] = [$sv, (int) $sc0];
+                    }
+                }
+                list($s, $sc) = Core::sumScaled($pairs, false);
+                if (Core::decCmp($t, [$s, $sc]) !== 0) {
+                    $e201[] = [(string) $ir[0], (string) $tvcol, '201', $reasons[201], $tv . '/' . Core::fmtDec($s, $sc)];
                 }
             }
-            list($s, $sc) = Core::sumScaled($pairs, false);
-            if (Core::decCmp($t, [$s, $sc]) !== 0) {
-                $e201[] = [(string) $ir[0], (string) $tvcol, '201', $reasons[201], $tv . '/' . Core::fmtDec($s, $sc)];
+            $e202 = [];
+            foreach ($drows as $ir) {
+                $k = Core::cell($ir[1], $kcol);
+                if ($trim) {
+                    $k = Core::strip($k);
+                }
+                if (!isset($tkeys[$k])) {
+                    $e202[] = [(string) $ir[0], (string) $kcol, '202', $reasons[202], Core::cell($ir[1], $kcol)];
+                }
             }
+            return array_merge($e201, $e202, $out203, $t203);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TABLE_CHECK_SUM, [$detail, $totals, $spec]);
         }
-        $e202 = [];
-        foreach ($drows as $ir) {
-            $k = Core::cell($ir[1], $kcol);
-            if ($trim) {
-                $k = Core::strip($k);
-            }
-            if (!isset($tkeys[$k])) {
-                $e202[] = [(string) $ir[0], (string) $kcol, '202', $reasons[202], Core::cell($ir[1], $kcol)];
-            }
-        }
-        return array_merge($e201, $e202, $out203, $t203);
     }
 }

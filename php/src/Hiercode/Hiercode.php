@@ -12,6 +12,8 @@ use MileageTechno\HikariKit\Bizcore\Spec;
 use MileageTechno\HikariKit\Tree\Loader;
 use MileageTechno\HikariKit\Hiercode\ErrorCodes as HiercodeErrorCodes;
 use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Hiercode\ErrorCodes as LookCodes;
 
 /**
  * 階層コード（hiercode.code.*）。コードの定義は spec（widths・sep・pad・chars）。
@@ -206,23 +208,31 @@ final class Hiercode
     /** コードが定義に合うか。コードの誤りは false（spec の誤りは !INVALID@名前）。 */
     public static function validate(string $code, string $spec): bool
     {
-        $c = self::cfg($spec);
         try {
-            self::parseCode($code, $c);
-            return true;
-        } catch (HikariKitError $e) {
-            if ($e->getKind() === HikariKitError::INVALID && $e->getWhere() === null) {
-                return false;
+            $c = self::cfg($spec);
+            try {
+                self::parseCode($code, $c);
+                return true;
+            } catch (HikariKitError $e) {
+                if ($e->getKind() === HikariKitError::INVALID && $e->getWhere() === null) {
+                    return false;
+                }
+                throw $e;
             }
-            throw $e;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CODE_VALIDATE, [$code, $spec]);
         }
     }
 
     /** 段の数。 */
     public static function level(string $code, string $spec): int
     {
-        $c = self::cfg($spec);
-        return count(self::parseCode($code, $c));
+        try {
+            $c = self::cfg($spec);
+            return count(self::parseCode($code, $c));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CODE_LEVEL, [$code, $spec]);
+        }
     }
 
     /**
@@ -232,8 +242,12 @@ final class Hiercode
      */
     public static function segments(string $code, string $spec): array
     {
-        $c = self::cfg($spec);
-        return self::parseCode($code, $c);
+        try {
+            $c = self::cfg($spec);
+            return self::parseCode($code, $c);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CODE_SEGMENTS, [$code, $spec]);
+        }
     }
 
     /**
@@ -243,28 +257,36 @@ final class Hiercode
      */
     public static function join(array $segments, string $spec): string
     {
-        $c = self::cfg($spec);
-        $segs = Scaled::needList($segments);
-        if (count($segs) === 0 || count($segs) > $c['K']) {
-            throw Err::invalid(null, '段の数が不正です', HiercodeErrorCodes::BAD_LEVEL_COUNT);
-        }
-        foreach (array_values($segs) as $i => $s) {
-            if (!self::okseg($s, $c['w'][$i], $c) || $s === str_repeat('0', $c['w'][$i])) {
-                throw Err::invalid(null, '段の書き方が不正です', HiercodeErrorCodes::BAD_SEGMENT);
+        try {
+            $c = self::cfg($spec);
+            $segs = Scaled::needList($segments);
+            if (count($segs) === 0 || count($segs) > $c['K']) {
+                throw Err::invalid(null, '段の数が不正です', HiercodeErrorCodes::BAD_LEVEL_COUNT);
             }
+            foreach (array_values($segs) as $i => $s) {
+                if (!self::okseg($s, $c['w'][$i], $c) || $s === str_repeat('0', $c['w'][$i])) {
+                    throw Err::invalid(null, '段の書き方が不正です', HiercodeErrorCodes::BAD_SEGMENT);
+                }
+            }
+            return self::fmtCode(array_values($segs), $c);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CODE_JOIN, [$segments, $spec]);
         }
-        return self::fmtCode(array_values($segs), $c);
     }
 
     /** 親のコード（最上位なら null）。 */
     public static function parent(string $code, string $spec): ?string
     {
-        $c = self::cfg($spec);
-        $segs = self::parseCode($code, $c);
-        if (count($segs) === 1) {
-            return null;
+        try {
+            $c = self::cfg($spec);
+            $segs = self::parseCode($code, $c);
+            if (count($segs) === 1) {
+                return null;
+            }
+            return self::fmtCode(array_slice($segs, 0, count($segs) - 1), $c);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CODE_PARENT, [$code, $spec]);
         }
-        return self::fmtCode(array_slice($segs, 0, count($segs) - 1), $c);
     }
 
     /**
@@ -274,22 +296,30 @@ final class Hiercode
      */
     public static function ancestors(string $code, string $spec): array
     {
-        $c = self::cfg($spec);
-        $segs = self::parseCode($code, $c);
-        $out = [];
-        for ($k = count($segs) - 1; $k > 0; $k--) {
-            $out[] = self::fmtCode(array_slice($segs, 0, $k), $c);
+        try {
+            $c = self::cfg($spec);
+            $segs = self::parseCode($code, $c);
+            $out = [];
+            for ($k = count($segs) - 1; $k > 0; $k--) {
+                $out[] = self::fmtCode(array_slice($segs, 0, $k), $c);
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CODE_ANCESTORS, [$code, $spec]);
         }
-        return $out;
     }
 
     /** a は b の祖先か（同じコードは祖先ではない）。 */
     public static function isAncestor(string $a, string $b, string $spec): bool
     {
-        $c = self::cfg($spec);
-        $sa = self::parseCode($a, $c);
-        $sb = self::parseCode($b, $c);
-        return count($sa) < count($sb) && array_slice($sb, 0, count($sa)) === $sa;
+        try {
+            $c = self::cfg($spec);
+            $sa = self::parseCode($a, $c);
+            $sb = self::parseCode($b, $c);
+            return count($sa) < count($sb) && array_slice($sb, 0, count($sa)) === $sa;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CODE_IS_ANCESTOR, [$a, $b, $spec]);
+        }
     }
 
     /**
@@ -318,21 +348,25 @@ final class Hiercode
      */
     public static function sort(array $codes, string $spec): array
     {
-        $c = self::cfg($spec);
-        $cs = Scaled::needList($codes);
-        $keyed = [];
-        foreach (array_values($cs) as $i => $x) {
-            $keyed[] = [self::parseCode($x, $c), $i, $x];
+        try {
+            $c = self::cfg($spec);
+            $cs = Scaled::needList($codes);
+            $keyed = [];
+            foreach (array_values($cs) as $i => $x) {
+                $keyed[] = [self::parseCode($x, $c), $i, $x];
+            }
+            usort($keyed, function ($p, $q) {
+                $r = self::cmpSegs($p[0], $q[0]);
+                return $r !== 0 ? $r : $p[1] <=> $q[1];
+            });
+            $out = [];
+            foreach ($keyed as $t) {
+                $out[] = $t[2];
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CODE_SORT, [$codes, $spec]);
         }
-        usort($keyed, function ($p, $q) {
-            $r = self::cmpSegs($p[0], $q[0]);
-            return $r !== 0 ? $r : $p[1] <=> $q[1];
-        });
-        $out = [];
-        foreach ($keyed as $t) {
-            $out[] = $t[2];
-        }
-        return $out;
     }
 
     /**
@@ -343,14 +377,18 @@ final class Hiercode
      */
     public static function toTable(array $codes, string $spec): array
     {
-        $c = self::cfg($spec);
-        $cs = Scaled::needList($codes);
-        $out = [];
-        foreach ($cs as $x) {
-            $segs = self::parseCode($x, $c);
-            $out[] = [$x, count($segs) > 1 ? self::fmtCode(array_slice($segs, 0, count($segs) - 1), $c) : ''];
+        try {
+            $c = self::cfg($spec);
+            $cs = Scaled::needList($codes);
+            $out = [];
+            foreach ($cs as $x) {
+                $segs = self::parseCode($x, $c);
+                $out[] = [$x, count($segs) > 1 ? self::fmtCode(array_slice($segs, 0, count($segs) - 1), $c) : ''];
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CODE_TO_TABLE, [$codes, $spec]);
         }
-        return $out;
     }
 
     /**
@@ -361,28 +399,32 @@ final class Hiercode
      */
     public static function fromTable(array $table, string $spec): array
     {
-        $c = self::cfg($spec);
-        $t = Loader::load(Scaled::needRows($table));
-        $out = [];
-        $stack = [];
-        for ($i = count($t->roots) - 1; $i >= 0; $i--) {
-            $stack[] = [$t->roots[$i], $i + 1, []];
-        }
-        while (count($stack) > 0) {
-            [$k, $no, $psegs] = array_pop($stack);
-            $L = count($psegs) + 1;
-            if ($L > $c['K']) {
-                throw Err::range('段の数が多すぎます', HiercodeErrorCodes::TOO_MANY_LEVELS);
+        try {
+            $c = self::cfg($spec);
+            $t = Loader::load(Scaled::needRows($table));
+            $out = [];
+            $stack = [];
+            for ($i = count($t->roots) - 1; $i >= 0; $i--) {
+                $stack[] = [$t->roots[$i], $i + 1, []];
             }
-            $segs = $psegs;
-            $segs[] = self::segstr($no, $c['w'][$L - 1], $c);
-            $out[] = [$k, self::fmtCode($segs, $c)];
-            $ch = $t->kids[$k];
-            for ($i = count($ch) - 1; $i >= 0; $i--) {
-                $stack[] = [$ch[$i], $i + 1, $segs];
+            while (count($stack) > 0) {
+                [$k, $no, $psegs] = array_pop($stack);
+                $L = count($psegs) + 1;
+                if ($L > $c['K']) {
+                    throw Err::range('段の数が多すぎます', HiercodeErrorCodes::TOO_MANY_LEVELS);
+                }
+                $segs = $psegs;
+                $segs[] = self::segstr($no, $c['w'][$L - 1], $c);
+                $out[] = [$k, self::fmtCode($segs, $c)];
+                $ch = $t->kids[$k];
+                for ($i = count($ch) - 1; $i >= 0; $i--) {
+                    $stack[] = [$ch[$i], $i + 1, $segs];
+                }
             }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CODE_FROM_TABLE, [$table, $spec]);
         }
-        return $out;
     }
 
     /**
@@ -392,40 +434,44 @@ final class Hiercode
      */
     public static function nextSibling(array $codes, string $parent, string $spec, int $fill): string
     {
-        $c = self::cfg($spec);
-        if ($fill < 0 || $fill > 1) {
-            throw Err::invalid(null, 'fill は 0 か 1 です', ComErrorCodes::BAD_ENUM);
-        }
-        $cs = [];
-        foreach (Scaled::needList($codes) as $x) {
-            $cs[] = self::parseCode($x, $c);
-        }
-        $psegs = $parent === '' ? [] : self::parseCode($parent, $c);
-        $L = count($psegs) + 1;
-        if ($L > $c['K']) {
-            throw Err::range('段の数が多すぎます', HiercodeErrorCodes::TOO_MANY_LEVELS);
-        }
-        $used = [];
-        $max = 0;
-        foreach ($cs as $s) {
-            if (count($s) === $L && array_slice($s, 0, $L - 1) === $psegs) {
-                $v = self::segval($s[$L - 1], $c);
-                $used[$v] = true;
-                if ($v > $max) {
-                    $max = $v;
+        try {
+            $c = self::cfg($spec);
+            if ($fill < 0 || $fill > 1) {
+                throw Err::invalid(null, 'fill は 0 か 1 です', ComErrorCodes::BAD_ENUM);
+            }
+            $cs = [];
+            foreach (Scaled::needList($codes) as $x) {
+                $cs[] = self::parseCode($x, $c);
+            }
+            $psegs = $parent === '' ? [] : self::parseCode($parent, $c);
+            $L = count($psegs) + 1;
+            if ($L > $c['K']) {
+                throw Err::range('段の数が多すぎます', HiercodeErrorCodes::TOO_MANY_LEVELS);
+            }
+            $used = [];
+            $max = 0;
+            foreach ($cs as $s) {
+                if (count($s) === $L && array_slice($s, 0, $L - 1) === $psegs) {
+                    $v = self::segval($s[$L - 1], $c);
+                    $used[$v] = true;
+                    if ($v > $max) {
+                        $max = $v;
+                    }
                 }
             }
-        }
-        if ($fill === 0) {
-            $v = $max + 1;
-        } else {
-            $v = 1;
-            while (isset($used[$v])) {
-                $v++;
+            if ($fill === 0) {
+                $v = $max + 1;
+            } else {
+                $v = 1;
+                while (isset($used[$v])) {
+                    $v++;
+                }
             }
+            $segs = $psegs;
+            $segs[] = self::segstr($v, $c['w'][$L - 1], $c);
+            return self::fmtCode($segs, $c);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CODE_NEXT_SIBLING, [$codes, $parent, $spec, $fill]);
         }
-        $segs = $psegs;
-        $segs[] = self::segstr($v, $c['w'][$L - 1], $c);
-        return self::fmtCode($segs, $c);
     }
 }

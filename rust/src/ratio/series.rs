@@ -1,5 +1,6 @@
 //! ratio.series: 時系列。
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::ratio::error_codes as ec;
 use super::dec_ratio;
@@ -15,6 +16,12 @@ fn need_flag(v: i64) -> Res<i64> {
 
 /// 移動平均（窓 window。partial 0 は窓がそろうまで空・1 は足りない分だけで計算）
 pub fn moving_average(values: &[String], window: i64, partial: i64, digits: i64, mode: i64) -> Res<Vec<String>> {
+    moving_average_body(values, window, partial, digits, mode)
+        .map_err(|e| e.look(crate::ratio::error_codes::LOOK_SERIES_MOVING_AVERAGE, &[&values, &window, &partial, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn moving_average_body(values: &[String], window: i64, partial: i64, digits: i64, mode: i64) -> Res<Vec<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     if !(1..=N_MAX as i64).contains(&window) {
         return Err(invalid("窓は 1〜100000 です").with_code(ec::BAD_WINDOW));
@@ -45,6 +52,11 @@ pub fn moving_average(values: &[String], window: i64, partial: i64, digits: i64,
 
 /// 累計
 pub fn cumulative(values: &[String]) -> Res<Vec<String>> {
+    cumulative_body(values).map_err(|e| e.look(crate::ratio::error_codes::LOOK_SERIES_CUMULATIVE, &[&values]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn cumulative_body(values: &[String]) -> Res<Vec<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     let mut out = Vec::with_capacity(xs.len());
     let mut t: i128 = 0;
@@ -57,6 +69,12 @@ pub fn cumulative(values: &[String]) -> Res<Vec<String>> {
 
 /// 累計構成比（%）。合計が 0 なら None
 pub fn cumulative_share(values: &[String], digits: i64, mode: i64) -> Res<Option<Vec<String>>> {
+    cumulative_share_body(values, digits, mode)
+        .map_err(|e| e.look(crate::ratio::error_codes::LOOK_SERIES_CUMULATIVE_SHARE, &[&values, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn cumulative_share_body(values: &[String], digits: i64, mode: i64) -> Res<Option<Vec<String>>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;
@@ -78,6 +96,12 @@ pub fn cumulative_share(values: &[String], digits: i64, mode: i64) -> Res<Option
 
 /// 指数（基準の位置 base_pos（1 始まり）の値を 100 とする）。基準が 0 なら None
 pub fn index(values: &[String], base_pos: i64, digits: i64, mode: i64) -> Res<Option<Vec<String>>> {
+    index_body(values, base_pos, digits, mode)
+        .map_err(|e| e.look(crate::ratio::error_codes::LOOK_SERIES_INDEX, &[&values, &base_pos, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn index_body(values: &[String], base_pos: i64, digits: i64, mode: i64) -> Res<Option<Vec<String>>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     if base_pos < 1 {
         return Err(invalid("基準の位置は 1 以上です").with_code(ec::BAD_BASE_POSITION));

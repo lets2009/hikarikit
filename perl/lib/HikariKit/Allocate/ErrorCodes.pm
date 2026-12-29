@@ -78,4 +78,33 @@ use constant ADJUSTED_NEGATIVE => 'HK-ALLOC-0024';
 # 人数が多すぎます
 use constant PEOPLE_TOO_MANY => 'HK-ALLOC-0025';
 
+
+# エラーの文に足す引数の指定（内部用。HikariKit::ComErrorDetail に渡す）
+use constant LOOK_SPLIT_BY_RATIO => 'total,weights,remainder=|HK-ALLOC-0016=1 HK-ALLOC-0020=0 HK-COM-0001=2 HK-COM-0005=0';
+use constant LOOK_SPLIT_BY_RATIO_T => 'iai';
+use constant LOOK_SPLIT_EQUAL => 'total,n=,remainder=|HK-ALLOC-0017=1 HK-ALLOC-0020=0 HK-ALLOC-0025=1 HK-COM-0001=2 HK-COM-0005=0';
+use constant LOOK_SPLIT_EQUAL_T => 'iii';
+use constant LOOK_SPLIT_DISCOUNT => 'amounts,discount,remainder=|HK-ALLOC-0018=0.1 HK-COM-0001=2 HK-COM-0005=1';
+use constant LOOK_SPLIT_DISCOUNT_T => 'aii';
+use constant LOOK_SPLIT_TAX_TO_LINES => 'nets,rate=,rounding=,remainder=|HK-ALLOC-0019=0.1 HK-COM-0001=2.3';
+use constant LOOK_SPLIT_TAX_TO_LINES_T => 'aiii';
+use constant LOOK_PRICE_LINE_TOTAL => 'unit_price,quantity,rounding=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-COM-0001=2';
+use constant LOOK_PRICE_LINE_TOTAL_T => 'ssi';
+use constant LOOK_PRICE_APPLY_RATE => 'amount,rate,rounding=|HK-ALLOC-0002=1 HK-ALLOC-0020=0 HK-BIZ-0008=1 HK-BIZ-0011=1 HK-COM-0001=2 HK-COM-0005=0';
+use constant LOOK_PRICE_APPLY_RATE_T => 'isi';
+use constant LOOK_PRICE_DISCOUNT => 'amount,kind=,value,rounding=|HK-ALLOC-0002=0.2 HK-ALLOC-0013=0.2 HK-ALLOC-0020=0 HK-BIZ-0008=2 HK-BIZ-0011=2 HK-COM-0001=1.3 HK-COM-0005=0';
+use constant LOOK_PRICE_DISCOUNT_T => 'iisi';
+use constant LOOK_PRICE_MARGIN_TO_MARKUP => 'margin,scale=,rounding=|HK-ALLOC-0014=1 HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=2';
+use constant LOOK_PRICE_MARGIN_TO_MARKUP_T => 'sii';
+use constant LOOK_PRICE_MARKUP_TO_MARGIN => 'markup,scale=,rounding=|HK-ALLOC-0015=1 HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=2';
+use constant LOOK_PRICE_MARKUP_TO_MARGIN_T => 'sii';
+use constant LOOK_PRICE_PRICE_FROM_COST => 'cost,kind=,percent,rounding=|HK-ALLOC-0002=0 HK-ALLOC-0020=0 HK-BIZ-0008=2 HK-BIZ-0011=2 HK-COM-0001=1.3 HK-COM-0005=0';
+use constant LOOK_PRICE_PRICE_FROM_COST_T => 'iisi';
+use constant LOOK_AVERAGE_WEIGHTED => 'prices,quantities,scale=,rounding=|HK-ALLOC-0002=0.1 HK-ALLOC-0007=0.1.2 HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-COM-0001=3';
+use constant LOOK_AVERAGE_WEIGHTED_T => 'aaii';
+use constant LOOK_AVERAGE_MOVING => 'rows,price_scale=,rounding=|HK-ALLOC-0002=0 HK-ALLOC-0004=0 HK-ALLOC-0005=0 HK-ALLOC-0006=0 HK-ALLOC-0009=1 HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=2';
+use constant LOOK_AVERAGE_MOVING_T => 'aii';
+use constant LOOK_AVERAGE_TOTAL => 'rows,issue_qty,price_scale=,rounding=|HK-ALLOC-0002=0 HK-ALLOC-0004=0 HK-ALLOC-0005=0 HK-ALLOC-0006=0 HK-ALLOC-0009=2 HK-ALLOC-0010=1 HK-ALLOC-0011=1 HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-COM-0001=3';
+use constant LOOK_AVERAGE_TOTAL_T => 'asii';
+
 1;

@@ -301,18 +301,45 @@ func ValueIsInteger(t string) (r bool, err error) {
 
 // ValueIsDecimal は DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる。
 func ValueIsDecimal(t string, prec, scale int) (r bool, err error) {
+	r, err = valueIsDecimalRaw(t, prec, scale)
+	if err != nil {
+		err = comcodes.Look(err, lookValueIsDecimal, t, prec, scale)
+	}
+	return
+}
+
+// valueIsDecimalRaw は ValueIsDecimal の本体（エラーの文に「見る引数」を付ける前）。
+func valueIsDecimalRaw(t string, prec, scale int) (r bool, err error) {
 	defer bz.Catch(&err)
 	return isDecimal(t, prec, scale), nil
 }
 
 // ValueIsDate は日付の形か調べる。mode 0 YYYY-MM-DD・1 YYYY/MM/DD・YYYYMMDD も・2 和暦・漢数字なども。
 func ValueIsDate(t string, mode int) (r bool, err error) {
+	r, err = valueIsDateRaw(t, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookValueIsDate, t, mode)
+	}
+	return
+}
+
+// valueIsDateRaw は ValueIsDate の本体（エラーの文に「見る引数」を付ける前）。
+func valueIsDateRaw(t string, mode int) (r bool, err error) {
 	defer bz.Catch(&err)
 	return isDate(t, mode), nil
 }
 
 // ValueIsTime は時刻の形か調べる。
 func ValueIsTime(t string, mode int) (r bool, err error) {
+	r, err = valueIsTimeRaw(t, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookValueIsTime, t, mode)
+	}
+	return
+}
+
+// valueIsTimeRaw は ValueIsTime の本体（エラーの文に「見る引数」を付ける前）。
+func valueIsTimeRaw(t string, mode int) (r bool, err error) {
 	defer bz.Catch(&err)
 	return isTime(t, mode), nil
 }
@@ -325,30 +352,75 @@ func ValueIsYearMonth(t string) (r bool, err error) {
 
 // ValueIsPostal は郵便番号の形か調べる（存在は調べない）。
 func ValueIsPostal(t string, mode int) (r bool, err error) {
+	r, err = valueIsPostalRaw(t, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookValueIsPostal, t, mode)
+	}
+	return
+}
+
+// valueIsPostalRaw は ValueIsPostal の本体（エラーの文に「見る引数」を付ける前）。
+func valueIsPostalRaw(t string, mode int) (r bool, err error) {
 	defer bz.Catch(&err)
 	return isPostal(t, mode), nil
 }
 
 // ValueIsEmail はメールアドレスの形か調べる。
 func ValueIsEmail(t string, mode int) (r bool, err error) {
+	r, err = valueIsEmailRaw(t, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookValueIsEmail, t, mode)
+	}
+	return
+}
+
+// valueIsEmailRaw は ValueIsEmail の本体（エラーの文に「見る引数」を付ける前）。
+func valueIsEmailRaw(t string, mode int) (r bool, err error) {
 	defer bz.Catch(&err)
 	return isEmail(t, mode), nil
 }
 
 // ValueIsCharset は使える文字の種類だけでできているか調べる。
 func ValueIsCharset(t string, classes int) (r bool, err error) {
+	r, err = valueIsCharsetRaw(t, classes)
+	if err != nil {
+		err = comcodes.Look(err, lookValueIsCharset, t, classes)
+	}
+	return
+}
+
+// valueIsCharsetRaw は ValueIsCharset の本体（エラーの文に「見る引数」を付ける前）。
+func valueIsCharsetRaw(t string, classes int) (r bool, err error) {
 	defer bz.Catch(&err)
 	return isCharset(t, classes), nil
 }
 
 // ValueMatchesMask は型（マスク）に合うか調べる（999-9999 など）。
 func ValueMatchesMask(t, mask string) (r bool, err error) {
+	r, err = valueMatchesMaskRaw(t, mask)
+	if err != nil {
+		err = comcodes.Look(err, lookValueMatchesMask, t, mask)
+	}
+	return
+}
+
+// valueMatchesMaskRaw は ValueMatchesMask の本体（エラーの文に「見る引数」を付ける前）。
+func valueMatchesMaskRaw(t, mask string) (r bool, err error) {
 	defer bz.Catch(&err)
 	return matchesMask(t, mask), nil
 }
 
 // ValueCompareDecimal は 2 つの数を比べる（-1・0・1）。
 func ValueCompareDecimal(a, b string) (r int, err error) {
+	r, err = valueCompareDecimalRaw(a, b)
+	if err != nil {
+		err = comcodes.Look(err, lookValueCompareDecimal, a, b)
+	}
+	return
+}
+
+// valueCompareDecimalRaw は ValueCompareDecimal の本体（エラーの文に「見る引数」を付ける前）。
+func valueCompareDecimalRaw(a, b string) (r int, err error) {
 	defer bz.Catch(&err)
 	return m.DecCmp(m.ReadNumber(a, 0), m.ReadNumber(b, 0)), nil
 }

@@ -65,6 +65,12 @@ extension Bz {
         return i
     }
 
+    /// すぐあとで上限と比べる値の読み取り。負は受けない。Int に入らない値は Int.max にして返す
+    /// （「桁が多すぎます」ではなく、呼ぶ側の範囲の外のエラーにするため。上限はどれも Int.max より小さいこと）
+    public static func parseDecimalSat(_ s: String, scale: Int, location: String? = nil) throws -> Int {
+        try parseDecimalBig(s, scale: scale, location: location, satDigits: 20).asInt ?? Int.max
+    }
+
     /// 10^scale 倍の整数 v を小数の文字列にする。trim なら小数点以下の末尾の 0（と小数点）を省く。0 は符号を付けない
     public static func formatDecimal(_ v: Int, scale: Int, trim: Bool = false) -> String {
         formatDecimalBig(Big(v), scale: scale, trim: trim)

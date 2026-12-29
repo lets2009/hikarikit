@@ -3,6 +3,7 @@ package HikariKit::DecimalFormat;
 # COBOL・汎用機のデータとの変換。値は 64 ビットの整数で、小数点の位置（V）は持たない。バイト列は 0〜255 の文字だけの文字列。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::Bizcore::ErrorCodes;
 use HikariKit::ComErrorCodes;
 use HikariKit::DecimalFormat::ErrorCodes;
@@ -253,5 +254,18 @@ sub binary_decode {
     range_error('PICTURE の桁数に収まりません', HikariKit::DecimalFormat::ErrorCodes::PICTURE_OVERFLOW) if $check && abs($v) >= pow10($digits);
     return $v;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::DecimalFormat',
+    binary_decode => [HikariKit::DecimalFormat::ErrorCodes::LOOK_BINARY_DECODE, HikariKit::DecimalFormat::ErrorCodes::LOOK_BINARY_DECODE_T],
+    binary_encode => [HikariKit::DecimalFormat::ErrorCodes::LOOK_BINARY_ENCODE, HikariKit::DecimalFormat::ErrorCodes::LOOK_BINARY_ENCODE_T],
+    binary_size => [HikariKit::DecimalFormat::ErrorCodes::LOOK_BINARY_SIZE, HikariKit::DecimalFormat::ErrorCodes::LOOK_BINARY_SIZE_T],
+    packed_decode => [HikariKit::DecimalFormat::ErrorCodes::LOOK_PACKED_DECODE, HikariKit::DecimalFormat::ErrorCodes::LOOK_PACKED_DECODE_T],
+    packed_encode => [HikariKit::DecimalFormat::ErrorCodes::LOOK_PACKED_ENCODE, HikariKit::DecimalFormat::ErrorCodes::LOOK_PACKED_ENCODE_T],
+    packed_is_valid => [HikariKit::DecimalFormat::ErrorCodes::LOOK_PACKED_IS_VALID, HikariKit::DecimalFormat::ErrorCodes::LOOK_PACKED_IS_VALID_T],
+    zoned_decode => [HikariKit::DecimalFormat::ErrorCodes::LOOK_ZONED_DECODE, HikariKit::DecimalFormat::ErrorCodes::LOOK_ZONED_DECODE_T],
+    zoned_encode => [HikariKit::DecimalFormat::ErrorCodes::LOOK_ZONED_ENCODE, HikariKit::DecimalFormat::ErrorCodes::LOOK_ZONED_ENCODE_T],
+    zoned_is_valid => [HikariKit::DecimalFormat::ErrorCodes::LOOK_ZONED_IS_VALID, HikariKit::DecimalFormat::ErrorCodes::LOOK_ZONED_IS_VALID_T],
+);
 
 1;

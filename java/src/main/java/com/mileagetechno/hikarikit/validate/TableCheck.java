@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.validate;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_COLS;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.cell;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.fmtDec;
@@ -48,6 +49,14 @@ public final class TableCheck {
 
     /** 表を検査の定義で検査して、誤りの一覧（行|列|理由の番号|日本語|値）を返す。 */
     public static List<List<String>> check(List<List<String>> table, List<List<String>> rules, String options) {
+        try {
+            return implCheck(table, rules, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_TABLE_CHECK, new Object[] {table, rules, options});
+        }
+    }
+
+    private static List<List<String>> implCheck(List<List<String>> table, List<List<String>> rules, String options) {
         Map<String, String> o = MigrateCore.parseOpts(options, "header", "trim", "nulls", "all", "max_errors");
         boolean header = MigrateCore.optInt(o, "header", 0, 1, 0) == 1;
         boolean trim = MigrateCore.optInt(o, "trim", 0, 1, 0) == 1;
@@ -97,6 +106,14 @@ public final class TableCheck {
 
     /** 誤りの一覧を理由ごとに数える（番号|日本語|件数）。 */
     public static List<List<String>> summary(List<List<String>> errors) {
+        try {
+            return implSummary(errors);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_TABLE_SUMMARY, new Object[] {errors});
+        }
+    }
+
+    private static List<List<String>> implSummary(List<List<String>> errors) {
         for (List<String> r : errors) {
             if (r.size() != 5) {
                 throw HikariKitError.shape("表の列の数が 5 ではありません");      // 誤りの一覧は 行|列|番号|理由|値 の 5 列
@@ -157,6 +174,14 @@ public final class TableCheck {
 
     /** キーの重複を見つける（行|先の行|キーの値…）。 */
     public static List<List<String>> findDuplicates(List<List<String>> table, List<String> keys, String options) {
+        try {
+            return implFindDuplicates(table, keys, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_TABLE_FIND_DUPLICATES, new Object[] {table, keys, options});
+        }
+    }
+
+    private static List<List<String>> implFindDuplicates(List<List<String>> table, List<String> keys, String options) {
         Map<String, String> o = MigrateCore.parseOpts(options, "header", "fold", "skip_blank");
         boolean header = MigrateCore.optInt(o, "header", 0, 1, 0) == 1;
         int fold = MigrateCore.optInt(o, "fold", 0, 7, 0);
@@ -188,6 +213,14 @@ public final class TableCheck {
     /** コードが別の表にあるか調べる（参照の検査）。 */
     public static List<List<String>> checkRef(List<List<String>> table, List<String> cols, List<List<String>> ref,
             List<String> refcols, String options) {
+        try {
+            return implCheckRef(table, cols, ref, refcols, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_TABLE_CHECK_REF, new Object[] {table, cols, ref, refcols, options});
+        }
+    }
+
+    private static List<List<String>> implCheckRef(List<List<String>> table, List<String> cols, List<List<String>> ref, List<String> refcols, String options) {
         Map<String, String> o = MigrateCore.parseOpts(options, "header", "ref_header", "fold", "skip_blank");
         boolean header = MigrateCore.optInt(o, "header", 0, 1, 0) == 1;
         boolean rheader = MigrateCore.optInt(o, "ref_header", 0, 1, 0) == 1;
@@ -326,6 +359,14 @@ public final class TableCheck {
 
     /** 行の中の列の間を検査する（開始日≦終了日・合計＝和・数量×単価＝金額 など）。 */
     public static List<List<String>> checkRows(List<List<String>> table, List<List<String>> rr, String options) {
+        try {
+            return implCheckRows(table, rr, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_TABLE_CHECK_ROWS, new Object[] {table, rr, options});
+        }
+    }
+
+    private static List<List<String>> implCheckRows(List<List<String>> table, List<List<String>> rr, String options) {
         Map<String, String> o = MigrateCore.parseOpts(options, "header", "trim");
         boolean header = MigrateCore.optInt(o, "header", 0, 1, 0) == 1;
         boolean trim = MigrateCore.optInt(o, "trim", 0, 1, 0) == 1;
@@ -432,6 +473,14 @@ public final class TableCheck {
 
     /** 合計が明細の和と合うか調べる。 */
     public static List<List<String>> checkSum(List<List<String>> detail, List<List<String>> totals, String spec) {
+        try {
+            return implCheckSum(detail, totals, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_TABLE_CHECK_SUM, new Object[] {detail, totals, spec});
+        }
+    }
+
+    private static List<List<String>> implCheckSum(List<List<String>> detail, List<List<String>> totals, String spec) {
         Map<String, String> o = MigrateCore.parseOptsReq(spec,
                 new String[] {"key", "value", "tkey", "tvalue", "header", "total_header", "trim"}, "key", "value", "tkey", "tvalue");
         int kcol = specCol(o, "key");

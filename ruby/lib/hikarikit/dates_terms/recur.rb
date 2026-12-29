@@ -264,6 +264,9 @@ module HikariKit
           end
         end
         raise B.range_error('予定が 9999-12-31 までに足りません', error_code: HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_RECUR_NEXT, [rule, anchor, from_date, n, calendar])
+        raise
       end
     end
   end

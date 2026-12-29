@@ -69,75 +69,103 @@ Namespace MileageTechno.HikariKit.Time
         ''' 読めない形は !PARSE、小数が分で割り切れないものは !INVALID、99999 時間 59 分の外は !RANGE。
         ''' </summary>
         Public Shared Function Parse(text As String) As Long
-            Return DurationMinutes(text)       ' 99999 時間 59 分を超える形は DurationMinutes の中で !RANGE
+            Try
+                Return DurationMinutes(text)       ' 99999 時間 59 分を超える形は DurationMinutes の中で !RANGE
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TimeErrorCodes.LookDurationParse, New Object() {text})
+                Throw
+            End Try
         End Function
 
         ''' <summary>分を時間の書き方にする。style: 0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く。0〜5,999,999 分</summary>
         Public Shared Function Format(minutes As Long, style As Integer) As String
-            If style < 0 OrElse style > 3 Then Throw Fail.Invalid(Nothing, "書き方の番号が不正です", ComErrorCodes.BadEnum)
-            If minutes < 0 OrElse minutes > DurMax Then Throw Fail.Range("分は 0〜5999999 です", TimeErrorCodes.DurationOutOfRange)
-            Dim h As Long = minutes \ 60
-            Dim m As Long = minutes Mod 60
-            If style = 0 Then Return TimeText.S(h) & ":" & TimeText.Pad(m, 2)
-            If style = 1 Then Return TimeText.Pad(h, 2) & ":" & TimeText.Pad(m, 2)
-            If style = 2 Then Return TimeText.S(h) & "時間" & TimeText.S(m) & "分"
-            If h = 0 Then Return TimeText.S(m) & "分"
-            Return If(m = 0, TimeText.S(h) & "時間", TimeText.S(h) & "時間" & TimeText.S(m) & "分")
+            Try
+                If style < 0 OrElse style > 3 Then Throw Fail.Invalid(Nothing, "書き方の番号が不正です", ComErrorCodes.BadEnum)
+                If minutes < 0 OrElse minutes > DurMax Then Throw Fail.Range("分は 0〜5999999 です", TimeErrorCodes.DurationOutOfRange)
+                Dim h As Long = minutes \ 60
+                Dim m As Long = minutes Mod 60
+                If style = 0 Then Return TimeText.S(h) & ":" & TimeText.Pad(m, 2)
+                If style = 1 Then Return TimeText.Pad(h, 2) & ":" & TimeText.Pad(m, 2)
+                If style = 2 Then Return TimeText.S(h) & "時間" & TimeText.S(m) & "分"
+                If h = 0 Then Return TimeText.S(m) & "分"
+                Return If(m = 0, TimeText.S(h) & "時間", TimeText.S(h) & "時間" & TimeText.S(m) & "分")
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TimeErrorCodes.LookDurationFormat, New Object() {minutes, style})
+                Throw
+            End Try
         End Function
 
         ''' <summary>分を小数の時間にする（例: 465 分 → <c>7.75</c>）。digits は小数点以下の桁数（0〜4）、mode は端数処理（0〜3）</summary>
         Public Shared Function ToDecimal(minutes As Long, digits As Integer, mode As Integer) As String
-            Num.CheckRoundMode(mode)
-            If digits < 0 OrElse digits > 4 Then Throw Fail.Invalid(Nothing, "桁数は 0〜4 です", TimeErrorCodes.BadDecimalDigits)
-            If minutes < 0 OrElse minutes > DurMax Then Throw Fail.Range("分は 0〜5999999 です", TimeErrorCodes.DurationOutOfRange)
-            Dim d As Long = CLng(Num.Pow10(digits))
-            Dim v As Long = CLng(Num.RoundDiv(New BigInteger(minutes) * d, 60, mode))
-            If digits = 0 Then Return TimeText.S(v)
-            Return TimeText.S(v \ d) & "." & TimeText.Pad(v Mod d, digits)
+            Try
+                Num.CheckRoundMode(mode)
+                If digits < 0 OrElse digits > 4 Then Throw Fail.Invalid(Nothing, "桁数は 0〜4 です", TimeErrorCodes.BadDecimalDigits)
+                If minutes < 0 OrElse minutes > DurMax Then Throw Fail.Range("分は 0〜5999999 です", TimeErrorCodes.DurationOutOfRange)
+                Dim d As Long = CLng(Num.Pow10(digits))
+                Dim v As Long = CLng(Num.RoundDiv(New BigInteger(minutes) * d, 60, mode))
+                If digits = 0 Then Return TimeText.S(v)
+                Return TimeText.S(v \ d) & "." & TimeText.Pad(v Mod d, digits)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TimeErrorCodes.LookDurationToDecimal, New Object() {minutes, digits, mode})
+                Throw
+            End Try
         End Function
 
         ''' <summary>小数の時間（<c>7.75</c>。全角数字も読む）を分にする。小数点以下は 4 桁まで</summary>
         Public Shared Function FromDecimal(text As String, mode As Integer) As Long
-            Num.CheckRoundMode(mode)
-            Dim s As String = TimeText.ReadText(text)
-            Dim ip As String = Nothing
-            Dim fp As String = Nothing
-            Dim dot As Boolean = TimeText.Partition(s, ".", ip, fp)
-            If Not TimeText.Digits(ip) OrElse (dot AndAlso Not TimeText.Digits(fp)) Then Throw Fail.Parse("読み取れません", Nothing, TimeErrorCodes.Unreadable)
-            If fp.Length > 4 Then Throw Fail.Invalid(Nothing, "小数点以下は 4 桁までです", BizcoreErrorCodes.TooManyDecimals)
-            If ip.Length > 5 Then Throw Fail.Range("時間が大きすぎます", TimeErrorCodes.DurationOutOfRange)
-            Dim d As Long = CLng(Num.Pow10(fp.Length))
-            Dim n As Long = (TimeText.Val(ip) * d + (If(dot, TimeText.Val(fp), 0L))) * 60
-            Return CLng(Num.RoundDiv(n, d, mode))
+            Try
+                Num.CheckRoundMode(mode)
+                Dim s As String = TimeText.ReadText(text)
+                Dim ip As String = Nothing
+                Dim fp As String = Nothing
+                Dim dot As Boolean = TimeText.Partition(s, ".", ip, fp)
+                If Not TimeText.Digits(ip) OrElse (dot AndAlso Not TimeText.Digits(fp)) Then Throw Fail.Parse("読み取れません", Nothing, TimeErrorCodes.Unreadable)
+                If fp.Length > 4 Then Throw Fail.Invalid(Nothing, "小数点以下は 4 桁までです", BizcoreErrorCodes.TooManyDecimals)
+                If ip.Length > 5 Then Throw Fail.Range("時間が大きすぎます", TimeErrorCodes.DurationOutOfRange)
+                Dim d As Long = CLng(Num.Pow10(fp.Length))
+                Dim n As Long = (TimeText.Val(ip) * d + (If(dot, TimeText.Val(fp), 0L))) * 60
+                Return CLng(Num.RoundDiv(n, d, mode))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TimeErrorCodes.LookDurationFromDecimal, New Object() {text, mode})
+                Throw
+            End Try
         End Function
 
         ''' <summary><c>H:MM:SS</c> を秒にする（全角数字も読む）。読めない形は !PARSE、分・秒が 60 以上は !INVALID</summary>
         Public Shared Function HmsToSeconds(text As String) As Long
-            Dim s As String = TimeText.ReadText(text)
-            Dim parts As String() = s.Split(":"c)
-            If parts.Length <> 3 Then Throw Fail.Parse("読み取れません", Nothing, TimeErrorCodes.Unreadable)
-            Dim h As String = parts(0)
-            Dim m As String = parts(1)
-            Dim sec As String = parts(2)
-            If Not (h.Length >= 1 AndAlso h.Length <= 5 AndAlso TimeText.Digits(h) AndAlso m.Length = 2 AndAlso TimeText.Digits(m) AndAlso sec.Length = 2 AndAlso TimeText.Digits(sec)) Then
-                Throw Fail.Parse("読み取れません", Nothing, TimeErrorCodes.Unreadable)
-            End If
-            If TimeText.Val(m) > 59 OrElse TimeText.Val(sec) > 59 Then Throw Fail.Invalid(Nothing, "分・秒は 00〜59 です", TimeErrorCodes.MinuteOver59)
-            Return TimeText.Val(h) * 3600 + TimeText.Val(m) * 60 + TimeText.Val(sec)
+            Try
+                Dim s As String = TimeText.ReadText(text)
+                Dim parts As String() = s.Split(":"c)
+                If parts.Length <> 3 Then Throw Fail.Parse("読み取れません", Nothing, TimeErrorCodes.Unreadable)
+                Dim h As String = parts(0)
+                Dim m As String = parts(1)
+                Dim sec As String = parts(2)
+                If Not (h.Length >= 1 AndAlso h.Length <= 5 AndAlso TimeText.Digits(h) AndAlso m.Length = 2 AndAlso TimeText.Digits(m) AndAlso sec.Length = 2 AndAlso TimeText.Digits(sec)) Then
+                    Throw Fail.Parse("読み取れません", Nothing, TimeErrorCodes.Unreadable)
+                End If
+                If TimeText.Val(m) > 59 OrElse TimeText.Val(sec) > 59 Then Throw Fail.Invalid(Nothing, "分・秒は 00〜59 です", TimeErrorCodes.MinuteOver59)
+                Return TimeText.Val(h) * 3600 + TimeText.Val(m) * 60 + TimeText.Val(sec)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TimeErrorCodes.LookDurationHmsToSeconds, New Object() {text})
+                Throw
+            End Try
         End Function
 
         ''' <summary>秒を <c>H:MM:SS</c> にする。0〜359,999,999 秒の外は !RANGE</summary>
         Public Shared Function SecondsToHms(seconds As Long) As String
-            If seconds < 0 OrElse seconds > SecMax Then Throw Fail.Range("秒は 0〜359999999 です", TimeErrorCodes.DurationOutOfRange)
-            Return TimeText.S(seconds \ 3600) & ":" & TimeText.Pad(seconds \ 60 Mod 60, 2) & ":" & TimeText.Pad(seconds Mod 60, 2)
+            Try
+                If seconds < 0 OrElse seconds > SecMax Then Throw Fail.Range("秒は 0〜359999999 です", TimeErrorCodes.DurationOutOfRange)
+                Return TimeText.S(seconds \ 3600) & ":" & TimeText.Pad(seconds \ 60 Mod 60, 2) & ":" & TimeText.Pad(seconds Mod 60, 2)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TimeErrorCodes.LookDurationSecondsToHms, New Object() {seconds})
+                Throw
+            End Try
         End Function
 
         ''' <summary>分を unit 分（1〜1440）の単位に丸める（例: 62 分を 15 分単位で切り上げ → 75）</summary>
         Public Shared Function RoundMinutes(minutes As Long, unit As Integer, mode As Integer) As Long
-            Num.CheckRoundMode(mode)
-            If unit < 1 OrElse unit > 1440 Then Throw Fail.Invalid(Nothing, "単位は 1〜1440 分です", TimeErrorCodes.BadRoundUnit)
-            If minutes < 0 OrElse minutes > DurMax Then Throw Fail.Range("分は 0〜5999999 です", TimeErrorCodes.DurationOutOfRange)
-            Return CLng(Num.RoundDiv(minutes, unit, mode)) * unit
+            Try
+                Num.CheckRoundMode(mode)
+                If unit < 1 OrElse unit > 1440 Then Throw Fail.Invalid(Nothing, "単位は 1〜1440 分です", TimeErrorCodes.BadRoundUnit)
+                If minutes < 0 OrElse minutes > DurMax Then Throw Fail.Range("分は 0〜5999999 です", TimeErrorCodes.DurationOutOfRange)
+                Return CLng(Num.RoundDiv(minutes, unit, mode)) * unit
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TimeErrorCodes.LookDurationRoundMinutes, New Object() {minutes, unit, mode})
+                Throw
+            End Try
         End Function
     End Class
 

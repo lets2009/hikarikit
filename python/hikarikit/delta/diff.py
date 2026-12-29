@@ -4,6 +4,8 @@ from ..bizcore import invalid
 from . import error_codes as ec
 from ..migrate._core import (CATCH, MAX_COLS, cell, check_table, dec_cmp, opt_cols, opt_int, parse_cols, parse_opts,
     read_number, strip, width)
+from . import error_codes as ek
+from ..com_error_detail import look
 
 
 # ================================================================ delta（差分の抽出）
@@ -83,6 +85,7 @@ class Diff:
     """前後の表の差分（追加・変更・削除）の抽出（関数 id ``delta.diff.*``）。"""
 
     @staticmethod
+    @look(ek.LOOK_DIFF_DIFF)
     def diff(before, after, spec):
         """前後の表の差分（追加・変更の列・削除）"""
         events, key = _delta(before, after, spec)
@@ -97,21 +100,25 @@ class Diff:
         return out
 
     @staticmethod
+    @look(ek.LOOK_DIFF_ADDED)
     def added(before, after, spec):
         """追加された行"""
         return [list(rb) for kind, k, ra, rb, ch in _delta(before, after, spec)[0] if kind == "A"]
 
     @staticmethod
+    @look(ek.LOOK_DIFF_DELETED)
     def deleted(before, after, spec):
         """削除された行"""
         return [list(ra) for kind, k, ra, rb, ch in _delta(before, after, spec)[0] if kind == "D"]
 
     @staticmethod
+    @look(ek.LOOK_DIFF_CHANGED_ROWS)
     def changed_rows(before, after, spec):
         """変更された行（後の姿）"""
         return [list(rb) for kind, k, ra, rb, ch in _delta(before, after, spec)[0] if kind == "C"]
 
     @staticmethod
+    @look(ek.LOOK_DIFF_SUMMARY)
     def summary(before, after, spec):
         """追加・変更・削除・変更なしの件数"""
         n = {"A": 0, "C": 0, "D": 0, "U": 0}
@@ -120,6 +127,7 @@ class Diff:
         return [n["A"], n["C"], n["D"], n["U"]]
 
     @staticmethod
+    @look(ek.LOOK_DIFF_CHANGED_COLUMNS)
     def changed_columns(before, after, spec):
         """列ごとの変更の件数"""
         cnt = {}
@@ -129,6 +137,7 @@ class Diff:
         return [[str(c), str(cnt[c])] for c in sorted(cnt)]
 
     @staticmethod
+    @look(ek.LOOK_DIFF_IS_SAME)
     def is_same(before, after, spec):
         """前後で差分が無いか"""
         return all(e[0] == "U" for e in _delta(before, after, spec)[0])

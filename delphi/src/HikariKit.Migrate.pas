@@ -971,7 +971,15 @@ end;
 
 class function TMigrateValue.ParseBool(const T: UnicodeString): Integer;
 begin
-  Result := MigParseBool(T);
+  try
+    Result := MigParseBool(T);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_PARSE_BOOL, [T]);
+      raise;
+    end;
+  end;
 end;
 
 class function TMigrateValue.ParseNumber(const T: UnicodeString; Mode: Int64): UnicodeString;
@@ -979,10 +987,18 @@ var
   V: TBig;
   S: Integer;
 begin
-  if (Mode < 0) or (Mode > 2) then
-    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
-  MigReadNumber(T, Integer(Mode), V, S);
-  Result := MigFmtDec(V, S);
+  try
+    if (Mode < 0) or (Mode > 2) then
+      RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
+    MigReadNumber(T, Integer(Mode), V, S);
+    Result := MigFmtDec(V, S);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_PARSE_NUMBER, [T, Mode]);
+      raise;
+    end;
+  end;
 end;
 
 function NDigitsOf(const V: TBig): Integer;
@@ -995,14 +1011,22 @@ var
   V, R: TBig;
   S: Integer;
 begin
-  if (Scale < 0) or (Scale > 18) then
-    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
-  NeedMode4(Mode);
-  MigReadNumber(T, 0, V, S);
-  R := MigRescale(V, S, Integer(Scale), Integer(Mode));
-  if NDigitsOf(R) > MIG_MAX_DIGITS then
-    RaiseRange('範囲の外です', MIGRATE_E_NUMBER_TOO_LONG);
-  Result := MigFmtDec(R, Integer(Scale));
+  try
+    if (Scale < 0) or (Scale > 18) then
+      RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
+    NeedMode4(Mode);
+    MigReadNumber(T, 0, V, S);
+    R := MigRescale(V, S, Integer(Scale), Integer(Mode));
+    if NDigitsOf(R) > MIG_MAX_DIGITS then
+      RaiseRange('範囲の外です', MIGRATE_E_NUMBER_TOO_LONG);
+    Result := MigFmtDec(R, Integer(Scale));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_SET_SCALE, [T, Scale, Mode]);
+      raise;
+    end;
+  end;
 end;
 
 class function TMigrateValue.FitDecimal(const T: UnicodeString; Prec, Scale, Mode: Int64): UnicodeString;
@@ -1010,19 +1034,27 @@ var
   V, R, Ip: TBig;
   S, N: Integer;
 begin
-  if (Prec < 1) or (Prec > MIG_MAX_DIGITS) or (Scale < 0) or (Scale > Prec) then
-    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
-  NeedMode4(Mode);
-  MigReadNumber(T, 0, V, S);
-  R := MigRescale(V, S, Integer(Scale), Integer(Mode));
-  Ip := BDivTrunc(BigAbs(R), BigPow10(Integer(Scale)));
-  if BigIsZero(Ip) then
-    N := 0
-  else
-    N := NDigitsOf(Ip);
-  if N > Prec - Scale then
-    RaiseRange('範囲の外です', MIGRATE_E_DECIMAL_OVERFLOW);
-  Result := MigFmtDec(R, Integer(Scale));
+  try
+    if (Prec < 1) or (Prec > MIG_MAX_DIGITS) or (Scale < 0) or (Scale > Prec) then
+      RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
+    NeedMode4(Mode);
+    MigReadNumber(T, 0, V, S);
+    R := MigRescale(V, S, Integer(Scale), Integer(Mode));
+    Ip := BDivTrunc(BigAbs(R), BigPow10(Integer(Scale)));
+    if BigIsZero(Ip) then
+      N := 0
+    else
+      N := NDigitsOf(Ip);
+    if N > Prec - Scale then
+      RaiseRange('範囲の外です', MIGRATE_E_DECIMAL_OVERFLOW);
+    Result := MigFmtDec(R, Integer(Scale));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_FIT_DECIMAL, [T, Prec, Scale, Mode]);
+      raise;
+    end;
+  end;
 end;
 
 class function TMigrateValue.FitInt(const T: UnicodeString; Bits: Int64; Signed: Boolean): UnicodeString;
@@ -1030,39 +1062,55 @@ var
   V, Lo, Hi: TBig;
   S: Integer;
 begin
-  if (Bits <> 8) and (Bits <> 16) and (Bits <> 32) and (Bits <> 64) then
-    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
-  MigReadNumber(T, 1, V, S);
-  Lo := BigOf(0);
-  case Bits of
-    8: Hi := BigOf(255);
-    16: Hi := BigOf(65535);
-    32: Hi := BigOf(Int64(4294967295));
-  else
-    Hi := BigFromDigits('18446744073709551615');
-  end;
-  if Signed then
+  try
+    if (Bits <> 8) and (Bits <> 16) and (Bits <> 32) and (Bits <> 64) then
+      RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
+    MigReadNumber(T, 1, V, S);
+    Lo := BigOf(0);
     case Bits of
-      8: begin Lo := BigOf(-128); Hi := BigOf(127); end;
-      16: begin Lo := BigOf(-32768); Hi := BigOf(32767); end;
-      32: begin Lo := BigOf(Int64(-2147483648)); Hi := BigOf(Int64(2147483647)); end;
+      8: Hi := BigOf(255);
+      16: Hi := BigOf(65535);
+      32: Hi := BigOf(Int64(4294967295));
     else
-      begin
-        Lo := -BigFromDigits('9223372036854775808');
-        Hi := BigFromDigits('9223372036854775807');
-      end;
+      Hi := BigFromDigits('18446744073709551615');
     end;
-  if (V < Lo) or (V > Hi) then
-    RaiseRange('範囲の外です', MIGRATE_E_INT_OVERFLOW);
-  Result := BigToStr(V);
+    if Signed then
+      case Bits of
+        8: begin Lo := BigOf(-128); Hi := BigOf(127); end;
+        16: begin Lo := BigOf(-32768); Hi := BigOf(32767); end;
+        32: begin Lo := BigOf(Int64(-2147483648)); Hi := BigOf(Int64(2147483647)); end;
+      else
+        begin
+          Lo := -BigFromDigits('9223372036854775808');
+          Hi := BigFromDigits('9223372036854775807');
+        end;
+      end;
+    if (V < Lo) or (V > Hi) then
+      RaiseRange('範囲の外です', MIGRATE_E_INT_OVERFLOW);
+    Result := BigToStr(V);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_FIT_INT, [T, Bits, Signed]);
+      raise;
+    end;
+  end;
 end;
 
 class function TMigrateValue.Length(const T: UnicodeString; Unit_: Int64): Int64;
 begin
-  if (Unit_ < 0) or (Unit_ > 2) then
-    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
-  MigSurrogateFree(T);
-  Result := MigTextLength(T, Integer(Unit_));
+  try
+    if (Unit_ < 0) or (Unit_ > 2) then
+      RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
+    MigSurrogateFree(T);
+    Result := MigTextLength(T, Integer(Unit_));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_LENGTH, [T, Unit_]);
+      raise;
+    end;
+  end;
 end;
 
 class function TMigrateValue.FitText(const T: UnicodeString; Mx, Unit_, Mode: Int64): UnicodeString;
@@ -1072,27 +1120,35 @@ var
   I, K: Integer;
   Total: Int64;
 begin
-  if Mx < 1 then
-    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
-  if Mx > MIG_MAX_LEN then
-    RaiseRange('範囲の外です', MIGRATE_E_VALUE_TOO_LARGE);
-  if (Unit_ < 0) or (Unit_ > 2) or (Mode < 0) or (Mode > 1) then
-    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
-  MigSurrogateFree(T);
-  Cps := ToCodePoints(T);
-  SetLength(Lens, System.Length(Cps));
-  for I := 0 to High(Cps) do
-    Lens[I] := CharLen(Cps[I], Integer(Unit_));
-  Total := 0;
-  K := 0;
-  while (K < System.Length(Cps)) and (Total + Lens[K] <= Mx) do
-  begin
-    Total := Total + Lens[K];
-    Inc(K);
+  try
+    if Mx < 1 then
+      RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
+    if Mx > MIG_MAX_LEN then
+      RaiseRange('範囲の外です', MIGRATE_E_VALUE_TOO_LARGE);
+    if (Unit_ < 0) or (Unit_ > 2) or (Mode < 0) or (Mode > 1) then
+      RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
+    MigSurrogateFree(T);
+    Cps := ToCodePoints(T);
+    SetLength(Lens, System.Length(Cps));
+    for I := 0 to High(Cps) do
+      Lens[I] := CharLen(Cps[I], Integer(Unit_));
+    Total := 0;
+    K := 0;
+    while (K < System.Length(Cps)) and (Total + Lens[K] <= Mx) do
+    begin
+      Total := Total + Lens[K];
+      Inc(K);
+    end;
+    if (K < System.Length(Cps)) and (Mode = 1) then
+      RaiseRange('範囲の外です', MIGRATE_E_TEXT_TOO_LONG);
+    Result := FromCodePoints(Cps, 0, K);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_FIT_TEXT, [T, Mx, Unit_, Mode]);
+      raise;
+    end;
   end;
-  if (K < System.Length(Cps)) and (Mode = 1) then
-    RaiseRange('範囲の外です', MIGRATE_E_TEXT_TOO_LONG);
-  Result := FromCodePoints(Cps, 0, K);
 end;
 
 class function TMigrateValue.Pad(const T: UnicodeString; W: Int64; const Fill: UnicodeString; Side: Int64): UnicodeString;
@@ -1101,26 +1157,34 @@ var
   Fc: TUniCodePoints;
   Padding: UnicodeString;
 begin
-  if W < 0 then
-    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
-  if W > MIG_MAX_LEN then
-    RaiseRange('範囲の外です', MIGRATE_E_VALUE_TOO_LARGE);
-  Fc := ToCodePoints(Fill);
-  if (System.Length(Fc) <> 1) or ((Side <> 0) and (Side <> 1)) then
-    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
-  N := CodePointCount(T);
-  if N >= W then
-  begin
-    Result := T;
-    Exit;
+  try
+    if W < 0 then
+      RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
+    if W > MIG_MAX_LEN then
+      RaiseRange('範囲の外です', MIGRATE_E_VALUE_TOO_LARGE);
+    Fc := ToCodePoints(Fill);
+    if (System.Length(Fc) <> 1) or ((Side <> 0) and (Side <> 1)) then
+      RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
+    N := CodePointCount(T);
+    if N >= W then
+    begin
+      Result := T;
+      Exit;
+    end;
+    Padding := '';
+    for K := 1 to Integer(W) - N do
+      Padding := Padding + Fill;
+    if Side = 0 then
+      Result := Padding + T
+    else
+      Result := T + Padding;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_PAD, [T, W, Fill, Side]);
+      raise;
+    end;
   end;
-  Padding := '';
-  for K := 1 to Integer(W) - N do
-    Padding := Padding + Fill;
-  if Side = 0 then
-    Result := Padding + T
-  else
-    Result := T + Padding;
 end;
 
 class function TMigrateValue.Substr(const T: UnicodeString; Start, Ln: Int64): UnicodeString;
@@ -1128,18 +1192,26 @@ var
   Cps: TUniCodePoints;
   A, B: Int64;
 begin
-  if (Start < 1) or (Ln < 0) then
-    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
-  if (Start > MIG_MAX_LEN) or (Ln > MIG_MAX_LEN) then
-    RaiseRange('範囲の外です', MIGRATE_E_VALUE_TOO_LARGE);
-  Cps := ToCodePoints(T);
-  A := Start - 1;
-  B := A + Ln;
-  if A > System.Length(Cps) then
-    A := System.Length(Cps);
-  if B > System.Length(Cps) then
-    B := System.Length(Cps);
-  Result := FromCodePoints(Cps, Integer(A), Integer(B));
+  try
+    if (Start < 1) or (Ln < 0) then
+      RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
+    if (Start > MIG_MAX_LEN) or (Ln > MIG_MAX_LEN) then
+      RaiseRange('範囲の外です', MIGRATE_E_VALUE_TOO_LARGE);
+    Cps := ToCodePoints(T);
+    A := Start - 1;
+    B := A + Ln;
+    if A > System.Length(Cps) then
+      A := System.Length(Cps);
+    if B > System.Length(Cps) then
+      B := System.Length(Cps);
+    Result := FromCodePoints(Cps, Integer(A), Integer(B));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_SUBSTR, [T, Start, Ln]);
+      raise;
+    end;
+  end;
 end;
 
 class function TMigrateValue.SplitPart(const T, Delim: UnicodeString; Idx: Int64): UnicodeString;
@@ -1147,30 +1219,38 @@ var
   P, Start, K: Integer;
   Rest: UnicodeString;
 begin
-  if (Delim = '') or (Idx < 1) then
-    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
-  if Idx > MIG_MAX_LEN then
-    RaiseRange('範囲の外です', MIGRATE_E_VALUE_TOO_LARGE);
-  Rest := T;
-  K := 1;
-  while K < Idx do
-  begin
+  try
+    if (Delim = '') or (Idx < 1) then
+      RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
+    if Idx > MIG_MAX_LEN then
+      RaiseRange('範囲の外です', MIGRATE_E_VALUE_TOO_LARGE);
+    Rest := T;
+    K := 1;
+    while K < Idx do
+    begin
+      P := Pos(Delim, Rest);
+      if P = 0 then
+      begin
+        Result := '';
+        Exit;
+      end;
+      Rest := Copy(Rest, P + System.Length(Delim), MaxInt);
+      Inc(K);
+    end;
     P := Pos(Delim, Rest);
     if P = 0 then
+      Result := Rest
+    else
+      Result := Copy(Rest, 1, P - 1);
+    Start := 0;
+    if Start = 1 then;
+  except
+    on LookE: Exception do
     begin
-      Result := '';
-      Exit;
+      LookDetail(LookE, LOOK_VALUE_SPLIT_PART, [T, Delim, Idx]);
+      raise;
     end;
-    Rest := Copy(Rest, P + System.Length(Delim), MaxInt);
-    Inc(K);
   end;
-  P := Pos(Delim, Rest);
-  if P = 0 then
-    Result := Rest
-  else
-    Result := Copy(Rest, 1, P - 1);
-  Start := 0;
-  if Start = 1 then;
 end;
 
 { ---- 変換の種類（kind） ---- }
@@ -1486,7 +1566,15 @@ end;
 
 class function TMigrateConvert.Value(const Text, Kind: UnicodeString; const Params: TUniStringArray): UnicodeString;
 begin
-  Result := ConvertValue(Text, Kind, Params);
+  try
+    Result := ConvertValue(Text, Kind, Params);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CONVERT_VALUE, [Text, Kind, LkCount(Length(Params))]);
+      raise;
+    end;
+  end;
 end;
 
 class function TMigrateConvert.Kinds: TUniStringArray;
@@ -1718,17 +1806,33 @@ var
   Rules: TRules;
   Errs: TBizTable;
 begin
-  ConvOpts(Options, Header, OnError);
-  Rules := PrepDefs(Defs, MigWidth(Table));
-  Errs := nil;
-  Result := ConvertTable(Table, Rules, Header, OnError, False, Errs);
+  try
+    ConvOpts(Options, Header, OnError);
+    Rules := PrepDefs(Defs, MigWidth(Table));
+    Errs := nil;
+    Result := ConvertTable(Table, Rules, Header, OnError, False, Errs);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CONVERT_APPLY, [LkCount(Length(Table)), LkCount(Length(Defs)), Options]);
+      raise;
+    end;
+  end;
 end;
 
 class function TMigrateConvert.CheckDefs(const Defs: TBizTable; NCols: Int64): Int64;
 begin
-  if NCols < 0 then
-    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
-  Result := System.Length(PrepDefs(Defs, Integer(NCols)));
+  try
+    if NCols < 0 then
+      RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
+    Result := System.Length(PrepDefs(Defs, Integer(NCols)));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CONVERT_CHECK_DEFS, [LkCount(Length(Defs)), NCols]);
+      raise;
+    end;
+  end;
 end;
 
 class function TMigrateConvert.Errors(const Table, Defs: TBizTable; const Options: UnicodeString): TBizTable;
@@ -1738,11 +1842,19 @@ var
   Rules: TRules;
   Dummy: TBizTable;
 begin
-  ConvOpts(Options, Header, OnError);
-  Rules := PrepDefs(Defs, MigWidth(Table));
-  Result := nil;
-  Dummy := ConvertTable(Table, Rules, Header, 1, True, Result);
-  if System.Length(Dummy) < 0 then;
+  try
+    ConvOpts(Options, Header, OnError);
+    Rules := PrepDefs(Defs, MigWidth(Table));
+    Result := nil;
+    Dummy := ConvertTable(Table, Rules, Header, 1, True, Result);
+    if System.Length(Dummy) < 0 then;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CONVERT_ERRORS, [LkCount(Length(Table)), LkCount(Length(Defs)), Options]);
+      raise;
+    end;
+  end;
 end;
 
 class function TMigrateConvert.ApplyColumn(const Table: TBizTable; Col: Int64; const Kind: UnicodeString;
@@ -1756,48 +1868,56 @@ var
   Failed: Boolean;
   P: TParams;
 begin
-  ConvOpts(Options, Header, OnError);
-  MigNeedCol(Col);
-  K := FindKind(Kind);
-  P := NormParams(K, Params);
-  if System.Length(P) < 0 then;
-  if GKinds[K].Id < 0 then
-    RaiseInvalid('不正な値です', MIGRATE_E_CONCAT_NEEDS_TABLE);
-  MigCheckTable(Table);
-  Result := nil;
-  SetLength(Result, System.Length(Table));
-  for RI := 1 to System.Length(Table) do
-  begin
-    Row := Copy(Table[RI - 1], 0, System.Length(Table[RI - 1]));
-    if not (Header and (RI = 1)) then
+  try
+    ConvOpts(Options, Header, OnError);
+    MigNeedCol(Col);
+    K := FindKind(Kind);
+    P := NormParams(K, Params);
+    if System.Length(P) < 0 then;
+    if GKinds[K].Id < 0 then
+      RaiseInvalid('不正な値です', MIGRATE_E_CONCAT_NEEDS_TABLE);
+    MigCheckTable(Table);
+    Result := nil;
+    SetLength(Result, System.Length(Table));
+    for RI := 1 to System.Length(Table) do
     begin
-      Text := MigCell(Row, Integer(Col));
-      Failed := False;
-      V := '';
-      try
-        V := ConvertValue(Text, Kind, Params);
-      except
-        on E: Exception do
-        begin
-          if not MigIsCatch(E) then
-            raise;
-          if OnError = 0 then
-            MigRaiseAt(E, IntStr(RI) + ':' + IntStr(Col));
-          Failed := True;
-        end;
-      end;
-      if Failed then
+      Row := Copy(Table[RI - 1], 0, System.Length(Table[RI - 1]));
+      if not (Header and (RI = 1)) then
       begin
-        if OnError = 2 then
-          V := Text
-        else
-          V := '';
+        Text := MigCell(Row, Integer(Col));
+        Failed := False;
+        V := '';
+        try
+          V := ConvertValue(Text, Kind, Params);
+        except
+          on E: Exception do
+          begin
+            if not MigIsCatch(E) then
+              raise;
+            if OnError = 0 then
+              MigRaiseAt(E, IntStr(RI) + ':' + IntStr(Col));
+            Failed := True;
+          end;
+        end;
+        if Failed then
+        begin
+          if OnError = 2 then
+            V := Text
+          else
+            V := '';
+        end;
+        if Col > System.Length(Row) then
+          SetLength(Row, Col);
+        Row[Col - 1] := V;
       end;
-      if Col > System.Length(Row) then
-        SetLength(Row, Col);
-      Row[Col - 1] := V;
+      Result[RI - 1] := Row;
     end;
-    Result[RI - 1] := Row;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CONVERT_APPLY_COLUMN, [LkCount(Length(Table)), Col, Kind, LkCount(Length(Params)), Options]);
+      raise;
+    end;
   end;
 end;
 
@@ -1842,126 +1962,134 @@ var
   end;
 
 begin
-  O := ParseSpec(Options, ['header'], []);
-  Header := MigOptInt(O, 'header', 0, 1, 0) = 1;
-  if System.Length(Limits) > MIG_MAX_COLS then
-    RaiseRange('範囲の外です', MIGRATE_E_TOO_MANY_RULES);
-  SetLength(Lim, System.Length(Limits));
-  for I := 1 to System.Length(Limits) do
-  begin
-    R := Limits[I - 1];
-    W := 'limits:' + IntStr(I);
-    if (System.Length(R) < 3) or (not IsAsciiDigits(R[0])) or (System.Length(R[0]) > 4) or (R[0][1] = '0') or
-      (DigitsToInt(R[0]) > MIG_MAX_COLS) then
-      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
-    K := R[1];
-    if (K = 'chars') or (K = 'cp932') or (K = 'utf8') then
-      Need := 1
-    else if (K = 'decimal') or (K = 'int') then
-      Need := 2
-    else
+  try
+    O := ParseSpec(Options, ['header'], []);
+    Header := MigOptInt(O, 'header', 0, 1, 0) = 1;
+    if System.Length(Limits) > MIG_MAX_COLS then
+      RaiseRange('範囲の外です', MIGRATE_E_TOO_MANY_RULES);
+    SetLength(Lim, System.Length(Limits));
+    for I := 1 to System.Length(Limits) do
     begin
-      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
-      Need := 0;
-    end;
-    if System.Length(R) <> 2 + Need then
-      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
-    for J := 2 to High(R) do
-      if (not IsAsciiDigits(R[J])) or (System.Length(R[J]) > 9) then
+      R := Limits[I - 1];
+      W := 'limits:' + IntStr(I);
+      if (System.Length(R) < 3) or (not IsAsciiDigits(R[0])) or (System.Length(R[0]) > 4) or (R[0][1] = '0') or
+        (DigitsToInt(R[0]) > MIG_MAX_COLS) then
         RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
-    Lim[I - 1].Col := Integer(DigitsToInt(R[0]));
-    Lim[I - 1].Kind := K;
-    Lim[I - 1].A0 := DigitsToInt(R[2]);
-    Lim[I - 1].A1 := 0;
-    if Need = 2 then
-      Lim[I - 1].A1 := DigitsToInt(R[3]);
-    if (Need = 1) and ((Lim[I - 1].A0 < 1) or (Lim[I - 1].A0 > MIG_MAX_LEN)) then
-      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
-    if (K = 'decimal') and not ((Lim[I - 1].A0 >= 1) and (Lim[I - 1].A0 <= 38) and (Lim[I - 1].A1 >= 0) and
-      (Lim[I - 1].A1 <= Lim[I - 1].A0)) then
-      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
-    if (K = 'int') and not (((Lim[I - 1].A0 = 8) or (Lim[I - 1].A0 = 16) or (Lim[I - 1].A0 = 32) or
-      (Lim[I - 1].A0 = 64)) and ((Lim[I - 1].A1 = 0) or (Lim[I - 1].A1 = 1))) then
-      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
-  end;
-  MigCheckTable(Table);
-  Out_ := nil;
-  NOut := 0;
-  A := nil;
-  for RI := 1 to System.Length(Table) do
-  begin
-    if Header and (RI = 1) then
-      Continue;
-    for I := 0 to High(Lim) do
-    begin
-      K := Lim[I].Kind;
-      T := MigCell(Table[RI - 1], Lim[I].Col);
-      if MigIsBlank(T) and ((K = 'decimal') or (K = 'int')) then
-        Continue;
-      if (T = '') and ((K = 'chars') or (K = 'cp932') or (K = 'utf8')) then
-        Continue;
+      K := R[1];
       if (K = 'chars') or (K = 'cp932') or (K = 'utf8') then
-      begin
-        if K = 'chars' then UnitN := 0 else if K = 'cp932' then UnitN := 1 else UnitN := 2;
-        Failed := False;
-        N := 0;
-        try
-          N := MigTextLength(T, UnitN);
-        except
-          on E: Exception do
-          begin
-            if not MigIsCatch(E) then
-              raise;
-            Failed := True;
-          end;
-        end;
-        if Failed then
-          Emit([IntStr(RI), IntStr(Lim[I].Col), K, '-', IntStr(Lim[I].A0)])
-        else if N > Lim[I].A0 then
-          Emit([IntStr(RI), IntStr(Lim[I].Col), K, IntStr(N), IntStr(Lim[I].A0)]);
-      end
-      else if K = 'decimal' then
-      begin
-        Failed := False;
-        try
-          TMigrateValue.FitDecimal(T, Lim[I].A0, Lim[I].A1, 0);
-        except
-          on E: Exception do
-          begin
-            if not MigIsCatch(E) then
-              raise;
-            Failed := True;
-          end;
-        end;
-        if Failed then
-          Emit([IntStr(RI), IntStr(Lim[I].Col), K, T, IntStr(Lim[I].A0) + ',' + IntStr(Lim[I].A1)]);
-      end
+        Need := 1
+      else if (K = 'decimal') or (K = 'int') then
+        Need := 2
       else
       begin
-        Failed := False;
-        try
-          TMigrateValue.FitInt(T, Lim[I].A0, Lim[I].A1 = 1);
-        except
-          on E: Exception do
-          begin
-            if not MigIsCatch(E) then
-              raise;
-            Failed := True;
-          end;
-        end;
-        if Failed then
+        RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
+        Need := 0;
+      end;
+      if System.Length(R) <> 2 + Need then
+        RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
+      for J := 2 to High(R) do
+        if (not IsAsciiDigits(R[J])) or (System.Length(R[J]) > 9) then
+          RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
+      Lim[I - 1].Col := Integer(DigitsToInt(R[0]));
+      Lim[I - 1].Kind := K;
+      Lim[I - 1].A0 := DigitsToInt(R[2]);
+      Lim[I - 1].A1 := 0;
+      if Need = 2 then
+        Lim[I - 1].A1 := DigitsToInt(R[3]);
+      if (Need = 1) and ((Lim[I - 1].A0 < 1) or (Lim[I - 1].A0 > MIG_MAX_LEN)) then
+        RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
+      if (K = 'decimal') and not ((Lim[I - 1].A0 >= 1) and (Lim[I - 1].A0 <= 38) and (Lim[I - 1].A1 >= 0) and
+        (Lim[I - 1].A1 <= Lim[I - 1].A0)) then
+        RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
+      if (K = 'int') and not (((Lim[I - 1].A0 = 8) or (Lim[I - 1].A0 = 16) or (Lim[I - 1].A0 = 32) or
+        (Lim[I - 1].A0 = 64)) and ((Lim[I - 1].A1 = 0) or (Lim[I - 1].A1 = 1))) then
+        RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
+    end;
+    MigCheckTable(Table);
+    Out_ := nil;
+    NOut := 0;
+    A := nil;
+    for RI := 1 to System.Length(Table) do
+    begin
+      if Header and (RI = 1) then
+        Continue;
+      for I := 0 to High(Lim) do
+      begin
+        K := Lim[I].Kind;
+        T := MigCell(Table[RI - 1], Lim[I].Col);
+        if MigIsBlank(T) and ((K = 'decimal') or (K = 'int')) then
+          Continue;
+        if (T = '') and ((K = 'chars') or (K = 'cp932') or (K = 'utf8')) then
+          Continue;
+        if (K = 'chars') or (K = 'cp932') or (K = 'utf8') then
         begin
-          if Lim[I].A1 <> 0 then
-            Unit_ := 's'
-          else
-            Unit_ := 'u';
-          Emit([IntStr(RI), IntStr(Lim[I].Col), K, T, Unit_ + IntStr(Lim[I].A0)]);
+          if K = 'chars' then UnitN := 0 else if K = 'cp932' then UnitN := 1 else UnitN := 2;
+          Failed := False;
+          N := 0;
+          try
+            N := MigTextLength(T, UnitN);
+          except
+            on E: Exception do
+            begin
+              if not MigIsCatch(E) then
+                raise;
+              Failed := True;
+            end;
+          end;
+          if Failed then
+            Emit([IntStr(RI), IntStr(Lim[I].Col), K, '-', IntStr(Lim[I].A0)])
+          else if N > Lim[I].A0 then
+            Emit([IntStr(RI), IntStr(Lim[I].Col), K, IntStr(N), IntStr(Lim[I].A0)]);
+        end
+        else if K = 'decimal' then
+        begin
+          Failed := False;
+          try
+            TMigrateValue.FitDecimal(T, Lim[I].A0, Lim[I].A1, 0);
+          except
+            on E: Exception do
+            begin
+              if not MigIsCatch(E) then
+                raise;
+              Failed := True;
+            end;
+          end;
+          if Failed then
+            Emit([IntStr(RI), IntStr(Lim[I].Col), K, T, IntStr(Lim[I].A0) + ',' + IntStr(Lim[I].A1)]);
+        end
+        else
+        begin
+          Failed := False;
+          try
+            TMigrateValue.FitInt(T, Lim[I].A0, Lim[I].A1 = 1);
+          except
+            on E: Exception do
+            begin
+              if not MigIsCatch(E) then
+                raise;
+              Failed := True;
+            end;
+          end;
+          if Failed then
+          begin
+            if Lim[I].A1 <> 0 then
+              Unit_ := 's'
+            else
+              Unit_ := 'u';
+            Emit([IntStr(RI), IntStr(Lim[I].Col), K, T, Unit_ + IntStr(Lim[I].A0)]);
+          end;
         end;
       end;
     end;
+    SetLength(Out_, NOut);
+    Result := Out_;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CONVERT_FIND_OVERFLOW, [LkCount(Length(Table)), LkCount(Length(Limits)), Options]);
+      raise;
+    end;
   end;
-  SetLength(Out_, NOut);
-  Result := Out_;
 end;
 
 end.

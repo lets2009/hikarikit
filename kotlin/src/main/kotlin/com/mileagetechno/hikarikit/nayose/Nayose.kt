@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.nayose
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 
 /**
@@ -282,6 +283,14 @@ object Nayose {
      * @throws HikariKitNayoseException flags が 0〜255 でないとき
      */
     fun normalizeText(s: String, flags: Int): String {
+        try {
+            return normalizeTextImpl(s, flags)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_TEXT, arrayOf<Any?>(s, flags))
+        }
+    }
+
+    private fun normalizeTextImpl(s: String, flags: Int): String {
         checkFlags(flags)
         return str(normalizeCps(toCps(s), flags))
     }
@@ -350,6 +359,14 @@ object Nayose {
      * @throws HikariKitNayoseException flags・corpMode が範囲外のとき
      */
     fun normalizeCompany(s: String, flags: Int, corpMode: Int): String {
+        try {
+            return normalizeCompanyImpl(s, flags, corpMode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_COMPANY, arrayOf<Any?>(s, flags, corpMode))
+        }
+    }
+
+    private fun normalizeCompanyImpl(s: String, flags: Int, corpMode: Int): String {
         checkFlags(flags)
         if (corpMode < 0 || corpMode > 2) throw HikariKitNayoseException("corp_mode は 0〜2", ComErrorCodes.BAD_ENUM)
         if (corpMode == CORP_KEEP) return normalizeText(s, flags)
@@ -366,12 +383,28 @@ object Nayose {
 
     /** 個人の氏名のそろえ。前後の空白を取り除いてから [normalizeText]。 */
     fun normalizePerson(s: String, flags: Int): String {
+        try {
+            return normalizePersonImpl(s, flags)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_PERSON, arrayOf<Any?>(s, flags))
+        }
+    }
+
+    private fun normalizePersonImpl(s: String, flags: Int): String {
         checkFlags(flags)
         return str(normalizeCps(trim(toCps(s)), flags))
     }
 
     /** 読みのカナのそろえ。ひらがな→カタカナを行い、WIDTH を必ず付けて [normalizeText]。 */
     fun normalizeKana(s: String, flags: Int): String {
+        try {
+            return normalizeKanaImpl(s, flags)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_KANA, arrayOf<Any?>(s, flags))
+        }
+    }
+
+    private fun normalizeKanaImpl(s: String, flags: Int): String {
         checkFlags(flags)
         val cps = toCps(s)
         for (i in cps.indices) {
@@ -523,6 +556,14 @@ object Nayose {
 
     /** 住所のそろえ。COMPAT・WIDTH・HYPHEN を必ず付けて normalizeText し、漢数字・丁目番地号・ヶ・ノ をそろえる。 */
     fun normalizeAddress(s: String, flags: Int): String {
+        try {
+            return normalizeAddressImpl(s, flags)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_ADDRESS, arrayOf<Any?>(s, flags))
+        }
+    }
+
+    private fun normalizeAddressImpl(s: String, flags: Int): String {
         checkFlags(flags)
         return str(addressRules(normalizeCps(toCps(s), flags or WIDTH or COMPAT or HYPHEN)))
     }

@@ -24,6 +24,9 @@ module HikariKit
         a += 1 while [0, 1].include?(mode) && a < b && w.key?(cps[a])
         b -= 1 while [0, 2].include?(mode) && b > a && w.key?(cps[b - 1])
         cps[a...b].pack('U*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CLEAN_TRIM, [s, scope, mode])
+        raise
       end
 
       # 空白の並びを 1 つにする。keep 0 半角空白にする・1 並びの最初の文字を残す
@@ -46,6 +49,9 @@ module HikariKit
           end
         end
         out.pack('U*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CLEAN_SQUEEZE_SPACES, [s, scope, keep])
+        raise
       end
 
       # CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない
@@ -70,6 +76,9 @@ module HikariKit
           end
         end
         out.join
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CLEAN_NORMALIZE_NEWLINE, [s, style])
+        raise
       end
 
       def has_bom(s)
@@ -88,6 +97,9 @@ module HikariKit
       def remove_control(s, flags)
         Kind.flags_ok(flags, 15)
         s.codepoints.reject { |o| Kind.ctl?(o, flags) }.pack('U*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CLEAN_REMOVE_CONTROL, [s, flags])
+        raise
       end
     end
   end

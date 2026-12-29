@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 var prefectures = [...]string{
@@ -30,8 +32,17 @@ func PrefectureName(code string) (name string, ok bool) {
 // LocalGovernmentCodeCheckDigit は全国地方公共団体コードの検査数字
 // （総務省「全国地方公共団体コード仕様」第 11 項）。body は第 1〜5 桁。
 func LocalGovernmentCodeCheckDigit(body string) (int, error) {
+	r0, err := localGovernmentCodeCheckDigitRaw(body)
+	if err != nil {
+		err = comcodes.Look(err, lookPublicCodesLocalGovernmentCodeCheckDigit, body)
+	}
+	return r0, err
+}
+
+// localGovernmentCodeCheckDigitRaw は LocalGovernmentCodeCheckDigit の本体（エラーの文に「見る引数」を付ける前）。
+func localGovernmentCodeCheckDigitRaw(body string) (int, error) {
 	if !isDigits(body, 5) {
-		return 0, newErr("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: "+body, CodeBadPublicCodeBody)
+		return 0, newErr("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください", CodeBadPublicCodeBody)
 	}
 	w := [5]int{6, 5, 4, 3, 2}
 	sum := 0
@@ -57,8 +68,17 @@ func IsValidLocalGovernmentCode(code string) bool {
 // 計算に使うのは形（先頭が A〜H の英大文字、残り 11 桁が数字）だけで、学校種や都道府県番号の範囲は見ない。
 // body は先頭 12 桁（例 "B14821234567"）。
 func SchoolCodeCheckDigit(body string) (int, error) {
+	r0, err := schoolCodeCheckDigitRaw(body)
+	if err != nil {
+		err = comcodes.Look(err, lookPublicCodesSchoolCodeCheckDigit, body)
+	}
+	return r0, err
+}
+
+// schoolCodeCheckDigitRaw は SchoolCodeCheckDigit の本体（エラーの文に「見る引数」を付ける前）。
+func schoolCodeCheckDigitRaw(body string) (int, error) {
 	if len(body) != 12 || body[0] < 'A' || body[0] > 'H' || !isDigits(body[1:], 11) {
-		return 0, newErr("学校コードの先頭 12 桁が不正です: "+body, CodeBadPublicCodeBody)
+		return 0, newErr("学校コードの先頭 12 桁が不正です", CodeBadPublicCodeBody)
 	}
 	return schoolCd(body, true), nil
 }
@@ -120,8 +140,17 @@ func schoolCd(code string, split bool) int {
 // （法別番号・都道府県番号・保険者別番号の末尾から 2・1 を交互に掛け、積の桁を足す）。
 // body は検証番号を除いた 7 桁（国民健康保険は 5 桁）。
 func InsurerNumberCheckDigit(body string) (int, error) {
+	r0, err := insurerNumberCheckDigitRaw(body)
+	if err != nil {
+		err = comcodes.Look(err, lookPublicCodesInsurerNumberCheckDigit, body)
+	}
+	return r0, err
+}
+
+// insurerNumberCheckDigitRaw は InsurerNumberCheckDigit の本体（エラーの文に「見る引数」を付ける前）。
+func insurerNumberCheckDigitRaw(body string) (int, error) {
 	if !isDigits(body, 7) && !isDigits(body, 5) {
-		return 0, newErr("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: "+body, CodeBadPublicCodeBody)
+		return 0, newErr("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください", CodeBadPublicCodeBody)
 	}
 	sum := 0
 	for n := 1; n <= len(body); n++ {

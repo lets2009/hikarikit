@@ -1,5 +1,6 @@
 //! 表の検査（`validate.table.*`）。
 
+use crate::com_error_detail::Look;
 use super::reason;
 use crate::validate::error_codes as ec;
 use super::rule::{prep_rules, rule_def};
@@ -157,6 +158,12 @@ fn cmp_vals(a: &CmpVal, b: &CmpVal) -> i32 {
 
 /// 表を検査の定義で検査して、誤りの一覧（行・列・理由の番号と日本語・値）を返す
 pub fn check(table: &[Vec<String>], rs: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
+    check_body(table, rs, options)
+        .map_err(|e| e.look(crate::validate::error_codes::LOOK_TABLE_CHECK, &[&table, &rs, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn check_body(table: &[Vec<String>], rs: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let (header, trim, nulls, allf, maxe) = opts_check(options)?;
     let cols = prep_rules(rs)?;
     check_table(table)?;
@@ -210,6 +217,11 @@ fn norm_num(s: &str) -> String {
 
 /// 誤りの一覧を理由ごとに数える
 pub fn summary(errors: &[Vec<String>]) -> Res<Vec<Vec<String>>> {
+    summary_body(errors).map_err(|e| e.look(crate::validate::error_codes::LOOK_TABLE_SUMMARY, &[&errors]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn summary_body(errors: &[Vec<String>]) -> Res<Vec<Vec<String>>> {
     if errors.iter().any(|r| r.len() != 5) {
         return Err(shape_err("表の列の数が違います")); // 誤りの一覧は 行|列|番号|理由|値 の 5 列
     }
@@ -233,6 +245,12 @@ pub fn summary(errors: &[Vec<String>]) -> Res<Vec<Vec<String>>> {
 
 /// キーの重複を見つける
 pub fn find_duplicates(table: &[Vec<String>], keys: &[String], options: &str) -> Res<Vec<Vec<String>>> {
+    find_duplicates_body(table, keys, options)
+        .map_err(|e| e.look(crate::validate::error_codes::LOOK_TABLE_FIND_DUPLICATES, &[&table, &keys, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn find_duplicates_body(table: &[Vec<String>], keys: &[String], options: &str) -> Res<Vec<Vec<String>>> {
     let o = parse_opts(options, &["header", "fold", "skip_blank"], &[])?;
     let header = opt_int(&o, "header", 0, 1, Some(0))? == 1;
     let fold = opt_int(&o, "fold", 0, 7, Some(0))?;
@@ -263,6 +281,12 @@ pub fn find_duplicates(table: &[Vec<String>], keys: &[String], options: &str) ->
 
 /// コードが別の表にあるか調べる（参照の検査）
 pub fn check_ref(table: &[Vec<String>], cols: &[String], rf: &[Vec<String>], refcols: &[String], options: &str) -> Res<Vec<Vec<String>>> {
+    check_ref_body(table, cols, rf, refcols, options)
+        .map_err(|e| e.look(crate::validate::error_codes::LOOK_TABLE_CHECK_REF, &[&table, &cols, &rf, &refcols, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn check_ref_body(table: &[Vec<String>], cols: &[String], rf: &[Vec<String>], refcols: &[String], options: &str) -> Res<Vec<Vec<String>>> {
     let o = parse_opts(options, &["header", "ref_header", "fold", "skip_blank"], &[])?;
     let header = opt_int(&o, "header", 0, 1, Some(0))? == 1;
     let rheader = opt_int(&o, "ref_header", 0, 1, Some(0))? == 1;
@@ -294,6 +318,12 @@ pub fn check_ref(table: &[Vec<String>], cols: &[String], rf: &[Vec<String>], ref
 
 /// 行の中の列の間を検査する（開始日≦終了日・合計＝和・数量×単価＝金額 など）
 pub fn check_rows(table: &[Vec<String>], rr: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
+    check_rows_body(table, rr, options)
+        .map_err(|e| e.look(crate::validate::error_codes::LOOK_TABLE_CHECK_ROWS, &[&table, &rr, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn check_rows_body(table: &[Vec<String>], rr: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let o = parse_opts(options, &["header", "trim"], &[])?;
     let header = opt_int(&o, "header", 0, 1, Some(0))? == 1;
     let trim = opt_int(&o, "trim", 0, 1, Some(0))? == 1;
@@ -399,6 +429,12 @@ pub fn check_rows(table: &[Vec<String>], rr: &[Vec<String>], options: &str) -> R
 
 /// 合計が明細の和と合うか調べる
 pub fn check_sum(detail: &[Vec<String>], totals: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
+    check_sum_body(detail, totals, spec)
+        .map_err(|e| e.look(crate::validate::error_codes::LOOK_TABLE_CHECK_SUM, &[&detail, &totals, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn check_sum_body(detail: &[Vec<String>], totals: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
     let o = parse_opts(
         spec,
         &["key", "value", "tkey", "tvalue", "header", "total_header", "trim"],

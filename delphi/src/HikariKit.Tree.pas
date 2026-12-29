@@ -404,31 +404,47 @@ var
   J, K: Integer;
   Buf: TRowBuf;
 begin
-  NeedRows(Length(Table));
-  T := LoadTree(Table, True);
-  Buf.N := 0;
-  Buf.A := nil;
-  for J := 0 to T.N - 1 do
-  begin
-    K := T.Ids[J];
-    if T.DupCount[K] > 1 then
-      RowAdd(Buf, Cells(['DUPLICATE', T.G.Keys[K], IntStr(T.DupCount[K])]));
+  try
+    NeedRows(Length(Table));
+    T := LoadTree(Table, True);
+    Buf.N := 0;
+    Buf.A := nil;
+    for J := 0 to T.N - 1 do
+    begin
+      K := T.Ids[J];
+      if T.DupCount[K] > 1 then
+        RowAdd(Buf, Cells(['DUPLICATE', T.G.Keys[K], IntStr(T.DupCount[K])]));
+    end;
+    for J := 0 to High(T.Orphans) do
+      RowAdd(Buf, Cells(['ORPHAN', T.G.Keys[T.Orphans[J]], T.RawPar[T.Orphans[J]]]));
+    for J := 0 to T.N - 1 do
+    begin
+      K := T.Ids[J];
+      if T.Cyc[K] then
+        RowAdd(Buf, Cells(['CYCLE', T.G.Keys[K], '']));
+    end;
+    Result := RowDone(Buf);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_CHECK, [LkCount(Length(Table))]);
+      raise;
+    end;
   end;
-  for J := 0 to High(T.Orphans) do
-    RowAdd(Buf, Cells(['ORPHAN', T.G.Keys[T.Orphans[J]], T.RawPar[T.Orphans[J]]]));
-  for J := 0 to T.N - 1 do
-  begin
-    K := T.Ids[J];
-    if T.Cyc[K] then
-      RowAdd(Buf, Cells(['CYCLE', T.G.Keys[K], '']));
-  end;
-  Result := RowDone(Buf);
 end;
 
 class function TTree.HasCycle(const Table: TBizTable): Boolean;
 begin
-  NeedRows(Length(Table));
-  Result := LoadTree(Table, True).HasCyc;
+  try
+    NeedRows(Length(Table));
+    Result := LoadTree(Table, True).HasCyc;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_HAS_CYCLE, [LkCount(Length(Table))]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTree.CycleMembers(const Table: TBizTable): TUniStringArray;
@@ -437,33 +453,57 @@ var
   J, K: Integer;
   Buf: TStrBuf;
 begin
-  NeedRows(Length(Table));
-  T := LoadTree(Table, True);
-  Buf.N := 0;
-  Buf.A := nil;
-  for J := 0 to T.N - 1 do
-  begin
-    K := T.Ids[J];
-    if T.Cyc[K] then
-      StrAdd(Buf, T.G.Keys[K]);
+  try
+    NeedRows(Length(Table));
+    T := LoadTree(Table, True);
+    Buf.N := 0;
+    Buf.A := nil;
+    for J := 0 to T.N - 1 do
+    begin
+      K := T.Ids[J];
+      if T.Cyc[K] then
+        StrAdd(Buf, T.G.Keys[K]);
+    end;
+    Result := StrDone(Buf);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_CYCLE_MEMBERS, [LkCount(Length(Table))]);
+      raise;
+    end;
   end;
-  Result := StrDone(Buf);
 end;
 
 class function TTree.Roots(const Table: TBizTable): TUniStringArray;
 var
   T: TTreeData;
 begin
-  T := LoadStrict(Table);
-  Result := KeyList(T, T.Roots, Length(T.Roots));
+  try
+    T := LoadStrict(Table);
+    Result := KeyList(T, T.Roots, Length(T.Roots));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_ROOTS, [LkCount(Length(Table))]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTree.Orphans(const Table: TBizTable): TUniStringArray;
 var
   T: TTreeData;
 begin
-  T := LoadStrict(Table);
-  Result := KeyList(T, T.Orphans, Length(T.Orphans));
+  try
+    T := LoadStrict(Table);
+    Result := KeyList(T, T.Orphans, Length(T.Orphans));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_ORPHANS, [LkCount(Length(Table))]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTree.Children(const Table: TBizTable; const Id: UnicodeString): TUniStringArray;
@@ -471,9 +511,17 @@ var
   T: TTreeData;
   K: Integer;
 begin
-  T := LoadStrict(Table);
-  Need(T, Id, K);
-  Result := KeyList(T, T.Kids[K], Length(T.Kids[K]));
+  try
+    T := LoadStrict(Table);
+    Need(T, Id, K);
+    Result := KeyList(T, T.Kids[K], Length(T.Kids[K]));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_CHILDREN, [LkCount(Length(Table)), Id]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTree.Descendants(const Table: TBizTable; const Id: UnicodeString; IncludeSelf: Boolean): TUniStringArray;
@@ -482,18 +530,26 @@ var
   K, N, I, Off: Integer;
   D: TIntArray;
 begin
-  T := LoadStrict(Table);
-  Need(T, Id, K);
-  D := Descend(T, K, N);
-  Result := nil;
-  Off := 0;
-  if IncludeSelf then
-    Off := 1;
-  SetLength(Result, N + Off);
-  if IncludeSelf then
-    Result[0] := T.G.Keys[K];
-  for I := 0 to N - 1 do
-    Result[Off + I] := T.G.Keys[D[I]];
+  try
+    T := LoadStrict(Table);
+    Need(T, Id, K);
+    D := Descend(T, K, N);
+    Result := nil;
+    Off := 0;
+    if IncludeSelf then
+      Off := 1;
+    SetLength(Result, N + Off);
+    if IncludeSelf then
+      Result[0] := T.G.Keys[K];
+    for I := 0 to N - 1 do
+      Result[Off + I] := T.G.Keys[D[I]];
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_DESCENDANTS, [LkCount(Length(Table)), Id, IncludeSelf]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTree.Ancestors(const Table: TBizTable; const Id: UnicodeString): TUniStringArray;
@@ -502,10 +558,18 @@ var
   K, N: Integer;
   U: TIntArray;
 begin
-  T := LoadStrict(Table);
-  Need(T, Id, K);
-  U := Up(T, K, N);
-  Result := KeyList(T, U, N);
+  try
+    T := LoadStrict(Table);
+    Need(T, Id, K);
+    U := Up(T, K, N);
+    Result := KeyList(T, U, N);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_ANCESTORS, [LkCount(Length(Table)), Id]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTree.Path(const Table: TBizTable; const Id, Sep: UnicodeString): UnicodeString;
@@ -515,29 +579,37 @@ var
   U: TIntArray;
   R: TUniStringArray;
 begin
-  T := LoadStrict(Table);
-  Need(T, Id, K);
-  U := Up(T, K, N);
-  R := nil;
-  SetLength(R, N + 1);
-  for I := 0 to N do
-  begin
-    // 位置 0 が根、位置 N が k
-    if I = N then
-      Node := K
-    else
-      Node := U[N - 1 - I];
-    if (Length(T.Rows[T.G.FirstIdx[Node]]) >= 3) and (T.Rows[T.G.FirstIdx[Node]][2] <> '') then
-      R[I] := T.Rows[T.G.FirstIdx[Node]][2]
-    else
-      R[I] := T.G.Keys[Node];
-  end;
-  Result := '';
-  for I := 0 to N do
-  begin
-    if I > 0 then
-      Result := Result + Sep;
-    Result := Result + R[I];
+  try
+    T := LoadStrict(Table);
+    Need(T, Id, K);
+    U := Up(T, K, N);
+    R := nil;
+    SetLength(R, N + 1);
+    for I := 0 to N do
+    begin
+      // 位置 0 が根、位置 N が k
+      if I = N then
+        Node := K
+      else
+        Node := U[N - 1 - I];
+      if (Length(T.Rows[T.G.FirstIdx[Node]]) >= 3) and (T.Rows[T.G.FirstIdx[Node]][2] <> '') then
+        R[I] := T.Rows[T.G.FirstIdx[Node]][2]
+      else
+        R[I] := T.G.Keys[Node];
+    end;
+    Result := '';
+    for I := 0 to N do
+    begin
+      if I > 0 then
+        Result := Result + Sep;
+      Result := Result + R[I];
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_PATH, [LkCount(Length(Table)), Id, Sep]);
+      raise;
+    end;
   end;
 end;
 
@@ -546,11 +618,19 @@ var
   T: TTreeData;
   K, N: Integer;
 begin
-  T := LoadStrict(Table);
-  Need01(Base);
-  Need(T, Id, K);
-  Up(T, K, N);
-  Result := N + Base;
+  try
+    T := LoadStrict(Table);
+    Need01(Base);
+    Need(T, Id, K);
+    Up(T, K, N);
+    Result := N + Base;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_DEPTH, [LkCount(Length(Table)), Id, Base]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTree.IsLeaf(const Table: TBizTable; const Id: UnicodeString): Boolean;
@@ -558,9 +638,17 @@ var
   T: TTreeData;
   K: Integer;
 begin
-  T := LoadStrict(Table);
-  Need(T, Id, K);
-  Result := Length(T.Kids[K]) = 0;
+  try
+    T := LoadStrict(Table);
+    Need(T, Id, K);
+    Result := Length(T.Kids[K]) = 0;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_IS_LEAF, [LkCount(Length(Table)), Id]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTree.Leaves(const Table: TBizTable): TUniStringArray;
@@ -570,14 +658,22 @@ var
   I: Integer;
   Buf: TStrBuf;
 begin
-  T := LoadStrict(Table);
-  P := Preorder(T, 0, False);
-  Buf.N := 0;
-  Buf.A := nil;
-  for I := 0 to P.N - 1 do
-    if Length(T.Kids[P.Node[I]]) = 0 then
-      StrAdd(Buf, T.G.Keys[P.Node[I]]);
-  Result := StrDone(Buf);
+  try
+    T := LoadStrict(Table);
+    P := Preorder(T, 0, False);
+    Buf.N := 0;
+    Buf.A := nil;
+    for I := 0 to P.N - 1 do
+      if Length(T.Kids[P.Node[I]]) = 0 then
+        StrAdd(Buf, T.G.Keys[P.Node[I]]);
+    Result := StrDone(Buf);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_LEAVES, [LkCount(Length(Table))]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTree.SubtreeSize(const Table: TBizTable; const Id: UnicodeString): Int64;
@@ -585,10 +681,18 @@ var
   T: TTreeData;
   K, N: Integer;
 begin
-  T := LoadStrict(Table);
-  Need(T, Id, K);
-  Descend(T, K, N);
-  Result := 1 + N;
+  try
+    T := LoadStrict(Table);
+    Need(T, Id, K);
+    Descend(T, K, N);
+    Result := 1 + N;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_SUBTREE_SIZE, [LkCount(Length(Table)), Id]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTree.IsDescendant(const Table: TBizTable; const Id, Ancestor: UnicodeString): Boolean;
@@ -597,14 +701,22 @@ var
   K, A, N, I: Integer;
   U: TIntArray;
 begin
-  T := LoadStrict(Table);
-  Need(T, Id, K);
-  Need(T, Ancestor, A);
-  U := Up(T, K, N);
-  Result := False;
-  for I := 0 to N - 1 do
-    if U[I] = A then
-      Result := True;
+  try
+    T := LoadStrict(Table);
+    Need(T, Id, K);
+    Need(T, Ancestor, A);
+    U := Up(T, K, N);
+    Result := False;
+    for I := 0 to N - 1 do
+      if U[I] = A then
+        Result := True;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_IS_DESCENDANT, [LkCount(Length(Table)), Id, Ancestor]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTree.LowestCommonAncestor(const Table: TBizTable; const A, B: UnicodeString): UnicodeString;
@@ -615,30 +727,38 @@ var
   InA: array of Boolean;
   Cur: Integer;
 begin
-  T := LoadStrict(Table);
-  Need(T, A, Ka);
-  Need(T, B, Kb);
-  Ua := Up(T, Ka, Na);
-  Ub := Up(T, Kb, Nb);
-  SetLength(InA, T.N);
-  for I := 0 to T.N - 1 do
-    InA[I] := False;
-  InA[Ka] := True;
-  for I := 0 to Na - 1 do
-    InA[Ua[I]] := True;
-  Result := NULL_STR;
-  if InA[Kb] then
-  begin
-    Result := T.G.Keys[Kb];
-    Exit;
-  end;
-  for I := 0 to Nb - 1 do
-  begin
-    Cur := Ub[I];
-    if InA[Cur] then
+  try
+    T := LoadStrict(Table);
+    Need(T, A, Ka);
+    Need(T, B, Kb);
+    Ua := Up(T, Ka, Na);
+    Ub := Up(T, Kb, Nb);
+    SetLength(InA, T.N);
+    for I := 0 to T.N - 1 do
+      InA[I] := False;
+    InA[Ka] := True;
+    for I := 0 to Na - 1 do
+      InA[Ua[I]] := True;
+    Result := NULL_STR;
+    if InA[Kb] then
     begin
-      Result := T.G.Keys[Cur];
+      Result := T.G.Keys[Kb];
       Exit;
+    end;
+    for I := 0 to Nb - 1 do
+    begin
+      Cur := Ub[I];
+      if InA[Cur] then
+      begin
+        Result := T.G.Keys[Cur];
+        Exit;
+      end;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_LOWEST_COMMON_ANCESTOR, [LkCount(Length(Table)), A, B]);
+      raise;
     end;
   end;
 end;
@@ -649,24 +769,32 @@ var
   K, P, N, I: Integer;
   U: TIntArray;
 begin
-  T := LoadStrict(Table);
-  Need(T, Id, K);
-  if NewParent = '' then
-  begin
-    Result := False;
-    Exit;
-  end;
-  Need(T, NewParent, P);
-  if P = K then
-  begin
-    Result := True;
-    Exit;
-  end;
-  U := Up(T, P, N);
-  Result := False;
-  for I := 0 to N - 1 do
-    if U[I] = K then
+  try
+    T := LoadStrict(Table);
+    Need(T, Id, K);
+    if NewParent = '' then
+    begin
+      Result := False;
+      Exit;
+    end;
+    Need(T, NewParent, P);
+    if P = K then
+    begin
       Result := True;
+      Exit;
+    end;
+    U := Up(T, P, N);
+    Result := False;
+    for I := 0 to N - 1 do
+      if U[I] = K then
+        Result := True;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_WOULD_CYCLE, [LkCount(Length(Table)), Id, NewParent]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTree.DfsOrder(const Table: TBizTable; Sort: Int64): TBizTable;
@@ -675,13 +803,21 @@ var
   P: TPre;
   I: Integer;
 begin
-  T := LoadStrict(Table);
-  Need01(Sort);
-  P := Preorder(T, Integer(Sort), True);
-  Result := nil;
-  SetLength(Result, P.N);
-  for I := 0 to P.N - 1 do
-    Result[I] := Cells([P.Num[I], T.G.Keys[P.Node[I]], IntStr(P.Depth[I])]);
+  try
+    T := LoadStrict(Table);
+    Need01(Sort);
+    P := Preorder(T, Integer(Sort), True);
+    Result := nil;
+    SetLength(Result, P.N);
+    for I := 0 to P.N - 1 do
+      Result[I] := Cells([P.Num[I], T.G.Keys[P.Node[I]], IntStr(P.Depth[I])]);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_DFS_ORDER, [LkCount(Length(Table)), Sort]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTree.Rollup(const Table: TBizTable; Agg: Int64): TBizTable;
@@ -702,92 +838,100 @@ var
   D: TDec;
   Own, Tv: UnicodeString;
 begin
-  Rows := Table;
-  NeedRows(Length(Rows));
-  if (Agg < 0) or (Agg > 3) then
-    RaiseInvalid('集計は 0〜3 です', COM_E_BAD_ENUM);
-  T := LoadTree(Rows, False);
-  SetLength(HasVal, T.N);
-  SetLength(Ms, T.N);
-  SetLength(Scs, T.N);
-  SetLength(Vals, T.N);
-  S := 0;
-  for K := 0 to T.N - 1 do
-    HasVal[K] := False;
-  for J := 0 to T.N - 1 do
-  begin
-    K := T.Ids[J];
-    R := Rows[T.G.FirstIdx[K]];
-    if (Length(R) >= 3) and (R[2] <> '') then
+  try
+    Rows := Table;
+    NeedRows(Length(Rows));
+    if (Agg < 0) or (Agg > 3) then
+      RaiseInvalid('集計は 0〜3 です', COM_E_BAD_ENUM);
+    T := LoadTree(Rows, False);
+    SetLength(HasVal, T.N);
+    SetLength(Ms, T.N);
+    SetLength(Scs, T.N);
+    SetLength(Vals, T.N);
+    S := 0;
+    for K := 0 to T.N - 1 do
+      HasVal[K] := False;
+    for J := 0 to T.N - 1 do
     begin
-      D := ParseDec(R[2]);
-      HasVal[K] := True;
-      Ms[K] := D.M;
-      Scs[K] := D.Sc;
-      if D.Sc > S then
-        S := D.Sc;
+      K := T.Ids[J];
+      R := Rows[T.G.FirstIdx[K]];
+      if (Length(R) >= 3) and (R[2] <> '') then
+      begin
+        D := ParseDec(R[2]);
+        HasVal[K] := True;
+        Ms[K] := D.M;
+        Scs[K] := D.Sc;
+        if D.Sc > S then
+          S := D.Sc;
+      end;
     end;
-  end;
-  for K := 0 to T.N - 1 do
-    if HasVal[K] then
-      Vals[K] := Rescale(Ms[K], Scs[K], S)
-    else
-      Vals[K] := 0;
-  P := Preorder(T, 0, False);
-  SetLength(Cnt, T.N);
-  SetLength(Tot, T.N);
-  SetLength(MxV, T.N);
-  SetLength(MnV, T.N);
-  SetLength(HasMx, T.N);
-  SetLength(HasMn, T.N);
-  for K := 0 to T.N - 1 do
-  begin
-    if HasVal[K] then
-      Cnt[K] := 1
-    else
-      Cnt[K] := 0;
-    Tot[K] := BigOf(Vals[K]);
-    HasMx[K] := HasVal[K];
-    HasMn[K] := HasVal[K];
-    MxV[K] := Vals[K];
-    MnV[K] := Vals[K];
-  end;
-  for I := P.N - 1 downto 0 do
-  begin
-    K := P.Node[I];
-    Pn := T.Par[K];
-    if Pn < 0 then
-      Continue;
-    Cnt[Pn] := Cnt[Pn] + Cnt[K];
-    Tot[Pn] := Tot[Pn] + Tot[K];
-    if HasMx[K] and ((not HasMx[Pn]) or (MxV[K] > MxV[Pn])) then
+    for K := 0 to T.N - 1 do
+      if HasVal[K] then
+        Vals[K] := Rescale(Ms[K], Scs[K], S)
+      else
+        Vals[K] := 0;
+    P := Preorder(T, 0, False);
+    SetLength(Cnt, T.N);
+    SetLength(Tot, T.N);
+    SetLength(MxV, T.N);
+    SetLength(MnV, T.N);
+    SetLength(HasMx, T.N);
+    SetLength(HasMn, T.N);
+    for K := 0 to T.N - 1 do
     begin
-      MxV[Pn] := MxV[K];
-      HasMx[Pn] := True;
+      if HasVal[K] then
+        Cnt[K] := 1
+      else
+        Cnt[K] := 0;
+      Tot[K] := BigOf(Vals[K]);
+      HasMx[K] := HasVal[K];
+      HasMn[K] := HasVal[K];
+      MxV[K] := Vals[K];
+      MnV[K] := Vals[K];
     end;
-    if HasMn[K] and ((not HasMn[Pn]) or (MnV[K] < MnV[Pn])) then
+    for I := P.N - 1 downto 0 do
     begin
-      MnV[Pn] := MnV[K];
-      HasMn[Pn] := True;
+      K := P.Node[I];
+      Pn := T.Par[K];
+      if Pn < 0 then
+        Continue;
+      Cnt[Pn] := Cnt[Pn] + Cnt[K];
+      Tot[Pn] := Tot[Pn] + Tot[K];
+      if HasMx[K] and ((not HasMx[Pn]) or (MxV[K] > MxV[Pn])) then
+      begin
+        MxV[Pn] := MxV[K];
+        HasMx[Pn] := True;
+      end;
+      if HasMn[K] and ((not HasMn[Pn]) or (MnV[K] < MnV[Pn])) then
+      begin
+        MnV[Pn] := MnV[K];
+        HasMn[Pn] := True;
+      end;
     end;
-  end;
-  Result := nil;
-  SetLength(Result, P.N);
-  for I := 0 to P.N - 1 do
-  begin
-    K := P.Node[I];
-    if HasVal[K] then
-      Own := FmtDec(Vals[K], S)
-    else
-      Own := '';
-    case Agg of
-      0: Tv := FmtDec(Ck(Tot[K]), S);
-      1: Tv := IntStr(Cnt[K]);
-      2: if HasMx[K] then Tv := FmtDec(MxV[K], S) else Tv := '';
-    else
-      if HasMn[K] then Tv := FmtDec(MnV[K], S) else Tv := '';
+    Result := nil;
+    SetLength(Result, P.N);
+    for I := 0 to P.N - 1 do
+    begin
+      K := P.Node[I];
+      if HasVal[K] then
+        Own := FmtDec(Vals[K], S)
+      else
+        Own := '';
+      case Agg of
+        0: Tv := FmtDec(Ck(Tot[K]), S);
+        1: Tv := IntStr(Cnt[K]);
+        2: if HasMx[K] then Tv := FmtDec(MxV[K], S) else Tv := '';
+      else
+        if HasMn[K] then Tv := FmtDec(MnV[K], S) else Tv := '';
+      end;
+      Result[I] := Cells([T.G.Keys[K], Own, Tv]);
     end;
-    Result[I] := Cells([T.G.Keys[K], Own, Tv]);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TREE_ROLLUP, [LkCount(Length(Table)), Agg]);
+      raise;
+    end;
   end;
 end;
 

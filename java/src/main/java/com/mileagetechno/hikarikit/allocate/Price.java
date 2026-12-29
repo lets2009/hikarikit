@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.allocate;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
 import java.math.BigInteger;
@@ -21,6 +22,14 @@ public final class Price {
      * @return 金額（円）
      */
     public static long lineTotal(String unitPrice, String quantity, int rounding) {
+        try {
+            return implLineTotal(unitPrice, quantity, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_PRICE_LINE_TOTAL, new Object[] {unitPrice, quantity, rounding});
+        }
+    }
+
+    private static long implLineTotal(String unitPrice, String quantity, int rounding) {
         Dec.checkEnum(rounding, 4);
         Dec.Dv p = Dec.parseDec(unitPrice);
         Dec.Dv q = Dec.parseDec(quantity);
@@ -36,6 +45,14 @@ public final class Price {
      * @return 金額（円）
      */
     public static long applyRate(long amount, String rate, int rounding) {
+        try {
+            return implApplyRate(amount, rate, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_PRICE_APPLY_RATE, new Object[] {amount, rate, rounding});
+        }
+    }
+
+    private static long implApplyRate(long amount, String rate, int rounding) {
         Dec.checkEnum(rounding, 4);
         Num.checkLongArg(amount);
         Dec.Dv r = Dec.parseDec(rate);
@@ -57,6 +74,14 @@ public final class Price {
      * @return 値引き後の金額
      */
     public static long discount(long amount, int kind, String value, int rounding) {
+        try {
+            return implDiscount(amount, kind, value, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_PRICE_DISCOUNT, new Object[] {amount, kind, value, rounding});
+        }
+    }
+
+    private static long implDiscount(long amount, int kind, String value, int rounding) {
         Dec.checkEnum(kind, 2);
         Dec.checkEnum(rounding, 4);
         Num.checkLongArg(amount);
@@ -93,6 +118,14 @@ public final class Price {
      * @return 値入率（%）の文字列
      */
     public static String marginToMarkup(String margin, int scale, int rounding) {
+        try {
+            return implMarginToMarkup(margin, scale, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_PRICE_MARGIN_TO_MARKUP, new Object[] {margin, scale, rounding});
+        }
+    }
+
+    private static String implMarginToMarkup(String margin, int scale, int rounding) {
         Dec.checkEnum(rounding, 4);
         Dec.Dv m = Dec.parseDec(margin);
         BigInteger one = HUNDRED.multiply(Dec.p10(m.frac));
@@ -112,6 +145,14 @@ public final class Price {
      * @return 利益率（%）の文字列
      */
     public static String markupToMargin(String markup, int scale, int rounding) {
+        try {
+            return implMarkupToMargin(markup, scale, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_PRICE_MARKUP_TO_MARGIN, new Object[] {markup, scale, rounding});
+        }
+    }
+
+    private static String implMarkupToMargin(String markup, int scale, int rounding) {
         Dec.checkEnum(rounding, 4);
         Dec.Dv u = Dec.parseDec(markup);
         BigInteger one = HUNDRED.multiply(Dec.p10(u.frac));
@@ -133,6 +174,14 @@ public final class Price {
      * @return 売価
      */
     public static long priceFromCost(long cost, int kind, String percent, int rounding) {
+        try {
+            return implPriceFromCost(cost, kind, percent, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_PRICE_PRICE_FROM_COST, new Object[] {cost, kind, percent, rounding});
+        }
+    }
+
+    private static long implPriceFromCost(long cost, int kind, String percent, int rounding) {
         Dec.checkEnum(kind, 2);
         Dec.checkEnum(rounding, 4);
         Num.checkLongArg(cost);

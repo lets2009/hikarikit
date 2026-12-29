@@ -7,6 +7,8 @@ namespace MileageTechno\HikariKit\Dates;
 use DateTimeImmutable;
 use DateTimeInterface;
 use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Dates\DateErrorCodes as LookCodes;
 
 /**
  * 営業日のカレンダー。作ったあとは変わらない（withClosedDays は新しいカレンダーを返す）。
@@ -92,7 +94,11 @@ final class BusinessCalendar
     /** 営業日なら true。祝日を見る設定で範囲外の年は HikariKitDateException（RANGE） */
     public function isBusinessDay(DateTimeInterface $date): bool
     {
-        return $this->isBusinessSerial(DateUtil::toSerial($date), $date);
+        try {
+            return $this->isBusinessSerial(DateUtil::toSerial($date), $date);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BUSINESS_CALENDAR_IS_BUSINESS_DAY, [$date]);
+        }
     }
 
     /** @param DateTimeInterface|null $orig 祝日判定に渡す元の日付（なければ通し番号から作る） */
@@ -137,19 +143,27 @@ final class BusinessCalendar
     /** n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ） */
     public function addBusinessDays(DateTimeInterface $date, int $n): DateTimeImmutable
     {
-        $z = DateUtil::toSerial($date);
-        $s = $n >= 0 ? 1 : -1;
-        for ($i = 0, $cnt = abs($n); $i < $cnt; $i++) {
-            $z = $this->step($z, $s);
+        try {
+            $z = DateUtil::toSerial($date);
+            $s = $n >= 0 ? 1 : -1;
+            for ($i = 0, $cnt = abs($n); $i < $cnt; $i++) {
+                $z = $this->step($z, $s);
+            }
+            return DateUtil::fromSerial($z);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BUSINESS_CALENDAR_ADD_BUSINESS_DAYS, [$date, $n]);
         }
-        return DateUtil::fromSerial($z);
     }
 
     /** 休みの日を営業日に寄せる（mode は Adjust::*）。営業日ならそのまま */
     public function adjust(DateTimeInterface $date, int $mode): DateTimeImmutable
     {
-        Adjust::ofCode($mode);
-        return DateUtil::fromSerial($this->adjustSerial(DateUtil::toSerial($date), $mode));
+        try {
+            Adjust::ofCode($mode);
+            return DateUtil::fromSerial($this->adjustSerial(DateUtil::toSerial($date), $mode));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BUSINESS_CALENDAR_ADJUST, [$date, $mode]);
+        }
     }
 
     private function adjustSerial(int $z, int $mode): int
@@ -175,55 +189,63 @@ final class BusinessCalendar
     /** from〜to（両端を含む）の営業日数。from が後なら負（Excel の NETWORKDAYS と同じ） */
     public function countBusinessDays(DateTimeInterface $from, DateTimeInterface $to): int
     {
-        $a = DateUtil::toSerial($from);
-        $b = DateUtil::toSerial($to);
-        $sign = 1;
-        if ($a > $b) {
-            $t = $a;
-            $a = $b;
-            $b = $t;
-            $sign = -1;
-        }
-        $c = 0;
-        for ($z = $a; $z <= $b; $z++) {
-            if ($this->isBusinessSerial($z)) {
-                $c++;
+        try {
+            $a = DateUtil::toSerial($from);
+            $b = DateUtil::toSerial($to);
+            $sign = 1;
+            if ($a > $b) {
+                $t = $a;
+                $a = $b;
+                $b = $t;
+                $sign = -1;
             }
+            $c = 0;
+            for ($z = $a; $z <= $b; $z++) {
+                if ($this->isBusinessSerial($z)) {
+                    $c++;
+                }
+            }
+            return $c * $sign;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BUSINESS_CALENDAR_COUNT_BUSINESS_DAYS, [$from, $to]);
         }
-        return $c * $sign;
     }
 
     /**
      * 締め日・支払日の計算（例: 20日締め翌月10日払い）。
      *
      * @param DateTimeInterface $date        取引日（納品日・請求日など）
-     * @param int               $closingDay  締め日。0 なら月末。月の日数より大きければ月末
+     * @param int               $closingDay  締め日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
      * @param int               $monthsAfter 締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）
-     * @param int               $payDay      支払日。0 なら月末。月の日数より大きければ月末
+     * @param int               $payDay      支払日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
      * @param int               $mode        支払日が休みのときの寄せ方（Adjust::*）
      */
     public function paymentDate(DateTimeInterface $date, int $closingDay, int $monthsAfter, int $payDay, int $mode): DateTimeImmutable
     {
-        if ($closingDay < 0 || $payDay < 0 || $monthsAfter < 0 || $monthsAfter > 120) {
-            throw new HikariKitDateException(HikariKitDateException::INVALID, '締め日・支払日の指定が不正です', DateErrorCodes::BAD_PAYMENT_TERMS);
+        try {
+            if ($closingDay < 0 || ($closingDay > 31 && $closingDay !== 99) || $payDay < 0 || ($payDay > 31 && $payDay !== 99) || $monthsAfter < 0 || $monthsAfter > 120) {
+                throw new HikariKitDateException(HikariKitDateException::INVALID, '締め日・支払日の指定が不正です', DateErrorCodes::BAD_PAYMENT_TERMS);
+            }
+            Adjust::ofCode($mode);
+            list($y, $m, $d) = DateUtil::ymd(DateUtil::toSerial($date));
+            $len = DateUtil::daysInMonth($y, $m);
+            $close = ($closingDay === 0 || $closingDay > $len) ? $len : $closingDay;
+            $idx = $y * 12 + ($m - 1);
+            if ($d > $close) {
+                $idx++;
+            }
+            $idx += $monthsAfter;
+            $py = intdiv($idx, 12);
+            $pm = $idx % 12 + 1;
+            if ($py > 9999) {
+                throw new HikariKitDateException(HikariKitDateException::RANGE, '日付が範囲外になりました', DateErrorCodes::DATE_OUT_OF_RANGE);
+            }
+            $plen = DateUtil::daysInMonth($py, $pm);
+            $pd = ($payDay === 0 || $payDay > $plen) ? $plen : $payDay;
+            return DateUtil::fromSerial($this->adjustSerial(DateUtil::serial($py, $pm, $pd), $mode));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BUSINESS_CALENDAR_PAYMENT_DATE, [$date, $closingDay, $monthsAfter, $payDay, $mode]);
         }
-        Adjust::ofCode($mode);
-        list($y, $m, $d) = DateUtil::ymd(DateUtil::toSerial($date));
-        $len = DateUtil::daysInMonth($y, $m);
-        $close = ($closingDay === 0 || $closingDay > $len) ? $len : $closingDay;
-        $idx = $y * 12 + ($m - 1);
-        if ($d > $close) {
-            $idx++;
-        }
-        $idx += $monthsAfter;
-        $py = intdiv($idx, 12);
-        $pm = $idx % 12 + 1;
-        if ($py > 9999) {
-            throw new HikariKitDateException(HikariKitDateException::RANGE, '日付が範囲外になりました', DateErrorCodes::DATE_OUT_OF_RANGE);
-        }
-        $plen = DateUtil::daysInMonth($py, $pm);
-        $pd = ($payDay === 0 || $payDay > $plen) ? $plen : $payDay;
-        return DateUtil::fromSerial($this->adjustSerial(DateUtil::serial($py, $pm, $pd), $mode));
     }
 
     /**
@@ -232,23 +254,27 @@ final class BusinessCalendar
      */
     public function nthBusinessDayOfMonth(int $year, int $month, int $n): DateTimeImmutable
     {
-        if ($n === 0 || $month < 1 || $month > 12) {
-            throw new HikariKitDateException(HikariKitDateException::INVALID, 'n または月が不正です', DateErrorCodes::BAD_NTH_OR_MONTH);
-        }
-        if ($year < 1 || $year > 9999) {
-            throw new HikariKitDateException(HikariKitDateException::RANGE, '年が範囲外です: ' . $year, DateErrorCodes::YEAR_OUT_OF_RANGE);
-        }
-        $dim = DateUtil::daysInMonth($year, $month);
-        $count = 0;
-        $target = abs($n);
-        for ($i = 1; $i <= $dim; $i++) {
-            $z = DateUtil::serial($year, $month, $n > 0 ? $i : $dim + 1 - $i);
-            if ($this->isBusinessSerial($z) && ++$count === $target) {
-                return DateUtil::fromSerial($z);
+        try {
+            if ($n === 0 || $month < 1 || $month > 12) {
+                throw new HikariKitDateException(HikariKitDateException::INVALID, 'n または月が不正です', DateErrorCodes::BAD_NTH_OR_MONTH);
             }
+            if ($year < 1 || $year > 9999) {
+                throw new HikariKitDateException(HikariKitDateException::RANGE, '年が範囲外です', DateErrorCodes::YEAR_OUT_OF_RANGE);
+            }
+            $dim = DateUtil::daysInMonth($year, $month);
+            $count = 0;
+            $target = abs($n);
+            for ($i = 1; $i <= $dim; $i++) {
+                $z = DateUtil::serial($year, $month, $n > 0 ? $i : $dim + 1 - $i);
+                if ($this->isBusinessSerial($z) && ++$count === $target) {
+                    return DateUtil::fromSerial($z);
+                }
+            }
+            throw new HikariKitDateException(HikariKitDateException::INVALID,
+                $year . '年' . $month . '月の営業日は ' . $count . ' 日しかありません', DateErrorCodes::NOT_ENOUGH_BUSINESS_DAYS);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BUSINESS_CALENDAR_NTH_BUSINESS_DAY_OF_MONTH, [$year, $month, $n]);
         }
-        throw new HikariKitDateException(HikariKitDateException::INVALID,
-            $year . '年' . $month . '月の営業日は ' . $count . ' 日しかありません', DateErrorCodes::NOT_ENOUGH_BUSINESS_DAYS);
     }
 
     /** その月の最初の営業日 */

@@ -8,6 +8,7 @@ pub mod error_codes;
 pub mod convert;
 pub mod value;
 
+use crate::com_error_detail::Look;
 use crate::bizcore::{
     big_round_div, fullwidth_ascii_to_half, invalid, invalid_w, is_ascii_digits, parse_err, parse_spec, range, spec_int, Big,
     Error, IntOpt, Res, Spec,
@@ -383,6 +384,11 @@ pub fn is_blank(text: &str) -> bool {
 
 /// 真偽のゆれ（1・Y・有・○ など）を真偽にする。空のゆれは None
 pub fn parse_bool(text: &str) -> Res<Option<bool>> {
+    parse_bool_body(text).map_err(|e| e.look(crate::migrate::error_codes::LOOK_VALUE_PARSE_BOOL, &[&text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn parse_bool_body(text: &str) -> Res<Option<bool>> {
     let t = tok(text);
     if BLANK_TOKENS.contains(&t.as_str()) {
         return Ok(None);

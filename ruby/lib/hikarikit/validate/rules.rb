@@ -176,12 +176,18 @@ module HikariKit
           ok = false  # nocov: 各規則の関数が読み取りの失敗を自分で偽にするので、ここまで例外は来ない
         end
         ok ? 0 : RULES[kind][1]
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RULE_CHECK_VALUE, [text, kind, params])
+        raise
       end
 
       # 検査の定義の誤りを調べる
       def check_rules(rules)
         prep_rules(rules)
         rules.length
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RULE_CHECK_RULES, [rules])
+        raise
       end
     end
   end

@@ -26,3 +26,21 @@ pub const BAD_PARETO_PERCENT: &str = "HK-RANK-0008";
 
 /// 上位の件数が多すぎます
 pub const TOP_N_TOO_LARGE: &str = "HK-RANK-0009";
+
+// エラーの文に足す引数の指定（内部用。crate::com_error_detail の look に渡す）
+#[allow(dead_code)]
+pub(crate) const LOOK_RANK_RANK: &str = "values,order=,ties=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=1.2";
+#[allow(dead_code)]
+pub(crate) const LOOK_RANK_RANK_TABLE: &str = "table,order=,ties=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=1.2 HK-RANK-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_RANK_TOP_N: &str = "table,n=,order=,with_ties=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=2 HK-RANK-0001=0 HK-RANK-0002=1 HK-RANK-0009=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_RANK_PERCENT_RANK: &str = "values,value,digits=,mode=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-BIZ-0016=2 HK-COM-0001=3";
+#[allow(dead_code)]
+pub(crate) const LOOK_RANK_DEVIATION_SCORE: &str = "values,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_ABC_CLASSIFY: &str = "table,spec|HK-BIZ-0005=1 HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0012=1 HK-BIZ-0017=1 HK-BIZ-0018=1 HK-BIZ-0019=1 HK-RANK-0001=0 HK-RANK-0005=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_ABC_SUMMARY: &str = "result,digits=,mode=|HK-BIZ-0002=0 HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2 HK-RANK-0001=0 HK-RANK-0007=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_ABC_PARETO_COUNT: &str = "values,pct|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-RANK-0005=0 HK-RANK-0008=1";

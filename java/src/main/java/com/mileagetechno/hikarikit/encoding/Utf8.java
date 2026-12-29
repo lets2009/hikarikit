@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import java.io.ByteArrayOutputStream;
 
@@ -39,6 +40,14 @@ public final class Utf8 {
      * BOM は文字 U+FEFF として残す。
      */
     public static String decode(byte[] d) {
+        try {
+            return implDecode(d);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_UTF8_DECODE, new Object[] {d});
+        }
+    }
+
+    private static String implDecode(byte[] d) {
         StringBuilder out = new StringBuilder(d.length);
         int i = 0;
         int n = d.length;

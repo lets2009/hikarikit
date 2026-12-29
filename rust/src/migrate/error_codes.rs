@@ -71,3 +71,37 @@ pub const BAD_LIMIT_ROW: &str = "HK-MIG-0024";
 
 /// セルの値が読み取れません
 pub const CELL_UNREADABLE: &str = "HK-MIG-0025";
+
+// エラーの文に足す引数の指定（内部用。crate::com_error_detail の look に渡す）
+#[allow(dead_code)]
+pub(crate) const LOOK_VALUE_PARSE_BOOL: &str = "text|HK-MIG-0008=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_VALUE_PARSE_NUMBER: &str = "text,mode=|HK-COM-0001=1 HK-MIG-0005=0 HK-MIG-0007=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_VALUE_SET_SCALE: &str = "number,scale=,mode=|HK-COM-0001=2 HK-MIG-0005=0 HK-MIG-0007=0 HK-MIG-0013=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_VALUE_FIT_DECIMAL: &str = "number,precision=,scale=,mode=|HK-COM-0001=3 HK-MIG-0005=0 HK-MIG-0007=0 HK-MIG-0013=1.2";
+#[allow(dead_code)]
+pub(crate) const LOOK_VALUE_FIT_INT: &str = "number,bits=,signed=|HK-COM-0001=1 HK-MIG-0005=0 HK-MIG-0006=0 HK-MIG-0007=0 HK-MIG-0016=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_VALUE_LENGTH: &str = "text,unit=|HK-COM-0001=1 HK-MIG-0009=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_VALUE_FIT_TEXT: &str = "text,max=,unit=,mode=|HK-COM-0001=2.3 HK-MIG-0013=1 HK-MIG-0014=1 HK-MIG-0017=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_VALUE_PAD: &str = "text,width=,fill,side=|HK-MIG-0013=1.2.3 HK-MIG-0014=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_VALUE_SUBSTR: &str = "text,start=,length=|HK-MIG-0013=1.2 HK-MIG-0014=1.2";
+#[allow(dead_code)]
+pub(crate) const LOOK_VALUE_SPLIT_PART: &str = "text,delimiter,index=|HK-MIG-0013=1.2 HK-MIG-0014=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_CONVERT_VALUE: &str = "text,kind,params|HK-MIG-0005=0 HK-MIG-0006=0 HK-MIG-0007=0 HK-MIG-0018=1.2";
+#[allow(dead_code)]
+pub(crate) const LOOK_CONVERT_APPLY: &str = "table,defs,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0018=1 HK-MIG-0021=1 HK-MIG-0022=1 HK-MIG-0023=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_CONVERT_APPLY_COLUMN: &str = "table,col=,kind,params,options|HK-BIZ-0005=4 HK-BIZ-0017=4 HK-BIZ-0018=4 HK-MIG-0003=1 HK-MIG-0004=1 HK-MIG-0008=4 HK-MIG-0018=2.3";
+#[allow(dead_code)]
+pub(crate) const LOOK_CONVERT_ERRORS: &str = "table,defs,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0018=1 HK-MIG-0021=1 HK-MIG-0022=1 HK-MIG-0023=0.1";
+#[allow(dead_code)]
+pub(crate) const LOOK_CONVERT_CHECK_DEFS: &str = "defs,ncols=|HK-MIG-0013=1 HK-MIG-0018=0 HK-MIG-0021=0 HK-MIG-0022=0 HK-MIG-0023=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CONVERT_FIND_OVERFLOW: &str = "table,limits,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0024=1";

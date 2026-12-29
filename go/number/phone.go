@@ -3,6 +3,8 @@ package number
 import (
 	"strconv"
 	"strings"
+
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // phoneRules は市外局番の先頭 → 市外局番の桁数（先頭の 0 を含む）。
@@ -31,6 +33,15 @@ var phoneRules = func() map[string]int {
 //
 // 上のどれにも当たらないものは *Error。
 func FormatPhone(s string) (string, error) {
+	r0, err := formatPhoneRaw(s)
+	if err != nil {
+		err = comcodes.Look(err, lookPhoneNumbersFormatPhone, s)
+	}
+	return r0, err
+}
+
+// formatPhoneRaw は FormatPhone の本体（エラーの文に「見る引数」を付ける前）。
+func formatPhoneRaw(s string) (string, error) {
 	d, ok := phoneDigits(s)
 	if !ok || !strings.HasPrefix(d, "0") {
 		return "", invalid(s, CodeCannotFormatPhone)
@@ -95,6 +106,15 @@ func phoneDigits(s string) (string, bool) {
 // FormatPostalCode は郵便番号を 123-4567 の形にする。先頭の 〒・空白・ハイフン類は無視し、全角数字も可。
 // 7 桁でなければ *Error（実在するかは確かめない）。
 func FormatPostalCode(s string) (string, error) {
+	r0, err := formatPostalCodeRaw(s)
+	if err != nil {
+		err = comcodes.Look(err, lookPhoneNumbersFormatPostalCode, s)
+	}
+	return r0, err
+}
+
+// formatPostalCodeRaw は FormatPostalCode の本体（エラーの文に「見る引数」を付ける前）。
+func formatPostalCodeRaw(s string) (string, error) {
 	t := strings.Trim(s, " 　")
 	t = strings.TrimPrefix(t, "〒")
 	t = Normalize(t)
@@ -105,5 +125,5 @@ func FormatPostalCode(s string) (string, error) {
 }
 
 func invalid(s, code string) error {
-	return newErr("整形できない番号です: "+s, code)
+	return newErr("整形できない番号です", code)
 }

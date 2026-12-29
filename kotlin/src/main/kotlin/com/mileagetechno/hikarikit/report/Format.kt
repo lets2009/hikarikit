@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.report
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled
@@ -51,6 +52,14 @@ object Format {
     /** 同じ値が続く所を空欄にする。spec: cols（対象の列）・mode（0 は上の列まで全部同じなら、1 は列ごと）・starts（空欄にしない行番号）。 */
     @JvmStatic
     fun blankRepeats(table: List<List<String>>, spec: String): List<List<String>> {
+        try {
+            return blankRepeatsImpl(table, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_FORMAT_BLANK_REPEATS, arrayOf<Any?>(table, spec))
+        }
+    }
+
+    private fun blankRepeatsImpl(table: List<List<String>>, spec: String): List<List<String>> {
         val rows = Scaled.needRows(table)
         val sp = Spec.parse(spec, BLANK_KNOWN, Util.NONE)
         val cols = Util.cols(if (sp.containsKey("cols")) sp["cols"]!! else "", "cols")
@@ -89,11 +98,25 @@ object Format {
 
     /** 表示幅（半角 ASCII・半角カナは 1、それ以外は 2。制御文字は INVALID）。 */
     @JvmStatic
-    fun displayWidth(text: String): Int = width(text)
+    fun displayWidth(text: String): Int = try {
+        displayWidthImpl(text)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_FORMAT_DISPLAY_WIDTH, arrayOf<Any?>(text))
+    }
+
+    private fun displayWidthImpl(text: String): Int = width(text)
 
     /** 幅 width に整える。align は 0 左・1 右・2 中央、overflow は 0 なら RANGE・1 なら切り詰める。 */
     @JvmStatic
     fun fit(text0: String, width: Int, align: Int, overflow: Int): String {
+        try {
+            return fitImpl(text0, width, align, overflow)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_FORMAT_FIT, arrayOf<Any?>(text0, width, align, overflow))
+        }
+    }
+
+    private fun fitImpl(text0: String, width: Int, align: Int, overflow: Int): String {
         var text = text0
         val w = needRange(width, 0, 1000, ReportErrorCodes.BAD_WIDTH)
         val al = needRange(align, 0, 2)
@@ -136,6 +159,14 @@ object Format {
      */
     @JvmStatic
     fun amount(value: String, width: Int, negStyle: Int, comma: Boolean, fullwidth: Boolean): String {
+        try {
+            return amountImpl(value, width, negStyle, comma, fullwidth)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_FORMAT_AMOUNT, arrayOf<Any?>(value, width, negStyle, comma, fullwidth))
+        }
+    }
+
+    private fun amountImpl(value: String, width: Int, negStyle: Int, comma: Boolean, fullwidth: Boolean): String {
         val d = Scaled.parseDec(value)
         val w = needRange(width, 0, 1000, ReportErrorCodes.BAD_WIDTH)
         val ns = needRange(negStyle, 0, 4)

@@ -22,7 +22,7 @@ final class Ymd implements Comparable<Ymd> {
   factory Ymd(int year, int month, int day) {
     if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) {
       throw HikariKitDateException(
-          DateErrorKind.invalid, '存在しない日付です: $year-$month-$day', ComErrorCodes.noSuchDate);
+          DateErrorKind.invalid, '存在しない日付です', ComErrorCodes.noSuchDate);
     }
     return Ymd._(year, month, day);
   }

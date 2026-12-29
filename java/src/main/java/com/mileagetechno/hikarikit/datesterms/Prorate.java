@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datesterms;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
 import com.mileagetechno.hikarikit.datescalc.DateCore;
@@ -39,6 +40,14 @@ public final class Prorate {
      * 月の初日から末日までなら amount そのまま。
      */
     public static long prorate(long amount, LocalDate fromDate, LocalDate toDate, int basis, int mode) {
+        try {
+            return implProrate(amount, fromDate, toDate, basis, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_PRORATE, new Object[] {amount, fromDate, toDate, basis, mode});
+        }
+    }
+
+    private static long implProrate(long amount, LocalDate fromDate, LocalDate toDate, int basis, int mode) {
         TermsUtil.needEnum(basis, 0, 1);
         TermsUtil.needEnum(mode, 0, 3);
         int a = DateCore.ordOf(fromDate);
@@ -57,6 +66,14 @@ public final class Prorate {
 
     /** 月額 amount を営業日の数で日割りする（その月の営業日のうち fromDate〜toDate にある日数 ÷ その月の営業日数）。 */
     public static long prorateBusiness(long amount, LocalDate fromDate, LocalDate toDate, String calendar, int mode) {
+        try {
+            return implProrateBusiness(amount, fromDate, toDate, calendar, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_PRORATE_BUSINESS, new Object[] {amount, fromDate, toDate, calendar, mode});
+        }
+    }
+
+    private static long implProrateBusiness(long amount, LocalDate fromDate, LocalDate toDate, String calendar, int mode) {
         TermsUtil.needEnum(mode, 0, 3);
         int a = DateCore.ordOf(fromDate);
         int b = DateCore.ordOf(toDate);

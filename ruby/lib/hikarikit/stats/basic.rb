@@ -116,26 +116,41 @@ module HikariKit
         def self.count(values)
           xs, _ = Sc.parse_dlist(values)
           return xs.length
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_COUNT, [values])
+          raise
         end
 
         def self.sum(values)
           xs, s_u = Sc.parse_dlist(values)
           return Sc.fmt_ans(xs.sum, s_u)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_SUM, [values])
+          raise
         end
 
         def self.min(values)
           xs, s_u = Sc.parse_dlist(values)
           return !xs.empty? ? Sc.fmt_dec(xs.min, s_u) : nil
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_MIN, [values])
+          raise
         end
 
         def self.max(values)
           xs, s_u = Sc.parse_dlist(values)
           return !xs.empty? ? Sc.fmt_dec(xs.max, s_u) : nil
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_MAX, [values])
+          raise
         end
 
         def self.range(values)
           xs, s_u = Sc.parse_dlist(values)
           return !xs.empty? ? Sc.fmt_dec(xs.max - xs.min, s_u) : nil
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_RANGE, [values])
+          raise
         end
 
         def self.mean(values, digits, mode)
@@ -145,6 +160,9 @@ module HikariKit
             return nil
           end
           return Sc.fmt_dec(Sc.scaled_div(xs.sum, xs.length, s_u, d, m), d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_MEAN, [values, digits, mode])
+          raise
         end
 
         def self.median(values, digits, mode)
@@ -159,6 +177,9 @@ module HikariKit
             return Sc.fmt_dec(Sc.scaled_div(ys[n / 2], 1, s_u, d, m), d)
           end
           return Sc.fmt_dec(Sc.scaled_div(ys[n / 2 - 1] + ys[n / 2], 2, s_u, d, m), d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_MEDIAN, [values, digits, mode])
+          raise
         end
 
         def self.mode(values, tie)
@@ -174,6 +195,9 @@ module HikariKit
           end
           cands = cnt.to_a.select { |k, c| c == mx }.map { |k, c| k }.sort
           return Sc.fmt_dec((t == 0) ? cands[0] : cands[-1], s_u)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_MODE, [values, tie])
+          raise
         end
 
         def self.modes(values)
@@ -187,6 +211,9 @@ module HikariKit
             return nil
           end
           return cnt.to_a.select { |k, c| c == mx }.map { |k, c| k }.sort.map { |k| Sc.fmt_dec(k, s_u) }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_MODES, [values])
+          raise
         end
 
         def self.quantile(values, p_, method_, digits, mode)
@@ -199,6 +226,9 @@ module HikariKit
           end
           n_, dn = BasicLib._quantile_rat(xs.sort, num, den, meth)
           return Sc.fmt_dec(Sc.scaled_div(n_, dn, s_u, d, m), d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_QUANTILE, [values, p_, method_, digits, mode])
+          raise
         end
 
         def self.iqr(values, method_, digits, mode)
@@ -212,6 +242,9 @@ module HikariKit
           n1, d1 = BasicLib._quantile_rat(ys, 1, 4, meth)
           n3, d3 = BasicLib._quantile_rat(ys, 3, 4, meth)
           return Sc.fmt_dec(Sc.scaled_div(n3 * d1 - n1 * d3, d1 * d3, s_u, d, m), d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_IQR, [values, method_, digits, mode])
+          raise
         end
 
         def self.variance(values, kind, digits, mode)
@@ -224,6 +257,9 @@ module HikariKit
           end
           w, _ = BasicLib._ss(xs)
           return Sc.fmt_dec(Sc.scaled_div(w, BasicLib._var_den(n, k), 2 * s_u, d, m), d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_VARIANCE, [values, kind, digits, mode])
+          raise
         end
 
         def self.stddev(values, kind, digits, mode)
@@ -236,6 +272,9 @@ module HikariKit
           end
           w, _ = BasicLib._ss(xs)
           return Sc.fmt_dec(Sc.sqrt_ratio_round(w, BasicLib._var_den(n, k) * Sc.pow10(2 * s_u), d, m), d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_STDDEV, [values, kind, digits, mode])
+          raise
         end
 
         def self.covariance(xs_, ys_, kind, digits, mode)
@@ -258,6 +297,9 @@ module HikariKit
             q += rx * ry
           end
           return Sc.fmt_dec(Sc.scaled_div(n * q - tx * ty, BasicLib._var_den(n, k), sx + sy, d, m), d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_COVARIANCE, [xs_, ys_, kind, digits, mode])
+          raise
         end
 
         def self.weighted_mean(values, weights, digits, mode)
@@ -279,6 +321,9 @@ module HikariKit
             return nil
           end
           return Sc.fmt_dec(Sc.scaled_div(num, tw, sx, d, m), d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_WEIGHTED_MEAN, [values, weights, digits, mode])
+          raise
         end
 
         def self.sqrt(value, digits, mode)
@@ -288,6 +333,9 @@ module HikariKit
             raise Bz.invalid(nil, '負の値の平方根です', error_code: Bz::ErrorCodes::NEGATIVE_SQRT)
           end
           return Sc.fmt_dec(Sc.sqrt_ratio_round(mm, Sc.pow10(s), d, m), d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_SQRT, [value, digits, mode])
+          raise
         end
 
         def self.round(value, digits, mode)
@@ -297,6 +345,9 @@ module HikariKit
             return Sc.fmt_dec(Sc.ck(mm * Sc.pow10(d - s)), d)
           end
           return Sc.fmt_dec(Bz.round_div(mm, Sc.pow10(s - d), m), d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BASIC_ROUND, [value, digits, mode])
+          raise
         end
       end
     end

@@ -62,7 +62,7 @@ public enum ReportBreak {
     private static let known: [String] = ["keys", "sum", "grand", "labelcol", "single", "detail", "g"] + (1...keyMax).map { "s\($0)" }
     private static let runKnown = ["keys", "sum"]
 
-    public static func insertTotals(_ table: [[String]], _ spec: String) throws -> [[String]] {
+    public static func insertTotals(_ table: [[String]], _ spec: String) throws -> [[String]] { do {
         let rows = try Bz.needRows(table)
         let sp = try Bz.parseSpec(spec, allowed: known)
         let keys = try cols(sp.get("keys") ?? "", "keys")
@@ -145,18 +145,24 @@ public enum ReportBreak {
         try close(1, n - 1)
         if grand == 1 { out.append(try totalRow(0, n - 1)) }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, ReportErrorCodes.LOOK_BREAK_INSERT_TOTALS, [table, spec])
+        }
     }
 
-    public static func breakLevels(_ table: [[String]], _ keys: String) throws -> [Int] {
+    public static func breakLevels(_ table: [[String]], _ keys: String) throws -> [Int] { do {
         let rows = try Bz.needRows(table)
         let ks = try cols(keys, "keys")
         if ks.count > keyMax { throw BizError.invalid(at: "keys", "キーは 8 つまでです", errorCode: ReportErrorCodes.tooManyKeys) }
         let w = try rect(rows)
         if ks.contains(where: { $0 > w }) { throw BizError.invalid("列番号が列数を超えています", errorCode: ReportErrorCodes.columnOutOfTable) }
         return levels(rows, ks)
+        } catch let lookError {
+            throw lookAt(lookError, ReportErrorCodes.LOOK_BREAK_BREAK_LEVELS, [table, keys])
+        }
     }
 
-    public static func runningTotal(_ table: [[String]], _ spec: String) throws -> [String] {
+    public static func runningTotal(_ table: [[String]], _ spec: String) throws -> [String] { do {
         let rows = try Bz.needRows(table)
         let sp = try Bz.parseSpec(spec, allowed: runKnown)
         let keys = try cols(sp.get("keys") ?? "", "keys")
@@ -180,6 +186,9 @@ public enum ReportBreak {
             out.append(try Bz.fmtAns(t, S))
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, ReportErrorCodes.LOOK_BREAK_RUNNING_TOTAL, [table, spec])
+        }
     }
 }
 
@@ -256,14 +265,17 @@ private func perPageOf(_ v: Int) throws -> Int {
 public enum ReportPage {
     private static let known = ["head", "keep", "newpage"]
 
-    public static func breaks(_ kindList: [String], _ perPage: Int, _ spec: String) throws -> [Int] {
+    public static func breaks(_ kindList: [String], _ perPage: Int, _ spec: String) throws -> [Int] { do {
         let ks = try kinds(try Bz.needList(kindList))
         let pp = try perPageOf(perPage)
         let sp = try Bz.parseSpec(spec, allowed: known)
         return try pageStarts(ks, pp, sp).map { $0 + 1 }
+        } catch let lookError {
+            throw lookAt(lookError, ReportErrorCodes.LOOK_PAGE_BREAKS, [kindList, perPage, spec])
+        }
     }
 
-    public static func numbers(_ kindList: [String], _ perPage: Int, _ spec: String) throws -> [Int] {
+    public static func numbers(_ kindList: [String], _ perPage: Int, _ spec: String) throws -> [Int] { do {
         let ks = try kinds(try Bz.needList(kindList))
         let pp = try perPageOf(perPage)
         let sp = try Bz.parseSpec(spec, allowed: known)
@@ -279,9 +291,12 @@ public enum ReportPage {
             out.append(pg)
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, ReportErrorCodes.LOOK_PAGE_NUMBERS, [kindList, perPage, spec])
+        }
     }
 
-    public static func carry(_ amounts: [String], _ pages: [Int]) throws -> [[String]] {
+    public static func carry(_ amounts: [String], _ pages: [Int]) throws -> [[String]] { do {
         let items = try Bz.needList(amounts)
         let ps = try Bz.needList(pages)
         if items.count != ps.count { throw BizError.invalid("件数が違います", errorCode: ReportErrorCodes.countMismatch) }
@@ -307,6 +322,9 @@ public enum ReportPage {
             cin = cout
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, ReportErrorCodes.LOOK_PAGE_CARRY, [amounts, pages])
+        }
     }
 }
 
@@ -331,7 +349,7 @@ private func needRange(_ v: Int, _ lo: Int, _ hi: Int, errorCode: String = ComEr
 public enum ReportFormat {
     private static let blankKnown = ["cols", "mode", "starts"]
 
-    public static func blankRepeats(_ table: [[String]], _ spec: String) throws -> [[String]] {
+    public static func blankRepeats(_ table: [[String]], _ spec: String) throws -> [[String]] { do {
         let rows = try Bz.needRows(table)
         let sp = try Bz.parseSpec(spec, allowed: blankKnown)
         let cs = try cols(sp.get("cols") ?? "", "cols")
@@ -359,13 +377,19 @@ public enum ReportFormat {
             out.append(row)
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, ReportErrorCodes.LOOK_FORMAT_BLANK_REPEATS, [table, spec])
+        }
     }
 
-    public static func displayWidth(_ text: String) throws -> Int {
-        try width(cps(text))
+    public static func displayWidth(_ text: String) throws -> Int { do {
+        return try width(cps(text))
+        } catch let lookError {
+            throw lookAt(lookError, ReportErrorCodes.LOOK_FORMAT_DISPLAY_WIDTH, [text])
+        }
     }
 
-    public static func fit(_ text: String, _ w0: Int, _ align: Int, _ overflow: Int) throws -> String {
+    public static func fit(_ text: String, _ w0: Int, _ align: Int, _ overflow: Int) throws -> String { do {
         let w = try needRange(w0, 0, 1000, errorCode: ReportErrorCodes.badWidth)
         let al = try needRange(align, 0, 2)
         let ov = try needRange(overflow, 0, 1)
@@ -390,9 +414,12 @@ public enum ReportFormat {
         if al == 1 { return sp(extra) + str(t) }
         let left = extra / 2
         return sp(left) + str(t) + sp(extra - left)
+        } catch let lookError {
+            throw lookAt(lookError, ReportErrorCodes.LOOK_FORMAT_FIT, [text, w0, align, overflow])
+        }
     }
 
-    public static func amount(_ value: String, _ w0: Int, _ negStyle: Int, _ comma: Bool, _ fullwidth: Bool) throws -> String {
+    public static func amount(_ value: String, _ w0: Int, _ negStyle: Int, _ comma: Bool, _ fullwidth: Bool) throws -> String { do {
         let (m, sc) = try Bz.parseDec(value)
         let w = try needRange(w0, 0, 1000, errorCode: ReportErrorCodes.badWidth)
         let ns = try needRange(negStyle, 0, 4)
@@ -455,5 +482,8 @@ public enum ReportFormat {
             if (w - tw) % unit != 0 { s = [" "] + s }
         }
         return str(s)
+        } catch let lookError {
+            throw lookAt(lookError, ReportErrorCodes.LOOK_FORMAT_AMOUNT, [value, w0, negStyle, comma, fullwidth])
+        }
     }
 }

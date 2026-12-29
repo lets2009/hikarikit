@@ -13,3 +13,25 @@ const (
 	// CodeOutlineTooLong は「番号が長すぎます」。
 	CodeOutlineTooLong = "HK-TREE-0004"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookTreeCheck                = "table|HK-TREE-0001=0"
+	lookTreeHasCycle             = "table|HK-TREE-0001=0"
+	lookTreeCycleMembers         = "table|HK-TREE-0001=0"
+	lookTreeRoots                = "table|HK-TREE-0001=0 HK-TREE-0002=0"
+	lookTreeOrphans              = "table|HK-TREE-0001=0 HK-TREE-0002=0"
+	lookTreeChildren             = "table,id|HK-TREE-0001=0 HK-TREE-0002=0 HK-TREE-0003=0.1"
+	lookTreeDescendants          = "table,id,include_self=|HK-TREE-0001=0 HK-TREE-0002=0 HK-TREE-0003=0.1"
+	lookTreeAncestors            = "table,id|HK-TREE-0001=0 HK-TREE-0002=0 HK-TREE-0003=0.1"
+	lookTreePath                 = "table,id,sep|HK-TREE-0001=0 HK-TREE-0002=0 HK-TREE-0003=0.1"
+	lookTreeDepth                = "table,id,base=|HK-COM-0001=2 HK-TREE-0001=0 HK-TREE-0002=0 HK-TREE-0003=0.1"
+	lookTreeIsLeaf               = "table,id|HK-TREE-0001=0 HK-TREE-0002=0 HK-TREE-0003=0.1"
+	lookTreeLeaves               = "table|HK-TREE-0001=0 HK-TREE-0002=0"
+	lookTreeSubtreeSize          = "table,id|HK-TREE-0001=0 HK-TREE-0002=0 HK-TREE-0003=0.1"
+	lookTreeIsDescendant         = "table,id,ancestor|HK-TREE-0001=0 HK-TREE-0002=0 HK-TREE-0003=0.1.2"
+	lookTreeLowestCommonAncestor = "table,id,other|HK-TREE-0001=0 HK-TREE-0002=0 HK-TREE-0003=0.1.2"
+	lookTreeWouldCycle           = "table,id,new_parent|HK-TREE-0001=0 HK-TREE-0002=0 HK-TREE-0003=0.1.2"
+	lookTreeDfsOrder             = "table,sort=|HK-COM-0001=1 HK-TREE-0001=0 HK-TREE-0002=0"
+	lookTreeRollup               = "table,agg=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=1 HK-TREE-0001=0 HK-TREE-0002=0"
+)

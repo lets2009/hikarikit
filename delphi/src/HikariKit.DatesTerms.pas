@@ -455,18 +455,42 @@ end;
 
 class function TTerms.Parse(const Text: UnicodeString): UnicodeString;
 begin
-  Result := SpecOfTerms(ReadTerms(Text));
+  try
+    Result := SpecOfTerms(ReadTerms(Text));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_PARSE, [Text]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTerms.Format(const Text: UnicodeString): UnicodeString;
 begin
-  Result := JapaneseOfTerms(ReadTerms(Text));
+  try
+    Result := JapaneseOfTerms(ReadTerms(Text));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_FORMAT, [Text]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTerms.ClosingDate(const ADate: TUniDate; ClosingDay: Int64): TUniDate;
 begin
-  NeedClose(ClosingDay);
-  Result := DxDateOf(ClosingOrd(DxOrdOf(ADate), ClosingDay));
+  try
+    NeedClose(ClosingDay);
+    Result := DxDateOf(ClosingOrd(DxOrdOf(ADate), ClosingDay));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_CLOSING_DATE, [LkDate, ClosingDay]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTerms.ClosingPeriod(const ADate: TUniDate; ClosingDay: Int64): TUniDateArray;
@@ -474,13 +498,21 @@ var
   E, Y: Int64;
   M, D: Integer;
 begin
-  NeedClose(ClosingDay);
-  E := ClosingOrd(DxOrdOf(ADate), ClosingDay);
-  DxFromOrd(E, Y, M, D);
-  Result := nil;
-  SetLength(Result, 2);
-  Result[0] := DxDateOf(PrevCloseNextDay(Y, M, ClosingDay));
-  Result[1] := DxDateOf(E);
+  try
+    NeedClose(ClosingDay);
+    E := ClosingOrd(DxOrdOf(ADate), ClosingDay);
+    DxFromOrd(E, Y, M, D);
+    Result := nil;
+    SetLength(Result, 2);
+    Result[0] := DxDateOf(PrevCloseNextDay(Y, M, ClosingDay));
+    Result[1] := DxDateOf(E);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_CLOSING_PERIOD, [LkDate, ClosingDay]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTerms.ClosingDates(const FromYm, ToYm: UnicodeString; ClosingDay: Int64): TUniDateArray;
@@ -489,20 +521,28 @@ var
   Ma, Mb, M, K: Integer;
   Cnt: Int64;
 begin
-  DxParseYm(FromYm, Ya, Ma);
-  DxParseYm(ToYm, Yb, Mb);
-  NeedClose(ClosingDay);
-  Cnt := (Yb * 12 + Mb) - (Ya * 12 + Ma) + 1;
-  if Cnt > MONTH_LIMIT then
-    RaiseRange('月の一覧は 1200 か月までです', DATES_TERMS_E_TOO_MANY_MONTHS);
-  Result := nil;
-  if Cnt < 0 then
-    Cnt := 0;
-  SetLength(Result, Cnt);
-  for K := 0 to Cnt - 1 do
-  begin
-    DxYmAdd(Ya, Ma, K, Y, M);
-    Result[K] := DxDateOf(CloseOf(Y, M, ClosingDay));
+  try
+    DxParseYm(FromYm, Ya, Ma);
+    DxParseYm(ToYm, Yb, Mb);
+    NeedClose(ClosingDay);
+    Cnt := (Yb * 12 + Mb) - (Ya * 12 + Ma) + 1;
+    if Cnt > MONTH_LIMIT then
+      RaiseRange('月の一覧は 1200 か月までです', DATES_TERMS_E_TOO_MANY_MONTHS);
+    Result := nil;
+    if Cnt < 0 then
+      Cnt := 0;
+    SetLength(Result, Cnt);
+    for K := 0 to Cnt - 1 do
+    begin
+      DxYmAdd(Ya, Ma, K, Y, M);
+      Result[K] := DxDateOf(CloseOf(Y, M, ClosingDay));
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_CLOSING_DATES, [FromYm, ToYm, ClosingDay]);
+      raise;
+    end;
   end;
 end;
 
@@ -511,17 +551,25 @@ var
   Y, Y2: Int64;
   M, D, M2: Integer;
 begin
-  NeedEnum(Naming, 1);
-  NeedClose(ClosingDay);
-  NeedNaming(ClosingDay, Naming);
-  DxFromOrd(ClosingOrd(DxOrdOf(ADate), ClosingDay), Y, M, D);
-  if (Naming = 1) and (ClosingDay <> 0) then
-  begin
-    DxYmAdd(Y, M, -1, Y2, M2);
-    Y := Y2;
-    M := M2;
+  try
+    NeedEnum(Naming, 1);
+    NeedClose(ClosingDay);
+    NeedNaming(ClosingDay, Naming);
+    DxFromOrd(ClosingOrd(DxOrdOf(ADate), ClosingDay), Y, M, D);
+    if (Naming = 1) and (ClosingDay <> 0) then
+    begin
+      DxYmAdd(Y, M, -1, Y2, M2);
+      Y := Y2;
+      M := M2;
+    end;
+    Result := DxFmtYm(Y, M);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_FISCAL_MONTH, [LkDate, ClosingDay, Naming]);
+      raise;
+    end;
   end;
-  Result := DxFmtYm(Y, M);
 end;
 
 class function TTerms.FiscalMonthRange(const Ym: UnicodeString; ClosingDay, Naming: Int64): TUniDateArray;
@@ -529,22 +577,30 @@ var
   Y, Y2: Int64;
   M, M2: Integer;
 begin
-  NeedEnum(Naming, 1);
-  DxParseYm(Ym, Y, M);
-  NeedClose(ClosingDay);
-  NeedNaming(ClosingDay, Naming);
-  Result := nil;
-  SetLength(Result, 2);
-  if (Naming = 1) and (ClosingDay <> 0) then
-  begin
-    DxYmAdd(Y, M, 1, Y2, M2);
-    Result[0] := DxDateOf(CloseOf(Y, M, ClosingDay) + 1);
-    Result[1] := DxDateOf(CloseOf(Y2, M2, ClosingDay));
-  end
-  else
-  begin
-    Result[0] := DxDateOf(PrevCloseNextDay(Y, M, ClosingDay));
-    Result[1] := DxDateOf(CloseOf(Y, M, ClosingDay));
+  try
+    NeedEnum(Naming, 1);
+    DxParseYm(Ym, Y, M);
+    NeedClose(ClosingDay);
+    NeedNaming(ClosingDay, Naming);
+    Result := nil;
+    SetLength(Result, 2);
+    if (Naming = 1) and (ClosingDay <> 0) then
+    begin
+      DxYmAdd(Y, M, 1, Y2, M2);
+      Result[0] := DxDateOf(CloseOf(Y, M, ClosingDay) + 1);
+      Result[1] := DxDateOf(CloseOf(Y2, M2, ClosingDay));
+    end
+    else
+    begin
+      Result[0] := DxDateOf(PrevCloseNextDay(Y, M, ClosingDay));
+      Result[1] := DxDateOf(CloseOf(Y, M, ClosingDay));
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_FISCAL_MONTH_RANGE, [Ym, ClosingDay, Naming]);
+      raise;
+    end;
   end;
 end;
 
@@ -554,10 +610,18 @@ var
   T: TTermsRec;
   Cal: TCalDef;
 begin
-  NeedEnum(Adjust, 4);
-  T := ReadTerms(Terms);
-  Cal := DcParseCalendar(Calendar);
-  Result := DxDateOf(AdjustDay(Cal, PayOrd(DxOrdOf(ADate), T), Adjust));
+  try
+    NeedEnum(Adjust, 4);
+    T := ReadTerms(Terms);
+    Cal := DcParseCalendar(Calendar);
+    Result := DxDateOf(AdjustDay(Cal, PayOrd(DxOrdOf(ADate), T), Adjust));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_PAYMENT_DATE, [LkDate, Terms, Calendar, Adjust]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTerms.PaymentDates(const FromYm, ToYm, Terms, Calendar: UnicodeString; Adjust: Int64): TUniDateArray;
@@ -568,22 +632,30 @@ var
   Cal: TCalDef;
   Cnt: Int64;
 begin
-  NeedEnum(Adjust, 4);
-  DxParseYm(FromYm, Ya, Ma);
-  DxParseYm(ToYm, Yb, Mb);
-  T := ReadTerms(Terms);
-  Cal := DcParseCalendar(Calendar);
-  Cnt := (Yb * 12 + Mb) - (Ya * 12 + Ma) + 1;
-  if Cnt > MONTH_LIMIT then
-    RaiseRange('月の一覧は 1200 か月までです', DATES_TERMS_E_TOO_MANY_MONTHS);
-  if Cnt < 0 then
-    Cnt := 0;
-  Result := nil;
-  SetLength(Result, Cnt);
-  for K := 0 to Cnt - 1 do
-  begin
-    DxYmAdd(Ya, Ma, K, Y, M);
-    Result[K] := DxDateOf(AdjustDay(Cal, PayOrd(CloseOf(Y, M, T.Close), T), Adjust));
+  try
+    NeedEnum(Adjust, 4);
+    DxParseYm(FromYm, Ya, Ma);
+    DxParseYm(ToYm, Yb, Mb);
+    T := ReadTerms(Terms);
+    Cal := DcParseCalendar(Calendar);
+    Cnt := (Yb * 12 + Mb) - (Ya * 12 + Ma) + 1;
+    if Cnt > MONTH_LIMIT then
+      RaiseRange('月の一覧は 1200 か月までです', DATES_TERMS_E_TOO_MANY_MONTHS);
+    if Cnt < 0 then
+      Cnt := 0;
+    Result := nil;
+    SetLength(Result, Cnt);
+    for K := 0 to Cnt - 1 do
+    begin
+      DxYmAdd(Ya, Ma, K, Y, M);
+      Result[K] := DxDateOf(AdjustDay(Cal, PayOrd(CloseOf(Y, M, T.Close), T), Adjust));
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_PAYMENT_DATES, [FromYm, ToYm, Terms, Calendar, Adjust]);
+      raise;
+    end;
   end;
 end;
 
@@ -597,39 +669,47 @@ var
   Cal: TCalDef;
   Base, D: Int64;
 begin
-  NeedEnum(Adjust, 4);
-  S := Squash(Site);
-  if S = '' then
-    RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
-  V := DigitsAt(S, 1, 6, J);
-  Rest := Copy(S, J, MaxInt);
-  if (Rest = '日') or (Rest = 'd') or (Rest = '日間') then
-    IsDays := True
-  else if (Rest = 'm') or (Rest = 'か月') or (Rest = 'ヶ月') or (Rest = 'ケ月') or (Rest = 'カ月') or
-    (Rest = 'ヵ月') or (Rest = '箇月') or (Rest = '月') then
-    IsDays := False
-  else
-  begin
-    RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
-    IsDays := False;
+  try
+    NeedEnum(Adjust, 4);
+    S := Squash(Site);
+    if S = '' then
+      RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
+    V := DigitsAt(S, 1, 6, J);
+    Rest := Copy(S, J, MaxInt);
+    if (Rest = '日') or (Rest = 'd') or (Rest = '日間') then
+      IsDays := True
+    else if (Rest = 'm') or (Rest = 'か月') or (Rest = 'ヶ月') or (Rest = 'ケ月') or (Rest = 'カ月') or
+      (Rest = 'ヵ月') or (Rest = '箇月') or (Rest = '月') then
+      IsDays := False
+    else
+    begin
+      RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
+      IsDays := False;
+    end;
+    if V < 1 then
+      RaiseInvalid('サイトは 1 以上です', DATES_TERMS_E_BAD_TERM_LENGTH);
+    Cal := DcParseCalendar(Calendar);
+    Base := DxOrdOf(ADate);
+    if IsDays then
+    begin
+      if V > SITE_DAYS_MAX then
+        RaiseRange('日数は 3650 までです', DATES_TERMS_E_TERM_TOO_LONG);
+      D := DxChk(Base + V);
+    end
+    else
+    begin
+      if V > SITE_MONTHS_MAX then
+        RaiseRange('月数は 120 までです', DATES_TERMS_E_TERM_TOO_LONG);
+      D := DxAddMonthsOrd(Base, V, 0);
+    end;
+    Result := DxDateOf(AdjustDay(Cal, D, Adjust));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_BILL_DUE_DATE, [LkDate, Site, Calendar, Adjust]);
+      raise;
+    end;
   end;
-  if V < 1 then
-    RaiseInvalid('サイトは 1 以上です', DATES_TERMS_E_BAD_TERM_LENGTH);
-  Cal := DcParseCalendar(Calendar);
-  Base := DxOrdOf(ADate);
-  if IsDays then
-  begin
-    if V > SITE_DAYS_MAX then
-      RaiseRange('日数は 3650 までです', DATES_TERMS_E_TERM_TOO_LONG);
-    D := DxChk(Base + V);
-  end
-  else
-  begin
-    if V > SITE_MONTHS_MAX then
-      RaiseRange('月数は 120 までです', DATES_TERMS_E_TERM_TOO_LONG);
-    D := DxAddMonthsOrd(Base, V, 0);
-  end;
-  Result := DxDateOf(AdjustDay(Cal, D, Adjust));
 end;
 
 { ---- 契約 ---- }
@@ -774,9 +854,17 @@ var
   Kind: WideChar;
   N: Int64;
 begin
-  NeedEnum(FirstDay, 1);
-  ParsePeriod(Term, Kind, N);
-  Result := DxDateOf(PeriodEnd(FirstBase(DxOrdOf(Start), FirstDay), Kind, N));
+  try
+    NeedEnum(FirstDay, 1);
+    ParsePeriod(Term, Kind, N);
+    Result := DxDateOf(PeriodEnd(FirstBase(DxOrdOf(Start), FirstDay), Kind, N));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_CONTRACT_END, [LkDate, Term, FirstDay]);
+      raise;
+    end;
+  end;
 end;
 
 class function TContract.WarrantyEnd(const Delivery: TUniDate; const Term: UnicodeString): TUniDate;
@@ -784,8 +872,16 @@ var
   Kind: WideChar;
   N: Int64;
 begin
-  ParsePeriod(Term, Kind, N);
-  Result := DxDateOf(PeriodEnd(DxChk(DxOrdOf(Delivery) + 1), Kind, N));
+  try
+    ParsePeriod(Term, Kind, N);
+    Result := DxDateOf(PeriodEnd(DxChk(DxOrdOf(Delivery) + 1), Kind, N));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_WARRANTY_END, [LkDate, Term]);
+      raise;
+    end;
+  end;
 end;
 
 class function TContract.RenewalEnd(const Start: TUniDate; const Term: UnicodeString; N, FirstDay: Int64): TUniDate;
@@ -793,16 +889,24 @@ var
   Kind: WideChar;
   K, E, I: Int64;
 begin
-  NeedEnum(FirstDay, 1);
-  ParsePeriod(Term, Kind, K);
-  if N < 0 then
-    RaiseInvalid('更新の回数が負です', DATES_TERMS_E_BAD_COUNT);
-  if N > RENEW_LIMIT then
-    RaiseRange('更新の回数は 10000 までです', DATES_TERMS_E_TOO_MANY_RENEWALS);
-  E := PeriodEnd(FirstBase(DxOrdOf(Start), FirstDay), Kind, K);
-  for I := 1 to N do
-    E := PeriodEnd(DxChk(E + 1), Kind, K);
-  Result := DxDateOf(E);
+  try
+    NeedEnum(FirstDay, 1);
+    ParsePeriod(Term, Kind, K);
+    if N < 0 then
+      RaiseInvalid('更新の回数が負です', DATES_TERMS_E_BAD_COUNT);
+    if N > RENEW_LIMIT then
+      RaiseRange('更新の回数は 10000 までです', DATES_TERMS_E_TOO_MANY_RENEWALS);
+    E := PeriodEnd(FirstBase(DxOrdOf(Start), FirstDay), Kind, K);
+    for I := 1 to N do
+      E := PeriodEnd(DxChk(E + 1), Kind, K);
+    Result := DxDateOf(E);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_RENEWAL_END, [LkDate, Term, N, FirstDay]);
+      raise;
+    end;
+  end;
 end;
 
 class function TContract.CurrentTerm(const Start: TUniDate; const Term: UnicodeString; const On_: TUniDate;
@@ -811,28 +915,36 @@ var
   Kind: WideChar;
   K, S, O, Base, Frm, E, Cnt: Int64;
 begin
-  NeedEnum(FirstDay, 1);
-  ParsePeriod(Term, Kind, K);
-  S := DxOrdOf(Start);
-  O := DxOrdOf(On_);
-  Base := FirstBase(S, FirstDay);
-  if O < S then
-    RaiseInvalid('調べる日が開始日より前です', DATES_TERMS_E_ON_BEFORE_START);
-  Frm := S;
-  E := PeriodEnd(Base, Kind, K);
-  Cnt := 0;
-  while E < O do
-  begin
-    Frm := DxChk(E + 1);
-    E := PeriodEnd(Frm, Kind, K);
-    Inc(Cnt);
-    if Cnt > RENEW_LIMIT then
-      RaiseRange('更新の回数が 10000 を超えます', DATES_TERMS_E_TOO_MANY_RENEWALS);
+  try
+    NeedEnum(FirstDay, 1);
+    ParsePeriod(Term, Kind, K);
+    S := DxOrdOf(Start);
+    O := DxOrdOf(On_);
+    Base := FirstBase(S, FirstDay);
+    if O < S then
+      RaiseInvalid('調べる日が開始日より前です', DATES_TERMS_E_ON_BEFORE_START);
+    Frm := S;
+    E := PeriodEnd(Base, Kind, K);
+    Cnt := 0;
+    while E < O do
+    begin
+      Frm := DxChk(E + 1);
+      E := PeriodEnd(Frm, Kind, K);
+      Inc(Cnt);
+      if Cnt > RENEW_LIMIT then
+        RaiseRange('更新の回数が 10000 を超えます', DATES_TERMS_E_TOO_MANY_RENEWALS);
+    end;
+    Result := nil;
+    SetLength(Result, 2);
+    Result[0] := DxDateOf(Frm);
+    Result[1] := DxDateOf(E);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_CURRENT_TERM, [LkDate, Term, LkDate, FirstDay]);
+      raise;
+    end;
   end;
-  Result := nil;
-  SetLength(Result, 2);
-  Result[0] := DxDateOf(Frm);
-  Result[1] := DxDateOf(E);
 end;
 
 class function TContract.NoticeDeadline(const Base: TUniDate; const Notice: UnicodeString; EndMode: Int64;
@@ -842,16 +954,24 @@ var
   N, B, D: Int64;
   Cal: TCalDef;
 begin
-  NeedEnum(EndMode, 2);
-  NeedEnum(Adjust, 4);
-  ParsePeriod(Notice, Kind, N);
-  Cal := DcParseCalendar(Calendar);
-  B := DxOrdOf(Base);
-  if Kind = 'd' then
-    D := DxChk(B - N)
-  else
-    D := DxAddMonthsOrd(B, -N, EndMode);
-  Result := DxDateOf(AdjustDay(Cal, D, Adjust));
+  try
+    NeedEnum(EndMode, 2);
+    NeedEnum(Adjust, 4);
+    ParsePeriod(Notice, Kind, N);
+    Cal := DcParseCalendar(Calendar);
+    B := DxOrdOf(Base);
+    if Kind = 'd' then
+      D := DxChk(B - N)
+    else
+      D := DxAddMonthsOrd(B, -N, EndMode);
+    Result := DxDateOf(AdjustDay(Cal, D, Adjust));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_NOTICE_DEADLINE, [LkDate, Notice, EndMode, Calendar, Adjust]);
+      raise;
+    end;
+  end;
 end;
 
 { ---- 日割り ---- }
@@ -881,25 +1001,33 @@ var
   M, Da, Db, Dm: Integer;
   Days: Int64;
 begin
-  NeedEnum(Basis, 1);
-  NeedEnum(Mode, 3);
-  A := DxOrdOf(FromDate);
-  B := DxOrdOf(ToDate);
-  ProrateArgs(Amount, A, B, Y, M, Da, Db);
-  Dm := DxDim(Y, M);
-  if (Da = 1) and (Db = Dm) then
-  begin
-    Result := Amount;
-    Exit;
-  end;
-  Days := B - A + 1;
-  if Basis = 0 then
-    Result := RoundDiv(Amount * Days, Dm, Integer(Mode))
-  else
-  begin
-    if Days > 30 then
-      Days := 30;
-    Result := RoundDiv(Amount * Days, 30, Integer(Mode));
+  try
+    NeedEnum(Basis, 1);
+    NeedEnum(Mode, 3);
+    A := DxOrdOf(FromDate);
+    B := DxOrdOf(ToDate);
+    ProrateArgs(Amount, A, B, Y, M, Da, Db);
+    Dm := DxDim(Y, M);
+    if (Da = 1) and (Db = Dm) then
+    begin
+      Result := Amount;
+      Exit;
+    end;
+    Days := B - A + 1;
+    if Basis = 0 then
+      Result := RoundDiv(Amount * Days, Dm, Integer(Mode))
+    else
+    begin
+      if Days > 30 then
+        Days := 30;
+      Result := RoundDiv(Amount * Days, 30, Integer(Mode));
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_PRORATE, [Amount, LkDate, LkDate, Basis, Mode]);
+      raise;
+    end;
   end;
 end;
 
@@ -910,24 +1038,32 @@ var
   M, Da, Db: Integer;
   Cal: TCalDef;
 begin
-  NeedEnum(Mode, 3);
-  A := DxOrdOf(FromDate);
-  B := DxOrdOf(ToDate);
-  ProrateArgs(Amount, A, B, Y, M, Da, Db);
-  Cal := DcParseCalendar(Calendar);
-  First := DxToOrd(Y, M, 1);
-  Last := DxToOrd(Y, M, DxDim(Y, M));
-  Den := 0;
-  for N := First to Last do
-    if DcIsBd(Cal, N) then
-      Inc(Den);
-  if Den = 0 then
-    RaiseInvalid('その月に営業日がありません', DATES_TERMS_E_NO_BUSINESS_DAY_IN_MONTH);
-  Num := 0;
-  for N := A to B do
-    if DcIsBd(Cal, N) then
-      Inc(Num);
-  Result := RoundDiv(Amount * Num, Den, Integer(Mode));
+  try
+    NeedEnum(Mode, 3);
+    A := DxOrdOf(FromDate);
+    B := DxOrdOf(ToDate);
+    ProrateArgs(Amount, A, B, Y, M, Da, Db);
+    Cal := DcParseCalendar(Calendar);
+    First := DxToOrd(Y, M, 1);
+    Last := DxToOrd(Y, M, DxDim(Y, M));
+    Den := 0;
+    for N := First to Last do
+      if DcIsBd(Cal, N) then
+        Inc(Den);
+    if Den = 0 then
+      RaiseInvalid('その月に営業日がありません', DATES_TERMS_E_NO_BUSINESS_DAY_IN_MONTH);
+    Num := 0;
+    for N := A to B do
+      if DcIsBd(Cal, N) then
+        Inc(Num);
+    Result := RoundDiv(Amount * Num, Den, Integer(Mode));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_PRORATE_BUSINESS, [Amount, LkDate, LkDate, Calendar, Mode]);
+      raise;
+    end;
+  end;
 end;
 
 { ---- 繰り返しの予定 ---- }
@@ -1440,50 +1576,58 @@ var
   A, F, Lo, RawLo, C, Adj, Last: Int64;
   Cnt: Integer;
 begin
-  R := ParseRule(Rule);
-  if N < 1 then
-    RaiseInvalid('個数は 1 以上です', DATES_TERMS_E_BAD_COUNT);
-  if N > LIST_LIMIT then
-    RaiseRange('個数は 3700 までです', BIZCORE_E_TOO_MANY_ITEMS);
-  Bud := TBudget.Create(DcParseCalendar(Calendar));
   try
-    A := DxOrdOf(Anchor);
-    F := DxOrdOf(FromDate);
-    if R.Include <> 0 then
-      Lo := F
-    else
-      Lo := F + 1;
-    if A > Lo then
-      Lo := A;
-    RawLo := Lo - REC_BACK;
-    if A > RawLo then
-      RawLo := A;
-    Result := nil;
-    Cnt := 0;
-    Last := 0;
-    Cands := TCands.Create(R, A, RawLo, Bud);
+    R := ParseRule(Rule);
+    if N < 1 then
+      RaiseInvalid('個数は 1 以上です', DATES_TERMS_E_BAD_COUNT);
+    if N > LIST_LIMIT then
+      RaiseRange('個数は 3700 までです', BIZCORE_E_TOO_MANY_ITEMS);
+    Bud := TBudget.Create(DcParseCalendar(Calendar));
     try
-      while Cands.Next(C) do
-      begin
-        Adj := Bud.Adjust(C, R.Adjust);
-        if Adj <= Last then
-          Continue;
-        Last := Adj;
-        if Adj >= Lo then
+      A := DxOrdOf(Anchor);
+      F := DxOrdOf(FromDate);
+      if R.Include <> 0 then
+        Lo := F
+      else
+        Lo := F + 1;
+      if A > Lo then
+        Lo := A;
+      RawLo := Lo - REC_BACK;
+      if A > RawLo then
+        RawLo := A;
+      Result := nil;
+      Cnt := 0;
+      Last := 0;
+      Cands := TCands.Create(R, A, RawLo, Bud);
+      try
+        while Cands.Next(C) do
         begin
-          SetLength(Result, Cnt + 1);
-          Result[Cnt] := DxDateOf(Adj);
-          Inc(Cnt);
-          if Cnt = N then
-            Exit;
+          Adj := Bud.Adjust(C, R.Adjust);
+          if Adj <= Last then
+            Continue;
+          Last := Adj;
+          if Adj >= Lo then
+          begin
+            SetLength(Result, Cnt + 1);
+            Result[Cnt] := DxDateOf(Adj);
+            Inc(Cnt);
+            if Cnt = N then
+              Exit;
+          end;
         end;
+      finally
+        Cands.Free;
       end;
+      RaiseRange('予定が 9999-12-31 までに足りません', DATES_E_DATE_OUT_OF_RANGE);
     finally
-      Cands.Free;
+      Bud.Free;
     end;
-    RaiseRange('予定が 9999-12-31 までに足りません', DATES_E_DATE_OUT_OF_RANGE);
-  finally
-    Bud.Free;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TERMS_RECUR_NEXT, [Rule, LkDate, LkDate, N, Calendar]);
+      raise;
+    end;
   end;
 end;
 

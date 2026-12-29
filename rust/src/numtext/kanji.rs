@@ -1,5 +1,6 @@
 //! 漢数字・大字を数にする・位取りの漢数字にする（`numtext.kanji.*`）。
 
+use crate::com_error_detail::Look;
 use crate::numtext::error_codes as ec;
 use super::core::*;
 use crate::bizcore::{check_long_arg, parse_err, range_msg, Res};
@@ -43,6 +44,11 @@ fn kb(c: char) -> Option<i64> {
 /// 漢数字・大字（一万二千・壱万弐千・金壱万円也・二〇二六）を数にする。money の書き出しの逆。読めなければ !PARSE（60 文字まで）。
 /// 位取りの書き方（二〇二六）は 16 桁を超えると !RANGE
 pub fn parse(text: &str) -> Res<i64> {
+    parse_body(text).map_err(|e| e.look(crate::numtext::error_codes::LOOK_KANJI_PARSE, &[&text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn parse_body(text: &str) -> Res<i64> {
     if text.chars().count() > KANJI_MAX {
         return Err(parse_err("文字列が長すぎます").with_code(ec::TEXT_TOO_LONG));
     }
@@ -129,6 +135,11 @@ pub fn parse(text: &str) -> Res<i64> {
 
 /// 数を位取りの漢数字（2026 → 二〇二六）にする。0 以上 1 京未満。外は !RANGE
 pub fn to_positional(number: i64) -> Res<String> {
+    to_positional_body(number).map_err(|e| e.look(crate::numtext::error_codes::LOOK_KANJI_TO_POSITIONAL, &[&number]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn to_positional_body(number: i64) -> Res<String> {
     check_long_arg(number)?;
     if !(0..KANJI_LIMIT).contains(&number) {
         return Err(range_msg("範囲の外です").with_code(ec::VALUE_OUT_OF_RANGE));

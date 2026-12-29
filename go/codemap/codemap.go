@@ -203,6 +203,15 @@ func scc(edges []edge) (map[string]int, map[int]int, []string) {
 
 // NormalizeKey は変換表のキーのゆれをそろえる。
 func NormalizeKey(code string, fold int) (r string, err error) {
+	r, err = normalizeKeyRaw(code, fold)
+	if err != nil {
+		err = comcodes.Look(err, lookMapNormalizeKey, code, fold)
+	}
+	return
+}
+
+// normalizeKeyRaw は NormalizeKey の本体（エラーの文に「見る引数」を付ける前）。
+func normalizeKeyRaw(code string, fold int) (r string, err error) {
 	defer bz.Catch(&err)
 	if fold < 0 || fold > 7 {
 		panic(bz.Invalid("不正な値です", comcodes.CodeBadEnum))
@@ -214,6 +223,15 @@ var applyAllowed = []string{"missing", "default", "dup", "fold", "header", "blan
 
 // MapApply は旧コードを新コードに変える（見つからないときの扱いを選ぶ）。
 func MapApply(code string, mp [][]string, options string) (r string, err error) {
+	r, err = mapApplyRaw(code, mp, options)
+	if err != nil {
+		err = comcodes.Look(err, lookMapApply, code, mp, options)
+	}
+	return
+}
+
+// mapApplyRaw は MapApply の本体（エラーの文に「見る引数」を付ける前）。
+func mapApplyRaw(code string, mp [][]string, options string) (r string, err error) {
 	defer bz.Catch(&err)
 	o := mapOpts(options, applyAllowed...)
 	return lookup(code, index(loadMap(mp, o.header, "map"), o.fold), o), nil
@@ -221,6 +239,15 @@ func MapApply(code string, mp [][]string, options string) (r string, err error) 
 
 // MapApplyAll はコードの一覧をまとめて変える。
 func MapApplyAll(codes []string, mp [][]string, options string) (r []string, err error) {
+	r, err = mapApplyAllRaw(codes, mp, options)
+	if err != nil {
+		err = comcodes.Look(err, lookMapApplyAll, codes, mp, options)
+	}
+	return
+}
+
+// mapApplyAllRaw は MapApplyAll の本体（エラーの文に「見る引数」を付ける前）。
+func mapApplyAllRaw(codes []string, mp [][]string, options string) (r []string, err error) {
 	defer bz.Catch(&err)
 	o := mapOpts(options, applyAllowed...)
 	if len(codes) > m.MaxList {
@@ -240,6 +267,15 @@ func MapApplyAll(codes []string, mp [][]string, options string) (r []string, err
 
 // MapApplyColumn は表の 1 列のコードを変える。
 func MapApplyColumn(table [][]string, col int, mp [][]string, options string) (r [][]string, err error) {
+	r, err = mapApplyColumnRaw(table, col, mp, options)
+	if err != nil {
+		err = comcodes.Look(err, lookMapApplyColumn, table, col, mp, options)
+	}
+	return
+}
+
+// mapApplyColumnRaw は MapApplyColumn の本体（エラーの文に「見る引数」を付ける前）。
+func mapApplyColumnRaw(table [][]string, col int, mp [][]string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	o := mapOpts(options, applyAllowed...)
 	m.NeedCol(col)
@@ -271,6 +307,15 @@ type problem struct {
 
 // MapCheck は変換表の誤りを調べる（空・重複・1 対多・旧=新・循環・連鎖）。
 func MapCheck(mp [][]string, options string) (r [][]string, err error) {
+	r, err = mapCheckRaw(mp, options)
+	if err != nil {
+		err = comcodes.Look(err, lookMapCheck, mp, options)
+	}
+	return
+}
+
+// mapCheckRaw は MapCheck の本体（エラーの文に「見る引数」を付ける前）。
+func mapCheckRaw(mp [][]string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	o := mapOpts(options, "fold", "header")
 	ent := loadMap(mp, o.header, "map")
@@ -337,6 +382,15 @@ func MapCheck(mp [][]string, options string) (r [][]string, err error) {
 
 // MapFindCycles は変換表の循環を見つける。
 func MapFindCycles(mp [][]string, options string) (r [][]string, err error) {
+	r, err = mapFindCyclesRaw(mp, options)
+	if err != nil {
+		err = comcodes.Look(err, lookMapFindCycles, mp, options)
+	}
+	return
+}
+
+// mapFindCyclesRaw は MapFindCycles の本体（エラーの文に「見る引数」を付ける前）。
+func mapFindCyclesRaw(mp [][]string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	o := mapOpts(options, "fold", "header")
 	edges := graph(loadMap(mp, o.header, "map"), o.fold)
@@ -390,6 +444,15 @@ func addTo(mm map[string]map[string]bool, k, v string) {
 
 // MapManyToOne は多対 1（別の旧コードが同じ新コードになる）を見つける。
 func MapManyToOne(mp [][]string, options string) (r [][]string, err error) {
+	r, err = mapManyToOneRaw(mp, options)
+	if err != nil {
+		err = comcodes.Look(err, lookMapManyToOne, mp, options)
+	}
+	return
+}
+
+// mapManyToOneRaw は MapManyToOne の本体（エラーの文に「見る引数」を付ける前）。
+func mapManyToOneRaw(mp [][]string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	o := mapOpts(options, "fold", "header")
 	byNew := map[string]map[string]bool{}
@@ -409,6 +472,15 @@ func MapManyToOne(mp [][]string, options string) (r [][]string, err error) {
 
 // MapOneToMany は 1 対多（同じ旧コードに別の新コードがある）を見つける。
 func MapOneToMany(mp [][]string, options string) (r [][]string, err error) {
+	r, err = mapOneToManyRaw(mp, options)
+	if err != nil {
+		err = comcodes.Look(err, lookMapOneToMany, mp, options)
+	}
+	return
+}
+
+// mapOneToManyRaw は MapOneToMany の本体（エラーの文に「見る引数」を付ける前）。
+func mapOneToManyRaw(mp [][]string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	o := mapOpts(options, "fold", "header")
 	byOld := map[string]map[string]bool{}
@@ -428,6 +500,15 @@ func MapOneToMany(mp [][]string, options string) (r [][]string, err error) {
 
 // MapInvert は新から旧への表にひっくり返す。
 func MapInvert(mp [][]string, options string) (r [][]string, err error) {
+	r, err = mapInvertRaw(mp, options)
+	if err != nil {
+		err = comcodes.Look(err, lookMapInvert, mp, options)
+	}
+	return
+}
+
+// mapInvertRaw は MapInvert の本体（エラーの文に「見る引数」を付ける前）。
+func mapInvertRaw(mp [][]string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	o := mapOpts(options, "dup", "header")
 	var order []string
@@ -466,6 +547,15 @@ func MapInvert(mp [][]string, options string) (r [][]string, err error) {
 
 // MapUnmapped は変換表に無いコード（抜け）を探す。
 func MapUnmapped(codes []string, mp [][]string, options string) (r []string, err error) {
+	r, err = mapUnmappedRaw(codes, mp, options)
+	if err != nil {
+		err = comcodes.Look(err, lookMapUnmapped, codes, mp, options)
+	}
+	return
+}
+
+// mapUnmappedRaw は MapUnmapped の本体（エラーの文に「見る引数」を付ける前）。
+func mapUnmappedRaw(codes []string, mp [][]string, options string) (r []string, err error) {
 	defer bz.Catch(&err)
 	o := mapOpts(options, "fold", "header")
 	if len(codes) > m.MaxList {
@@ -489,6 +579,15 @@ func MapUnmapped(codes []string, mp [][]string, options string) (r []string, err
 
 // MapUnused は使われていない旧コードを探す。
 func MapUnused(codes []string, mp [][]string, options string) (r []string, err error) {
+	r, err = mapUnusedRaw(codes, mp, options)
+	if err != nil {
+		err = comcodes.Look(err, lookMapUnused, codes, mp, options)
+	}
+	return
+}
+
+// mapUnusedRaw は MapUnused の本体（エラーの文に「見る引数」を付ける前）。
+func mapUnusedRaw(codes []string, mp [][]string, options string) (r []string, err error) {
 	defer bz.Catch(&err)
 	o := mapOpts(options, "fold", "header")
 	if len(codes) > m.MaxList {
@@ -512,6 +611,15 @@ func MapUnused(codes []string, mp [][]string, options string) (r []string, err e
 
 // MapCompose は 2 つの変換表をつなぐ（旧→中間→新）。
 func MapCompose(a, b [][]string, options string) (r [][]string, err error) {
+	r, err = mapComposeRaw(a, b, options)
+	if err != nil {
+		err = comcodes.Look(err, lookMapCompose, a, b, options)
+	}
+	return
+}
+
+// mapComposeRaw は MapCompose の本体（エラーの文に「見る引数」を付ける前）。
+func mapComposeRaw(a, b [][]string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	o := mapOpts(options, "unmatched", "dup", "fold")
 	idx := index(loadMap(b, 0, "b"), o.fold)

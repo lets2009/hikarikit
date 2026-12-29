@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.delta;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_COLS;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.cell;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.strip;
@@ -188,6 +189,14 @@ public final class Diff {
 
     /** 前後の表の差分（種別|列|前|後|キー…。追加 A・削除 D・変更 C は変わった列ごと）。 */
     public static List<List<String>> diff(List<List<String>> before, List<List<String>> after, String spec) {
+        try {
+            return implDiff(before, after, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_DIFF, new Object[] {before, after, spec});
+        }
+    }
+
+    private static List<List<String>> implDiff(List<List<String>> before, List<List<String>> after, String spec) {
         Result r = delta(before, after, spec);
         List<List<String>> out = new ArrayList<List<String>>();
         for (Event e : r.events) {
@@ -223,21 +232,53 @@ public final class Diff {
 
     /** 追加された行。 */
     public static List<List<String>> added(List<List<String>> before, List<List<String>> after, String spec) {
+        try {
+            return implAdded(before, after, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_ADDED, new Object[] {before, after, spec});
+        }
+    }
+
+    private static List<List<String>> implAdded(List<List<String>> before, List<List<String>> after, String spec) {
         return rowsOf(delta(before, after, spec), 'A', true);
     }
 
     /** 削除された行。 */
     public static List<List<String>> deleted(List<List<String>> before, List<List<String>> after, String spec) {
+        try {
+            return implDeleted(before, after, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_DELETED, new Object[] {before, after, spec});
+        }
+    }
+
+    private static List<List<String>> implDeleted(List<List<String>> before, List<List<String>> after, String spec) {
         return rowsOf(delta(before, after, spec), 'D', false);
     }
 
     /** 変更された行（後の姿）。 */
     public static List<List<String>> changedRows(List<List<String>> before, List<List<String>> after, String spec) {
+        try {
+            return implChangedRows(before, after, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_CHANGED_ROWS, new Object[] {before, after, spec});
+        }
+    }
+
+    private static List<List<String>> implChangedRows(List<List<String>> before, List<List<String>> after, String spec) {
         return rowsOf(delta(before, after, spec), 'C', true);
     }
 
     /** 追加・変更・削除・変更なしの件数。 */
     public static List<Object> summary(List<List<String>> before, List<List<String>> after, String spec) {
+        try {
+            return implSummary(before, after, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_SUMMARY, new Object[] {before, after, spec});
+        }
+    }
+
+    private static List<Object> implSummary(List<List<String>> before, List<List<String>> after, String spec) {
         int[] n = new int[4];
         for (Event e : delta(before, after, spec).events) {
             n[e.kind == 'A' ? 0 : e.kind == 'C' ? 1 : e.kind == 'D' ? 2 : 3]++;
@@ -251,6 +292,14 @@ public final class Diff {
 
     /** 列ごとの変更の件数（列|件数）。 */
     public static List<List<String>> changedColumns(List<List<String>> before, List<List<String>> after, String spec) {
+        try {
+            return implChangedColumns(before, after, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_CHANGED_COLUMNS, new Object[] {before, after, spec});
+        }
+    }
+
+    private static List<List<String>> implChangedColumns(List<List<String>> before, List<List<String>> after, String spec) {
         Map<Integer, Integer> cnt = new TreeMap<Integer, Integer>();
         for (Event e : delta(before, after, spec).events) {
             for (Integer c : e.ch) {
@@ -267,6 +316,14 @@ public final class Diff {
 
     /** 前後で差分が無いか。 */
     public static boolean isSame(List<List<String>> before, List<List<String>> after, String spec) {
+        try {
+            return implIsSame(before, after, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DeltaErrorCodes.LOOK_DIFF_IS_SAME, new Object[] {before, after, spec});
+        }
+    }
+
+    private static boolean implIsSame(List<List<String>> before, List<List<String>> after, String spec) {
         for (Event e : delta(before, after, spec).events) {
             if (e.kind != 'U') {
                 return false;

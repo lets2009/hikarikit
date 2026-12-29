@@ -71,6 +71,8 @@ impl From<DateError> for CalendarError {
     }
 }
 
+crate::com_error_detail::impl_look!(CalendarError, location);
+
 impl fmt::Display for CalendarError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}: {}", self.kind.name(), self.message)

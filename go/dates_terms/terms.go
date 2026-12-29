@@ -8,6 +8,7 @@ import (
 	"mileage-techno.com/hikarikit/bizcore/bz"
 	"mileage-techno.com/hikarikit/dates"
 	dc "mileage-techno.com/hikarikit/dates_calc"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // terms は締めと支払い。close: 締め日（0 は月末）。after と pay: 締めの月から何か月後の何日（0 は月末）か。days: 締め日から何日後か（どちらか一方。無ければ -1）。
@@ -211,18 +212,45 @@ func parseYM(s string) (int, int) { return bz.Must2(dc.ParseYM(s)) }
 
 // TermsParse は締めと支払いの書き方を spec（close=20;after=1;pay=10）にする。
 func TermsParse(text string) (r string, err error) {
+	r, err = termsParseRaw(text)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsParse, text)
+	}
+	return
+}
+
+// termsParseRaw は TermsParse の本体（エラーの文に「見る引数」を付ける前）。
+func termsParseRaw(text string) (r string, err error) {
 	defer bz.Catch(&err)
 	return readTerms(text).spec(), nil
 }
 
 // TermsFormat は書き方か spec を日本語の書き方（20日締め翌月10日払い）にする。
 func TermsFormat(text string) (r string, err error) {
+	r, err = termsFormatRaw(text)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsFormat, text)
+	}
+	return
+}
+
+// termsFormatRaw は TermsFormat の本体（エラーの文に「見る引数」を付ける前）。
+func termsFormatRaw(text string) (r string, err error) {
 	defer bz.Catch(&err)
 	return readTerms(text).japanese(), nil
 }
 
 // TermsClosingDate は date を含む締めの期間の締め日。closingDay は 0〜31（0 と 31 は月末）。
 func TermsClosingDate(date time.Time, closingDay int64) (r time.Time, err error) {
+	r, err = termsClosingDateRaw(date, closingDay)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsClosingDate, date, closingDay)
+	}
+	return
+}
+
+// termsClosingDateRaw は TermsClosingDate の本体（エラーの文に「見る引数」を付ける前）。
+func termsClosingDateRaw(date time.Time, closingDay int64) (r time.Time, err error) {
 	defer bz.Catch(&err)
 	c := closingArg(closingDay)
 	return dateOf(closingOrd(ordOf(date), c)), nil
@@ -238,6 +266,15 @@ func closingArg(v int64) int {
 
 // TermsClosingPeriod は date を含む締めの期間 [初日, 締め日]。
 func TermsClosingPeriod(date time.Time, closingDay int64) (r []time.Time, err error) {
+	r, err = termsClosingPeriodRaw(date, closingDay)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsClosingPeriod, date, closingDay)
+	}
+	return
+}
+
+// termsClosingPeriodRaw は TermsClosingPeriod の本体（エラーの文に「見る引数」を付ける前）。
+func termsClosingPeriodRaw(date time.Time, closingDay int64) (r []time.Time, err error) {
 	defer bz.Catch(&err)
 	c := closingArg(closingDay)
 	e := closingOrd(ordOf(date), c)
@@ -247,6 +284,15 @@ func TermsClosingPeriod(date time.Time, closingDay int64) (r []time.Time, err er
 
 // TermsClosingDates は年月 from〜to（YYYY-MM）の月ごとの締め日の一覧。1,200 か月まで。
 func TermsClosingDates(fromYM, toYM string, closingDay int) (r []time.Time, err error) {
+	r, err = termsClosingDatesRaw(fromYM, toYM, closingDay)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsClosingDates, fromYM, toYM, closingDay)
+	}
+	return
+}
+
+// termsClosingDatesRaw は TermsClosingDates の本体（エラーの文に「見る引数」を付ける前）。
+func termsClosingDatesRaw(fromYM, toYM string, closingDay int) (r []time.Time, err error) {
 	defer bz.Catch(&err)
 	ya, ma := parseYM(fromYM)
 	yb, mb := parseYM(toYM)
@@ -265,6 +311,15 @@ func TermsClosingDates(fromYM, toYM string, closingDay int) (r []time.Time, err 
 
 // TermsFiscalMonth は date の月度（YYYY-MM）。naming 0 は期間の終わりの月、1 は期間の始まりの月（締め日 0〜28 だけ）。
 func TermsFiscalMonth(date time.Time, closingDay, naming int) (r string, err error) {
+	r, err = termsFiscalMonthRaw(date, closingDay, naming)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsFiscalMonth, date, closingDay, naming)
+	}
+	return
+}
+
+// termsFiscalMonthRaw は TermsFiscalMonth の本体（エラーの文に「見る引数」を付ける前）。
+func termsFiscalMonthRaw(date time.Time, closingDay, naming int) (r string, err error) {
 	defer bz.Catch(&err)
 	needEnum(naming, 0, 1)
 	needClose(closingDay)
@@ -278,6 +333,15 @@ func TermsFiscalMonth(date time.Time, closingDay, naming int) (r string, err err
 
 // TermsFiscalMonthRange は月度 ym（YYYY-MM）の期間 [初日, 末日]。
 func TermsFiscalMonthRange(ym string, closingDay, naming int) (r []time.Time, err error) {
+	r, err = termsFiscalMonthRangeRaw(ym, closingDay, naming)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsFiscalMonthRange, ym, closingDay, naming)
+	}
+	return
+}
+
+// termsFiscalMonthRangeRaw は TermsFiscalMonthRange の本体（エラーの文に「見る引数」を付ける前）。
+func termsFiscalMonthRangeRaw(ym string, closingDay, naming int) (r []time.Time, err error) {
 	defer bz.Catch(&err)
 	needEnum(naming, 0, 1)
 	y, m := parseYM(ym)
@@ -292,6 +356,15 @@ func TermsFiscalMonthRange(ym string, closingDay, naming int) (r []time.Time, er
 
 // TermsPaymentDate は取引日 date の支払日。terms は締めと支払いの書き方、calendar は会社のカレンダーの定義、adjust は休みの日の寄せ方（0〜4）。
 func TermsPaymentDate(date time.Time, termsText, calendar string, adjust int) (r time.Time, err error) {
+	r, err = termsPaymentDateRaw(date, termsText, calendar, adjust)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsPaymentDate, date, termsText, calendar, adjust)
+	}
+	return
+}
+
+// termsPaymentDateRaw は TermsPaymentDate の本体（エラーの文に「見る引数」を付ける前）。
+func termsPaymentDateRaw(date time.Time, termsText, calendar string, adjust int) (r time.Time, err error) {
 	defer bz.Catch(&err)
 	needEnum(adjust, 0, 1, 2, 3, 4)
 	t := readTerms(termsText)
@@ -301,6 +374,15 @@ func TermsPaymentDate(date time.Time, termsText, calendar string, adjust int) (r
 
 // TermsPaymentDates は年月 from〜to の月ごとの支払日の一覧（その月の締め日の分）。1,200 か月まで。
 func TermsPaymentDates(fromYM, toYM, termsText, calendar string, adjust int) (r []time.Time, err error) {
+	r, err = termsPaymentDatesRaw(fromYM, toYM, termsText, calendar, adjust)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsPaymentDates, fromYM, toYM, termsText, calendar, adjust)
+	}
+	return
+}
+
+// termsPaymentDatesRaw は TermsPaymentDates の本体（エラーの文に「見る引数」を付ける前）。
+func termsPaymentDatesRaw(fromYM, toYM, termsText, calendar string, adjust int) (r []time.Time, err error) {
 	defer bz.Catch(&err)
 	needEnum(adjust, 0, 1, 2, 3, 4)
 	ya, ma := parseYM(fromYM)
@@ -321,6 +403,15 @@ func TermsPaymentDates(fromYM, toYM, termsText, calendar string, adjust int) (r 
 
 // TermsBillDueDate は手形のサイト（90日・3か月・90d・3m）の満期日。休みの日は adjust で寄せる。
 func TermsBillDueDate(date time.Time, site, calendar string, adjust int) (r time.Time, err error) {
+	r, err = termsBillDueDateRaw(date, site, calendar, adjust)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsBillDueDate, date, site, calendar, adjust)
+	}
+	return
+}
+
+// termsBillDueDateRaw は TermsBillDueDate の本体（エラーの文に「見る引数」を付ける前）。
+func termsBillDueDateRaw(date time.Time, site, calendar string, adjust int) (r time.Time, err error) {
 	defer bz.Catch(&err)
 	needEnum(adjust, 0, 1, 2, 3, 4)
 	s := squash(site)

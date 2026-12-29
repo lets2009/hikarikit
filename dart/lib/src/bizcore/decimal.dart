@@ -52,6 +52,13 @@ BigInt parseDecimalBig(String s, int scale, {bool allowNeg = false, String? wher
 int parseDecimal(String s, int scale, {bool allowNeg = false, String? where, int? maxIntDigits}) =>
     bigToInt(parseDecimalBig(s, scale, allowNeg: allowNeg, where: where, maxIntDigits: maxIntDigits));
 
+/// すぐあとで上限と比べる値の読み取り。負は受けない。int に入らない値は int の上限にして返す
+/// （64 ビットのあふれではなく、呼ぶ側の範囲の外のエラーにするため。上限はどれも int の上限より小さいこと）。
+int parseDecimalSat(String s, int scale, {String? where}) {
+  final v = parseDecimalBig(s, scale, where: where);
+  return v > BigInt.from(int64Max) ? int64Max : v.toInt();
+}
+
 /// 10^scale 倍の整数 v を小数の文字列にする（`formatDecimal(-150, 2)` → `-1.50`）。
 /// [trim] なら小数点以下の末尾の 0（と小数点）を省く。0 は符号を付けない。
 String formatDecimal(int v, int scale, [bool trim = false]) => formatDecimalBig(BigInt.from(v), scale, trim);

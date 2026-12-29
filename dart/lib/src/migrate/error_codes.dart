@@ -77,3 +77,23 @@ abstract final class MigrateErrorCodes {
   /// セルの値が読み取れません
   static const String cellUnreadable = 'HK-MIG-0025';
 }
+
+/// エラーの文に足す引数の指定（内部用。公開しない。lib/hikarikit.dart の export で hide する。com_error_detail.dart の lookAt に渡す）
+abstract final class MigrateErrorLook {
+  static const String valueParseBool = 'text|HK-MIG-0008=0';
+  static const String valueParseNumber = 'text,mode=|HK-COM-0001=1 HK-MIG-0005=0 HK-MIG-0007=0';
+  static const String valueSetScale = 'number,scale=,mode=|HK-COM-0001=2 HK-MIG-0005=0 HK-MIG-0007=0 HK-MIG-0013=1';
+  static const String valueFitDecimal = 'number,precision=,scale=,mode=|HK-COM-0001=3 HK-MIG-0005=0 HK-MIG-0007=0 HK-MIG-0013=1.2';
+  static const String valueFitInt = 'number,bits=,signed=|HK-COM-0001=1 HK-MIG-0005=0 HK-MIG-0006=0 HK-MIG-0007=0 HK-MIG-0016=0';
+  static const String valueLength = 'text,unit=|HK-COM-0001=1 HK-MIG-0009=0';
+  static const String valueFitText = 'text,max=,unit=,mode=|HK-COM-0001=2.3 HK-MIG-0013=1 HK-MIG-0014=1 HK-MIG-0017=0';
+  static const String valuePad = 'text,width=,fill,side=|HK-MIG-0013=1.2.3 HK-MIG-0014=1';
+  static const String valueSubstr = 'text,start=,length=|HK-MIG-0013=1.2 HK-MIG-0014=1.2';
+  static const String valueSplitPart = 'text,delimiter,index=|HK-MIG-0013=1.2 HK-MIG-0014=2';
+  static const String convertValue = 'text,kind,params|HK-MIG-0005=0 HK-MIG-0006=0 HK-MIG-0007=0 HK-MIG-0018=1.2';
+  static const String convertApply = 'table,defs,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0018=1 HK-MIG-0021=1 HK-MIG-0022=1 HK-MIG-0023=1';
+  static const String convertApplyColumn = 'table,col=,kind,params,options|HK-BIZ-0005=4 HK-BIZ-0017=4 HK-BIZ-0018=4 HK-MIG-0003=1 HK-MIG-0004=1 HK-MIG-0008=4 HK-MIG-0018=2.3';
+  static const String convertErrors = 'table,defs,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0018=1 HK-MIG-0021=1 HK-MIG-0022=1 HK-MIG-0023=0.1';
+  static const String convertCheckDefs = 'defs,ncols=|HK-MIG-0013=1 HK-MIG-0018=0 HK-MIG-0021=0 HK-MIG-0022=0 HK-MIG-0023=0';
+  static const String convertFindOverflow = 'table,limits,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0024=1';
+}

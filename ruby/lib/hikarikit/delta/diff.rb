@@ -107,18 +107,30 @@ module HikariKit
           end
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DIFF_DIFF, [before, after, spec])
+        raise
       end
 
       def added(before, after, spec)
         delta(before, after, spec)[0].select { |e| e[0] == 'A' }.map { |e| e[3].dup }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DIFF_ADDED, [before, after, spec])
+        raise
       end
 
       def deleted(before, after, spec)
         delta(before, after, spec)[0].select { |e| e[0] == 'D' }.map { |e| e[2].dup }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DIFF_DELETED, [before, after, spec])
+        raise
       end
 
       def changed_rows(before, after, spec)
         delta(before, after, spec)[0].select { |e| e[0] == 'C' }.map { |e| e[3].dup }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DIFF_CHANGED_ROWS, [before, after, spec])
+        raise
       end
 
       # 追加・変更・削除・変更なしの件数
@@ -126,6 +138,9 @@ module HikariKit
         n = { 'A' => 0, 'C' => 0, 'D' => 0, 'U' => 0 }
         delta(before, after, spec)[0].each { |e| n[e[0]] += 1 }
         [n['A'], n['C'], n['D'], n['U']]
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DIFF_SUMMARY, [before, after, spec])
+        raise
       end
 
       # 列ごとの変更の件数
@@ -133,11 +148,17 @@ module HikariKit
         cnt = {}
         delta(before, after, spec)[0].each { |e| e[4].each { |c| cnt[c] = (cnt[c] || 0) + 1 } }
         cnt.keys.sort.map { |c| [c.to_s, cnt[c].to_s] }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DIFF_CHANGED_COLUMNS, [before, after, spec])
+        raise
       end
 
       # 前後で差分が無いか
       def is_same(before, after, spec)
         delta(before, after, spec)[0].all? { |e| e[0] == 'U' }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DIFF_IS_SAME, [before, after, spec])
+        raise
       end
     end
   end

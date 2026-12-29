@@ -26,5 +26,17 @@ namespace MileageTechno.HikariKit.Numtext
 
         /// <summary>小数点以下の桁数が 0〜18 の外です</summary>
         public const string ScaleOutOfRange = "HK-NTEXT-0008";
+
+        // エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        internal const string LookParseAmount = "text,rounding=|HK-COM-0001=1 HK-NTEXT-0001=0 HK-NTEXT-0004=0 HK-NTEXT-0006=0";
+        internal const string LookParseFixed = "text,scale=,rounding=|HK-BIZ-0016=1 HK-COM-0001=2 HK-NTEXT-0001=0 HK-NTEXT-0004=0 HK-NTEXT-0006=0";
+        internal const string LookKanjiParse = "text|HK-NTEXT-0001=0 HK-NTEXT-0004=0";
+        internal const string LookKanjiToPositional = "number|HK-COM-0005=0 HK-NTEXT-0007=0";
+        internal const string LookFormatFixed = "value,scale=,comma=|HK-COM-0005=0 HK-NTEXT-0008=1";
+        internal const string LookFormatNegative = "amount,style=|HK-COM-0001=1 HK-COM-0005=0";
+        internal const string LookFormatManOku = "amount,style=|HK-COM-0001=1 HK-COM-0005=0 HK-NTEXT-0007=0";
+        internal const string LookFormatToUnit = "amount,unit=,scale=,rounding=|HK-BIZ-0016=2 HK-COM-0001=1.3 HK-COM-0005=0 HK-NTEXT-0007=0";
+        internal const string LookFormatFromUnit = "value,scale=,unit=,rounding=|HK-BIZ-0016=1 HK-COM-0001=2.3 HK-COM-0005=0 HK-NTEXT-0007=0";
+        internal const string LookFixedRescale = "value,from_scale=,to_scale=,rounding=|HK-COM-0001=3 HK-COM-0005=0 HK-NTEXT-0007=0 HK-NTEXT-0008=1.2";
     }
 }

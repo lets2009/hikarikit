@@ -4,6 +4,7 @@ import '../bizcore/num.dart';
 import 'terms_util.dart';
 import '../dates_calc/error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 日割りの金額の上限
 const int _amountMax = 1000000000000;
@@ -23,6 +24,15 @@ abstract final class Prorate {
   /// 月額 [amount] を fromDate〜toDate の日数で日割りする。basis: 0 その月の日数で割る・1 30 日で割る（30 日を超えない）。
   /// 月の初日から末日までなら amount そのまま。
   static int prorate(int amount, Ymd fromDate, Ymd toDate, int basis, int mode) {
+    try {
+      return _origProrate(amount, fromDate, toDate, basis, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsProrate, [amount, lookDate(fromDate), lookDate(toDate), basis, mode]);
+      rethrow;
+    }
+  }
+
+  static int _origProrate(int amount, Ymd fromDate, Ymd toDate, int basis, int mode) {
     needEnum(basis, const [0, 1]);
     needEnum(mode, const [0, 1, 2, 3]);
     final a = DatesCore.ordOf(fromDate), b = DatesCore.ordOf(toDate);
@@ -36,6 +46,15 @@ abstract final class Prorate {
 
   /// 月額 [amount] を営業日の数で日割りする（その月の営業日のうち fromDate〜toDate にある日数 ÷ その月の営業日数）。
   static int prorateBusiness(int amount, Ymd fromDate, Ymd toDate, String calendar, int mode) {
+    try {
+      return _origProrateBusiness(amount, fromDate, toDate, calendar, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsProrateBusiness, [amount, lookDate(fromDate), lookDate(toDate), calendar, mode]);
+      rethrow;
+    }
+  }
+
+  static int _origProrateBusiness(int amount, Ymd fromDate, Ymd toDate, String calendar, int mode) {
     needEnum(mode, const [0, 1, 2, 3]);
     final a = DatesCore.ordOf(fromDate), b = DatesCore.ordOf(toDate);
     final (y, m, _, _) = _prorateArgs(amount, a, b);

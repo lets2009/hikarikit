@@ -8,6 +8,8 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Str;
 use MileageTechno\HikariKit\Bizcore\Utf8 as U8;
 use MileageTechno\HikariKit\Encoding\ErrorCodes as EncodingErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Encoding\ErrorCodes as LookCodes;
 
 /**
  * 文字コードの変換（docs/encoding.md）。UTF-8・UTF-16・BOM・CP932・EBCDIC（日本語）・利用者の表・外字の置き換え表。
@@ -89,11 +91,15 @@ final class Convert
     /** 置き換え表（`U+301C=U+FF5E` を `;` でつなぐ。右が空なら削除）を 1 回だけ適用する。誤りは !INVALID@map:何番目。 */
     public static function applyReplaceTable(string $s, string $replaceMap): string
     {
-        $mp = self::parseMap($replaceMap);
-        $out = '';
-        foreach (U8::chars($s) as $c) {
-            $out .= array_key_exists($c, $mp) ? $mp[$c] : $c;
+        try {
+            $mp = self::parseMap($replaceMap);
+            $out = '';
+            foreach (U8::chars($s) as $c) {
+                $out .= array_key_exists($c, $mp) ? $mp[$c] : $c;
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CONVERT_APPLY_REPLACE_TABLE, [$s, $replaceMap]);
         }
-        return $out;
     }
 }

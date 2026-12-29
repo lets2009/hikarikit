@@ -35,5 +35,18 @@ namespace MileageTechno.HikariKit.Ratio
 
         /// <summary>0000 年は扱えません</summary>
         public const string YearZero = "HK-RATIO-0011";
+
+        // エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        internal const string LookRatePercent = "numer,denom,unit=,digits=,mode=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-BIZ-0016=3 HK-COM-0001=2.4";
+        internal const string LookRateShare = "values,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2";
+        internal const string LookRateShareFit = "values,digits=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-RATIO-0001=0";
+        internal const string LookRateGrowth = "current,previous,digits=,mode=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-BIZ-0016=2 HK-COM-0001=3";
+        internal const string LookRateAchievement = "actual,target,cap,digits=,mode=|HK-BIZ-0008=0.1.2 HK-BIZ-0011=0.1.2 HK-BIZ-0016=3 HK-COM-0001=4 HK-RATIO-0001=0.1.2";
+        internal const string LookRateContribution = "current,previous,kind=,digits=,mode=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-BIZ-0016=3 HK-COM-0001=2.4 HK-RATIO-0002=0.1";
+        internal const string LookRateSeriesChange = "table,lag=,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=2 HK-COM-0001=3 HK-RATIO-0003=0 HK-RATIO-0004=0 HK-RATIO-0007=0 HK-RATIO-0008=1";
+        internal const string LookSeriesMovingAverage = "values,window=,partial=,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=3 HK-COM-0001=2.4 HK-RATIO-0009=1";
+        internal const string LookSeriesCumulative = "values|HK-BIZ-0008=0 HK-BIZ-0011=0";
+        internal const string LookSeriesCumulativeShare = "values,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2";
+        internal const string LookSeriesIndex = "values,base_pos=,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=2 HK-COM-0001=3 HK-RATIO-0010=0.1";
     }
 }

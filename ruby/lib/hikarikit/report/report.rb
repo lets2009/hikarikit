@@ -183,6 +183,9 @@ module HikariKit
             out << total_row.call(0, n - 1)
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BREAK_INSERT_TOTALS, [table, spec])
+          raise
         end
 
         def self.break_levels(table, keys)
@@ -196,6 +199,9 @@ module HikariKit
             raise Bz.invalid(nil, '列番号が列数を超えています', error_code: ErrorCodes::COLUMN_OUT_OF_TABLE)
           end
           return ReportLib._levels(rows, ks)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BREAK_BREAK_LEVELS, [table, keys])
+          raise
         end
 
         def self.running_total(table, spec)
@@ -230,6 +236,9 @@ module HikariKit
             out << Sc.fmt_ans(t, s_u)
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BREAK_RUNNING_TOTAL, [table, spec])
+          raise
         end
       end
 
@@ -306,6 +315,9 @@ module HikariKit
           pp = ReportLib._per_page(per_page)
           sp = Bz.parse_spec(spec, PAGE_KNOWN)
           return ReportLib._page_starts(ks, pp, sp).map { |s| s + 1 }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PAGE_BREAKS, [kinds, per_page, spec])
+          raise
         end
 
         def self.numbers(kinds, per_page, spec)
@@ -324,6 +336,9 @@ module HikariKit
             out << pg
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PAGE_NUMBERS, [kinds, per_page, spec])
+          raise
         end
 
         def self.carry(amounts, pages)
@@ -354,6 +369,9 @@ module HikariKit
             cin = cout
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PAGE_CARRY, [amounts, pages])
+          raise
         end
       end
 
@@ -414,13 +432,20 @@ module HikariKit
             out << row
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_FORMAT_BLANK_REPEATS, [table, spec])
+          raise
         end
 
         def self.display_width(text)
           return ReportLib._width(text)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_FORMAT_DISPLAY_WIDTH, [text])
+          raise
         end
 
         def self.fit(text, width, align, overflow)
+          look_text = text
           w = ReportLib._need_range(width, 0, 1000, ErrorCodes::BAD_WIDTH)
           al = ReportLib._need_range(align, 0, 2)
           ov = ReportLib._need_range(overflow, 0, 1)
@@ -449,6 +474,9 @@ module HikariKit
           end
           left = extra / 2
           return ' ' * left + text + ' ' * (extra - left)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_FORMAT_FIT, [look_text, width, align, overflow])
+          raise
         end
 
         def self.amount(value, width, neg_style, comma, fullwidth)
@@ -507,6 +535,9 @@ module HikariKit
             end
           end
           return s
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_FORMAT_AMOUNT, [value, width, neg_style, comma, fullwidth])
+          raise
         end
       end
     end

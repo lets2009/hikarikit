@@ -8,6 +8,8 @@ use MileageTechno\HikariKit\Text\HikariKitTextException;
 use MileageTechno\HikariKit\Text\Utf8;
 use MileageTechno\HikariKit\Nayose\ErrorCodes as NayoseErrorCodes;
 use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Nayose\ErrorCodes as LookCodes;
 
 /**
  * 名寄せの土台になる正規化（ゆれをそろえる）。手順は docs/nayose.md。
@@ -405,8 +407,12 @@ final class Nayose
      */
     public static function normalizeText(string $s, int $flags): string
     {
-        self::checkFlags($flags);
-        return self::str(self::normalizeCps(self::cps($s), $flags));
+        try {
+            self::checkFlags($flags);
+            return self::str(self::normalizeCps(self::cps($s), $flags));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_NAYOSE_NORMALIZE_TEXT, [$s, $flags]);
+        }
     }
 
     /** 旧字体・異体字を標準の字に置き換えるだけ */
@@ -517,20 +523,24 @@ final class Nayose
      */
     public static function normalizeCompany(string $s, int $flags, int $corpMode): string
     {
-        self::checkFlags($flags);
-        if ($corpMode < 0 || $corpMode > 2) {
-            throw new HikariKitNayoseException('corp_mode は 0〜2', ComErrorCodes::BAD_ENUM);
+        try {
+            self::checkFlags($flags);
+            if ($corpMode < 0 || $corpMode > 2) {
+                throw new HikariKitNayoseException('corp_mode は 0〜2', ComErrorCodes::BAD_ENUM);
+            }
+            if ($corpMode === self::CORP_KEEP) {
+                return self::normalizeText($s, $flags);
+            }
+            $p = self::companyParts($s);
+            $body = $p->getBody();
+            if ($corpMode === self::CORP_UNIFY && $p->getType() !== 0) {
+                $formal = self::str(self::$corpFormal[$p->getType()]);
+                $body = $p->getPosition() === CompanyParts::POSITION_FRONT ? $formal . $body : $body . $formal;
+            }
+            return self::normalizeText($body, $flags);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_NAYOSE_NORMALIZE_COMPANY, [$s, $flags, $corpMode]);
         }
-        if ($corpMode === self::CORP_KEEP) {
-            return self::normalizeText($s, $flags);
-        }
-        $p = self::companyParts($s);
-        $body = $p->getBody();
-        if ($corpMode === self::CORP_UNIFY && $p->getType() !== 0) {
-            $formal = self::str(self::$corpFormal[$p->getType()]);
-            $body = $p->getPosition() === CompanyParts::POSITION_FRONT ? $formal . $body : $body . $formal;
-        }
-        return self::normalizeText($body, $flags);
     }
 
     // ------------------------------------------------------------ 個人・カナ・住所
@@ -538,22 +548,30 @@ final class Nayose
     /** 個人の氏名のそろえ。前後の空白を取り除いてから normalizeText。 */
     public static function normalizePerson(string $s, int $flags): string
     {
-        self::checkFlags($flags);
-        self::init();
-        return self::str(self::normalizeCps(self::trim(self::cps($s)), $flags));
+        try {
+            self::checkFlags($flags);
+            self::init();
+            return self::str(self::normalizeCps(self::trim(self::cps($s)), $flags));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_NAYOSE_NORMALIZE_PERSON, [$s, $flags]);
+        }
     }
 
     /** 読みのカナのそろえ。ひらがな→カタカナを行い、WIDTH を必ず付けて normalizeText。 */
     public static function normalizeKana(string $s, int $flags): string
     {
-        self::checkFlags($flags);
-        $cps = self::cps($s);
-        foreach ($cps as $i => $c) {
-            if (($c >= 0x3041 && $c <= 0x3096) || $c === 0x309D || $c === 0x309E) {
-                $cps[$i] = $c + 0x60;
+        try {
+            self::checkFlags($flags);
+            $cps = self::cps($s);
+            foreach ($cps as $i => $c) {
+                if (($c >= 0x3041 && $c <= 0x3096) || $c === 0x309D || $c === 0x309E) {
+                    $cps[$i] = $c + 0x60;
+                }
             }
+            return self::str(self::normalizeCps($cps, $flags | self::WIDTH));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_NAYOSE_NORMALIZE_KANA, [$s, $flags]);
         }
-        return self::str(self::normalizeCps($cps, $flags | self::WIDTH));
     }
 
     private const KNUM = [0x3007 => 0, 0x4E00 => 1, 0x4E8C => 2, 0x4E09 => 3, 0x56DB => 4, 0x4E94 => 5, 0x516D => 6,
@@ -764,9 +782,13 @@ final class Nayose
     /** 住所のそろえ。COMPAT・WIDTH・HYPHEN を必ず付けて normalizeText し、漢数字・丁目番地号・ヶ・ノ をそろえる。 */
     public static function normalizeAddress(string $s, int $flags): string
     {
-        self::checkFlags($flags);
-        return self::str(self::addressRules(
-            self::normalizeCps(self::cps($s), $flags | self::WIDTH | self::COMPAT | self::HYPHEN)
-        ));
+        try {
+            self::checkFlags($flags);
+            return self::str(self::addressRules(
+                self::normalizeCps(self::cps($s), $flags | self::WIDTH | self::COMPAT | self::HYPHEN)
+            ));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_NAYOSE_NORMALIZE_ADDRESS, [$s, $flags]);
+        }
     }
 }

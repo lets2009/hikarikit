@@ -157,7 +157,7 @@ public enum HierCode {
         return Cps(repeating: "0", count: w - s.count) + s
     }
 
-    public static func validate(_ code: String, _ spec: String) throws -> Bool {
+    public static func validate(_ code: String, _ spec: String) throws -> Bool { do {
         let c = try cfg(spec)
         do {
             _ = try parseCode(code, c)
@@ -165,19 +165,28 @@ public enum HierCode {
         } catch let e as BizError where e.kind == .invalid && e.location == nil {
             return false
         }
+        } catch let lookError {
+            throw lookAt(lookError, HiercodeErrorCodes.LOOK_CODE_VALIDATE, [code, spec])
+        }
     }
 
-    public static func level(_ code: String, _ spec: String) throws -> Int {
+    public static func level(_ code: String, _ spec: String) throws -> Int { do {
         let c = try cfg(spec)
         return try parseCode(code, c).count
+        } catch let lookError {
+            throw lookAt(lookError, HiercodeErrorCodes.LOOK_CODE_LEVEL, [code, spec])
+        }
     }
 
-    public static func segments(_ code: String, _ spec: String) throws -> [String] {
+    public static func segments(_ code: String, _ spec: String) throws -> [String] { do {
         let c = try cfg(spec)
         return try parseCode(code, c).map { str($0) }
+        } catch let lookError {
+            throw lookAt(lookError, HiercodeErrorCodes.LOOK_CODE_SEGMENTS, [code, spec])
+        }
     }
 
-    public static func join(_ segments: [String], _ spec: String) throws -> String {
+    public static func join(_ segments: [String], _ spec: String) throws -> String { do {
         let c = try cfg(spec)
         let segs = try Bz.needList(segments)
         if segs.isEmpty || segs.count > c.K { throw BizError.invalid("段の数が不正です", errorCode: HiercodeErrorCodes.badLevelCount) }
@@ -188,16 +197,22 @@ public enum HierCode {
             cs.append(x)
         }
         return fmtCode(cs, c)
+        } catch let lookError {
+            throw lookAt(lookError, HiercodeErrorCodes.LOOK_CODE_JOIN, [segments, spec])
+        }
     }
 
-    public static func parent(_ code: String, _ spec: String) throws -> String? {
+    public static func parent(_ code: String, _ spec: String) throws -> String? { do {
         let c = try cfg(spec)
         let segs = try parseCode(code, c)
         if segs.count == 1 { return nil }
         return fmtCode(Array(segs.dropLast()), c)
+        } catch let lookError {
+            throw lookAt(lookError, HiercodeErrorCodes.LOOK_CODE_PARENT, [code, spec])
+        }
     }
 
-    public static func ancestors(_ code: String, _ spec: String) throws -> [String] {
+    public static func ancestors(_ code: String, _ spec: String) throws -> [String] { do {
         let c = try cfg(spec)
         let segs = try parseCode(code, c)
         var out: [String] = []
@@ -207,16 +222,22 @@ public enum HierCode {
             k -= 1
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, HiercodeErrorCodes.LOOK_CODE_ANCESTORS, [code, spec])
+        }
     }
 
-    public static func isAncestor(_ a: String, _ b: String, _ spec: String) throws -> Bool {
+    public static func isAncestor(_ a: String, _ b: String, _ spec: String) throws -> Bool { do {
         let c = try cfg(spec)
         let sa = try parseCode(a, c)
         let sb = try parseCode(b, c)
         return sa.count < sb.count && Array(sb[0..<sa.count]) == sa
+        } catch let lookError {
+            throw lookAt(lookError, HiercodeErrorCodes.LOOK_CODE_IS_ANCESTOR, [a, b, spec])
+        }
     }
 
-    public static func sort(_ codes: [String], _ spec: String) throws -> [String] {
+    public static func sort(_ codes: [String], _ spec: String) throws -> [String] { do {
         let c = try cfg(spec)
         let cs = try Bz.needList(codes)
         var keyed: [([Cps], Int)] = []
@@ -228,9 +249,12 @@ public enum HierCode {
             return a.1 < b.1
         }
         return keyed.map { cs[$0.1] }
+        } catch let lookError {
+            throw lookAt(lookError, HiercodeErrorCodes.LOOK_CODE_SORT, [codes, spec])
+        }
     }
 
-    public static func toTable(_ codes: [String], _ spec: String) throws -> [[String]] {
+    public static func toTable(_ codes: [String], _ spec: String) throws -> [[String]] { do {
         let c = try cfg(spec)
         let cs = try Bz.needList(codes)
         var out: [[String]] = []
@@ -239,9 +263,12 @@ public enum HierCode {
             out.append([x, segs.count > 1 ? fmtCode(Array(segs.dropLast()), c) : ""])
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, HiercodeErrorCodes.LOOK_CODE_TO_TABLE, [codes, spec])
+        }
     }
 
-    public static func fromTable(_ table: [[String]], _ spec: String) throws -> [[String]] {
+    public static func fromTable(_ table: [[String]], _ spec: String) throws -> [[String]] { do {
         let c = try cfg(spec)
         let t = try LoadedTree(try Bz.needRows(table))
         var out: [[String]] = []
@@ -264,9 +291,12 @@ public enum HierCode {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, HiercodeErrorCodes.LOOK_CODE_FROM_TABLE, [table, spec])
+        }
     }
 
-    public static func nextSibling(_ codes: [String], _ parent: String, _ spec: String, _ fill: Int) throws -> String {
+    public static func nextSibling(_ codes: [String], _ parent: String, _ spec: String, _ fill: Int) throws -> String { do {
         let c = try cfg(spec)
         if fill < 0 || fill > 1 { throw BizError.invalid("fill は 0 か 1 です", errorCode: ComErrorCodes.badEnum) }
         var cs: [[Cps]] = []
@@ -286,5 +316,8 @@ public enum HierCode {
             while used.contains(v) { v += 1 }
         }
         return fmtCode(psegs + [try segstr(v, c.w[L - 1], c)], c)
+        } catch let lookError {
+            throw lookAt(lookError, HiercodeErrorCodes.LOOK_CODE_NEXT_SIBLING, [codes, parent, spec, fill])
+        }
     }
 }

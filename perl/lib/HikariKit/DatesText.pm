@@ -3,6 +3,7 @@ package HikariKit::DatesText;
 # 日付の計算モジュール（HikariKit::DatesCalc）に依存する。仕様は docs/dates-ext.md。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Dates::ErrorCodes;
 use HikariKit::DatesCalc::ErrorCodes;
@@ -438,5 +439,14 @@ sub format_year_month {
     return $e->[1] . "$ey.$m" if $style == 2;
     return sprintf('%s%02d.%02d', $e->[1], $ey, $m);
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::DatesText',
+    format_date => [HikariKit::DatesText::ErrorCodes::LOOK_TEXT_FORMAT_DATE, HikariKit::DatesText::ErrorCodes::LOOK_TEXT_FORMAT_DATE_T],
+    format_range => [HikariKit::DatesText::ErrorCodes::LOOK_TEXT_FORMAT_RANGE, HikariKit::DatesText::ErrorCodes::LOOK_TEXT_FORMAT_RANGE_T],
+    format_year_month => [HikariKit::DatesText::ErrorCodes::LOOK_TEXT_FORMAT_YEAR_MONTH, HikariKit::DatesText::ErrorCodes::LOOK_TEXT_FORMAT_YEAR_MONTH_T],
+    parse_date => [HikariKit::DatesText::ErrorCodes::LOOK_TEXT_PARSE_DATE, HikariKit::DatesText::ErrorCodes::LOOK_TEXT_PARSE_DATE_T],
+    parse_year_month => [HikariKit::DatesText::ErrorCodes::LOOK_TEXT_PARSE_YEAR_MONTH, HikariKit::DatesText::ErrorCodes::LOOK_TEXT_PARSE_YEAR_MONTH_T],
+);
 
 1;

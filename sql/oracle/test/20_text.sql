@@ -2895,5 +2895,13 @@ begin
   exception when others then t.err('errcode', '!INVALID@0[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.account_name(''%'', True)', '番号まで'); end;
   begin t.chk('errcode', '!INVALID@7[HK-TEXT-0002]', hikarikit.text_zengin_account_name('株式会社ヤマダ有限会社', 1), 'text.zengin.account_name(''株式会社ヤマダ有限会社'', True)', '番号まで');
   exception when others then t.err('errcode', '!INVALID@7[HK-TEXT-0002]', sqlcode, sqlerrm, 'text.zengin.account_name(''株式会社ヤマダ有限会社'', True)', '番号まで'); end;
+  begin t.chk('bad', '!INVALID@0[HK-TEXT-0001]', hikarikit.text_zengin_account_name(chr(1), 0), 'text.zengin.account_name(''\x01'', False)', '番号まで');
+  exception when others then t.err('bad', '!INVALID@0[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.account_name(''\x01'', False)', '番号まで'); end;
+  begin t.chk('bad', '!INVALID@14[HK-TEXT-0002]', hikarikit.text_zengin_account_name('ニホン生命保険相互会社ニホン生命保険相互会社', 0), 'text.zengin.account_name(''ニホン生命保険相互会社ニホン生命保険相互会社'', False)', '番号まで');
+  exception when others then t.err('bad', '!INVALID@14[HK-TEXT-0002]', sqlcode, sqlerrm, 'text.zengin.account_name(''ニホン生命保険相互会社ニホン生命保険相互会社'', False)', '番号まで'); end;
+  begin t.chk('bad', '!INVALID@0[HK-TEXT-0001]', hikarikit.text_zengin_to_zengin(chr(1), 0), 'text.zengin.to_zengin(''\x01'', False)', '番号まで');
+  exception when others then t.err('bad', '!INVALID@0[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''\x01'', False)', '番号まで'); end;
+  begin t.chk('bad', '!INVALID@0[HK-TEXT-0001]', rawtohex(hikarikit.text_zengin_to_zengin_bytes(chr(1), 0)), 'text.zengin.to_zengin_bytes(''\x01'', False)', '番号まで');
+  exception when others then t.err('bad', '!INVALID@0[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''\x01'', False)', '番号まで'); end;
 end;
 /

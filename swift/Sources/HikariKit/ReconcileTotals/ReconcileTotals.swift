@@ -153,47 +153,65 @@ public enum ReconcileTotals {
 
     private static func colDigests(_ vals: [String]) -> [Digest] { vals.map { cellDigest($0) } }
 
-    public static func columnHash(_ table: [[String]], _ col: Int, _ options: String) throws -> String {
+    public static func columnHash(_ table: [[String]], _ col: Int, _ options: String) throws -> String { do {
         _ = try M.needCol(col)
         let (h, t, n) = try colOpts(options)
         return setHash(colDigests(try colNorm(try dataRows(table, h), col, t, n)))
+        } catch let lookError {
+            throw lookAt(lookError, ReconcileTotalsErrorCodes.LOOK_TOTAL_COLUMN_HASH, [table, col, options])
+        }
     }
 
-    public static func columnHashOrdered(_ table: [[String]], _ col: Int, _ options: String) throws -> String {
+    public static func columnHashOrdered(_ table: [[String]], _ col: Int, _ options: String) throws -> String { do {
         _ = try M.needCol(col)
         let (h, t, n) = try colOpts(options)
         return orderedHash(colDigests(try colNorm(try dataRows(table, h), col, t, n)))
+        } catch let lookError {
+            throw lookAt(lookError, ReconcileTotalsErrorCodes.LOOK_TOTAL_COLUMN_HASH_ORDERED, [table, col, options])
+        }
     }
 
-    public static func rowHash(_ cells: [String], _ options: String) throws -> String {
+    public static func rowHash(_ cells: [String], _ options: String) throws -> String { do {
         let o = try M.parseOpts(options, ["trim", "num"])
         let t = try M.optInt(o, "trim", 0, 1, 0) == 1
         let num = try M.optCols(o, "num", M.maxCols) ?? []
         if cells.count > M.maxCols { throw BizError.range(errorCode: ReconcileTotalsErrorCodes.rowTooWide) }
         let d = rowDigest(try rowCells(cells, nil, cells.count, t, num, 1))
         return String(Sha256.hex(d).prefix(32))
+        } catch let lookError {
+            throw lookAt(lookError, ReconcileTotalsErrorCodes.LOOK_TOTAL_ROW_HASH, [cells, options])
+        }
     }
 
-    public static func tableHash(_ table: [[String]], _ options: String) throws -> String {
+    public static func tableHash(_ table: [[String]], _ options: String) throws -> String { do {
         let ro = try rowOpts(options, rowAllowed)
         return setHash(try digests(table, ro.header, ro.trim, ro.num, ro.cols))
+        } catch let lookError {
+            throw lookAt(lookError, ReconcileTotalsErrorCodes.LOOK_TOTAL_TABLE_HASH, [table, options])
+        }
     }
 
-    public static func tableHashOrdered(_ table: [[String]], _ options: String) throws -> String {
+    public static func tableHashOrdered(_ table: [[String]], _ options: String) throws -> String { do {
         let ro = try rowOpts(options, rowAllowed)
         return orderedHash(try digests(table, ro.header, ro.trim, ro.num, ro.cols))
+        } catch let lookError {
+            throw lookAt(lookError, ReconcileTotalsErrorCodes.LOOK_TOTAL_TABLE_HASH_ORDERED, [table, options])
+        }
     }
 
-    public static func columnSum(_ table: [[String]], _ col: Int, _ options: String) throws -> String {
+    public static func columnSum(_ table: [[String]], _ col: Int, _ options: String) throws -> String { do {
         _ = try M.needCol(col)
         let o = try M.parseOpts(options, ["header", "blank"])
         let h = try M.optInt(o, "header", 0, 1, 0) == 1
         let b = try M.optInt(o, "blank", 0, 1, 0)
         let (t, s) = try M.sumScaled(try readColNums(try dataRows(table, h), col, b), true)
         return M.fmtDec(t, s)
+        } catch let lookError {
+            throw lookAt(lookError, ReconcileTotalsErrorCodes.LOOK_TOTAL_COLUMN_SUM, [table, col, options])
+        }
     }
 
-    public static func groupTotals(_ table: [[String]], _ kcol: Int, _ vcol: Int, _ options: String) throws -> [[String]] {
+    public static func groupTotals(_ table: [[String]], _ kcol: Int, _ vcol: Int, _ options: String) throws -> [[String]] { do {
         _ = try M.needCol(kcol)
         _ = try M.needCol(vcol)
         let o = try M.parseOpts(options, ["header", "trim"])
@@ -225,9 +243,12 @@ public enum ReconcileTotals {
             out.append([keyStr(k), String(n), M.fmtDec(tot, sc)])
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, ReconcileTotalsErrorCodes.LOOK_TOTAL_GROUP_TOTALS, [table, kcol, vcol, options])
+        }
     }
 
-    public static func controlTotals(_ table: [[String]], _ spec: String, _ options: String) throws -> [[String]] {
+    public static func controlTotals(_ table: [[String]], _ spec: String, _ options: String) throws -> [[String]] { do {
         let (items, tk) = try parseCtSpec(spec)
         let ro = try rowOpts(options, ["header", "trim", "num"])
         let rows = try dataRows(table, ro.header)
@@ -259,6 +280,9 @@ public enum ReconcileTotals {
             out.append(["0", "table" + tk, same(tk, "hash") ? setHash(ds) : orderedHash(ds)])
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, ReconcileTotalsErrorCodes.LOOK_TOTAL_CONTROL_TOTALS, [table, spec, options])
+        }
     }
 
     private struct TotKey: Hashable {
@@ -280,7 +304,7 @@ public enum ReconcileTotals {
         return keyLess(a.kind, b.kind)
     }
 
-    public static func compareTotals(_ a: [[String]], _ b: [[String]]) throws -> [[String]] {
+    public static func compareTotals(_ a: [[String]], _ b: [[String]]) throws -> [[String]] { do {
         for row in a + b where row.count != 3 { throw BizError.shape() }
         for row in a + b where !M.isDig(row[0]) { throw BizError.invalid("不正な値です", errorCode: ReconcileTotalsErrorCodes.badTotalColumn) }
         var da: [TotKey: String] = [:]
@@ -306,6 +330,9 @@ public enum ReconcileTotals {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, ReconcileTotalsErrorCodes.LOOK_TOTAL_COMPARE_TOTALS, [a, b])
+        }
     }
 
     private struct RowHash {
@@ -313,7 +340,7 @@ public enum ReconcileTotals {
         var hex: String
     }
 
-    public static func unmatchedRows(_ before: [[String]], _ after: [[String]], _ options: String) throws -> [[String]] {
+    public static func unmatchedRows(_ before: [[String]], _ after: [[String]], _ options: String) throws -> [[String]] { do {
         let o = try M.parseOpts(options, ["header", "trim", "num", "cols", "cols_b"])
         let h = try M.optInt(o, "header", 0, 1, 0) == 1
         let t = try M.optInt(o, "trim", 0, 1, 0) == 1
@@ -355,9 +382,12 @@ public enum ReconcileTotals {
         ua.sort(by: byN)
         ub.sort(by: byN)
         return ua.map { ["前", String($0.n), $0.hex] } + ub.map { ["後", String($0.n), $0.hex] }
+        } catch let lookError {
+            throw lookAt(lookError, ReconcileTotalsErrorCodes.LOOK_TOTAL_UNMATCHED_ROWS, [before, after, options])
+        }
     }
 
-    public static func blockHashes(_ table: [[String]], _ size: Int, _ options: String) throws -> [[String]] {
+    public static func blockHashes(_ table: [[String]], _ size: Int, _ options: String) throws -> [[String]] { do {
         if size < 1 { throw BizError.invalid("不正な値です", errorCode: ReconcileTotalsErrorCodes.badBlockSize) }
         if size > M.maxLen * 10 { throw BizError.range(errorCode: ReconcileTotalsErrorCodes.blockSizeTooLarge) }
         let ro = try rowOpts(options, rowAllowed)
@@ -374,5 +404,8 @@ public enum ReconcileTotals {
             s += size
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, ReconcileTotalsErrorCodes.LOOK_TOTAL_BLOCK_HASHES, [table, size, options])
+        }
     }
 }

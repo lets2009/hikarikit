@@ -635,159 +635,167 @@ var
   Ev: TEval;
   Count: Integer;
 begin
-  Sp := ParseSpec(Spec);
-  for Side := 0 to 1 do
-  begin
-    if Side = 0 then
-      Tbl := Left
-    else
-      Tbl := Right;
-    if Length(Tbl) = 0 then
-      Continue;
-    Width := 0;
-    for I := 0 to High(Tbl) do
-      if Length(Tbl[I]) > Width then
-        Width := Length(Tbl[I]);
-    for K := 0 to High(Sp.Keys) do
+  try
+    Sp := ParseSpec(Spec);
+    for Side := 0 to 1 do
     begin
       if Side = 0 then
-        T := Sp.Keys[K].L
+        Tbl := Left
       else
-        T := Sp.Keys[K].R;
-      if T > Width then
-        Bad('列の番号が表の幅を超えています', TSUGO_E_COLUMN_BEYOND_WIDTH);
-    end;
-    for K := 0 to High(Sp.Cmps) do
-    begin
-      if Side = 0 then
-        T := Sp.Cmps[K].L
-      else
-        T := Sp.Cmps[K].R;
-      if T > Width then
-        Bad('列の番号が表の幅を超えています', TSUGO_E_COLUMN_BEYOND_WIDTH);
-    end;
-  end;
-  NL := Length(Left);
-  NR := Length(Right);
-  LKeyOk := nil;
-  RKeyOk := nil;
-  HasPair := nil;
-  UsedRight := nil;
-  PairEv := nil;
-  Items := nil;
-  SetLength(LKeyOk, NL);
-  SetLength(RKeyOk, NR);
-  SetLength(HasPair, NL);
-  SetLength(UsedRight, NR);
-  SetLength(PairEv, NL);
-  SetLength(Items, NL + NR);
-  Cnt := 0;
-  for I := 0 to NL - 1 do
-  begin
-    LKeyOk[I] := KeyOf(Left[I], Sp, 0, Key);
-    HasPair[I] := False;
-    if LKeyOk[I] then
-    begin
-      Items[Cnt].Key := Key;
-      Items[Cnt].Side := 0;
-      Items[Cnt].Idx := I + 1;
-      Inc(Cnt);
-    end;
-  end;
-  for J := 0 to NR - 1 do
-  begin
-    RKeyOk[J] := KeyOf(Right[J], Sp, 1, Key);
-    UsedRight[J] := False;
-    if RKeyOk[J] then
-    begin
-      Items[Cnt].Key := Key;
-      Items[Cnt].Side := 1;
-      Items[Cnt].Idx := J + 1;
-      Inc(Cnt);
-    end;
-  end;
-  SetLength(Items, Cnt);
-  SortKeys(Items);
-  I := 0;
-  while I < Cnt do
-  begin
-    J := I;
-    while (J < Cnt) and (Items[J].Key = Items[I].Key) do
-      Inc(J);
-    // Items[I..J-1] が同じキー。左の件番号順に続けて右の件番号順
-    Ls := nil;
-    Rs := nil;
-    for K := I to J - 1 do
-      if Items[K].Side = 0 then
+        Tbl := Right;
+      if Length(Tbl) = 0 then
+        Continue;
+      Width := 0;
+      for I := 0 to High(Tbl) do
+        if Length(Tbl[I]) > Width then
+          Width := Length(Tbl[I]);
+      for K := 0 to High(Sp.Keys) do
       begin
-        SetLength(Ls, Length(Ls) + 1);
-        Ls[High(Ls)] := Items[K].Idx;
-      end
-      else
-      begin
-        SetLength(Rs, Length(Rs) + 1);
-        Rs[High(Rs)] := Items[K].Idx;
+        if Side = 0 then
+          T := Sp.Keys[K].L
+        else
+          T := Sp.Keys[K].R;
+        if T > Width then
+          Bad('列の番号が表の幅を超えています', TSUGO_E_COLUMN_BEYOND_WIDTH);
       end;
-    if (Length(Ls) > 0) and (Length(Rs) > 0) then
-    begin
-      if not Sp.Best then
+      for K := 0 to High(Sp.Cmps) do
       begin
-        NPairs := Length(Ls);
-        if Length(Rs) < NPairs then
-          NPairs := Length(Rs);
-        for T := 0 to NPairs - 1 do
-        begin
-          Ev := Evaluate(Left[Ls[T] - 1], Right[Rs[T] - 1], Sp, Ls[T], Rs[T]);
-          PairEv[Ls[T] - 1] := Ev;
-          HasPair[Ls[T] - 1] := True;
-          UsedRight[Rs[T] - 1] := True;
-        end;
-      end
-      else
-      begin
-        All := nil;
-        SetLength(All, Length(Ls) * Length(Rs));
-        T := 0;
-        for A := 0 to High(Ls) do
-          for B := 0 to High(Rs) do
-          begin
-            All[T] := Evaluate(Left[Ls[A] - 1], Right[Rs[B] - 1], Sp, Ls[A], Rs[B]);
-            Inc(T);
-          end;
-        SortEvals(All);
-        for T := 0 to High(All) do
-        begin
-          Ev := All[T];
-          if (not HasPair[Ev.L - 1]) and (not UsedRight[Ev.R - 1]) then
-          begin
-            PairEv[Ev.L - 1] := Ev;
-            HasPair[Ev.L - 1] := True;
-            UsedRight[Ev.R - 1] := True;
-          end;
-        end;
+        if Side = 0 then
+          T := Sp.Cmps[K].L
+        else
+          T := Sp.Cmps[K].R;
+        if T > Width then
+          Bad('列の番号が表の幅を超えています', TSUGO_E_COLUMN_BEYOND_WIDTH);
       end;
     end;
-    I := J;
+    NL := Length(Left);
+    NR := Length(Right);
+    LKeyOk := nil;
+    RKeyOk := nil;
+    HasPair := nil;
+    UsedRight := nil;
+    PairEv := nil;
+    Items := nil;
+    SetLength(LKeyOk, NL);
+    SetLength(RKeyOk, NR);
+    SetLength(HasPair, NL);
+    SetLength(UsedRight, NR);
+    SetLength(PairEv, NL);
+    SetLength(Items, NL + NR);
+    Cnt := 0;
+    for I := 0 to NL - 1 do
+    begin
+      LKeyOk[I] := KeyOf(Left[I], Sp, 0, Key);
+      HasPair[I] := False;
+      if LKeyOk[I] then
+      begin
+        Items[Cnt].Key := Key;
+        Items[Cnt].Side := 0;
+        Items[Cnt].Idx := I + 1;
+        Inc(Cnt);
+      end;
+    end;
+    for J := 0 to NR - 1 do
+    begin
+      RKeyOk[J] := KeyOf(Right[J], Sp, 1, Key);
+      UsedRight[J] := False;
+      if RKeyOk[J] then
+      begin
+        Items[Cnt].Key := Key;
+        Items[Cnt].Side := 1;
+        Items[Cnt].Idx := J + 1;
+        Inc(Cnt);
+      end;
+    end;
+    SetLength(Items, Cnt);
+    SortKeys(Items);
+    I := 0;
+    while I < Cnt do
+    begin
+      J := I;
+      while (J < Cnt) and (Items[J].Key = Items[I].Key) do
+        Inc(J);
+      // Items[I..J-1] が同じキー。左の件番号順に続けて右の件番号順
+      Ls := nil;
+      Rs := nil;
+      for K := I to J - 1 do
+        if Items[K].Side = 0 then
+        begin
+          SetLength(Ls, Length(Ls) + 1);
+          Ls[High(Ls)] := Items[K].Idx;
+        end
+        else
+        begin
+          SetLength(Rs, Length(Rs) + 1);
+          Rs[High(Rs)] := Items[K].Idx;
+        end;
+      if (Length(Ls) > 0) and (Length(Rs) > 0) then
+      begin
+        if not Sp.Best then
+        begin
+          NPairs := Length(Ls);
+          if Length(Rs) < NPairs then
+            NPairs := Length(Rs);
+          for T := 0 to NPairs - 1 do
+          begin
+            Ev := Evaluate(Left[Ls[T] - 1], Right[Rs[T] - 1], Sp, Ls[T], Rs[T]);
+            PairEv[Ls[T] - 1] := Ev;
+            HasPair[Ls[T] - 1] := True;
+            UsedRight[Rs[T] - 1] := True;
+          end;
+        end
+        else
+        begin
+          All := nil;
+          SetLength(All, Length(Ls) * Length(Rs));
+          T := 0;
+          for A := 0 to High(Ls) do
+            for B := 0 to High(Rs) do
+            begin
+              All[T] := Evaluate(Left[Ls[A] - 1], Right[Rs[B] - 1], Sp, Ls[A], Rs[B]);
+              Inc(T);
+            end;
+          SortEvals(All);
+          for T := 0 to High(All) do
+          begin
+            Ev := All[T];
+            if (not HasPair[Ev.L - 1]) and (not UsedRight[Ev.R - 1]) then
+            begin
+              PairEv[Ev.L - 1] := Ev;
+              HasPair[Ev.L - 1] := True;
+              UsedRight[Ev.R - 1] := True;
+            end;
+          end;
+        end;
+      end;
+      I := J;
+    end;
+    Result := nil;
+    Count := 0;
+    for I := 1 to NL do
+    begin
+      if not LKeyOk[I - 1] then
+        AddRow(Result, Count, TSUGO_BAD, I, 0, '')
+      else if HasPair[I - 1] then
+        AddRow(Result, Count, PairEv[I - 1].Status, I, PairEv[I - 1].R, JoinCols(PairEv[I - 1].Cols))
+      else
+        AddRow(Result, Count, TSUGO_LEFT, I, 0, '');
+    end;
+    for J := 1 to NR do
+    begin
+      if not RKeyOk[J - 1] then
+        AddRow(Result, Count, TSUGO_BAD, 0, J, '')
+      else if not UsedRight[J - 1] then
+        AddRow(Result, Count, TSUGO_RIGHT, 0, J, '');
+    end;
+    SetLength(Result, Count);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_MATCH_RECONCILE, [LkCount(Length(Left)), LkCount(Length(Right)), Spec]);
+      raise;
+    end;
   end;
-  Result := nil;
-  Count := 0;
-  for I := 1 to NL do
-  begin
-    if not LKeyOk[I - 1] then
-      AddRow(Result, Count, TSUGO_BAD, I, 0, '')
-    else if HasPair[I - 1] then
-      AddRow(Result, Count, PairEv[I - 1].Status, I, PairEv[I - 1].R, JoinCols(PairEv[I - 1].Cols))
-    else
-      AddRow(Result, Count, TSUGO_LEFT, I, 0, '');
-  end;
-  for J := 1 to NR do
-  begin
-    if not RKeyOk[J - 1] then
-      AddRow(Result, Count, TSUGO_BAD, 0, J, '')
-    else if not UsedRight[J - 1] then
-      AddRow(Result, Count, TSUGO_RIGHT, 0, J, '');
-  end;
-  SetLength(Result, Count);
 end;
 
 class function TMatch.Summary(const Rows: TMatchRowArray): UnicodeString;
@@ -797,24 +805,32 @@ var
   Counts: array[0..4] of Integer;
   I, K, Idx: Integer;
 begin
-  for K := 0 to 4 do
-    Counts[K] := 0;
-  for I := 0 to High(Rows) do
-  begin
-    Idx := -1;
+  try
     for K := 0 to 4 do
-      if NAMES[K] = Rows[I].Status then
-        Idx := K;
-    if Idx < 0 then
-      Bad('状態が不正です: ' + Rows[I].Status, TSUGO_E_BAD_STATUS);
-    Inc(Counts[Idx]);
-  end;
-  Result := '';
-  for K := 0 to 4 do
-  begin
-    if K > 0 then
-      Result := Result + '|';
-    Result := Result + NAMES[K] + ' ' + IntStr(Counts[K]);
+      Counts[K] := 0;
+    for I := 0 to High(Rows) do
+    begin
+      Idx := -1;
+      for K := 0 to 4 do
+        if NAMES[K] = Rows[I].Status then
+          Idx := K;
+      if Idx < 0 then
+        Bad('状態が不正です', TSUGO_E_BAD_STATUS);
+      Inc(Counts[Idx]);
+    end;
+    Result := '';
+    for K := 0 to 4 do
+    begin
+      if K > 0 then
+        Result := Result + '|';
+      Result := Result + NAMES[K] + ' ' + IntStr(Counts[K]);
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_MATCH_SUMMARY, [LkCount(Length(Rows))]);
+      raise;
+    end;
   end;
 end;
 
@@ -828,91 +844,99 @@ var
   Name, Val: UnicodeString;
   Idx: TTsugoIntArray;
 begin
-  Mx := 5;
-  Tol := 0;
-  Limit := 1000000;
-  Result := nil;
-  if Spec <> '' then
-  begin
-    SeenMax := False;
-    SeenTol := False;
-    SeenLimit := False;
-    Parts := SplitChar(Spec, ';');
-    for I := 0 to High(Parts) do
+  try
+    Mx := 5;
+    Tol := 0;
+    Limit := 1000000;
+    Result := nil;
+    if Spec <> '' then
     begin
-      P := IndexOfChar(Parts[I], '=');
-      if P = 0 then
-        Bad('spec は 名前=値 を ; でつなぐ', TSUGO_E_SPEC_SYNTAX);
-      Name := Copy(Parts[I], 1, P - 1);
-      Val := Copy(Parts[I], P + 1, Length(Parts[I]));
-      if (Name = 'max') and (not SeenMax) and ParseNat(Val, 3, False, V) then
+      SeenMax := False;
+      SeenTol := False;
+      SeenLimit := False;
+      Parts := SplitChar(Spec, ';');
+      for I := 0 to High(Parts) do
       begin
-        SeenMax := True;
-        Mx := Integer(V);
-      end
-      else if (Name = 'tol') and (not SeenTol) and ParseNat(Val, 15, True, V) then
-      begin
-        SeenTol := True;
-        Tol := V;
-      end
-      else if (Name = 'limit') and (not SeenLimit) and ParseNat(Val, 12, False, V) then
-      begin
-        SeenLimit := True;
-        Limit := V;
-      end
-      else
-        Bad('spec が不正です: ' + Parts[I], TSUGO_E_BAD_FIND_SPEC);
+        P := IndexOfChar(Parts[I], '=');
+        if P = 0 then
+          Bad('spec は 名前=値 を ; でつなぐ', TSUGO_E_SPEC_SYNTAX);
+        Name := Copy(Parts[I], 1, P - 1);
+        Val := Copy(Parts[I], P + 1, Length(Parts[I]));
+        if (Name = 'max') and (not SeenMax) and ParseNat(Val, 3, False, V) then
+        begin
+          SeenMax := True;
+          Mx := Integer(V);
+        end
+        else if (Name = 'tol') and (not SeenTol) and ParseNat(Val, 15, True, V) then
+        begin
+          SeenTol := True;
+          Tol := V;
+        end
+        else if (Name = 'limit') and (not SeenLimit) and ParseNat(Val, 12, False, V) then
+        begin
+          SeenLimit := True;
+          Limit := V;
+        end
+        else
+          Bad('spec が不正です: ' + Parts[I], TSUGO_E_BAD_FIND_SPEC);
+      end;
+      if Mx > 100 then
+        Bad('max は 1〜100', TSUGO_E_MAX_TOO_LARGE);
     end;
-    if Mx > 100 then
-      Bad('max は 1〜100', TSUGO_E_MAX_TOO_LARGE);
-  end;
-  if (Target < 0) or (Target > AMOUNT_MAX) then
-    Bad('金額は 0〜10^15', TSUGO_E_AMOUNT_OUT_OF_RANGE);
-  for I := 0 to High(Amounts) do
-    if (Amounts[I] < 0) or (Amounts[I] > AMOUNT_MAX) then
+    if (Target < 0) or (Target > AMOUNT_MAX) then
       Bad('金額は 0〜10^15', TSUGO_E_AMOUNT_OUT_OF_RANGE);
-  N := Length(Amounts);
-  Examined := 0;
-  Idx := nil;
-  for K := 1 to N do
-  begin
-    if K > Mx then
-      Break;
-    SetLength(Idx, K);
-    for I := 0 to K - 1 do
-      Idx[I] := I;
-    while True do
+    for I := 0 to High(Amounts) do
+      if (Amounts[I] < 0) or (Amounts[I] > AMOUNT_MAX) then
+        Bad('金額は 0〜10^15', TSUGO_E_AMOUNT_OUT_OF_RANGE);
+    N := Length(Amounts);
+    Examined := 0;
+    Idx := nil;
+    for K := 1 to N do
     begin
-      Inc(Examined);
-      Total := 0;
-      for I := 0 to K - 1 do
-        Total := Total + Amounts[Idx[I]];
-      Delta := Total - Target;
-      if Delta < 0 then
-        Delta := -Delta;
-      if Delta <= Tol then
-      begin
-        SetLength(Result, K);
-        for I := 0 to K - 1 do
-          Result[I] := Idx[I] + 1;
-        Exit;
-      end;
-      if Examined >= Limit then
-      begin
-        Result := nil;
-        Exit;
-      end;
-      P := K - 1;
-      while (P >= 0) and (Idx[P] = N - K + P) do
-        Dec(P);
-      if P < 0 then
+      if K > Mx then
         Break;
-      Inc(Idx[P]);
-      for Q := P + 1 to K - 1 do
-        Idx[Q] := Idx[Q - 1] + 1;
+      SetLength(Idx, K);
+      for I := 0 to K - 1 do
+        Idx[I] := I;
+      while True do
+      begin
+        Inc(Examined);
+        Total := 0;
+        for I := 0 to K - 1 do
+          Total := Total + Amounts[Idx[I]];
+        Delta := Total - Target;
+        if Delta < 0 then
+          Delta := -Delta;
+        if Delta <= Tol then
+        begin
+          SetLength(Result, K);
+          for I := 0 to K - 1 do
+            Result[I] := Idx[I] + 1;
+          Exit;
+        end;
+        if Examined >= Limit then
+        begin
+          Result := nil;
+          Exit;
+        end;
+        P := K - 1;
+        while (P >= 0) and (Idx[P] = N - K + P) do
+          Dec(P);
+        if P < 0 then
+          Break;
+        Inc(Idx[P]);
+        for Q := P + 1 to K - 1 do
+          Idx[Q] := Idx[Q - 1] + 1;
+      end;
+    end;
+    Result := nil;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_COMBINATION_FIND, [LkCount(Length(Amounts)), Target, Spec]);
+      raise;
     end;
   end;
-  Result := nil;
 end;
 
 end.

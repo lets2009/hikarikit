@@ -1,5 +1,6 @@
 //! 照合の合計・ハッシュ（`reconcile_totals.total.*`）。
 
+use crate::com_error_detail::Look;
 use crate::reconcile_totals::error_codes as ec;
 use super::sha256::{hex, sha256};
 use crate::bizcore::{invalid, invalid_w, range, shape_err, Big, Res};
@@ -190,6 +191,12 @@ fn col_digests(vals: &[String]) -> Vec<Digest> {
 
 /// 列のハッシュ（行の順によらない）
 pub fn column_hash(table: &[Vec<String>], col: i64, options: &str) -> Res<String> {
+    column_hash_body(table, col, options)
+        .map_err(|e| e.look(crate::reconcile_totals::error_codes::LOOK_TOTAL_COLUMN_HASH, &[&table, &col, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn column_hash_body(table: &[Vec<String>], col: i64, options: &str) -> Res<String> {
     need_col(col)?;
     let (h, t, n) = col_opts(options)?;
     let vals = col_norm(&data_rows(table, h)?, col, t, n)?;
@@ -198,6 +205,12 @@ pub fn column_hash(table: &[Vec<String>], col: i64, options: &str) -> Res<String
 
 /// 列のハッシュ（行の順を含む）
 pub fn column_hash_ordered(table: &[Vec<String>], col: i64, options: &str) -> Res<String> {
+    column_hash_ordered_body(table, col, options)
+        .map_err(|e| e.look(crate::reconcile_totals::error_codes::LOOK_TOTAL_COLUMN_HASH_ORDERED, &[&table, &col, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn column_hash_ordered_body(table: &[Vec<String>], col: i64, options: &str) -> Res<String> {
     need_col(col)?;
     let (h, t, n) = col_opts(options)?;
     let vals = col_norm(&data_rows(table, h)?, col, t, n)?;
@@ -206,6 +219,12 @@ pub fn column_hash_ordered(table: &[Vec<String>], col: i64, options: &str) -> Re
 
 /// 1 行のハッシュ
 pub fn row_hash(cells: &[String], options: &str) -> Res<String> {
+    row_hash_body(cells, options)
+        .map_err(|e| e.look(crate::reconcile_totals::error_codes::LOOK_TOTAL_ROW_HASH, &[&cells, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn row_hash_body(cells: &[String], options: &str) -> Res<String> {
     let o = parse_opts(options, &["trim", "num"], &[])?;
     let t = opt_int(&o, "trim", 0, 1, Some(0))? == 1;
     let num = opt_cols(&o, "num", MAX_COLS as usize)?.unwrap_or_default();
@@ -218,18 +237,36 @@ pub fn row_hash(cells: &[String], options: &str) -> Res<String> {
 
 /// 表のハッシュ（行の順によらない）
 pub fn table_hash(table: &[Vec<String>], options: &str) -> Res<String> {
+    table_hash_body(table, options)
+        .map_err(|e| e.look(crate::reconcile_totals::error_codes::LOOK_TOTAL_TABLE_HASH, &[&table, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn table_hash_body(table: &[Vec<String>], options: &str) -> Res<String> {
     let ro = row_opts(options, &ROW_ALLOWED)?;
     Ok(set_hash(&digests(table, ro.header, ro.trim, &ro.num, &ro.cols)?))
 }
 
 /// 表のハッシュ（行の順を含む）
 pub fn table_hash_ordered(table: &[Vec<String>], options: &str) -> Res<String> {
+    table_hash_ordered_body(table, options)
+        .map_err(|e| e.look(crate::reconcile_totals::error_codes::LOOK_TOTAL_TABLE_HASH_ORDERED, &[&table, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn table_hash_ordered_body(table: &[Vec<String>], options: &str) -> Res<String> {
     let ro = row_opts(options, &ROW_ALLOWED)?;
     Ok(ordered_hash(&digests(table, ro.header, ro.trim, &ro.num, &ro.cols)?))
 }
 
 /// 列の合計（小数も正確に）
 pub fn column_sum(table: &[Vec<String>], col: i64, options: &str) -> Res<String> {
+    column_sum_body(table, col, options)
+        .map_err(|e| e.look(crate::reconcile_totals::error_codes::LOOK_TOTAL_COLUMN_SUM, &[&table, &col, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn column_sum_body(table: &[Vec<String>], col: i64, options: &str) -> Res<String> {
     need_col(col)?;
     let o = parse_opts(options, &["header", "blank"], &[])?;
     let h = opt_int(&o, "header", 0, 1, Some(0))? == 1;
@@ -240,6 +277,12 @@ pub fn column_sum(table: &[Vec<String>], col: i64, options: &str) -> Res<String>
 
 /// キーごとの件数と合計
 pub fn group_totals(table: &[Vec<String>], kcol: i64, vcol: i64, options: &str) -> Res<Vec<Vec<String>>> {
+    group_totals_body(table, kcol, vcol, options)
+        .map_err(|e| e.look(crate::reconcile_totals::error_codes::LOOK_TOTAL_GROUP_TOTALS, &[&table, &kcol, &vcol, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn group_totals_body(table: &[Vec<String>], kcol: i64, vcol: i64, options: &str) -> Res<Vec<Vec<String>>> {
     need_col(kcol)?;
     need_col(vcol)?;
     let o = parse_opts(options, &["header", "trim"], &[])?;
@@ -281,6 +324,12 @@ pub fn group_totals(table: &[Vec<String>], kcol: i64, vcol: i64, options: &str) 
 
 /// コントロールトータル（件数・合計・ハッシュ）を出す
 pub fn control_totals(table: &[Vec<String>], spec: &str, options: &str) -> Res<Vec<Vec<String>>> {
+    control_totals_body(table, spec, options)
+        .map_err(|e| e.look(crate::reconcile_totals::error_codes::LOOK_TOTAL_CONTROL_TOTALS, &[&table, &spec, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn control_totals_body(table: &[Vec<String>], spec: &str, options: &str) -> Res<Vec<Vec<String>>> {
     let (items, tk) = parse_ct_spec(spec)?;
     let ro = row_opts(options, &["header", "trim", "num"])?;
     let rows = data_rows(table, ro.header)?;
@@ -332,6 +381,12 @@ fn tot_cmp(a: &TotKey, b: &TotKey) -> std::cmp::Ordering {
 
 /// 移行の前後のコントロールトータルを突き合わせる
 pub fn compare_totals(a: &[Vec<String>], b: &[Vec<String>]) -> Res<Vec<Vec<String>>> {
+    compare_totals_body(a, b)
+        .map_err(|e| e.look(crate::reconcile_totals::error_codes::LOOK_TOTAL_COMPARE_TOTALS, &[&a, &b]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn compare_totals_body(a: &[Vec<String>], b: &[Vec<String>]) -> Res<Vec<Vec<String>>> {
     for row in a.iter().chain(b.iter()) {
         if row.len() != 3 {
             return Err(shape_err("表の列の数が違います")); // 表の列の数が決まった形（列|種類|値）と違う
@@ -385,6 +440,12 @@ struct RowHash {
 
 /// 移行の前後で、相手のない行を特定する
 pub fn unmatched_rows(before: &[Vec<String>], after: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
+    unmatched_rows_body(before, after, options)
+        .map_err(|e| e.look(crate::reconcile_totals::error_codes::LOOK_TOTAL_UNMATCHED_ROWS, &[&before, &after, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn unmatched_rows_body(before: &[Vec<String>], after: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let o = parse_opts(options, &["header", "trim", "num", "cols", "cols_b"], &[])?;
     let h = opt_int(&o, "header", 0, 1, Some(0))? == 1;
     let t = opt_int(&o, "trim", 0, 1, Some(0))? == 1;
@@ -443,6 +504,12 @@ pub fn unmatched_rows(before: &[Vec<String>], after: &[Vec<String>], options: &s
 
 /// 行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る）
 pub fn block_hashes(table: &[Vec<String>], size: i64, options: &str) -> Res<Vec<Vec<String>>> {
+    block_hashes_body(table, size, options)
+        .map_err(|e| e.look(crate::reconcile_totals::error_codes::LOOK_TOTAL_BLOCK_HASHES, &[&table, &size, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn block_hashes_body(table: &[Vec<String>], size: i64, options: &str) -> Res<Vec<Vec<String>>> {
     if size < 1 {
         return Err(invalid("不正な値です").with_code(ec::BAD_BLOCK_SIZE));
     }

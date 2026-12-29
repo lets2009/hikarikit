@@ -88,6 +88,9 @@ module HikariKit
           end
         end
         out.pack('C*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_ZONED_ENCODE, [value, digits, signed, style, positive_sign, overflow])
+        raise
       end
 
       # ゾーン 10 進を読む。読めなければ !PARSE。31 バイトを超える・18 桁を超える値は !RANGE
@@ -101,6 +104,9 @@ module HikariKit
         raise B.range_error('18 桁を超えます', error_code: ErrorCodes::VALUE_TOO_MANY_DIGITS) if v >= 10**18
 
         neg ? -v : v
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_ZONED_DECODE, [data, style, signed])
+        raise
       end
 
       # ゾーン 10 進として正しいか。形が読めなければ偽。style の番号の誤りは !INVALID
@@ -114,6 +120,9 @@ module HikariKit
           return false
         end
         true
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_ZONED_IS_VALID, [data, style, signed])
+        raise
       end
     end
   end

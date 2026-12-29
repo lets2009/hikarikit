@@ -77,5 +77,23 @@ namespace MileageTechno.HikariKit.Migrate
 
         /// <summary>セルの値が読み取れません</summary>
         public const string CellUnreadable = "HK-MIG-0025";
+
+        // エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        internal const string LookValueParseBool = "text|HK-MIG-0008=0";
+        internal const string LookValueParseNumber = "text,mode=|HK-COM-0001=1 HK-MIG-0005=0 HK-MIG-0007=0";
+        internal const string LookValueSetScale = "number,scale=,mode=|HK-COM-0001=2 HK-MIG-0005=0 HK-MIG-0007=0 HK-MIG-0013=1";
+        internal const string LookValueFitDecimal = "number,precision=,scale=,mode=|HK-COM-0001=3 HK-MIG-0005=0 HK-MIG-0007=0 HK-MIG-0013=1.2";
+        internal const string LookValueFitInt = "number,bits=,signed=|HK-COM-0001=1 HK-MIG-0005=0 HK-MIG-0006=0 HK-MIG-0007=0 HK-MIG-0016=0";
+        internal const string LookValueLength = "text,unit=|HK-COM-0001=1 HK-MIG-0009=0";
+        internal const string LookValueFitText = "text,max=,unit=,mode=|HK-COM-0001=2.3 HK-MIG-0013=1 HK-MIG-0014=1 HK-MIG-0017=0";
+        internal const string LookValuePad = "text,width=,fill,side=|HK-MIG-0013=1.2.3 HK-MIG-0014=1";
+        internal const string LookValueSubstr = "text,start=,length=|HK-MIG-0013=1.2 HK-MIG-0014=1.2";
+        internal const string LookValueSplitPart = "text,delimiter,index=|HK-MIG-0013=1.2 HK-MIG-0014=2";
+        internal const string LookConvertValue = "text,kind,params|HK-MIG-0005=0 HK-MIG-0006=0 HK-MIG-0007=0 HK-MIG-0018=1.2";
+        internal const string LookConvertApply = "table,defs,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0018=1 HK-MIG-0021=1 HK-MIG-0022=1 HK-MIG-0023=1";
+        internal const string LookConvertApplyColumn = "table,col=,kind,params,options|HK-BIZ-0005=4 HK-BIZ-0017=4 HK-BIZ-0018=4 HK-MIG-0003=1 HK-MIG-0004=1 HK-MIG-0008=4 HK-MIG-0018=2.3";
+        internal const string LookConvertErrors = "table,defs,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0018=1 HK-MIG-0021=1 HK-MIG-0022=1 HK-MIG-0023=0.1";
+        internal const string LookConvertCheckDefs = "defs,ncols=|HK-MIG-0013=1 HK-MIG-0018=0 HK-MIG-0021=0 HK-MIG-0022=0 HK-MIG-0023=0";
+        internal const string LookConvertFindOverflow = "table,limits,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0024=1";
     }
 }

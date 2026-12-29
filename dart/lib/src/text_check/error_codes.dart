@@ -14,3 +14,22 @@ abstract final class TextCheckErrorCodes {
   /// 郵便番号の形ではありません
   static const String badPostalFormat = 'HK-TCHK-0004';
 }
+
+/// エラーの文に足す引数の指定（内部用。公開しない。lib/hikarikit.dart の export で hide する。com_error_detail.dart の lookAt に渡す）
+abstract final class TextCheckErrorLook {
+  static const String kindIsZenkakuKana = 'input,flags=|HK-TCHK-0001=1';
+  static const String kindIsHankakuKana = 'input,flags=|HK-TCHK-0001=1';
+  static const String kindIsHiragana = 'input,flags=|HK-TCHK-0001=1';
+  static const String kindIsAlnum = 'input,width=|HK-COM-0001=1';
+  static const String kindIsDigits = 'input,width=|HK-COM-0001=1';
+  static const String kindJisLevel = 'char|HK-TCHK-0002=0';
+  static const String kindIsJisX0208 = 'input,max_level=,single_byte=|HK-TCHK-0003=1';
+  static const String kindFindControl = 'input,flags=|HK-TCHK-0001=1';
+  static const String kindIsPostalCode = 'input,style=|HK-COM-0001=1';
+  static const String kindFormatPostalCode = 'input,hyphen=|HK-TCHK-0004=0';
+  static const String kindIsKanaName = 'input,kind=,sep=|HK-COM-0001=1.2';
+  static const String cleanTrim = 'input,scope=,mode=|HK-COM-0001=1.2';
+  static const String cleanSqueezeSpaces = 'input,scope=,keep=|HK-COM-0001=1.2';
+  static const String cleanNormalizeNewline = 'input,style=|HK-COM-0001=1';
+  static const String cleanRemoveControl = 'input,flags=|HK-TCHK-0001=1';
+}

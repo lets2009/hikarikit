@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.fixed
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.encoding.Cp932
@@ -62,6 +63,14 @@ object Width {
     /** CP932 に直したときのバイト数（表示幅も同じ）。 */
     @JvmStatic
     fun byteLength(s: String, other: Int): Long {
+        try {
+            return byteLengthImpl(s, other)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_WIDTH_BYTE_LENGTH, arrayOf<Any?>(s, other))
+        }
+    }
+
+    private fun byteLengthImpl(s: String, other: Int): Long {
         otherOk(other)
         return byteLen(s, other)
     }
@@ -69,6 +78,14 @@ object Width {
     /** width バイトに収まるか。width が負は !INVALID・100000 超は !RANGE。 */
     @JvmStatic
     fun fits(s: String, width: Long, other: Int): Boolean {
+        try {
+            return fitsImpl(s, width, other)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_WIDTH_FITS, arrayOf<Any?>(s, width, other))
+        }
+    }
+
+    private fun fitsImpl(s: String, width: Long, other: Int): Boolean {
         otherOk(other)
         widthArg(width)
         return byteLen(s, other) <= width
@@ -77,6 +94,14 @@ object Width {
     /** width バイトに収まる先頭の部分（全角を半分に切らない）。 */
     @JvmStatic
     fun truncate(s: String, width: Long, other: Int): String {
+        try {
+            return truncateImpl(s, width, other)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_WIDTH_TRUNCATE, arrayOf<Any?>(s, width, other))
+        }
+    }
+
+    private fun truncateImpl(s: String, width: Long, other: Int): String {
         otherOk(other)
         widthArg(width)
         return truncateTo(s, width, other)

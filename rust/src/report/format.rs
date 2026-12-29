@@ -1,5 +1,6 @@
 //! report.format: 表示の整え（同じ値の空白化・表示幅・桁そろえ・金額の書式）。
 
+use crate::com_error_detail::Look;
 use crate::report::error_codes as ec;
 use super::util::{cols, rect};
 use crate::bizcore::scaled::{fmt_dec, need_rows, parse_dec, N_MAX};
@@ -39,6 +40,12 @@ fn need_range(v: i64, lo: i64, hi: i64, code: &'static str) -> Res<i64> {
 
 /// report.format.blank_repeats: 上と同じ値の欄を空白にする
 pub fn blank_repeats(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
+    blank_repeats_body(table, spec)
+        .map_err(|e| e.look(crate::report::error_codes::LOOK_FORMAT_BLANK_REPEATS, &[&table, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn blank_repeats_body(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
     need_rows(table.len(), N_MAX)?;
     let rows = table;
     let sp = parse_spec(spec, &BLANK_KNOWN, &[])?;
@@ -74,11 +81,22 @@ pub fn blank_repeats(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>>
 
 /// report.format.display_width: 表示幅（半角 1・全角 2）
 pub fn display_width(text: &str) -> Res<i64> {
+    display_width_body(text).map_err(|e| e.look(crate::report::error_codes::LOOK_FORMAT_DISPLAY_WIDTH, &[&text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn display_width_body(text: &str) -> Res<i64> {
     width(text)
 }
 
 /// report.format.fit: 指定の幅に収める（左・右・中央そろえ。あふれは !RANGE か切り詰め）
 pub fn fit(text: &str, width_: i64, align: i64, overflow: i64) -> Res<String> {
+    fit_body(text, width_, align, overflow)
+        .map_err(|e| e.look(crate::report::error_codes::LOOK_FORMAT_FIT, &[&text, &width_, &align, &overflow]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn fit_body(text: &str, width_: i64, align: i64, overflow: i64) -> Res<String> {
     let w = need_range(width_, 0, 1000, ec::BAD_WIDTH)?;
     let al = need_range(align, 0, 2, crate::com_error_codes::BAD_ENUM)?;
     let ov = need_range(overflow, 0, 1, crate::com_error_codes::BAD_ENUM)?;
@@ -114,6 +132,12 @@ pub fn fit(text: &str, width_: i64, align: i64, overflow: i64) -> Res<String> {
 
 /// report.format.amount: 金額の書式（カンマ・全角・負の書き方・桁そろえ）
 pub fn amount(value: &str, width_: i64, neg_style: i64, comma: bool, fullwidth: bool) -> Res<String> {
+    amount_body(value, width_, neg_style, comma, fullwidth)
+        .map_err(|e| e.look(crate::report::error_codes::LOOK_FORMAT_AMOUNT, &[&value, &width_, &neg_style, &comma, &fullwidth]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn amount_body(value: &str, width_: i64, neg_style: i64, comma: bool, fullwidth: bool) -> Res<String> {
     let (m, sc) = parse_dec(value)?;
     let w = need_range(width_, 0, 1000, ec::BAD_WIDTH)?;
     let ns = need_range(neg_style, 0, 4, crate::com_error_codes::BAD_ENUM)?;

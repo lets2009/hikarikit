@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.decimalformat;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
@@ -25,6 +26,14 @@ public final class Binary {
      * @return バイト数
      */
     public static int size(int digits, int table) {
+        try {
+            return implSize(digits, table);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_BINARY_SIZE, new Object[] {digits, table});
+        }
+    }
+
+    private static int implSize(int digits, int table) {
         Core.checkEnum(table, 2);
         Core.checkDigits(digits);
         return binSize(digits, table);
@@ -43,6 +52,14 @@ public final class Binary {
      * @return バイト列
      */
     public static byte[] encode(long value, int digits, boolean signed, int endian, int table, int overflow) {
+        try {
+            return implEncode(value, digits, signed, endian, table, overflow);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_BINARY_ENCODE, new Object[] {value, digits, signed, endian, table, overflow});
+        }
+    }
+
+    private static byte[] implEncode(long value, int digits, boolean signed, int endian, int table, int overflow) {
         Core.checkEnum(endian, 2);
         Core.checkEnum(table, 2);
         Core.checkEnum(overflow, 3);
@@ -78,6 +95,14 @@ public final class Binary {
      * @return 値
      */
     public static long decode(byte[] data, int digits, boolean signed, int endian, int table, boolean check) {
+        try {
+            return implDecode(data, digits, signed, endian, table, check);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_BINARY_DECODE, new Object[] {data, digits, signed, endian, table, check});
+        }
+    }
+
+    private static long implDecode(byte[] data, int digits, boolean signed, int endian, int table, boolean check) {
         Core.checkEnum(endian, 2);
         Core.checkEnum(table, 2);
         Core.checkDigits(digits);

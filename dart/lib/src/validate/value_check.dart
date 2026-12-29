@@ -6,6 +6,7 @@ import '../dates_text/date_text.dart';
 import '../migrate/migrate_core.dart';
 import '../com_error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 bool _dg(List<int> s, int a, int b) => b > a && s.sublist(a, b).every((c) => c >= 0x30 && c <= 0x39);
 
@@ -109,6 +110,15 @@ abstract final class ValueCheck {
 
   /// DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる
   static bool isDecimal(String t, int prec, int scale) {
+    try {
+      return _origIsDecimal(t, prec, scale);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.valueIsDecimal, [null, prec, scale]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsDecimal(String t, int prec, int scale) {
     if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw invalid(null, '不正な値です', ValidateErrorCodes.badDecimalSpec);
     final body = _body(t);
     final dot = body.indexOf('.');
@@ -121,6 +131,15 @@ abstract final class ValueCheck {
 
   /// 日付の形か調べる
   static bool isDate(String t, int mode) {
+    try {
+      return _origIsDate(t, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.valueIsDate, [null, mode]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsDate(String t, int mode) {
     if (mode < 0 || mode > 2) throw invalid(null, '不正な値です', ComErrorCodes.badEnum);
     if (mode == 2) return dateOk(t);
     if (dateParts(t, '-') != null) return true;
@@ -129,6 +148,15 @@ abstract final class ValueCheck {
 
   /// 時刻の形か調べる
   static bool isTime(String text, int mode) {
+    try {
+      return _origIsTime(text, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.valueIsTime, [null, mode]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsTime(String text, int mode) {
     if (mode < 0 || mode > 2) throw invalid(null, '不正な値です', ComErrorCodes.badEnum);
     final t = cps(text);
     final n = mode == 2 ? 8 : 5;
@@ -152,6 +180,15 @@ abstract final class ValueCheck {
 
   /// 郵便番号の形か調べる（存在は調べない）
   static bool isPostal(String text, int mode) {
+    try {
+      return _origIsPostal(text, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.valueIsPostal, [null, mode]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsPostal(String text, int mode) {
     if (mode != 0 && mode != 1) throw invalid(null, '不正な値です', ComErrorCodes.badEnum);
     final t = cps(text);
     if (t.length == 8 && t[3] == 0x2D) return _dg(t, 0, 3) && _dg(t, 4, 8);
@@ -160,6 +197,15 @@ abstract final class ValueCheck {
 
   /// メールアドレスの形か調べる
   static bool isEmail(String text, int mode) {
+    try {
+      return _origIsEmail(text, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.valueIsEmail, [null, mode]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsEmail(String text, int mode) {
     if (mode != 0 && mode != 1) throw invalid(null, '不正な値です', ComErrorCodes.badEnum);
     final t = cps(text);
     final ats = [for (var i = 0; i < t.length; i++) if (t[i] == 0x40) i];
@@ -194,6 +240,15 @@ abstract final class ValueCheck {
 
   /// 使える文字の種類だけでできているか調べる
   static bool isCharset(String t, int classes) {
+    try {
+      return _origIsCharset(t, classes);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.valueIsCharset, [null, classes]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsCharset(String t, int classes) {
     if (classes < 1 || classes > 2047) throw invalid(null, '不正な値です', ValidateErrorCodes.badCharsetClasses);
     final fs = [for (final (bit, f) in _classes) if (classes & bit != 0) f];
     return t.runes.every((c) => fs.any((f) => f(c)));
@@ -201,6 +256,15 @@ abstract final class ValueCheck {
 
   /// 型（マスク）に合うか調べる（999-9999 など）
   static bool matchesMask(String t, String mask) {
+    try {
+      return _origMatchesMask(t, mask);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.valueMatchesMask, [null, mask]);
+      rethrow;
+    }
+  }
+
+  static bool _origMatchesMask(String t, String mask) {
     final m = maskParse(mask);
     if (m.isEmpty) throw invalid(null, '不正な値です', ValidateErrorCodes.badMask);
     final r = cps(t);
@@ -212,5 +276,14 @@ abstract final class ValueCheck {
   }
 
   /// 2 つの数を比べる（-1・0・1）
-  static int compareDecimal(String a, String b) => decCmp(readNumber(a, 0), readNumber(b, 0)).sign;
+  static int compareDecimal(String a, String b) {
+    try {
+      return _origCompareDecimal(a, b);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.valueCompareDecimal, [a, b]);
+      rethrow;
+    }
+  }
+
+  static int _origCompareDecimal(String a, String b) => decCmp(readNumber(a, 0), readNumber(b, 0)).sign;
 }

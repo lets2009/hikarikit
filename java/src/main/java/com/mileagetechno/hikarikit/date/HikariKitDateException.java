@@ -4,7 +4,7 @@ package com.mileagetechno.hikarikit.date;
  * JP Hikari Kit 日付モジュールの例外。
  * {@link #getKind()} で原因の種類が分かる（C 版のエラー番号と対応）。
  */
-public class HikariKitDateException extends IllegalArgumentException {
+public class HikariKitDateException extends IllegalArgumentException implements com.mileagetechno.hikarikit.ComErrorDetail.Target {
     private static final long serialVersionUID = 1L;
 
     /** 原因の種類 */
@@ -40,5 +40,20 @@ public class HikariKitDateException extends IllegalArgumentException {
 
     public Kind getKind() {
         return kind;
+    }
+
+    /** エラーの文の末尾に足す「（引数 名前: 形）」（ComErrorDetail が置く。無ければ null） */
+    private String look;
+
+    /** 【内部用】利用者は呼ばない。エラーの文に見る引数を足す（ComErrorDetail が使う）。 */
+    @Override
+    public void internalSetLook(String detail) {
+        this.look = detail;
+    }
+
+    @Override
+    public String getMessage() {
+        String m = super.getMessage();
+        return look == null || look.isEmpty() ? m : m + look;
     }
 }

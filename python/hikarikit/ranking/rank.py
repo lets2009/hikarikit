@@ -6,6 +6,8 @@ from .. import com_error_codes as com
 from . import error_codes as ec
 from ..bizcore.scaled import (DIG_FRAC, N_MAX, fmt_dec, fmt_ans, p_digits, p_mode, parse_dec, parse_dlist,
                                     pow10, realign, rescale, s_dec, scaled_div, sqrt_ratio_round, need_rows)
+from . import error_codes as ek
+from ..com_error_detail import look
 
 
 def _col_dec(rows, c):
@@ -82,12 +84,14 @@ class Rank(object):
     """順位づけ（ranking.rank.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_RANK_RANK)
     def rank(values, order, ties):
         xs, _ = parse_dlist(values)
         o, t = _need01(order), _need_ties(ties)
         return _ranks(xs, o, t)[0]
 
     @staticmethod
+    @look(ek.LOOK_RANK_RANK_TABLE)
     def rank_table(table, order, ties):
         rows = need_rows(table)
         o, t = _need01(order), _need_ties(ties)
@@ -96,6 +100,7 @@ class Rank(object):
         return [[rows[i][0], rows[i][1], rk[i]] for i in idx]
 
     @staticmethod
+    @look(ek.LOOK_RANK_TOP_N)
     def top_n(table, n, order, with_ties):
         rows = need_rows(table)
         if n < 0:
@@ -115,6 +120,7 @@ class Rank(object):
         return [[rk[i], rows[i][0], rows[i][1]] for i in idx[:cut]]
 
     @staticmethod
+    @look(ek.LOOK_RANK_PERCENT_RANK)
     def percent_rank(values, value, digits, mode):
         xs, S = parse_dlist(values)
         vm, vs = parse_dec(value)
@@ -129,6 +135,7 @@ class Rank(object):
         return fmt_dec(scaled_div(less * 100, n - 1, 0, d, m), d)
 
     @staticmethod
+    @look(ek.LOOK_RANK_DEVIATION_SCORE)
     def deviation_score(values, digits, mode):
         xs, _ = parse_dlist(values)
         d, m = p_digits(digits), p_mode(mode)
@@ -170,6 +177,7 @@ class Abc(object):
     """ABC 分析（ranking.abc.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_ABC_CLASSIFY)
     def classify(table, spec):
         rows = need_rows(table)
         sp = parse_spec(spec, ABC_KNOWN, required=("a", "b"))
@@ -206,6 +214,7 @@ class Abc(object):
         return out
 
     @staticmethod
+    @look(ek.LOOK_ABC_SUMMARY)
     def summary(result, digits, mode):
         rows = need_rows(result)
         d, m = p_digits(digits), p_mode(mode)
@@ -225,6 +234,7 @@ class Abc(object):
         return [[c, str(cnt[c]), fmt_ans(amt[c], S), fmt_dec(scaled_div(amt[c] * 100, total, 0, d, m), d)] for c in "ABC"]
 
     @staticmethod
+    @look(ek.LOOK_ABC_PARETO_COUNT)
     def pareto_count(values, pct):
         xs, _ = parse_dlist(values)
         p = _pct2_arg(pct)

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datesterms;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.datesterms.TermsUtil.MONTH_LIMIT;
 import static com.mileagetechno.hikarikit.datesterms.TermsUtil.SITE_DAYS_MAX;
 import static com.mileagetechno.hikarikit.datesterms.TermsUtil.SITE_MONTHS_MAX;
@@ -220,22 +221,54 @@ public final class Terms {
 
     /** 締めと支払いの書き方を spec（{@code close=20;after=1;pay=10}）にする。 */
     public static String parse(String text) {
+        try {
+            return implParse(text);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_PARSE, new Object[] {text});
+        }
+    }
+
+    private static String implParse(String text) {
         return readTerms(text).spec();
     }
 
     /** 書き方か spec を日本語の書き方（{@code 20日締め翌月10日払い}）にする。 */
     public static String format(String text) {
+        try {
+            return implFormat(text);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_FORMAT, new Object[] {text});
+        }
+    }
+
+    private static String implFormat(String text) {
         return readTerms(text).japanese();
     }
 
     /** date を含む締めの期間の締め日。 */
     public static LocalDate closingDate(LocalDate date, long closingDay) {
+        try {
+            return implClosingDate(date, closingDay);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_CLOSING_DATE, new Object[] {date, closingDay});
+        }
+    }
+
+    private static LocalDate implClosingDate(LocalDate date, long closingDay) {
         needClose(closingDay);
         return DateCore.dateOf(TermsUtil.closingOrd(DateCore.ordOf(date), (int) closingDay));
     }
 
     /** date を含む締めの期間 [初日, 締め日]。 */
     public static List<LocalDate> closingPeriod(LocalDate date, long closingDay) {
+        try {
+            return implClosingPeriod(date, closingDay);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_CLOSING_PERIOD, new Object[] {date, closingDay});
+        }
+    }
+
+    private static List<LocalDate> implClosingPeriod(LocalDate date, long closingDay) {
         needClose(closingDay);
         int e = TermsUtil.closingOrd(DateCore.ordOf(date), (int) closingDay);
         int[] v = DateCore.fromOrd(e);
@@ -247,6 +280,14 @@ public final class Terms {
 
     /** 年月 fromYm〜toYm（{@code YYYY-MM}）の月ごとの締め日の一覧。1,200 か月まで。 */
     public static List<LocalDate> closingDates(String fromYm, String toYm, int closingDay) {
+        try {
+            return implClosingDates(fromYm, toYm, closingDay);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_CLOSING_DATES, new Object[] {fromYm, toYm, closingDay});
+        }
+    }
+
+    private static List<LocalDate> implClosingDates(String fromYm, String toYm, int closingDay) {
         int[] a = DateCore.parseYm(fromYm);
         int[] b = DateCore.parseYm(toYm);
         needClose(closingDay);
@@ -264,6 +305,14 @@ public final class Terms {
 
     /** date の月度（{@code YYYY-MM}）。naming 0 は期間の終わりの月、1 は期間の始まりの月（締め日 0〜28 だけ）。 */
     public static String fiscalMonth(LocalDate date, int closingDay, int naming) {
+        try {
+            return implFiscalMonth(date, closingDay, naming);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_FISCAL_MONTH, new Object[] {date, closingDay, naming});
+        }
+    }
+
+    private static String implFiscalMonth(LocalDate date, int closingDay, int naming) {
         TermsUtil.needEnum(naming, 0, 1);
         needClose(closingDay);
         needNaming(closingDay, naming);
@@ -280,6 +329,14 @@ public final class Terms {
 
     /** 月度 ym（{@code YYYY-MM}）の期間 [初日, 末日]。 */
     public static List<LocalDate> fiscalMonthRange(String ym, int closingDay, int naming) {
+        try {
+            return implFiscalMonthRange(ym, closingDay, naming);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_FISCAL_MONTH_RANGE, new Object[] {ym, closingDay, naming});
+        }
+    }
+
+    private static List<LocalDate> implFiscalMonthRange(String ym, int closingDay, int naming) {
         TermsUtil.needEnum(naming, 0, 1);
         int[] v = DateCore.parseYm(ym);
         int y = v[0];
@@ -300,6 +357,14 @@ public final class Terms {
 
     /** 取引日 date の支払日。terms は締めと支払いの書き方、calendar は会社のカレンダーの定義、adjust は休みの日の寄せ方（0〜4）。 */
     public static LocalDate paymentDate(LocalDate date, String terms, String calendar, int adjust) {
+        try {
+            return implPaymentDate(date, terms, calendar, adjust);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_PAYMENT_DATE, new Object[] {date, terms, calendar, adjust});
+        }
+    }
+
+    private static LocalDate implPaymentDate(LocalDate date, String terms, String calendar, int adjust) {
         TermsUtil.needEnum(adjust, 0, 4);
         TermsRule t = readTerms(terms);
         Cal cal = TermsUtil.parseCalendar(calendar);
@@ -308,6 +373,14 @@ public final class Terms {
 
     /** 年月 fromYm〜toYm の月ごとの支払日の一覧（その月の締め日の分）。1,200 か月まで。 */
     public static List<LocalDate> paymentDates(String fromYm, String toYm, String terms, String calendar, int adjust) {
+        try {
+            return implPaymentDates(fromYm, toYm, terms, calendar, adjust);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_PAYMENT_DATES, new Object[] {fromYm, toYm, terms, calendar, adjust});
+        }
+    }
+
+    private static List<LocalDate> implPaymentDates(String fromYm, String toYm, String terms, String calendar, int adjust) {
         TermsUtil.needEnum(adjust, 0, 4);
         int[] a = DateCore.parseYm(fromYm);
         int[] b = DateCore.parseYm(toYm);
@@ -327,6 +400,14 @@ public final class Terms {
 
     /** 手形のサイト（{@code 90日}・{@code 3か月}・{@code 90d}・{@code 3m}）の満期日。休みの日は adjust で寄せる。 */
     public static LocalDate billDueDate(LocalDate date, String site, String calendar, int adjust) {
+        try {
+            return implBillDueDate(date, site, calendar, adjust);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_BILL_DUE_DATE, new Object[] {date, site, calendar, adjust});
+        }
+    }
+
+    private static LocalDate implBillDueDate(LocalDate date, String site, String calendar, int adjust) {
         TermsUtil.needEnum(adjust, 0, 4);
         String s = TermsUtil.squash(site);
         if (s.isEmpty()) {

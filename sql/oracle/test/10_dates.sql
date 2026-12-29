@@ -653,6 +653,22 @@ begin
   exception when others then t.err('payment', '!INVALID[HK-DATE-0009]', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-08'', 0, 1, -1, 0, 7, [])', '番号まで'); end;
   begin t.chk('payment', '2026-12-31', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 0, 0, 0, 0, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-08'', 0, 0, 0, 0, 7, [])', null);
   exception when others then t.err('payment', '2026-12-31', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-08'', 0, 0, 0, 0, 7, [])', null); end;
+  begin t.chk('payment', '2027-01-31', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 31, 1, 31, 0, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-08'', 31, 1, 31, 0, 7, [])', null);
+  exception when others then t.err('payment', '2027-01-31', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-08'', 31, 1, 31, 0, 7, [])', null); end;
+  begin t.chk('payment', '2027-01-31', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 99, 1, 99, 0, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-08'', 99, 1, 99, 0, 7, [])', null);
+  exception when others then t.err('payment', '2027-01-31', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-08'', 99, 1, 99, 0, 7, [])', null); end;
+  begin t.chk('payment', '!INVALID[HK-DATE-0009]', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 32, 1, 0, 0, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-08'', 32, 1, 0, 0, 7, [])', '番号まで');
+  exception when others then t.err('payment', '!INVALID[HK-DATE-0009]', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-08'', 32, 1, 0, 0, 7, [])', '番号まで'); end;
+  begin t.chk('payment', '!INVALID[HK-DATE-0009]', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 98, 1, 0, 0, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-08'', 98, 1, 0, 0, 7, [])', '番号まで');
+  exception when others then t.err('payment', '!INVALID[HK-DATE-0009]', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-08'', 98, 1, 0, 0, 7, [])', '番号まで'); end;
+  begin t.chk('payment', '!INVALID[HK-DATE-0009]', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 100, 1, 0, 0, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-08'', 100, 1, 0, 0, 7, [])', '番号まで');
+  exception when others then t.err('payment', '!INVALID[HK-DATE-0009]', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-08'', 100, 1, 0, 0, 7, [])', '番号まで'); end;
+  begin t.chk('payment', '!INVALID[HK-DATE-0009]', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 0, 1, 32, 0, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-08'', 0, 1, 32, 0, 7, [])', '番号まで');
+  exception when others then t.err('payment', '!INVALID[HK-DATE-0009]', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-08'', 0, 1, 32, 0, 7, [])', '番号まで'); end;
+  begin t.chk('payment', '!INVALID[HK-DATE-0009]', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 0, 1, 98, 0, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-08'', 0, 1, 98, 0, 7, [])', '番号まで');
+  exception when others then t.err('payment', '!INVALID[HK-DATE-0009]', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-08'', 0, 1, 98, 0, 7, [])', '番号まで'); end;
+  begin t.chk('payment', '!INVALID[HK-DATE-0009]', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 0, 1, 100, 0, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-08'', 0, 1, 100, 0, 7, [])', '番号まで');
+  exception when others then t.err('payment', '!INVALID[HK-DATE-0009]', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-08'', 0, 1, 100, 0, 7, [])', '番号まで'); end;
   begin t.chk('bd_nth', '2026-12-01', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 12, 1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(2026, 12, 1, 7, [])', null);
   exception when others then t.err('bd_nth', '2026-12-01', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(2026, 12, 1, 7, [])', null); end;
   begin t.chk('bd_nth', '2026-12-31', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 12, -1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(2026, 12, -1, 7, [])', null);
@@ -699,6 +715,9 @@ begin
   exception when others then t.err('bd_nth', '2019-05-07', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(2019, 5, 1, 7, [])', null); end;
   begin t.chk('bd_nth', '2026-12-31', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 12, 31, 0, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(2026, 12, 31, 0, [])', null);
   exception when others then t.err('bd_nth', '2026-12-31', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(2026, 12, 31, 0, [])', null); end;
+end;
+/
+begin
   begin t.chk('bd_nth', '!INVALID[HK-DATE-0012]', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 12, 32, 0, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(2026, 12, 32, 0, [])', '番号まで');
   exception when others then t.err('bd_nth', '!INVALID[HK-DATE-0012]', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(2026, 12, 32, 0, [])', '番号まで'); end;
   begin t.chk('bd_nth', '!RANGE[HK-DATE-0011]', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(0, 1, 1, 0, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(0, 1, 1, 0, [])', '番号まで');
@@ -715,9 +734,6 @@ begin
   exception when others then t.err('bd_nth', '!INVALID[HK-DATE-0010]', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(0, 1, 0, 0, [])', '番号まで'); end;
   begin t.chk('bd_nth', '0001-01-01', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(1, 1, 1, 0, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(1, 1, 1, 0, [])', null);
   exception when others then t.err('bd_nth', '0001-01-01', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(1, 1, 1, 0, [])', null); end;
-end;
-/
-begin
   begin t.chk('bd_nth', '9999-12-31', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(9999, 12, -1, 0, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(9999, 12, -1, 0, [])', null);
   exception when others then t.err('bd_nth', '9999-12-31', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(9999, 12, -1, 0, [])', null); end;
   begin t.chk('bd_nth', '!RANGE[HK-DATE-0001]', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(1954, 12, 1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(1954, 12, 1, 7, [])', '番号まで');
@@ -780,6 +796,59 @@ begin
   exception when others then t.err('errcode', '!INVALID[HK-DATE-0010]', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(0, 0, 1, 0, [])', '番号まで'); end;
   begin t.chk('errcode', '!INVALID[HK-DATE-0012]', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(1, 1, 366, 0, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(1, 1, 366, 0, [])', '番号まで');
   exception when others then t.err('errcode', '!INVALID[HK-DATE-0012]', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(1, 1, 366, 0, [])', '番号まで'); end;
+  begin t.chk('bad', '!INVALID[HK-DATE-0007]', to_char(hikarikit.dates_ages_age(date '2000-02-29', date '0001-01-01')), 'dates.ages.age(''2000-02-29'', ''0001-01-01'')', '番号まで');
+  exception when others then t.err('bad', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.age(''2000-02-29'', ''0001-01-01'')', '番号まで'); end;
+end;
+/
+begin
+  begin t.chk('bad', '!INVALID[HK-DATE-0007]', to_char(hikarikit.dates_ages_age(date '2100-01-01', date '2026-12-08')), 'dates.ages.age(''2100-01-01'', ''2026-12-08'')', '番号まで');
+  exception when others then t.err('bad', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.age(''2100-01-01'', ''2026-12-08'')', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0001]', to_char(hikarikit.dates_business_calendar_add_business_days(date '0001-01-01', 1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.add_business_days(''0001-01-01'', 1, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.business_calendar.add_business_days(''0001-01-01'', 1, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0001]', to_char(hikarikit.dates_business_calendar_add_business_days(date '2024-02-28', 1000000, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.add_business_days(''2024-02-28'', 1000000, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.business_calendar.add_business_days(''2024-02-28'', 1000000, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0002]', to_char(hikarikit.dates_business_calendar_add_business_days(date '9999-12-31', 1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.add_business_days(''9999-12-31'', 1, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.business_calendar.add_business_days(''9999-12-31'', 1, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0001]', to_char(hikarikit.dates_business_calendar_adjust(date '0001-01-01', 3, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.adjust(''0001-01-01'', 3, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.business_calendar.adjust(''0001-01-01'', 3, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!INVALID[HK-COM-0001]', to_char(hikarikit.dates_business_calendar_adjust(date '2026-01-31', 5, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.adjust(''2026-01-31'', 5, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.business_calendar.adjust(''2026-01-31'', 5, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0001]', to_char(hikarikit.dates_business_calendar_adjust(date '9999-12-31', 2, -1, hikarikit.date_list(date '9999-12-31')), 'YYYY-MM-DD'), 'dates.business_calendar.adjust(''9999-12-31'', 2, -1, [(''date'', ''9999-12-31'')])', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.business_calendar.adjust(''9999-12-31'', 2, -1, [(''date'', ''9999-12-31'')])', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0001]', to_char(hikarikit.dates_business_calendar_count_business_days(date '0001-01-01', date '2024-02-29', 7, hikarikit.date_list())), 'dates.business_calendar.count_business_days(''0001-01-01'', ''2024-02-29'', 7, [])', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.business_calendar.count_business_days(''0001-01-01'', ''2024-02-29'', 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0001]', to_char(hikarikit.dates_business_calendar_count_business_days(date '2024-02-01', date '0001-01-01', 7, hikarikit.date_list())), 'dates.business_calendar.count_business_days(''2024-02-01'', ''0001-01-01'', 7, [])', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.business_calendar.count_business_days(''2024-02-01'', ''0001-01-01'', 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0001]', to_char(hikarikit.dates_business_calendar_is_business_day(date '0001-01-01', 7, hikarikit.date_list())), 'dates.business_calendar.is_business_day(''0001-01-01'', 7, [])', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.business_calendar.is_business_day(''0001-01-01'', 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0011]', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(0, 8, 10, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(0, 8, 10, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(0, 8, 10, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!INVALID[HK-DATE-0010]', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 0, 10, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(2026, 0, 10, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!INVALID[HK-DATE-0010]', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(2026, 0, 10, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!INVALID[HK-DATE-0010]', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 8, 0, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(2026, 8, 0, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!INVALID[HK-DATE-0010]', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(2026, 8, 0, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!INVALID[HK-DATE-0012]', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 8, 1000000, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(2026, 8, 1000000, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!INVALID[HK-DATE-0012]', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(2026, 8, 1000000, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0001]', to_char(hikarikit.dates_business_calendar_payment_date(date '0001-01-01', 20, 1, 10, 1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''0001-01-01'', 20, 1, 10, 1, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''0001-01-01'', 20, 1, 10, 1, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!INVALID[HK-DATE-0009]', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-21', -1, 1, 10, 1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-21'', -1, 1, 10, 1, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!INVALID[HK-DATE-0009]', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-21'', -1, 1, 10, 1, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!INVALID[HK-DATE-0009]', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-21', 20, -1, 10, 1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-21'', 20, -1, 10, 1, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!INVALID[HK-DATE-0009]', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-21'', 20, -1, 10, 1, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!INVALID[HK-DATE-0009]', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-21', 20, 1, -1, 1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-21'', 20, 1, -1, 1, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!INVALID[HK-DATE-0009]', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-21'', 20, 1, -1, 1, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!INVALID[HK-COM-0001]', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-21', 20, 1, 10, 5, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-21'', 20, 1, 10, 5, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-21'', 20, 1, 10, 5, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0002]', to_char(hikarikit.dates_business_calendar_payment_date(date '9999-12-31', 20, 1, 10, 1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''9999-12-31'', 20, 1, 10, 1, 7, [])', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''9999-12-31'', 20, 1, 10, 1, 7, [])', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0001]', to_char(hikarikit.dates_holidays_is_holiday(date '0001-01-01')), 'dates.holidays.is_holiday(''0001-01-01'')', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.is_holiday(''0001-01-01'')', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0001]', hikarikit.dates_holidays_name_of(date '0001-01-01'), 'dates.holidays.name_of(''0001-01-01'')', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.name_of(''0001-01-01'')', '番号まで'); end;
+  begin t.chk('bad', '!RANGE[HK-DATE-0003]', hikarikit.dates_wareki_format(date '0001-01-01', 0), 'dates.wareki.format(''0001-01-01'', 0)', '番号まで');
+  exception when others then t.err('bad', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format(''0001-01-01'', 0)', '番号まで'); end;
+  begin t.chk('bad', '!INVALID[HK-COM-0001]', hikarikit.dates_wareki_format(date '1873-01-01', 4), 'dates.wareki.format(''1873-01-01'', 4)', '番号まで');
+  exception when others then t.err('bad', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.format(''1873-01-01'', 4)', '番号まで'); end;
 end;
 /
 begin

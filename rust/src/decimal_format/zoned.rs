@@ -1,5 +1,6 @@
 //! ゾーン 10 進（`decimal_format.zoned.*`）。
 
+use crate::com_error_detail::{Bytes, Look};
 use crate::decimal_format::error_codes as ec;
 use super::*;
 use crate::bizcore::{check_long_arg, parse_err};
@@ -81,6 +82,12 @@ fn zoned_read(data: &[u8], style: i64, signed: bool) -> Result<(String, bool), &
 /// 値をゾーン 10 進にする。style: 0 EBCDIC（F0〜F9・符号は最後のゾーン C/D/F）・1 EBCDIC 拡張・2 ASCII（負は 0x70〜0x79）・
 /// 3 ASCII の文字の符号（正 { A〜I・負 } J〜R）。positive_sign は EBCDIC だけ（0 C・1 F）
 pub fn encode(value: i64, digits: i64, signed: bool, style: i64, positive_sign: i64, overflow: i64) -> Res<Vec<u8>> {
+    encode_body(value, digits, signed, style, positive_sign, overflow)
+        .map_err(|e| e.look(crate::decimal_format::error_codes::LOOK_ZONED_ENCODE, &[&value, &digits, &signed, &style, &positive_sign, &overflow]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn encode_body(value: i64, digits: i64, signed: bool, style: i64, positive_sign: i64, overflow: i64) -> Res<Vec<u8>> {
     check_enum(style, 4)?;
     check_enum(positive_sign, 2)?;
     check_enum(overflow, 2)?;
@@ -119,6 +126,12 @@ pub fn encode(value: i64, digits: i64, signed: bool, style: i64, positive_sign: 
 
 /// ゾーン 10 進を読む。読めなければ !PARSE。31 バイトを超える・18 桁を超える値は !RANGE
 pub fn decode(data: &[u8], style: i64, signed: bool) -> Res<i64> {
+    decode_body(data, style, signed)
+        .map_err(|e| e.look(crate::decimal_format::error_codes::LOOK_ZONED_DECODE, &[&Bytes(data), &style, &signed]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn decode_body(data: &[u8], style: i64, signed: bool) -> Res<i64> {
     check_enum(style, 4)?;
     let (digits, neg) = zoned_read(data, style, signed).map_err(|c| parse_err("読み取れません").with_code(c))?;
     if data.len() > MAX_ZONED_BYTES {
@@ -130,6 +143,12 @@ pub fn decode(data: &[u8], style: i64, signed: bool) -> Res<i64> {
 
 /// ゾーン 10 進として正しいか。形が読めなければ偽。style の番号の誤りは !INVALID
 pub fn is_valid(data: &[u8], style: i64, signed: bool) -> Res<bool> {
+    is_valid_body(data, style, signed)
+        .map_err(|e| e.look(crate::decimal_format::error_codes::LOOK_ZONED_IS_VALID, &[&Bytes(data), &style, &signed]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_valid_body(data: &[u8], style: i64, signed: bool) -> Res<bool> {
     check_enum(style, 4)?;
     Ok(zoned_read(data, style, signed).is_ok())
 }

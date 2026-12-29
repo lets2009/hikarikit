@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.migrate;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_DIGITS;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_LEN;
 
@@ -27,11 +28,27 @@ public final class MigrateValue {
 
     /** 真偽のゆれ（1・Y・有・○ など）を真偽にする。空のゆれなら null。 */
     public static Boolean parseBool(String t) {
+        try {
+            return implParseBool(t);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_VALUE_PARSE_BOOL, new Object[] {t});
+        }
+    }
+
+    private static Boolean implParseBool(String t) {
         return MigrateCore.parseBool(t);
     }
 
     /** 数のゆれ（1,234・△5・(5)・¥1,234円・全角）を数にする。mode 0 そのまま・1 整数だけ・2 末尾の 0 を落とす。 */
     public static String parseNumber(String t, int mode) {
+        try {
+            return implParseNumber(t, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_VALUE_PARSE_NUMBER, new Object[] {t, mode});
+        }
+    }
+
+    private static String implParseNumber(String t, int mode) {
         if (mode < 0 || mode > 2) {
             throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM);
         }
@@ -41,6 +58,14 @@ public final class MigrateValue {
 
     /** 小数点以下の桁数をそろえる（端数処理を選ぶ）。 */
     public static String setScale(String t, int scale, int mode) {
+        try {
+            return implSetScale(t, scale, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_VALUE_SET_SCALE, new Object[] {t, scale, mode});
+        }
+    }
+
+    private static String implSetScale(String t, int scale, int mode) {
         if (scale < 0 || scale > 18) {
             throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_ARGUMENT);
         }
@@ -55,6 +80,14 @@ public final class MigrateValue {
 
     /** DECIMAL(全体の桁数, 小数点以下)に収める（整数部が溢れたら誤り）。 */
     public static String fitDecimal(String t, int prec, int scale, int mode) {
+        try {
+            return implFitDecimal(t, prec, scale, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_VALUE_FIT_DECIMAL, new Object[] {t, prec, scale, mode});
+        }
+    }
+
+    private static String implFitDecimal(String t, int prec, int scale, int mode) {
         if (prec < 1 || prec > MAX_DIGITS || scale < 0 || scale > prec) {
             throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_ARGUMENT);
         }
@@ -72,6 +105,14 @@ public final class MigrateValue {
 
     /** 整数の型（8・16・32・64 ビット）に収まるか確かめる。 */
     public static String fitInt(String t, int bits, boolean signed) {
+        try {
+            return implFitInt(t, bits, signed);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_VALUE_FIT_INT, new Object[] {t, bits, signed});
+        }
+    }
+
+    private static String implFitInt(String t, int bits, boolean signed) {
         if (bits != 8 && bits != 16 && bits != 32 && bits != 64) {
             throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM);
         }
@@ -93,6 +134,14 @@ public final class MigrateValue {
 
     /** 文字列の長さを数える（unit 0 文字数・1 CP932 のバイト数・2 UTF-8 のバイト数）。 */
     public static int length(String t, int unit) {
+        try {
+            return implLength(t, unit);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_VALUE_LENGTH, new Object[] {t, unit});
+        }
+    }
+
+    private static int implLength(String t, int unit) {
         if (unit < 0 || unit > 2) {
             throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM);
         }
@@ -102,6 +151,14 @@ public final class MigrateValue {
 
     /** 文字列を上限の長さに切る（mode 0）／誤りにする（mode 1）。 */
     public static String fitText(String t, int mx, int unit, int mode) {
+        try {
+            return implFitText(t, mx, unit, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_VALUE_FIT_TEXT, new Object[] {t, mx, unit, mode});
+        }
+    }
+
+    private static String implFitText(String t, int mx, int unit, int mode) {
         if (mx < 1) {
             throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_ARGUMENT);
         }
@@ -134,6 +191,14 @@ public final class MigrateValue {
 
     /** 決まった幅まで詰める（side 0 は左に詰める・1 は右に詰める）。 */
     public static String pad(String t, int w, String fill, int side) {
+        try {
+            return implPad(t, w, fill, side);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_VALUE_PAD, new Object[] {t, w, fill, side});
+        }
+    }
+
+    private static String implPad(String t, int w, String fill, int side) {
         if (w < 0) {
             throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_ARGUMENT);
         }
@@ -164,6 +229,14 @@ public final class MigrateValue {
 
     /** 文字列を切り出す（1 始まり・文字単位）。 */
     public static String substr(String t, int start, int ln) {
+        try {
+            return implSubstr(t, start, ln);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_VALUE_SUBSTR, new Object[] {t, start, ln});
+        }
+    }
+
+    private static String implSubstr(String t, int start, int ln) {
         if (start < 1 || ln < 0) {
             throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_ARGUMENT);
         }
@@ -182,6 +255,14 @@ public final class MigrateValue {
 
     /** 区切り文字で分けて n 番目（1 始まり）を取る。無ければ空。 */
     public static String splitPart(String t, String delim, int idx) {
+        try {
+            return implSplitPart(t, delim, idx);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_VALUE_SPLIT_PART, new Object[] {t, delim, idx});
+        }
+    }
+
+    private static String implSplitPart(String t, String delim, int idx) {
         if (delim.isEmpty() || idx < 1) {
             throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_ARGUMENT);
         }

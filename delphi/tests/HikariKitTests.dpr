@@ -8,6 +8,7 @@ program HikariKitTests;
 {$APPTYPE CONSOLE}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}   { Unix の Free Pascal は、これが無いと UnicodeString と string の変換で日本語が ? になる（エラーの文の試験で要る） }
   HikariKit.TestKit,
   TestDates,
   TestText,

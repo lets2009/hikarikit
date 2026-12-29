@@ -30,6 +30,7 @@ type
     property HasWhere: Boolean read FHasWhere;
     { 実行役の書き方（!RANGE・!INVALID@spec など） }
     function Code: UnicodeString;
+    function LookWhere(out AWhere: UnicodeString): Boolean; override;
   end;
 
   TMag = array of Cardinal;
@@ -325,6 +326,12 @@ begin
   FBizKind := AKind;
   FHasWhere := AHasWhere;
   FWhere := AWhere;
+end;
+
+function EBizError.LookWhere(out AWhere: UnicodeString): Boolean;
+begin
+  AWhere := FWhere;
+  Result := FHasWhere;
 end;
 
 function EBizError.Code: UnicodeString;

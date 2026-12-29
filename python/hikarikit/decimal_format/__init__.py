@@ -10,6 +10,8 @@ from hikarikit.bizcore import HikariKitError, check_long_arg, invalid, parse_err
 from hikarikit.bizcore import error_codes as bec
 
 from . import error_codes as ec
+from . import error_codes as ek
+from ..com_error_detail import look
 
 MAX_DIGITS = 18          # 桁数（PICTURE の 9 の数）の上限。値は 64 ビットの整数に入る
 MAX_PACKED_BYTES = 16    # パック 10 進の読み取りで受けるバイト数（31 桁＋符号）
@@ -72,6 +74,7 @@ class Packed(object):
     """パック 10 進（COMP-3）。1 バイトに 2 桁、最後の半バイトが符号。桁数が偶数なら先頭に 0 の半バイトを足す。"""
 
     @staticmethod
+    @look(ek.LOOK_PACKED_ENCODE)
     def encode(value, digits, signed, positive_sign, overflow):
         """値をパック 10 進にする。positive_sign: 0 は C・1 は F（符号つきの正）。overflow: 0 は入らなければ !RANGE・1 は桁数で上位を切り捨てる。
         符号なしは符号の半バイトが F。"""
@@ -92,6 +95,7 @@ class Packed(object):
         return bytes.fromhex(nibbles + "0123456789abcdef"[sign])
 
     @staticmethod
+    @look(ek.LOOK_PACKED_DECODE)
     def decode(data, style, signed):
         """パック 10 進を読む。style: 0 IBM（C・D・F）・1 IBM 拡張（A〜F）・2 GnuCOBOL（D だけ負）。
         読めなければ !PARSE。16 バイトを超える・18 桁を超える値は !RANGE。"""
@@ -106,6 +110,7 @@ class Packed(object):
         return -v if neg else v
 
     @staticmethod
+    @look(ek.LOOK_PACKED_IS_VALID)
     def is_valid(data, style, signed):
         """パック 10 進として正しいか（数値クラステスト）。形が読めなければ偽。style の番号の誤りは !INVALID。"""
         _check_enum(style, 3)
@@ -170,6 +175,7 @@ class Zoned(object):
     """ゾーン 10 進（1 バイトに 1 桁。符号は最後の桁）。"""
 
     @staticmethod
+    @look(ek.LOOK_ZONED_ENCODE)
     def encode(value, digits, signed, style, positive_sign, overflow):
         """値をゾーン 10 進にする。style: 0 EBCDIC（F0〜F9・符号は最後のゾーン C/D/F）・1 EBCDIC 拡張・2 ASCII（負は 0x70〜0x79）・
         3 ASCII の文字の符号（正 ``{`` A〜I・負 ``}`` J〜R）。positive_sign は EBCDIC だけ（0 C・1 F）。"""
@@ -199,6 +205,7 @@ class Zoned(object):
         return bytes(out)
 
     @staticmethod
+    @look(ek.LOOK_ZONED_DECODE)
     def decode(data, style, signed):
         """ゾーン 10 進を読む。読めなければ !PARSE。31 バイトを超える・18 桁を超える値は !RANGE。"""
         _check_enum(style, 4)
@@ -212,6 +219,7 @@ class Zoned(object):
         return -v if neg else v
 
     @staticmethod
+    @look(ek.LOOK_ZONED_IS_VALID)
     def is_valid(data, style, signed):
         """ゾーン 10 進として正しいか。形が読めなければ偽。style の番号の誤りは !INVALID。"""
         _check_enum(style, 4)
@@ -233,6 +241,7 @@ class Binary(object):
     """バイナリ（COMP）。桁数でバイト数が決まる（table 0 は 2-4-8・1 は 1-2-4-8）。"""
 
     @staticmethod
+    @look(ek.LOOK_BINARY_SIZE)
     def size(digits, table):
         """桁数 → バイト数。"""
         _check_enum(table, 2)
@@ -240,6 +249,7 @@ class Binary(object):
         return _bin_size(digits, table)
 
     @staticmethod
+    @look(ek.LOOK_BINARY_ENCODE)
     def encode(value, digits, signed, endian, table, overflow):
         """値をバイナリにする。endian: 0 ビッグ・1 リトル。overflow: 0 入らなければ !RANGE・1 桁数で上位を切り捨てる・2 TRUNC(BIN)（バイト数の境界で切る・2 の補数）。"""
         _check_enum(endian, 2)
@@ -257,6 +267,7 @@ class Binary(object):
         return v.to_bytes(size, "big" if endian == 0 else "little")
 
     @staticmethod
+    @look(ek.LOOK_BINARY_DECODE)
     def decode(data, digits, signed, endian, table, check):
         """バイナリを読む。長さが合わなければ !PARSE。check なら PICTURE の桁数に収まらない値は !RANGE。"""
         _check_enum(endian, 2)

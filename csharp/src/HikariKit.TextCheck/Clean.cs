@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using MileageTechno.HikariKit.Bizcore;
@@ -29,72 +30,93 @@ namespace MileageTechno.HikariKit.TextCheck
         /// <summary>前後の空白を取り除く。mode 0 両端・1 前だけ・2 後ろだけ</summary>
         public static string Trim(string s, int scope, int mode)
         {
-            HashSet<int> ws = Ws(scope);
-            if (mode < 0 || mode > 2) throw Fail.Invalid(null, "取り除く側の番号が不正です", ComErrorCodes.BadEnum);
-            int a = 0, b = s.Length;
-            if (mode == 0 || mode == 1)
+            try
             {
-                while (a < b && ws.Contains(s[a])) a++;
+                HashSet<int> ws = Ws(scope);
+                if (mode < 0 || mode > 2) throw Fail.Invalid(null, "取り除く側の番号が不正です", ComErrorCodes.BadEnum);
+                int a = 0, b = s.Length;
+                if (mode == 0 || mode == 1)
+                {
+                    while (a < b && ws.Contains(s[a])) a++;
+                }
+                if (mode == 0 || mode == 2)
+                {
+                    while (b > a && ws.Contains(s[b - 1])) b--;
+                }
+                return s.Substring(a, b - a);
             }
-            if (mode == 0 || mode == 2)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookCleanTrim, new object[] { s, scope, mode }))
             {
-                while (b > a && ws.Contains(s[b - 1])) b--;
+                throw;
             }
-            return s.Substring(a, b - a);
         }
 
         /// <summary>空白の並びを 1 つにする。keep 0 半角空白にする・1 並びの最初の文字を残す</summary>
         public static string SqueezeSpaces(string s, int scope, int keep)
         {
-            HashSet<int> ws = Ws(scope);
-            if (keep != 0 && keep != 1) throw Fail.Invalid(null, "残し方の番号が不正です", ComErrorCodes.BadEnum);
-            var o = new StringBuilder();
-            int i = 0;
-            while (i < s.Length)
+            try
             {
-                if (ws.Contains(s[i]))
+                HashSet<int> ws = Ws(scope);
+                if (keep != 0 && keep != 1) throw Fail.Invalid(null, "残し方の番号が不正です", ComErrorCodes.BadEnum);
+                var o = new StringBuilder();
+                int i = 0;
+                while (i < s.Length)
                 {
-                    int j = i;
-                    while (j < s.Length && ws.Contains(s[j])) j++;
-                    o.Append(keep == 0 ? ' ' : s[i]);
-                    i = j;
+                    if (ws.Contains(s[i]))
+                    {
+                        int j = i;
+                        while (j < s.Length && ws.Contains(s[j])) j++;
+                        o.Append(keep == 0 ? ' ' : s[i]);
+                        i = j;
+                    }
+                    else
+                    {
+                        o.Append(s[i]);
+                        i++;
+                    }
                 }
-                else
-                {
-                    o.Append(s[i]);
-                    i++;
-                }
+                return o.ToString();
             }
-            return o.ToString();
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookCleanSqueezeSpaces, new object[] { s, scope, keep }))
+            {
+                throw;
+            }
         }
 
         /// <summary>CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない</summary>
         public static string NormalizeNewline(string s, int style)
         {
-            if (style < 0 || style > 2) throw Fail.Invalid(null, "改行の番号が不正です", ComErrorCodes.BadEnum);
-            string nl = style == 0 ? "\r\n" : style == 1 ? "\n" : "\r";
-            var o = new StringBuilder();
-            int i = 0;
-            while (i < s.Length)
+            try
             {
-                char c = s[i];
-                if (c == '\r')
+                if (style < 0 || style > 2) throw Fail.Invalid(null, "改行の番号が不正です", ComErrorCodes.BadEnum);
+                string nl = style == 0 ? "\r\n" : style == 1 ? "\n" : "\r";
+                var o = new StringBuilder();
+                int i = 0;
+                while (i < s.Length)
                 {
-                    o.Append(nl);
-                    i += (i + 1 < s.Length && s[i + 1] == '\n') ? 2 : 1;
+                    char c = s[i];
+                    if (c == '\r')
+                    {
+                        o.Append(nl);
+                        i += (i + 1 < s.Length && s[i + 1] == '\n') ? 2 : 1;
+                    }
+                    else if (c == '\n')
+                    {
+                        o.Append(nl);
+                        i++;
+                    }
+                    else
+                    {
+                        o.Append(c);
+                        i++;
+                    }
                 }
-                else if (c == '\n')
-                {
-                    o.Append(nl);
-                    i++;
-                }
-                else
-                {
-                    o.Append(c);
-                    i++;
-                }
+                return o.ToString();
             }
-            return o.ToString();
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookCleanNormalizeNewline, new object[] { s, style }))
+            {
+                throw;
+            }
         }
 
         /// <summary>先頭が U+FEFF か</summary>
@@ -118,13 +140,20 @@ namespace MileageTechno.HikariKit.TextCheck
         /// <summary><see cref="Kind.FindControl"/> と同じ種類の文字を取り除く</summary>
         public static string RemoveControl(string s, int flags)
         {
-            Kind.FlagsOk(flags, 15);
-            var o = new StringBuilder();
-            foreach (int c in CodePoints.ToArray(s))
+            try
             {
-                if (!Kind.IsCtl(c, flags)) o.Append(CodePoints.ToStr(c));
+                Kind.FlagsOk(flags, 15);
+                var o = new StringBuilder();
+                foreach (int c in CodePoints.ToArray(s))
+                {
+                    if (!Kind.IsCtl(c, flags)) o.Append(CodePoints.ToStr(c));
+                }
+                return o.ToString();
             }
-            return o.ToString();
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookCleanRemoveControl, new object[] { s, flags }))
+            {
+                throw;
+            }
         }
     }
 }

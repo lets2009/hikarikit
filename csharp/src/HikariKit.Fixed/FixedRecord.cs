@@ -276,41 +276,76 @@ namespace MileageTechno.HikariKit.Fixed
         /// <summary>レコードの長さ（バイト）</summary>
         public static long RecordLength(string spec)
         {
-            return RecLen(ParseSpec(spec));
+            try
+            {
+                return RecLen(ParseSpec(spec));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, FixedErrorCodes.LookRecordRecordLength, new object[] { spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>1 行（文字列）を項目に切る → [[名前, 値], …]（名前が <c>_</c> で始まる項目は含めない）。CP932 に無い文字は !INVALID@位置・長さの違いは !PARSE</summary>
         public static List<string[]> Split(string line, string spec)
         {
-            ParseSpec(spec);
-            return SplitBytes(LineBytes(line), spec);
+            try
+            {
+                ParseSpec(spec);
+                return SplitBytes(LineBytes(line), spec);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, FixedErrorCodes.LookRecordSplit, new object[] { line, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>1 レコード（CP932 のバイト列）を項目に切る</summary>
         public static List<string[]> SplitHex(byte[] data, string spec)
         {
-            return SplitBytes(data, spec);
+            try
+            {
+                return SplitBytes(data, spec);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, FixedErrorCodes.LookRecordSplitHex, new object[] { data, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>項目の表（[[名前, 値], …]）からレコードのバイト列を作る。足りない項目・知らない名前・重複は !INVALID@名前</summary>
         public static byte[] JoinHex(string spec, IList<string[]> table)
         {
-            return JoinBytes(spec, table);
+            try
+            {
+                return JoinBytes(spec, table);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, FixedErrorCodes.LookRecordJoinHex, new object[] { spec, table }))
+            {
+                throw;
+            }
         }
 
         /// <summary>項目の表からレコードの文字列を作る（CP932 で読み戻した文字列）</summary>
         public static string Join(string spec, IList<string[]> table)
         {
-            byte[] b = JoinBytes(spec, table);
-            var sb = new StringBuilder();
-            int i = 0;
-            while (i < b.Length)
+            try
             {
-                Cp932Char c = Cp932.DecodeAt(b, i);
-                sb.Append(c.Text);
-                i += c.Length;
+                byte[] b = JoinBytes(spec, table);
+                var sb = new StringBuilder();
+                int i = 0;
+                while (i < b.Length)
+                {
+                    Cp932Char c = Cp932.DecodeAt(b, i);
+                    sb.Append(c.Text);
+                    i += c.Length;
+                }
+                return sb.ToString();
             }
-            return sb.ToString();
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, FixedErrorCodes.LookRecordJoin, new object[] { spec, table }))
+            {
+                throw;
+            }
         }
     }
 }

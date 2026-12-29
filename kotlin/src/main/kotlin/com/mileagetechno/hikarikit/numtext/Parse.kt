@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
@@ -81,6 +82,14 @@ object Parse {
      */
     @JvmStatic
     fun fixed(text: String, scale: Int, rounding: Int): Long {
+        try {
+            return fixedImpl(text, scale, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_PARSE_FIXED, arrayOf<Any?>(text, scale, rounding))
+        }
+    }
+
+    private fun fixedImpl(text: String, scale: Int, rounding: Int): Long {
         Check.mode(rounding)
         if (scale < 0 || scale > 9) throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BAD_DIGITS)
         val (body, neg) = stripWrappers(text)
@@ -113,6 +122,14 @@ object Parse {
      */
     @JvmStatic
     fun amount(text: String, rounding: Int): Long {
+        try {
+            return amountImpl(text, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_PARSE_AMOUNT, arrayOf<Any?>(text, rounding))
+        }
+    }
+
+    private fun amountImpl(text: String, rounding: Int): Long {
         Check.mode(rounding)
         val (body, neg) = stripWrappers(text)
         if (body.isEmpty()) throw HikariKitError.parse("数字がありません", null, NumtextErrorCodes.NOT_A_NUMBER)

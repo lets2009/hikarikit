@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.reconciletotals;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_COLS;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_LEN;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.cell;
@@ -225,6 +226,14 @@ public final class Totals {
 
     /** 列のハッシュ（行の順によらない）。 */
     public static String columnHash(List<List<String>> table, int col, String options) {
+        try {
+            return implColumnHash(table, col, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_COLUMN_HASH, new Object[] {table, col, options});
+        }
+    }
+
+    private static String implColumnHash(List<List<String>> table, int col, String options) {
         MigrateCore.needCol(col);
         Map<String, String> o = MigrateCore.parseOpts(options, "header", "trim", "num");
         boolean h = MigrateCore.optInt(o, "header", 0, 1, 0) == 1;
@@ -235,6 +244,14 @@ public final class Totals {
 
     /** 列のハッシュ（行の順を含む）。 */
     public static String columnHashOrdered(List<List<String>> table, int col, String options) {
+        try {
+            return implColumnHashOrdered(table, col, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_COLUMN_HASH_ORDERED, new Object[] {table, col, options});
+        }
+    }
+
+    private static String implColumnHashOrdered(List<List<String>> table, int col, String options) {
         MigrateCore.needCol(col);
         Map<String, String> o = MigrateCore.parseOpts(options, "header", "trim", "num");
         boolean h = MigrateCore.optInt(o, "header", 0, 1, 0) == 1;
@@ -245,6 +262,14 @@ public final class Totals {
 
     /** 1 行のハッシュ。 */
     public static String rowHash(List<String> cells, String options) {
+        try {
+            return implRowHash(cells, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_ROW_HASH, new Object[] {cells, options});
+        }
+    }
+
+    private static String implRowHash(List<String> cells, String options) {
         Map<String, String> o = MigrateCore.parseOpts(options, "trim", "num");
         boolean t = MigrateCore.optInt(o, "trim", 0, 1, 0) == 1;
         List<Integer> n = MigrateCore.optCols(o, "num", MAX_COLS);
@@ -257,18 +282,42 @@ public final class Totals {
 
     /** 表のハッシュ（行の順によらない）。 */
     public static String tableHash(List<List<String>> table, String options) {
+        try {
+            return implTableHash(table, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_TABLE_HASH, new Object[] {table, options});
+        }
+    }
+
+    private static String implTableHash(List<List<String>> table, String options) {
         RowOpts o = rowOpts(options);
         return setHash(digests(table, o.header, o.trim, o.num, o.cols));
     }
 
     /** 表のハッシュ（行の順を含む）。 */
     public static String tableHashOrdered(List<List<String>> table, String options) {
+        try {
+            return implTableHashOrdered(table, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_TABLE_HASH_ORDERED, new Object[] {table, options});
+        }
+    }
+
+    private static String implTableHashOrdered(List<List<String>> table, String options) {
         RowOpts o = rowOpts(options);
         return orderedHash(digests(table, o.header, o.trim, o.num, o.cols));
     }
 
     /** 列の合計（小数も正確に）。 */
     public static String columnSum(List<List<String>> table, int col, String options) {
+        try {
+            return implColumnSum(table, col, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_COLUMN_SUM, new Object[] {table, col, options});
+        }
+    }
+
+    private static String implColumnSum(List<List<String>> table, int col, String options) {
         MigrateCore.needCol(col);
         Map<String, String> o = MigrateCore.parseOpts(options, "header", "blank");
         boolean h = MigrateCore.optInt(o, "header", 0, 1, 0) == 1;
@@ -284,6 +333,14 @@ public final class Totals {
 
     /** キーごとの件数と合計（キー|件数|合計）。 */
     public static List<List<String>> groupTotals(List<List<String>> table, int kcol, int vcol, String options) {
+        try {
+            return implGroupTotals(table, kcol, vcol, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_GROUP_TOTALS, new Object[] {table, kcol, vcol, options});
+        }
+    }
+
+    private static List<List<String>> implGroupTotals(List<List<String>> table, int kcol, int vcol, String options) {
         MigrateCore.needCol(kcol);
         MigrateCore.needCol(vcol);
         Map<String, String> o = MigrateCore.parseOpts(options, "header", "trim");
@@ -332,6 +389,14 @@ public final class Totals {
 
     /** コントロールトータル（件数・合計・ハッシュ）を出す（列|種類|値）。 */
     public static List<List<String>> controlTotals(List<List<String>> table, String spec, String options) {
+        try {
+            return implControlTotals(table, spec, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_CONTROL_TOTALS, new Object[] {table, spec, options});
+        }
+    }
+
+    private static List<List<String>> implControlTotals(List<List<String>> table, String spec, String options) {
         // spec
         Map<String, String> so = MigrateCore.parseOpts(spec, "cols", "table");
         List<Integer> icol = new ArrayList<Integer>();
@@ -426,6 +491,14 @@ public final class Totals {
 
     /** 移行の前後のコントロールトータルを突き合わせる（列|種類|前|後|結果）。 */
     public static List<List<String>> compareTotals(List<List<String>> a, List<List<String>> b) {
+        try {
+            return implCompareTotals(a, b);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_COMPARE_TOTALS, new Object[] {a, b});
+        }
+    }
+
+    private static List<List<String>> implCompareTotals(List<List<String>> a, List<List<String>> b) {
         List<List<String>> all = new ArrayList<List<String>>(a);
         all.addAll(b);
         for (List<String> r : all) {
@@ -510,6 +583,14 @@ public final class Totals {
 
     /** 移行の前後で、相手のない行を特定する（前/後|行|ハッシュ）。 */
     public static List<List<String>> unmatchedRows(List<List<String>> before, List<List<String>> after, String options) {
+        try {
+            return implUnmatchedRows(before, after, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_UNMATCHED_ROWS, new Object[] {before, after, options});
+        }
+    }
+
+    private static List<List<String>> implUnmatchedRows(List<List<String>> before, List<List<String>> after, String options) {
         Map<String, String> o = MigrateCore.parseOpts(options, "header", "trim", "num", "cols", "cols_b");
         boolean h = MigrateCore.optInt(o, "header", 0, 1, 0) == 1;
         boolean t = MigrateCore.optInt(o, "trim", 0, 1, 0) == 1;
@@ -559,6 +640,14 @@ public final class Totals {
 
     /** 行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る。先頭行|末尾行|ハッシュ）。 */
     public static List<List<String>> blockHashes(List<List<String>> table, int size, String options) {
+        try {
+            return implBlockHashes(table, size, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_BLOCK_HASHES, new Object[] {table, size, options});
+        }
+    }
+
+    private static List<List<String>> implBlockHashes(List<List<String>> table, int size, String options) {
         if (size < 1) {
             throw HikariKitError.invalid(null, "不正な値です", ReconcileTotalsErrorCodes.BAD_BLOCK_SIZE);
         }

@@ -1,0 +1,26 @@
+# ありえない値の正解表（money）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+money.kanji_numbers.receipt_amount	0							!INVALID
+money.kanji_numbers.to_daiji	-1							!INVALID
+money.kanji_numbers.to_kanji	-1							!INVALID
+money.kanji_numbers.with_commas	-9223372036854775808							!INVALID
+money.tax.gross_of_net	0	-1	0					!INVALID
+money.tax.gross_of_net	0	8	4					!INVALID
+money.tax.gross_of_net	1000000000000000	8	0					!INVALID
+money.tax.invoice	-1|105;10|-55	true	0					!INVALID
+money.tax.invoice	10|105;10|-55	true	4					!INVALID
+money.tax.invoice	10|999999999999999;10|999999999999999	false	0					!INVALID
+money.tax.invoice	|	true	0					!INVALID
+money.tax.net_of_gross	0	-1	0					!INVALID
+money.tax.net_of_gross	0	8	4					!INVALID
+money.tax.net_of_gross	1000000000000000	8	0					!INVALID
+money.tax.round	-9223372036854775808	3	0					!INVALID
+money.tax.round	1	0	0					!INVALID
+money.tax.round	1	3	4					!INVALID
+money.tax.tax_in_gross	0	-1	0					!INVALID
+money.tax.tax_in_gross	0	8	4					!INVALID
+money.tax.tax_in_gross	1000000000000000	8	0					!INVALID
+money.tax.tax_of_net	0	-1	0					!INVALID
+money.tax.tax_of_net	0	8	4					!INVALID
+money.tax.tax_of_net	1000000000000000	8	0					!INVALID

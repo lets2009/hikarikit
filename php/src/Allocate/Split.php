@@ -9,6 +9,8 @@ use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Money\Rounding;
 use MileageTechno\HikariKit\Money\Tax;
 use MileageTechno\HikariKit\Allocate\ErrorCodes as AllocateErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Allocate\ErrorCodes as LookCodes;
 
 /** 按分・均等割り・値引きの配分・消費税の明細への戻し。金額は整数（円）。 */
 final class Split
@@ -123,11 +125,15 @@ final class Split
      */
     public static function byRatio(int $total, array $weights, int $remainder): array
     {
-        Util::checkEnum($remainder, self::REMAINDER_MODES);
-        Util::checkLongs([$total]);
-        Util::checkLongs($weights);
-        Util::needItems($weights);
-        return self::byRatioImpl($total, $weights, $remainder);
+        try {
+            Util::checkEnum($remainder, self::REMAINDER_MODES);
+            Util::checkLongs([$total]);
+            Util::checkLongs($weights);
+            Util::needItems($weights);
+            return self::byRatioImpl($total, $weights, $remainder);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_SPLIT_BY_RATIO, [$total, $weights, $remainder]);
+        }
     }
 
     /**
@@ -138,38 +144,42 @@ final class Split
      */
     public static function equal(int $total, int $n, int $remainder): array
     {
-        Util::checkEnum($remainder, 4);
-        Util::checkLongs([$total]);
-        if ($n < 1) {
-            throw Err::invalid(null, '人数が 1 未満です', AllocateErrorCodes::PEOPLE_LESS_THAN_1);
-        }
-        Util::amountOk($total);
-        if ($n > 1000) {
-            throw Err::range('人数が多すぎます', AllocateErrorCodes::PEOPLE_TOO_MANY);
-        }
-        $a = $total < 0 ? -$total : $total;
-        $q = intdiv($a, $n);
-        $r = $a % $n;
-        $out = array_fill(0, $n, $q);
-        if ($remainder === 0) {
-            for ($i = 0; $i < $r; $i++) {
-                $out[$i]++;
+        try {
+            Util::checkEnum($remainder, 4);
+            Util::checkLongs([$total]);
+            if ($n < 1) {
+                throw Err::invalid(null, '人数が 1 未満です', AllocateErrorCodes::PEOPLE_LESS_THAN_1);
             }
-        } elseif ($remainder === 1) {
-            for ($i = 0; $i < $r; $i++) {
-                $out[$n - 1 - $i]++;
+            Util::amountOk($total);
+            if ($n > 1000) {
+                throw Err::range('人数が多すぎます', AllocateErrorCodes::PEOPLE_TOO_MANY);
             }
-        } elseif ($remainder === 2) {
-            $out[0] += $r;
-        } else {
-            $out[$n - 1] += $r;
-        }
-        if ($total < 0) {
-            foreach ($out as $i => $x) {
-                $out[$i] = -$x;
+            $a = $total < 0 ? -$total : $total;
+            $q = intdiv($a, $n);
+            $r = $a % $n;
+            $out = array_fill(0, $n, $q);
+            if ($remainder === 0) {
+                for ($i = 0; $i < $r; $i++) {
+                    $out[$i]++;
+                }
+            } elseif ($remainder === 1) {
+                for ($i = 0; $i < $r; $i++) {
+                    $out[$n - 1 - $i]++;
+                }
+            } elseif ($remainder === 2) {
+                $out[0] += $r;
+            } else {
+                $out[$n - 1] += $r;
             }
+            if ($total < 0) {
+                foreach ($out as $i => $x) {
+                    $out[$i] = -$x;
+                }
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_SPLIT_EQUAL, [$total, $n, $remainder]);
         }
-        return $out;
     }
 
     /**
@@ -207,32 +217,36 @@ final class Split
      */
     public static function discount(array $amounts, int $discount, int $remainder): array
     {
-        Util::checkEnum($remainder, self::REMAINDER_MODES);
-        Util::checkLongs($amounts);
-        Util::checkLongs([$discount]);
-        Util::needItems($amounts);
-        $bad = count($amounts) === 0 || $discount < 0 || N::cmp($discount, N::sum($amounts)) > 0;
-        foreach ($amounts as $x) {
-            if ($x < 0) {
-                $bad = true;
+        try {
+            Util::checkEnum($remainder, self::REMAINDER_MODES);
+            Util::checkLongs($amounts);
+            Util::checkLongs([$discount]);
+            Util::needItems($amounts);
+            $bad = count($amounts) === 0 || $discount < 0 || N::cmp($discount, N::sum($amounts)) > 0;
+            foreach ($amounts as $x) {
+                if ($x < 0) {
+                    $bad = true;
+                }
             }
+            if ($bad) {
+                throw Err::invalid(null, '明細・値引きが不正です', AllocateErrorCodes::LINES_DISCOUNT_INVALID);
+            }
+            if ($discount === 0) {
+                return array_values($amounts);
+            }
+            Util::amountOk($discount);
+            if (N::cmp(N::sum($amounts), Util::AMOUNT_LIMIT) >= 0) {
+                throw Err::range('明細の合計が範囲の外です', AllocateErrorCodes::SUM_OUT_OF_RANGE);
+            }
+            $sh = self::discountSharesImpl(array_values($amounts), $discount, $remainder);
+            $out = [];
+            foreach ($amounts as $i => $a) {
+                $out[] = $a - $sh[$i];
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_SPLIT_DISCOUNT, [$amounts, $discount, $remainder]);
         }
-        if ($bad) {
-            throw Err::invalid(null, '明細・値引きが不正です', AllocateErrorCodes::LINES_DISCOUNT_INVALID);
-        }
-        if ($discount === 0) {
-            return array_values($amounts);
-        }
-        Util::amountOk($discount);
-        if (N::cmp(N::sum($amounts), Util::AMOUNT_LIMIT) >= 0) {
-            throw Err::range('明細の合計が範囲の外です', AllocateErrorCodes::SUM_OUT_OF_RANGE);
-        }
-        $sh = self::discountSharesImpl(array_values($amounts), $discount, $remainder);
-        $out = [];
-        foreach ($amounts as $i => $a) {
-            $out[] = $a - $sh[$i];
-        }
-        return $out;
     }
 
     /**
@@ -244,28 +258,32 @@ final class Split
      */
     public static function taxToLines(array $nets, int $rate, int $rounding, int $remainder): array
     {
-        Util::checkEnum($rounding, 4);
-        Util::checkEnum($remainder, self::REMAINDER_MODES);
-        Util::checkLongs($nets);
-        Util::needItems($nets);
-        $bad = count($nets) === 0 || $rate < 0 || $rate > 100;
-        foreach ($nets as $x) {
-            if ($x < 0) {
-                $bad = true;
+        try {
+            Util::checkEnum($rounding, 4);
+            Util::checkEnum($remainder, self::REMAINDER_MODES);
+            Util::checkLongs($nets);
+            Util::needItems($nets);
+            $bad = count($nets) === 0 || $rate < 0 || $rate > 100;
+            foreach ($nets as $x) {
+                if ($x < 0) {
+                    $bad = true;
+                }
             }
+            if ($bad) {
+                throw Err::invalid(null, '明細・税率が不正です', AllocateErrorCodes::LINES_TAX_INVALID);
+            }
+            $total = N::sum($nets);
+            Util::amountOk($total);
+            $tax = Tax::taxOfNet((int) $total, $rate, Rounding::ofCode($rounding));
+            $sh = N::sign($total) > 0 ? self::byRatioImpl($tax, $nets, $remainder) : array_fill(0, count($nets), 0);
+            $out = [];
+            foreach ($nets as $i => $n) {
+                $out[] = [(string) $n, (string) $sh[$i], (string) ($n + $sh[$i])];
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_SPLIT_TAX_TO_LINES, [$nets, $rate, $rounding, $remainder]);
         }
-        if ($bad) {
-            throw Err::invalid(null, '明細・税率が不正です', AllocateErrorCodes::LINES_TAX_INVALID);
-        }
-        $total = N::sum($nets);
-        Util::amountOk($total);
-        $tax = Tax::taxOfNet((int) $total, $rate, Rounding::ofCode($rounding));
-        $sh = N::sign($total) > 0 ? self::byRatioImpl($tax, $nets, $remainder) : array_fill(0, count($nets), 0);
-        $out = [];
-        foreach ($nets as $i => $n) {
-            $out[] = [(string) $n, (string) $sh[$i], (string) ($n + $sh[$i])];
-        }
-        return $out;
     }
 
     /**

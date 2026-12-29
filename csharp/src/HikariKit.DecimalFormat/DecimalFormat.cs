@@ -103,49 +103,70 @@ namespace MileageTechno.HikariKit.DecimalFormat
         /// <summary>値をパック 10 進にする。positiveSign: 0 は C・1 は F。overflow: 0 は入らなければ !RANGE・1 は桁数で上位を切り捨てる。符号なしは符号の半バイトが F</summary>
         public static byte[] Encode(long value, int digits, bool signed, int positiveSign, int overflow)
         {
-            DfCore.CheckEnum(positiveSign, 2);
-            DfCore.CheckEnum(overflow, 2);
-            Num.CheckLongArg(value);
-            DfCore.CheckDigits(digits);
-            bool neg;
-            long a = DfCore.StoreMagnitude(value, digits, signed, overflow, out neg);
-            int sign;
-            if (!signed) sign = 0xF;
-            else if (neg) sign = 0xD;
-            else sign = positiveSign == 0 ? 0xC : 0xF;
-            string nibbles = Num.Str(a).PadLeft(digits, '0');
-            if (digits % 2 == 0) nibbles = "0" + nibbles;
-            nibbles += "0123456789abcdef"[sign];
-            var res = new byte[nibbles.Length / 2];
-            for (int i = 0; i < res.Length; i++) res[i] = (byte)(DfCore.HexVal(nibbles[2 * i]) * 16 + DfCore.HexVal(nibbles[2 * i + 1]));
-            return res;
+            try
+            {
+                DfCore.CheckEnum(positiveSign, 2);
+                DfCore.CheckEnum(overflow, 2);
+                Num.CheckLongArg(value);
+                DfCore.CheckDigits(digits);
+                bool neg;
+                long a = DfCore.StoreMagnitude(value, digits, signed, overflow, out neg);
+                int sign;
+                if (!signed) sign = 0xF;
+                else if (neg) sign = 0xD;
+                else sign = positiveSign == 0 ? 0xC : 0xF;
+                string nibbles = Num.Str(a).PadLeft(digits, '0');
+                if (digits % 2 == 0) nibbles = "0" + nibbles;
+                nibbles += "0123456789abcdef"[sign];
+                var res = new byte[nibbles.Length / 2];
+                for (int i = 0; i < res.Length; i++) res[i] = (byte)(DfCore.HexVal(nibbles[2 * i]) * 16 + DfCore.HexVal(nibbles[2 * i + 1]));
+                return res;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookPackedEncode, new object[] { value, digits, signed, positiveSign, overflow }))
+            {
+                throw;
+            }
         }
 
         /// <summary>パック 10 進を読む。style: 0 IBM（C・D・F）・1 IBM 拡張（A〜F）・2 GnuCOBOL（D だけ負）。読めなければ !PARSE。16 バイトを超える・18 桁を超える値は !RANGE</summary>
         public static long Decode(byte[] data, int style, bool signed)
         {
-            DfCore.CheckEnum(style, 3);
-            string h = DfCore.Hex(data);
-            bool neg;
-            string digits = Read(h, style, signed, out neg);
-            if (h.Length / 2 > DfCore.MaxPackedBytes) throw Fail.Range("バイト数が多すぎます", DecimalFormatErrorCodes.TooManyBytes);
-            return DfCore.Finish(digits, neg);
+            try
+            {
+                DfCore.CheckEnum(style, 3);
+                string h = DfCore.Hex(data);
+                bool neg;
+                string digits = Read(h, style, signed, out neg);
+                if (h.Length / 2 > DfCore.MaxPackedBytes) throw Fail.Range("バイト数が多すぎます", DecimalFormatErrorCodes.TooManyBytes);
+                return DfCore.Finish(digits, neg);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookPackedDecode, new object[] { data, style, signed }))
+            {
+                throw;
+            }
         }
 
         /// <summary>パック 10 進として正しいか（数値クラステスト）。形が読めなければ偽。style の番号の誤りは !INVALID</summary>
         public static bool IsValid(byte[] data, int style, bool signed)
         {
-            DfCore.CheckEnum(style, 3);
             try
             {
-                bool neg;
-                Read(DfCore.Hex(data), style, signed, out neg);
+                DfCore.CheckEnum(style, 3);
+                try
+                {
+                    bool neg;
+                    Read(DfCore.Hex(data), style, signed, out neg);
+                }
+                catch (HikariKitException)   // Read が投げるのは形の誤り（Parse）だけ
+                {
+                    return false;
+                }
+                return true;
             }
-            catch (HikariKitException)   // Read が投げるのは形の誤り（Parse）だけ
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookPackedIsValid, new object[] { data, style, signed }))
             {
-                return false;
+                throw;
             }
-            return true;
         }
     }
 
@@ -220,57 +241,78 @@ namespace MileageTechno.HikariKit.DecimalFormat
         /// <summary>値をゾーン 10 進にする。style: 0 EBCDIC・1 EBCDIC 拡張・2 ASCII（負は 0x70〜0x79）・3 ASCII の文字の符号（正 { A〜I・負 } J〜R）。positiveSign は EBCDIC だけ（0 C・1 F）</summary>
         public static byte[] Encode(long value, int digits, bool signed, int style, int positiveSign, int overflow)
         {
-            DfCore.CheckEnum(style, 4);
-            DfCore.CheckEnum(positiveSign, 2);
-            DfCore.CheckEnum(overflow, 2);
-            Num.CheckLongArg(value);
-            DfCore.CheckDigits(digits);
-            bool neg;
-            long a = DfCore.StoreMagnitude(value, digits, signed, overflow, out neg);
-            string ds = Num.Str(a).PadLeft(digits, '0');
-            var res = new byte[digits];
-            bool ebcdic = style == 0 || style == 1;
-            for (int i = 0; i < digits; i++)
+            try
             {
-                int d = ds[i] - '0';
-                bool last = i == digits - 1;
-                if (ebcdic)
+                DfCore.CheckEnum(style, 4);
+                DfCore.CheckEnum(positiveSign, 2);
+                DfCore.CheckEnum(overflow, 2);
+                Num.CheckLongArg(value);
+                DfCore.CheckDigits(digits);
+                bool neg;
+                long a = DfCore.StoreMagnitude(value, digits, signed, overflow, out neg);
+                string ds = Num.Str(a).PadLeft(digits, '0');
+                var res = new byte[digits];
+                bool ebcdic = style == 0 || style == 1;
+                for (int i = 0; i < digits; i++)
                 {
-                    int zone = 0xF;
-                    if (last && signed) zone = neg ? 0xD : (positiveSign == 0 ? 0xC : 0xF);
-                    res[i] = (byte)(zone * 16 + d);
+                    int d = ds[i] - '0';
+                    bool last = i == digits - 1;
+                    if (ebcdic)
+                    {
+                        int zone = 0xF;
+                        if (last && signed) zone = neg ? 0xD : (positiveSign == 0 ? 0xC : 0xF);
+                        res[i] = (byte)(zone * 16 + d);
+                    }
+                    else if (style == 2) res[i] = (byte)((last && signed && neg ? 0x70 : 0x30) + d);
+                    else if (last && signed) res[i] = (byte)(neg ? NegLetters[d] : PosLetters[d]);
+                    else res[i] = (byte)(0x30 + d);
                 }
-                else if (style == 2) res[i] = (byte)((last && signed && neg ? 0x70 : 0x30) + d);
-                else if (last && signed) res[i] = (byte)(neg ? NegLetters[d] : PosLetters[d]);
-                else res[i] = (byte)(0x30 + d);
+                return res;
             }
-            return res;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookZonedEncode, new object[] { value, digits, signed, style, positiveSign, overflow }))
+            {
+                throw;
+            }
         }
 
         /// <summary>ゾーン 10 進を読む。読めなければ !PARSE。31 バイトを超える・18 桁を超える値は !RANGE</summary>
         public static long Decode(byte[] data, int style, bool signed)
         {
-            DfCore.CheckEnum(style, 4);
-            bool neg;
-            string digits = Read(data, style, signed, out neg);
-            if (data.Length > DfCore.MaxZonedBytes) throw Fail.Range("バイト数が多すぎます", DecimalFormatErrorCodes.TooManyBytes);
-            return DfCore.Finish(digits, neg);
+            try
+            {
+                DfCore.CheckEnum(style, 4);
+                bool neg;
+                string digits = Read(data, style, signed, out neg);
+                if (data.Length > DfCore.MaxZonedBytes) throw Fail.Range("バイト数が多すぎます", DecimalFormatErrorCodes.TooManyBytes);
+                return DfCore.Finish(digits, neg);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookZonedDecode, new object[] { data, style, signed }))
+            {
+                throw;
+            }
         }
 
         /// <summary>ゾーン 10 進として正しいか。形が読めなければ偽。style の番号の誤りは !INVALID</summary>
         public static bool IsValid(byte[] data, int style, bool signed)
         {
-            DfCore.CheckEnum(style, 4);
             try
             {
-                bool neg;
-                Read(data, style, signed, out neg);
+                DfCore.CheckEnum(style, 4);
+                try
+                {
+                    bool neg;
+                    Read(data, style, signed, out neg);
+                }
+                catch (HikariKitException)   // Read が投げるのは形の誤り（Parse）だけ
+                {
+                    return false;
+                }
+                return true;
             }
-            catch (HikariKitException)   // Read が投げるのは形の誤り（Parse）だけ
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookZonedIsValid, new object[] { data, style, signed }))
             {
-                return false;
+                throw;
             }
-            return true;
         }
     }
 
@@ -286,53 +328,74 @@ namespace MileageTechno.HikariKit.DecimalFormat
         /// <summary>桁数 → バイト数</summary>
         public static int Size(int digits, int table)
         {
-            DfCore.CheckEnum(table, 2);
-            DfCore.CheckDigits(digits);
-            return BinSize(digits, table);
+            try
+            {
+                DfCore.CheckEnum(table, 2);
+                DfCore.CheckDigits(digits);
+                return BinSize(digits, table);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookBinarySize, new object[] { digits, table }))
+            {
+                throw;
+            }
         }
 
         /// <summary>値をバイナリにする。endian: 0 ビッグ・1 リトル。overflow: 0 入らなければ !RANGE・1 桁数で上位を切り捨てる・2 TRUNC(BIN)（バイト数の境界で切る・2 の補数）</summary>
         public static byte[] Encode(long value, int digits, bool signed, int endian, int table, int overflow)
         {
-            DfCore.CheckEnum(endian, 2);
-            DfCore.CheckEnum(table, 2);
-            DfCore.CheckEnum(overflow, 3);
-            Num.CheckLongArg(value);
-            DfCore.CheckDigits(digits);
-            int size = BinSize(digits, table);
-            BigInteger mod = BigInteger.One << (size * 8);
-            BigInteger v;
-            if (overflow == 2) v = Num.FloorMod(value, mod);
-            else
+            try
             {
-                bool neg;
-                long a = DfCore.StoreMagnitude(value, digits, signed, overflow, out neg);
-                v = Num.FloorMod(neg ? -a : a, mod);
+                DfCore.CheckEnum(endian, 2);
+                DfCore.CheckEnum(table, 2);
+                DfCore.CheckEnum(overflow, 3);
+                Num.CheckLongArg(value);
+                DfCore.CheckDigits(digits);
+                int size = BinSize(digits, table);
+                BigInteger mod = BigInteger.One << (size * 8);
+                BigInteger v;
+                if (overflow == 2) v = Num.FloorMod(value, mod);
+                else
+                {
+                    bool neg;
+                    long a = DfCore.StoreMagnitude(value, digits, signed, overflow, out neg);
+                    v = Num.FloorMod(neg ? -a : a, mod);
+                }
+                var res = new byte[size];
+                for (int i = 0; i < size; i++)
+                {
+                    int b = (int)(v & 0xFF);
+                    v >>= 8;
+                    res[endian == 0 ? size - 1 - i : i] = (byte)b;
+                }
+                return res;
             }
-            var res = new byte[size];
-            for (int i = 0; i < size; i++)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookBinaryEncode, new object[] { value, digits, signed, endian, table, overflow }))
             {
-                int b = (int)(v & 0xFF);
-                v >>= 8;
-                res[endian == 0 ? size - 1 - i : i] = (byte)b;
+                throw;
             }
-            return res;
         }
 
         /// <summary>バイナリを読む。長さが合わなければ !PARSE。check なら PICTURE の桁数に収まらない値は !RANGE</summary>
         public static long Decode(byte[] data, int digits, bool signed, int endian, int table, bool check)
         {
-            DfCore.CheckEnum(endian, 2);
-            DfCore.CheckEnum(table, 2);
-            DfCore.CheckDigits(digits);
-            int size = BinSize(digits, table);
-            if (data.Length != size) throw Fail.Parse("バイト数が合いません", null, DecimalFormatErrorCodes.ByteLengthMismatch);
-            BigInteger v = BigInteger.Zero;
-            for (int i = 0; i < size; i++) v = (v << 8) + data[endian == 0 ? i : size - 1 - i];
-            if (signed && v >= (BigInteger.One << (size * 8 - 1))) v -= BigInteger.One << (size * 8);
-            if (BigInteger.Abs(v) > long.MaxValue) throw Fail.Range("64 ビットに入りません", BizcoreErrorCodes.Int64Overflow);
-            if (check && BigInteger.Abs(v) >= Num.Pow10(digits)) throw Fail.Range("PICTURE の桁数に収まりません", DecimalFormatErrorCodes.PictureOverflow);
-            return (long)v;
+            try
+            {
+                DfCore.CheckEnum(endian, 2);
+                DfCore.CheckEnum(table, 2);
+                DfCore.CheckDigits(digits);
+                int size = BinSize(digits, table);
+                if (data.Length != size) throw Fail.Parse("バイト数が合いません", null, DecimalFormatErrorCodes.ByteLengthMismatch);
+                BigInteger v = BigInteger.Zero;
+                for (int i = 0; i < size; i++) v = (v << 8) + data[endian == 0 ? i : size - 1 - i];
+                if (signed && v >= (BigInteger.One << (size * 8 - 1))) v -= BigInteger.One << (size * 8);
+                if (BigInteger.Abs(v) > long.MaxValue) throw Fail.Range("64 ビットに入りません", BizcoreErrorCodes.Int64Overflow);
+                if (check && BigInteger.Abs(v) >= Num.Pow10(digits)) throw Fail.Range("PICTURE の桁数に収まりません", DecimalFormatErrorCodes.PictureOverflow);
+                return (long)v;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookBinaryDecode, new object[] { data, digits, signed, endian, table, check }))
+            {
+                throw;
+            }
         }
     }
 }

@@ -8,6 +8,7 @@ import '../bizcore/bizcore.dart';
 import '../bizcore/error_codes.dart';
 import '../com_error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 Map<int, int> _modeCounts(List<int> xs) {
   final cnt = <int, int>{};
@@ -108,16 +109,43 @@ BigInt _varDen(int n, int kind) => kind == 0 ? (n * n).big : (n * (n - 1)).big;
 /// 基本の統計（stats.basic.*）
 abstract final class Stats {
   /// 件数
-  static int count(List<String> values) => parseDlist(values).$1.length;
+  static int count(List<String> values) {
+    try {
+      return _origCount(values);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicCount, [values]);
+      rethrow;
+    }
+  }
+
+  static int _origCount(List<String> values) => parseDlist(values).$1.length;
 
   /// 合計
   static String sum(List<String> values) {
+    try {
+      return _origSum(values);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicSum, [values]);
+      rethrow;
+    }
+  }
+
+  static String _origSum(List<String> values) {
     final (xs, S) = parseDlist(values);
     return fmtAns(sumB(xs), S);
   }
 
   /// 最小。空なら null
   static String? min(List<String> values) {
+    try {
+      return _origMin(values);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicMin, [values]);
+      rethrow;
+    }
+  }
+
+  static String? _origMin(List<String> values) {
     final (xs, S) = parseDlist(values);
     if (xs.isEmpty) return null;
     return fmtDec(xs.reduce((a, b) => a < b ? a : b), S);
@@ -125,6 +153,15 @@ abstract final class Stats {
 
   /// 最大。空なら null
   static String? max(List<String> values) {
+    try {
+      return _origMax(values);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicMax, [values]);
+      rethrow;
+    }
+  }
+
+  static String? _origMax(List<String> values) {
     final (xs, S) = parseDlist(values);
     if (xs.isEmpty) return null;
     return fmtDec(xs.reduce((a, b) => a > b ? a : b), S);
@@ -132,6 +169,15 @@ abstract final class Stats {
 
   /// 範囲（最大 − 最小）。空なら null
   static String? range(List<String> values) {
+    try {
+      return _origRange(values);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicRange, [values]);
+      rethrow;
+    }
+  }
+
+  static String? _origRange(List<String> values) {
     final (xs, S) = parseDlist(values);
     if (xs.isEmpty) return null;
     final mx = xs.reduce((a, b) => a > b ? a : b);
@@ -141,6 +187,15 @@ abstract final class Stats {
 
   /// 平均
   static String? mean(List<String> values, int digits, int mode) {
+    try {
+      return _origMean(values, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicMean, [values, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String? _origMean(List<String> values, int digits, int mode) {
     final (xs, S) = parseDlist(values);
     final d = pDigits(digits), m = pMode(mode);
     if (xs.isEmpty) return null;
@@ -149,6 +204,15 @@ abstract final class Stats {
 
   /// 中央値
   static String? median(List<String> values, int digits, int mode) {
+    try {
+      return _origMedian(values, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicMedian, [values, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String? _origMedian(List<String> values, int digits, int mode) {
     final (xs, S) = parseDlist(values);
     final d = pDigits(digits), m = pMode(mode);
     if (xs.isEmpty) return null;
@@ -160,6 +224,15 @@ abstract final class Stats {
 
   /// 最頻値（同数なら tie=0 で小さい方・1 で大きい方）。全部 1 回なら null
   static String? mode(List<String> values, int tie) {
+    try {
+      return _origMode(values, tie);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicMode, [values, tie]);
+      rethrow;
+    }
+  }
+
+  static String? _origMode(List<String> values, int tie) {
     final (xs, S) = parseDlist(values);
     final t = _needFlag(tie);
     if (xs.isEmpty) return null;
@@ -172,6 +245,15 @@ abstract final class Stats {
 
   /// 最頻値の全部（昇順）
   static List<String>? modes(List<String> values) {
+    try {
+      return _origModes(values);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicModes, [values]);
+      rethrow;
+    }
+  }
+
+  static List<String>? _origModes(List<String> values) {
     final (xs, S) = parseDlist(values);
     if (xs.isEmpty) return null;
     final cnt = _modeCounts(xs);
@@ -183,6 +265,15 @@ abstract final class Stats {
 
   /// 分位
   static String? quantile(List<String> values, String p, int method, int digits, int mode) {
+    try {
+      return _origQuantile(values, p, method, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicQuantile, [values, p, method, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String? _origQuantile(List<String> values, String p, int method, int digits, int mode) {
     final (xs, S) = parseDlist(values);
     final (num, den) = _parseP(p);
     final meth = _needMethod(method);
@@ -194,6 +285,15 @@ abstract final class Stats {
 
   /// 四分位範囲
   static String? iqr(List<String> values, int method, int digits, int mode) {
+    try {
+      return _origIqr(values, method, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicIqr, [values, method, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String? _origIqr(List<String> values, int method, int digits, int mode) {
     final (xs, S) = parseDlist(values);
     final meth = _needMethod(method);
     final d = pDigits(digits), m = pMode(mode);
@@ -206,6 +306,15 @@ abstract final class Stats {
 
   /// 分散（kind 0 母分散・1 標本分散）
   static String? variance(List<String> values, int kind, int digits, int mode) {
+    try {
+      return _origVariance(values, kind, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicVariance, [values, kind, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String? _origVariance(List<String> values, int kind, int digits, int mode) {
     final (xs, S) = parseDlist(values);
     final k = _needFlag(kind);
     final d = pDigits(digits), m = pMode(mode);
@@ -217,6 +326,15 @@ abstract final class Stats {
 
   /// 標準偏差
   static String? stddev(List<String> values, int kind, int digits, int mode) {
+    try {
+      return _origStddev(values, kind, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicStddev, [values, kind, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String? _origStddev(List<String> values, int kind, int digits, int mode) {
     final (xs, S) = parseDlist(values);
     final k = _needFlag(kind);
     final d = pDigits(digits), m = pMode(mode);
@@ -228,6 +346,15 @@ abstract final class Stats {
 
   /// 共分散
   static String? covariance(List<String> xsIn, List<String> ysIn, int kind, int digits, int mode) {
+    try {
+      return _origCovariance(xsIn, ysIn, kind, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicCovariance, [xsIn, ysIn, kind, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String? _origCovariance(List<String> xsIn, List<String> ysIn, int kind, int digits, int mode) {
     final (xs, sx) = parseDlist(xsIn);
     final (ys, sy) = parseDlist(ysIn);
     final k = _needFlag(kind);
@@ -247,6 +374,15 @@ abstract final class Stats {
 
   /// 加重平均
   static String? weightedMean(List<String> values, List<String> weights, int digits, int mode) {
+    try {
+      return _origWeightedMean(values, weights, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicWeightedMean, [values, weights, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String? _origWeightedMean(List<String> values, List<String> weights, int digits, int mode) {
     final (xs, sx) = parseDlist(values);
     final (ws, _) = parseDlist(weights);
     final d = pDigits(digits), m = pMode(mode);
@@ -264,6 +400,15 @@ abstract final class Stats {
 
   /// 平方根
   static String sqrt(String value, int digits, int mode) {
+    try {
+      return _origSqrt(value, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicSqrt, [value, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String _origSqrt(String value, int digits, int mode) {
     final (mm, s) = parseDec(value);
     final d = pDigits(digits), m = pMode(mode);
     if (mm < 0) throw invalid(null, '負の値の平方根です', BizcoreErrorCodes.negativeSqrt);
@@ -272,6 +417,15 @@ abstract final class Stats {
 
   /// 端数処理
   static String round(String value, int digits, int mode) {
+    try {
+      return _origRound(value, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, StatsErrorLook.basicRound, [value, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String _origRound(String value, int digits, int mode) {
     final (mm, s) = parseDec(value);
     final d = pDigits(digits), m = pMode(mode);
     if (d >= s) return fmtDec(ck(mm.big * pow10B(d - s)), d);

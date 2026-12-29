@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datesterms
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Spec
 import com.mileagetechno.hikarikit.date.DateErrorCodes
@@ -146,15 +147,35 @@ object Terms {
 
     /** 締めと支払いの書き方を spec（`close=20;after=1;pay=10`）にする。 */
     @JvmStatic
-    fun parse(text: String): String = readTerms(text).spec()
+    fun parse(text: String): String = try {
+        parseImpl(text)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_PARSE, arrayOf<Any?>(text))
+    }
+
+    private fun parseImpl(text: String): String = readTerms(text).spec()
 
     /** 書き方か spec を日本語の書き方（`20日締め翌月10日払い`）にする。 */
     @JvmStatic
-    fun format(text: String): String = readTerms(text).japanese()
+    fun format(text: String): String = try {
+        formatImpl(text)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_FORMAT, arrayOf<Any?>(text))
+    }
+
+    private fun formatImpl(text: String): String = readTerms(text).japanese()
 
     /** date を含む締めの期間の締め日。 */
     @JvmStatic
     fun closingDate(date: LocalDate, closingDay: Long): LocalDate {
+        try {
+            return closingDateImpl(date, closingDay)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_CLOSING_DATE, arrayOf<Any?>(date, closingDay))
+        }
+    }
+
+    private fun closingDateImpl(date: LocalDate, closingDay: Long): LocalDate {
         needClose(closingDay)
         return DateCore.dateOf(TermsUtil.closingOrd(DateCore.ordOf(date), closingDay.toInt()).toLong())
     }
@@ -162,6 +183,14 @@ object Terms {
     /** date を含む締めの期間 [初日, 締め日]。 */
     @JvmStatic
     fun closingPeriod(date: LocalDate, closingDay: Long): List<LocalDate> {
+        try {
+            return closingPeriodImpl(date, closingDay)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_CLOSING_PERIOD, arrayOf<Any?>(date, closingDay))
+        }
+    }
+
+    private fun closingPeriodImpl(date: LocalDate, closingDay: Long): List<LocalDate> {
         needClose(closingDay)
         val e = TermsUtil.closingOrd(DateCore.ordOf(date), closingDay.toInt())
         val v = DateCore.fromOrd(e)
@@ -174,6 +203,14 @@ object Terms {
     /** 年月 fromYm〜toYm（`YYYY-MM`）の月ごとの締め日の一覧。1,200 か月まで。 */
     @JvmStatic
     fun closingDates(fromYm: String, toYm: String, closingDay: Int): List<LocalDate> {
+        try {
+            return closingDatesImpl(fromYm, toYm, closingDay)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_CLOSING_DATES, arrayOf<Any?>(fromYm, toYm, closingDay))
+        }
+    }
+
+    private fun closingDatesImpl(fromYm: String, toYm: String, closingDay: Int): List<LocalDate> {
         val a = DateCore.parseYm(fromYm)
         val b = DateCore.parseYm(toYm)
         needClose(closingDay.toLong())
@@ -192,6 +229,14 @@ object Terms {
     /** date の月度（`YYYY-MM`）。naming 0 は期間の終わりの月、1 は期間の始まりの月（締め日 0〜28 だけ）。 */
     @JvmStatic
     fun fiscalMonth(date: LocalDate, closingDay: Int, naming: Int): String {
+        try {
+            return fiscalMonthImpl(date, closingDay, naming)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_FISCAL_MONTH, arrayOf<Any?>(date, closingDay, naming))
+        }
+    }
+
+    private fun fiscalMonthImpl(date: LocalDate, closingDay: Int, naming: Int): String {
         TermsUtil.needEnum(naming.toLong(), 0, 1)
         needClose(closingDay.toLong())
         needNaming(closingDay, naming)
@@ -209,6 +254,14 @@ object Terms {
     /** 月度 ym（`YYYY-MM`）の期間 [初日, 末日]。 */
     @JvmStatic
     fun fiscalMonthRange(ym: String, closingDay: Int, naming: Int): List<LocalDate> {
+        try {
+            return fiscalMonthRangeImpl(ym, closingDay, naming)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_FISCAL_MONTH_RANGE, arrayOf<Any?>(ym, closingDay, naming))
+        }
+    }
+
+    private fun fiscalMonthRangeImpl(ym: String, closingDay: Int, naming: Int): List<LocalDate> {
         TermsUtil.needEnum(naming.toLong(), 0, 1)
         val v = DateCore.parseYm(ym)
         val y = v[0]
@@ -231,6 +284,14 @@ object Terms {
     /** 取引日 date の支払日。terms は締めと支払いの書き方、calendar は会社のカレンダーの定義、adjust は休みの日の寄せ方（0〜4）。 */
     @JvmStatic
     fun paymentDate(date: LocalDate, terms: String, calendar: String, adjust: Int): LocalDate {
+        try {
+            return paymentDateImpl(date, terms, calendar, adjust)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_PAYMENT_DATE, arrayOf<Any?>(date, terms, calendar, adjust))
+        }
+    }
+
+    private fun paymentDateImpl(date: LocalDate, terms: String, calendar: String, adjust: Int): LocalDate {
         TermsUtil.needEnum(adjust.toLong(), 0, 4)
         val t = readTerms(terms)
         val cal = TermsUtil.parseCalendar(calendar)
@@ -240,6 +301,14 @@ object Terms {
     /** 年月 fromYm〜toYm の月ごとの支払日の一覧（その月の締め日の分）。1,200 か月まで。 */
     @JvmStatic
     fun paymentDates(fromYm: String, toYm: String, terms: String, calendar: String, adjust: Int): List<LocalDate> {
+        try {
+            return paymentDatesImpl(fromYm, toYm, terms, calendar, adjust)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_PAYMENT_DATES, arrayOf<Any?>(fromYm, toYm, terms, calendar, adjust))
+        }
+    }
+
+    private fun paymentDatesImpl(fromYm: String, toYm: String, terms: String, calendar: String, adjust: Int): List<LocalDate> {
         TermsUtil.needEnum(adjust.toLong(), 0, 4)
         val a = DateCore.parseYm(fromYm)
         val b = DateCore.parseYm(toYm)
@@ -260,6 +329,14 @@ object Terms {
     /** 手形のサイト（`90日`・`3か月`・`90d`・`3m`）の満期日。休みの日は adjust で寄せる。 */
     @JvmStatic
     fun billDueDate(date: LocalDate, site: String, calendar: String, adjust: Int): LocalDate {
+        try {
+            return billDueDateImpl(date, site, calendar, adjust)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_BILL_DUE_DATE, arrayOf<Any?>(date, site, calendar, adjust))
+        }
+    }
+
+    private fun billDueDateImpl(date: LocalDate, site: String, calendar: String, adjust: Int): LocalDate {
         TermsUtil.needEnum(adjust.toLong(), 0, 4)
         val s = TermsUtil.squash(site)
         if (s.isEmpty()) throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)

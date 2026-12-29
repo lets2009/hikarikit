@@ -29,5 +29,16 @@ namespace MileageTechno.HikariKit.DecimalFormat
 
         /// <summary>値が PICTURE の桁数に収まりません</summary>
         public const string PictureOverflow = "HK-DEC-0009";
+
+        // エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        internal const string LookPackedEncode = "value,digits=,signed=,positive_sign=,overflow=|HK-COM-0001=3.4 HK-COM-0005=0 HK-DEC-0001=1 HK-DEC-0002=0";
+        internal const string LookPackedDecode = "data,style=,signed=|HK-COM-0001=1 HK-DEC-0003=0 HK-DEC-0004=0 HK-DEC-0005=0";
+        internal const string LookPackedIsValid = "data,style=,signed=|HK-COM-0001=1";
+        internal const string LookZonedEncode = "value,digits=,signed=,style=,positive_sign=,overflow=|HK-COM-0001=3.4.5 HK-COM-0005=0 HK-DEC-0001=1 HK-DEC-0002=0";
+        internal const string LookZonedDecode = "data,style=,signed=|HK-COM-0001=1 HK-DEC-0003=0 HK-DEC-0004=0 HK-DEC-0005=0";
+        internal const string LookZonedIsValid = "data,style=,signed=|HK-COM-0001=1";
+        internal const string LookBinarySize = "digits=,table=|HK-COM-0001=1 HK-DEC-0001=0";
+        internal const string LookBinaryEncode = "value,digits=,signed=,endian=,table=,overflow=|HK-COM-0001=3.4.5 HK-COM-0005=0 HK-DEC-0001=1 HK-DEC-0002=0";
+        internal const string LookBinaryDecode = "data,digits=,signed=,endian=,table=,check=|HK-COM-0001=3.4 HK-DEC-0001=1 HK-DEC-0008=0";
     }
 }

@@ -4,6 +4,7 @@ package HikariKit::Nayose;
 # 入出力は内部文字列（decode 済み）。位置・長さは文字（コードポイント）で数える。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use utf8;
 
 use HikariKit::Error;
@@ -366,5 +367,14 @@ sub normalize_address {
     _checkflags($flags);
     return _str(_address_rules(_normalize_cps($flags | WIDTH | COMPAT | HYPHEN, map { ord } split //, $s)));
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Nayose',
+    normalize_address => [HikariKit::Nayose::ErrorCodes::LOOK_NAYOSE_NORMALIZE_ADDRESS, HikariKit::Nayose::ErrorCodes::LOOK_NAYOSE_NORMALIZE_ADDRESS_T],
+    normalize_company => [HikariKit::Nayose::ErrorCodes::LOOK_NAYOSE_NORMALIZE_COMPANY, HikariKit::Nayose::ErrorCodes::LOOK_NAYOSE_NORMALIZE_COMPANY_T],
+    normalize_kana => [HikariKit::Nayose::ErrorCodes::LOOK_NAYOSE_NORMALIZE_KANA, HikariKit::Nayose::ErrorCodes::LOOK_NAYOSE_NORMALIZE_KANA_T],
+    normalize_person => [HikariKit::Nayose::ErrorCodes::LOOK_NAYOSE_NORMALIZE_PERSON, HikariKit::Nayose::ErrorCodes::LOOK_NAYOSE_NORMALIZE_PERSON_T],
+    normalize_text => [HikariKit::Nayose::ErrorCodes::LOOK_NAYOSE_NORMALIZE_TEXT, HikariKit::Nayose::ErrorCodes::LOOK_NAYOSE_NORMALIZE_TEXT_T],
+);
 
 1;

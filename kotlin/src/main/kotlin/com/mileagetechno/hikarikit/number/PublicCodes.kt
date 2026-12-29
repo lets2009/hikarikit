@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.number
 
+import com.mileagetechno.hikarikit.ComErrorDetail
+
 /**
  * 公的なコードの検査数字（全国地方公共団体コード・学校コード・保険者番号）と都道府県コード。
  *
@@ -37,8 +39,16 @@ object PublicCodes {
      */
     @JvmStatic
     fun localGovernmentCodeCheckDigit(body: String): Int {
+        try {
+            return localGovernmentCodeCheckDigitImpl(body)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_PUBLIC_CODES_LOCAL_GOVERNMENT_CODE_CHECK_DIGIT, arrayOf<Any?>(body))
+        }
+    }
+
+    private fun localGovernmentCodeCheckDigitImpl(body: String): Int {
         if (!isDigits(body, 5)) {
-            throw HikariKitNumberException("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: $body", NumberErrorCodes.BAD_PUBLIC_CODE_BODY)
+            throw HikariKitNumberException("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください", NumberErrorCodes.BAD_PUBLIC_CODE_BODY)
         }
         val w = intArrayOf(6, 5, 4, 3, 2)
         var sum = 0
@@ -66,8 +76,16 @@ object PublicCodes {
      */
     @JvmStatic
     fun schoolCodeCheckDigit(body: String?): Int {
+        try {
+            return schoolCodeCheckDigitImpl(body)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_PUBLIC_CODES_SCHOOL_CODE_CHECK_DIGIT, arrayOf<Any?>(body))
+        }
+    }
+
+    private fun schoolCodeCheckDigitImpl(body: String?): Int {
         if (body == null || body.length != 12 || body[0] < 'A' || body[0] > 'H' || !isDigits(body.substring(1), 11)) {
-            throw HikariKitNumberException("学校コードの先頭 12 桁が不正です: $body", NumberErrorCodes.BAD_PUBLIC_CODE_BODY)
+            throw HikariKitNumberException("学校コードの先頭 12 桁が不正です", NumberErrorCodes.BAD_PUBLIC_CODE_BODY)
         }
         return schoolCd(body, true)
     }
@@ -127,8 +145,16 @@ object PublicCodes {
      */
     @JvmStatic
     fun insurerNumberCheckDigit(body: String): Int {
+        try {
+            return insurerNumberCheckDigitImpl(body)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_PUBLIC_CODES_INSURER_NUMBER_CHECK_DIGIT, arrayOf<Any?>(body))
+        }
+    }
+
+    private fun insurerNumberCheckDigitImpl(body: String): Int {
         if (!isDigits(body, 7) && !isDigits(body, 5)) {
-            throw HikariKitNumberException("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: $body", NumberErrorCodes.BAD_PUBLIC_CODE_BODY)
+            throw HikariKitNumberException("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください", NumberErrorCodes.BAD_PUBLIC_CODE_BODY)
         }
         var sum = 0
         for (n in 1..body.length) {

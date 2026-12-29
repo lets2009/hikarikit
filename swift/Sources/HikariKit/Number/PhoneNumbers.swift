@@ -26,7 +26,7 @@ public enum PhoneNumbers {
     /// - 0120・0570・0990・0180（10 桁）: 0120-123-456。0800（11 桁）: 0800-123-4567
     ///
     /// 上のどれにも当たらないものは `HikariKitNumberError`。
-    public static func formatPhone(_ s: String) throws -> String {
+    public static func formatPhone(_ s: String) throws -> String { do {
         guard let d = phoneDigits(s), d.first == "0" else { throw invalid(s, errorCode: NumberErrorCodes.cannotFormatPhone) }
         let b = Array(d.utf8)
         let n = b.count
@@ -54,6 +54,9 @@ public enum PhoneNumbers {
             }
         }
         throw invalid(s, errorCode: NumberErrorCodes.cannotFormatPhone)
+        } catch let lookError {
+            throw lookAt(lookError, NumberErrorCodes.LOOK_PHONE_NUMBERS_FORMAT_PHONE, [s])
+        }
     }
 
     /// 電話番号として整形できれば true
@@ -88,7 +91,7 @@ public enum PhoneNumbers {
 
     /// 郵便番号を 123-4567 の形にする。先頭の 〒・空白・ハイフン類は無視し、全角数字も可。
     /// 7 桁でなければ `HikariKitNumberError`（実在するかは確かめない）。
-    public static func formatPostalCode(_ s: String) throws -> String {
+    public static func formatPostalCode(_ s: String) throws -> String { do {
         var cps = codePoints(s)
         var a = 0
         var b = cps.count
@@ -102,9 +105,12 @@ public enum PhoneNumbers {
         if !isAsciiDigits(t, 7) { throw invalid(s, errorCode: NumberErrorCodes.cannotFormatPostal) }
         let u = Array(t.utf8)
         return String(decoding: u[0..<3], as: UTF8.self) + "-" + String(decoding: u[3..<7], as: UTF8.self)
+        } catch let lookError {
+            throw lookAt(lookError, NumberErrorCodes.LOOK_PHONE_NUMBERS_FORMAT_POSTAL_CODE, [s])
+        }
     }
 
     private static func invalid(_ s: String, errorCode: String) -> HikariKitNumberError {
-        HikariKitNumberError("整形できない番号です: \(s)", errorCode: errorCode)
+        HikariKitNumberError("整形できない番号です", errorCode: errorCode)
     }
 }

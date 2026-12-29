@@ -1,0 +1,35 @@
+# ありえない値の正解表（numtext）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+numtext.fixed.rescale	-9223372036854775808	0	0	1				!INVALID
+numtext.fixed.rescale	0	-1	0	1				!INVALID
+numtext.fixed.rescale	0	0	-1	1				!INVALID
+numtext.fixed.rescale	0	0	0	4				!INVALID
+numtext.fixed.rescale	9223372036854775807	0	0	1				!RANGE
+numtext.format.fixed	-9223372036854775808	0	true					!INVALID
+numtext.format.fixed	0	-1	true					!INVALID
+numtext.format.from_unit	-9223372036854775808	0	1	1				!INVALID
+numtext.format.from_unit	0	-1	1	1				!INVALID
+numtext.format.from_unit	0	0	1	4				!INVALID
+numtext.format.from_unit	0	0	6	1				!INVALID
+numtext.format.from_unit	1000000000000000	0	1	1				!RANGE
+numtext.format.man_oku	-9223372036854775808	0						!INVALID
+numtext.format.man_oku	0	2						!INVALID
+numtext.format.man_oku	9223372036854775807	0						!RANGE
+numtext.format.negative	-9223372036854775808	0						!INVALID
+numtext.format.negative	0	4						!INVALID
+numtext.format.to_unit	-9223372036854775808	0	0	0				!INVALID
+numtext.format.to_unit	0	0	-1	0				!INVALID
+numtext.format.to_unit	0	0	0	4				!INVALID
+numtext.format.to_unit	0	6	0	0				!INVALID
+numtext.format.to_unit	1000000000000000	0	0	0				!RANGE
+numtext.kanji.parse								!PARSE
+numtext.kanji.to_positional	-1							!RANGE
+numtext.kanji.to_positional	-9223372036854775808							!INVALID
+numtext.parse.amount		1						!PARSE
+numtext.parse.amount	0	4						!INVALID
+numtext.parse.amount	9999999999999999999999999999999999999999	1						!RANGE
+numtext.parse.fixed		0	1					!PARSE
+numtext.parse.fixed	0	-1	1					!INVALID
+numtext.parse.fixed	0	0	4					!INVALID
+numtext.parse.fixed	9999999999999999999999999999999999999999	0	1					!RANGE

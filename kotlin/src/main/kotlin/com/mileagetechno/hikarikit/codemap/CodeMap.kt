@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.codemap
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.migrate.MigrateCore
@@ -184,6 +185,14 @@ object CodeMap {
     /** 変換表のキーのゆれをそろえる。 */
     @JvmStatic
     fun normalizeKey(code: String, fold: Int): String {
+        try {
+            return normalizeKeyImpl(code, fold)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_NORMALIZE_KEY, arrayOf<Any?>(code, fold))
+        }
+    }
+
+    private fun normalizeKeyImpl(code: String, fold: Int): String {
         if (fold < 0 || fold > 7) throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM)
         return foldKey(code, fold)
     }
@@ -191,6 +200,14 @@ object CodeMap {
     /** 旧コードを新コードに変える（見つからないときの扱いを選ぶ）。 */
     @JvmStatic
     fun apply(code: String, mp: List<List<String>>, options: String): String {
+        try {
+            return applyImpl(code, mp, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_APPLY, arrayOf<Any?>(code, mp, options))
+        }
+    }
+
+    private fun applyImpl(code: String, mp: List<List<String>>, options: String): String {
         val o = mapOpts(options, *APPLY_OPTS)
         return lookup(code, index(loadMap(mp, o.header, "map"), o.fold), o)
     }
@@ -198,6 +215,14 @@ object CodeMap {
     /** コードの一覧をまとめて変える。 */
     @JvmStatic
     fun applyAll(codes: List<String>, mp: List<List<String>>, options: String): List<String> {
+        try {
+            return applyAllImpl(codes, mp, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_APPLY_ALL, arrayOf<Any?>(codes, mp, options))
+        }
+    }
+
+    private fun applyAllImpl(codes: List<String>, mp: List<List<String>>, options: String): List<String> {
         val o = mapOpts(options, *APPLY_OPTS)
         if (codes.size > MAX_LIST) throw HikariKitError.range("範囲の外です", CodemapErrorCodes.LIST_TOO_LONG)
         val idx = index(loadMap(mp, o.header, "map"), o.fold)
@@ -217,6 +242,14 @@ object CodeMap {
     /** 表の 1 列のコードを変える。 */
     @JvmStatic
     fun applyColumn(table: List<List<String>>, col: Int, mp: List<List<String>>, options: String): List<List<String>> {
+        try {
+            return applyColumnImpl(table, col, mp, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_APPLY_COLUMN, arrayOf<Any?>(table, col, mp, options))
+        }
+    }
+
+    private fun applyColumnImpl(table: List<List<String>>, col: Int, mp: List<List<String>>, options: String): List<List<String>> {
         val o = mapOpts(options, *APPLY_OPTS)
         MigrateCore.needCol(col)
         // 変換表には header を付けない（header オプションはデータ表の見出し行）
@@ -245,6 +278,14 @@ object CodeMap {
     /** 変換表の誤りを調べる（空・重複・1 対多・旧=新・循環・連鎖）。 */
     @JvmStatic
     fun check(mp: List<List<String>>, options: String): List<List<String>> {
+        try {
+            return checkImpl(mp, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_CHECK, arrayOf<Any?>(mp, options))
+        }
+    }
+
+    private fun checkImpl(mp: List<List<String>>, options: String): List<List<String>> {
         val o = mapOpts(options, "fold", "header")
         val ent = loadMap(mp, o.header, "map")
         val fold = o.fold
@@ -290,6 +331,14 @@ object CodeMap {
     /** 変換表の循環を見つける（番号|コード）。 */
     @JvmStatic
     fun findCycles(mp: List<List<String>>, options: String): List<List<String>> {
+        try {
+            return findCyclesImpl(mp, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_FIND_CYCLES, arrayOf<Any?>(mp, options))
+        }
+    }
+
+    private fun findCyclesImpl(mp: List<List<String>>, options: String): List<List<String>> {
         val o = mapOpts(options, "fold", "header")
         val edges = graph(loadMap(mp, o.header, "map"), o.fold)
         val sc = scc(edges)
@@ -312,6 +361,14 @@ object CodeMap {
     /** 多対 1（別の旧コードが同じ新コードになる）を見つける（新|旧）。 */
     @JvmStatic
     fun manyToOne(mp: List<List<String>>, options: String): List<List<String>> {
+        try {
+            return manyToOneImpl(mp, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_MANY_TO_ONE, arrayOf<Any?>(mp, options))
+        }
+    }
+
+    private fun manyToOneImpl(mp: List<List<String>>, options: String): List<List<String>> {
         val o = mapOpts(options, "fold", "header")
         val byNew = TreeMap<String, TreeSet<String>>(MigrateCore.CP_ORDER)
         for (e in loadMap(mp, o.header, "map")) {
@@ -329,6 +386,14 @@ object CodeMap {
     /** 1 対多（同じ旧コードに別の新コードがある）を見つける（旧|新）。 */
     @JvmStatic
     fun oneToMany(mp: List<List<String>>, options: String): List<List<String>> {
+        try {
+            return oneToManyImpl(mp, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_ONE_TO_MANY, arrayOf<Any?>(mp, options))
+        }
+    }
+
+    private fun oneToManyImpl(mp: List<List<String>>, options: String): List<List<String>> {
         val o = mapOpts(options, "fold", "header")
         val byOld = TreeMap<String, TreeSet<String>>(MigrateCore.CP_ORDER)
         for (e in loadMap(mp, o.header, "map")) {
@@ -346,6 +411,14 @@ object CodeMap {
     /** 新から旧への表にひっくり返す。 */
     @JvmStatic
     fun invert(mp: List<List<String>>, options: String): List<List<String>> {
+        try {
+            return invertImpl(mp, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_INVERT, arrayOf<Any?>(mp, options))
+        }
+    }
+
+    private fun invertImpl(mp: List<List<String>>, options: String): List<List<String>> {
         val o = mapOpts(options, "dup", "header")
         val order = ArrayList<String>()
         val olds = HashMap<String, MutableList<String>>()
@@ -373,6 +446,14 @@ object CodeMap {
     /** 変換表に無いコード（抜け）を探す。 */
     @JvmStatic
     fun unmapped(codes: List<String>, mp: List<List<String>>, options: String): List<String> {
+        try {
+            return unmappedImpl(codes, mp, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_UNMAPPED, arrayOf<Any?>(codes, mp, options))
+        }
+    }
+
+    private fun unmappedImpl(codes: List<String>, mp: List<List<String>>, options: String): List<String> {
         val o = mapOpts(options, "fold", "header")
         if (codes.size > MAX_LIST) throw HikariKitError.range("範囲の外です", CodemapErrorCodes.LIST_TOO_LONG)
         val keys = HashSet<String>()
@@ -392,6 +473,14 @@ object CodeMap {
     /** 使われていない旧コードを探す。 */
     @JvmStatic
     fun unused(codes: List<String>, mp: List<List<String>>, options: String): List<String> {
+        try {
+            return unusedImpl(codes, mp, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_UNUSED, arrayOf<Any?>(codes, mp, options))
+        }
+    }
+
+    private fun unusedImpl(codes: List<String>, mp: List<List<String>>, options: String): List<String> {
         val o = mapOpts(options, "fold", "header")
         if (codes.size > MAX_LIST) throw HikariKitError.range("範囲の外です", CodemapErrorCodes.LIST_TOO_LONG)
         val used = HashSet<String>()
@@ -411,6 +500,14 @@ object CodeMap {
     /** 2 つの変換表をつなぐ（旧→中間→新）。 */
     @JvmStatic
     fun compose(a: List<List<String>>, b: List<List<String>>, options: String): List<List<String>> {
+        try {
+            return composeImpl(a, b, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_COMPOSE, arrayOf<Any?>(a, b, options))
+        }
+    }
+
+    private fun composeImpl(a: List<List<String>>, b: List<List<String>>, options: String): List<List<String>> {
         val o = mapOpts(options, "unmatched", "dup", "fold")
         val idx = index(loadMap(b, 0, "b"), o.fold)
         val out = ArrayList<List<String>>()

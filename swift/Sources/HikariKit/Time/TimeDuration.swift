@@ -46,13 +46,16 @@ public enum TimeDuration {
     }
 
     /// 時間の書き方（1:30・1時間30分・90分・1.5時間 など）→ 分。読めない形は !PARSE、割り切れない小数は !INVALID、99999 時間 59 分の外は !RANGE
-    public static func parse(_ text: String) throws -> Int {
+    public static func parse(_ text: String) throws -> Int { do {
         let v = try durationMinutes(text)
         if v > durMax { throw BizError.range("時間が大きすぎます", errorCode: TimeErrorCodes.durationOutOfRange) }
         return v
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_DURATION_PARSE, [text])
+        }
     }
 
-    public static func format(_ minutes: Int, _ style: Int) throws -> String {
+    public static func format(_ minutes: Int, _ style: Int) throws -> String { do {
         if style < 0 || style > 3 { throw BizError.invalid("書き方の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         if minutes < 0 || minutes > durMax { throw BizError.range("分は 0〜5999999 です", errorCode: TimeErrorCodes.durationOutOfRange) }
         let h = minutes / 60
@@ -65,9 +68,12 @@ public enum TimeDuration {
             if h == 0 { return "\(m)分" }
             return m == 0 ? "\(h)時間" : "\(h)時間\(m)分"
         }
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_DURATION_FORMAT, [minutes, style])
+        }
     }
 
-    public static func toDecimal(_ minutes: Int, _ digits: Int, _ mode: Int) throws -> String {
+    public static func toDecimal(_ minutes: Int, _ digits: Int, _ mode: Int) throws -> String { do {
         try Bz.checkRoundMode(mode)
         if digits < 0 || digits > 4 { throw BizError.invalid("桁数は 0〜4 です", errorCode: TimeErrorCodes.badDecimalDigits) }
         if minutes < 0 || minutes > durMax { throw BizError.range("分は 0〜5999999 です", errorCode: TimeErrorCodes.durationOutOfRange) }
@@ -75,9 +81,12 @@ public enum TimeDuration {
         let v = try Bz.roundDiv(minutes * d, 60, mode)
         if digits == 0 { return String(v) }
         return "\(v / d)." + Txt.zpad(v % d, digits)
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_DURATION_TO_DECIMAL, [minutes, digits, mode])
+        }
     }
 
-    public static func fromDecimal(_ text: String, _ mode: Int) throws -> Int {
+    public static func fromDecimal(_ text: String, _ mode: Int) throws -> Int { do {
         try Bz.checkRoundMode(mode)
         let s = TimeText.read(text)
         let (ip, dot, fp) = s.partition(cps("."))
@@ -87,9 +96,12 @@ public enum TimeDuration {
         let d = try Bz.pow10(fp.count)
         let f = dot.isEmpty ? 0 : fp.atoi
         return try Bz.roundDiv((ip.atoi * d + f) * 60, d, mode)
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_DURATION_FROM_DECIMAL, [text, mode])
+        }
     }
 
-    public static func hmsToSeconds(_ text: String) throws -> Int {
+    public static func hmsToSeconds(_ text: String) throws -> Int { do {
         let s = TimeText.read(text)
         let parts = s.splitBy(cps(":"))
         if parts.count != 3 { throw BizError.parse("読み取れません", errorCode: TimeErrorCodes.unreadable) }
@@ -99,17 +111,26 @@ public enum TimeDuration {
         }
         if m.atoi > 59 || sec.atoi > 59 { throw BizError.invalid("分・秒は 00〜59 です", errorCode: TimeErrorCodes.minuteOver59) }
         return h.atoi * 3600 + m.atoi * 60 + sec.atoi
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_DURATION_HMS_TO_SECONDS, [text])
+        }
     }
 
-    public static func secondsToHms(_ seconds: Int) throws -> String {
+    public static func secondsToHms(_ seconds: Int) throws -> String { do {
         if seconds < 0 || seconds > secMax { throw BizError.range("秒は 0〜359999999 です", errorCode: TimeErrorCodes.durationOutOfRange) }
         return "\(seconds / 3600):" + Txt.zpad(seconds / 60 % 60, 2) + ":" + Txt.zpad(seconds % 60, 2)
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_DURATION_SECONDS_TO_HMS, [seconds])
+        }
     }
 
-    public static func roundMinutes(_ minutes: Int, _ unit: Int, _ mode: Int) throws -> Int {
+    public static func roundMinutes(_ minutes: Int, _ unit: Int, _ mode: Int) throws -> Int { do {
         try Bz.checkRoundMode(mode)
         if unit < 1 || unit > 1440 { throw BizError.invalid("単位は 1〜1440 分です", errorCode: TimeErrorCodes.badRoundUnit) }
         if minutes < 0 || minutes > durMax { throw BizError.range("分は 0〜5999999 です", errorCode: TimeErrorCodes.durationOutOfRange) }
         return try Bz.roundDiv(minutes, unit, mode) * unit
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_DURATION_ROUND_MINUTES, [minutes, unit, mode])
+        }
     }
 }

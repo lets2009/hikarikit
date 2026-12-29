@@ -37,7 +37,7 @@ public enum TextCheckClean {
         if scope != 0 && scope != 1 { throw BizError.invalid("空白の範囲の番号が不正です", errorCode: ComErrorCodes.badEnum) }
     }
 
-    public static func trim(_ s: String, _ scope: Int, _ mode: Int) throws -> String {
+    public static func trim(_ s: String, _ scope: Int, _ mode: Int) throws -> String { do {
         try checkScope(scope)
         if mode < 0 || mode > 2 { throw BizError.invalid("取り除く側の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let rs = cps(s)
@@ -46,9 +46,12 @@ public enum TextCheckClean {
         if mode == 0 || mode == 1 { while a < b && isWs(rs[a].value, scope) { a += 1 } }
         if mode == 0 || mode == 2 { while b > a && isWs(rs[b - 1].value, scope) { b -= 1 } }
         return str(rs[a..<b])
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_CLEAN_TRIM, [s, scope, mode])
+        }
     }
 
-    public static func squeezeSpaces(_ s: String, _ scope: Int, _ keep: Int) throws -> String {
+    public static func squeezeSpaces(_ s: String, _ scope: Int, _ keep: Int) throws -> String { do {
         try checkScope(scope)
         if keep != 0 && keep != 1 { throw BizError.invalid("残し方の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let rs = cps(s)
@@ -66,9 +69,12 @@ public enum TextCheckClean {
             }
         }
         return str(out)
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_CLEAN_SQUEEZE_SPACES, [s, scope, keep])
+        }
     }
 
-    public static func normalizeNewline(_ s: String, _ style: Int) throws -> String {
+    public static func normalizeNewline(_ s: String, _ style: Int) throws -> String { do {
         if style < 0 || style > 2 { throw BizError.invalid("改行の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let nl: Cps = [cps("\r\n"), cps("\n"), cps("\r")][style]
         let rs = cps(s)
@@ -87,6 +93,9 @@ public enum TextCheckClean {
             }
         }
         return str(b)
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_CLEAN_NORMALIZE_NEWLINE, [s, style])
+        }
     }
 
     public static func hasBom(_ s: String) throws -> Bool { s.unicodeScalars.first == bom }
@@ -105,9 +114,12 @@ public enum TextCheckClean {
         return String(u)
     }
 
-    public static func removeControl(_ s: String, _ flags: Int) throws -> String {
+    public static func removeControl(_ s: String, _ flags: Int) throws -> String { do {
         try C.flagsOk(flags, 15)
         return str(s.unicodeScalars.filter { !C.isCtl($0.value, flags) })
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_CLEAN_REMOVE_CONTROL, [s, flags])
+        }
     }
 }
 
@@ -167,7 +179,7 @@ public enum TextCheckKind {
     private static let atext = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&'*+-/=?^_`{|}~".unicodeScalars)
     private static let labelSet = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-".unicodeScalars)
 
-    public static func isZenkakuKana(_ s: String, _ flags: Int) throws -> Bool {
+    public static func isZenkakuKana(_ s: String, _ flags: Int) throws -> Bool { do {
         try C.flagsOk(flags, 3)
         if s.isEmpty { return false }
         for c in s.unicodeScalars {
@@ -176,9 +188,12 @@ public enum TextCheckKind {
             return false
         }
         return true
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_KIND_IS_ZENKAKU_KANA, [s, flags])
+        }
     }
 
-    public static func isHankakuKana(_ s: String, _ flags: Int) throws -> Bool {
+    public static func isHankakuKana(_ s: String, _ flags: Int) throws -> Bool { do {
         try C.flagsOk(flags, 7)
         if s.isEmpty { return false }
         for c in s.unicodeScalars {
@@ -188,9 +203,12 @@ public enum TextCheckKind {
             return false
         }
         return true
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_KIND_IS_HANKAKU_KANA, [s, flags])
+        }
     }
 
-    public static func isHiragana(_ s: String, _ flags: Int) throws -> Bool {
+    public static func isHiragana(_ s: String, _ flags: Int) throws -> Bool { do {
         try C.flagsOk(flags, 3)
         if s.isEmpty { return false }
         for c in s.unicodeScalars {
@@ -199,6 +217,9 @@ public enum TextCheckKind {
             return false
         }
         return true
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_KIND_IS_HIRAGANA, [s, flags])
+        }
     }
 
     private static func isAlnumImpl(_ s: String, _ width: Int, _ letters: Bool) throws -> Bool {
@@ -207,8 +228,16 @@ public enum TextCheckKind {
         return s.unicodeScalars.allSatisfy { alnumCh($0.value, width, letters) }
     }
 
-    public static func isAlnum(_ s: String, _ width: Int) throws -> Bool { try isAlnumImpl(s, width, true) }
-    public static func isDigits(_ s: String, _ width: Int) throws -> Bool { try isAlnumImpl(s, width, false) }
+    public static func isAlnum(_ s: String, _ width: Int) throws -> Bool { do { return try isAlnumImpl(s, width, true)
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_KIND_IS_ALNUM, [s, width])
+        }
+    }
+    public static func isDigits(_ s: String, _ width: Int) throws -> Bool { do { return try isAlnumImpl(s, width, false)
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_KIND_IS_DIGITS, [s, width])
+        }
+    }
 
     public static func findPlatformDependent(_ s: String) throws -> Int {
         for (i, c) in s.unicodeScalars.enumerated() {
@@ -217,13 +246,16 @@ public enum TextCheckKind {
         return -1
     }
 
-    public static func jisLevel(_ ch: String) throws -> Int {
+    public static func jisLevel(_ ch: String) throws -> Int { do {
         let u = cps(ch)
         if u.count != 1 { throw BizError.invalid("1 文字ではありません", errorCode: TextCheckErrorCodes.notOneChar) }
         return level(u[0])
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_KIND_JIS_LEVEL, [ch])
+        }
     }
 
-    public static func isJisX0208(_ s: String, _ maxLevel: Int, _ singleByte: Bool) throws -> Bool {
+    public static func isJisX0208(_ s: String, _ maxLevel: Int, _ singleByte: Bool) throws -> Bool { do {
         if maxLevel != 1 && maxLevel != 2 { throw BizError.invalid("水準が不正です", errorCode: TextCheckErrorCodes.badLevel) }
         if s.isEmpty { return false }
         for c in s.unicodeScalars {
@@ -235,6 +267,9 @@ public enum TextCheckKind {
             }
         }
         return true
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_KIND_IS_JIS_X0208, [s, maxLevel, singleByte])
+        }
     }
 
     public static func findNonbmp(_ s: String) throws -> Int {
@@ -243,17 +278,27 @@ public enum TextCheckKind {
 
     public static func countNonbmp(_ s: String) throws -> Int { s.unicodeScalars.filter { $0.value >= 0x10000 }.count }
 
-    public static func findControl(_ s: String, _ flags: Int) throws -> Int {
+    public static func findControl(_ s: String, _ flags: Int) throws -> Int { do {
         try C.flagsOk(flags, 15)
         return s.unicodeScalars.enumerated().first { C.isCtl($0.element.value, flags) }?.offset ?? -1
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_KIND_FIND_CONTROL, [s, flags])
+        }
     }
 
-    public static func isPostalCode(_ s: String, _ style: Int) throws -> Bool { try postalDigits(s, style) != nil }
+    public static func isPostalCode(_ s: String, _ style: Int) throws -> Bool { do { return try postalDigits(s, style) != nil
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_KIND_IS_POSTAL_CODE, [s, style])
+        }
+    }
 
-    public static func formatPostalCode(_ s: String, _ hyphen: Bool) throws -> String {
+    public static func formatPostalCode(_ s: String, _ hyphen: Bool) throws -> String { do {
         guard let d = try postalDigits(s, 2) else { throw BizError.invalid("郵便番号の形ではありません", errorCode: TextCheckErrorCodes.badPostalFormat) }
         if hyphen { return str(d[0..<3]) + "-" + str(d[3...]) }
         return str(d)
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_KIND_FORMAT_POSTAL_CODE, [s, hyphen])
+        }
     }
 
     public static func isEmail(_ s: String, _ legacy: Bool) throws -> Bool {
@@ -275,7 +320,7 @@ public enum TextCheckKind {
         return !last.allSatisfy({ $0.value >= 0x30 && $0.value <= 0x39 })
     }
 
-    public static func isKanaName(_ s: String, _ kind: Int, _ sep: Int) throws -> Bool {
+    public static func isKanaName(_ s: String, _ kind: Int, _ sep: Int) throws -> Bool { do {
         if kind < 0 || kind > 2 || sep < 0 || sep > 2 { throw BizError.invalid("種類・区切りの番号が不正です", errorCode: ComErrorCodes.badEnum) }
         func ok(_ o: UInt32) -> Bool { kind == 0 ? zkana(o) : (kind == 1 ? hkana(o) : hira(o)) }
         func part(_ p: ArraySlice<Unicode.Scalar>) -> Bool { !p.isEmpty && p.allSatisfy { ok($0.value) } }
@@ -285,5 +330,8 @@ public enum TextCheckKind {
         if spaces.count != 1 || sep == 1 { return false }
         let i = spaces[0]
         return part(rs[..<i]) && part(rs[(i + 1)...])
+        } catch let lookError {
+            throw lookAt(lookError, TextCheckErrorCodes.LOOK_KIND_IS_KANA_NAME, [s, kind, sep])
+        }
     }
 }

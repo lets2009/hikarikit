@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.stats
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
@@ -147,11 +148,25 @@ object Stats {
 
     /** 件数。 */
     @JvmStatic
-    fun count(values: List<String>): Long = parseDlist(values).xs.size.toLong()
+    fun count(values: List<String>): Long = try {
+        countImpl(values)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_COUNT, arrayOf<Any?>(values))
+    }
+
+    private fun countImpl(values: List<String>): Long = parseDlist(values).xs.size.toLong()
 
     /** 合計（答えが 64 ビットを超えたら RANGE）。 */
     @JvmStatic
     fun sum(values: List<String>): String {
+        try {
+            return sumImpl(values)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_SUM, arrayOf<Any?>(values))
+        }
+    }
+
+    private fun sumImpl(values: List<String>): String {
         val l = parseDlist(values)
         return fmtAns(total(l.xs), l.s)
     }
@@ -159,6 +174,14 @@ object Stats {
     /** 最小値。値が無ければ null。 */
     @JvmStatic
     fun min(values: List<String>): String? {
+        try {
+            return minImpl(values)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_MIN, arrayOf<Any?>(values))
+        }
+    }
+
+    private fun minImpl(values: List<String>): String? {
         val l = parseDlist(values)
         if (l.xs.isEmpty()) return null
         return fmtDec(l.xs.minOrNull()!!, l.s)
@@ -167,6 +190,14 @@ object Stats {
     /** 最大値。値が無ければ null。 */
     @JvmStatic
     fun max(values: List<String>): String? {
+        try {
+            return maxImpl(values)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_MAX, arrayOf<Any?>(values))
+        }
+    }
+
+    private fun maxImpl(values: List<String>): String? {
         val l = parseDlist(values)
         if (l.xs.isEmpty()) return null
         return fmtDec(l.xs.maxOrNull()!!, l.s)
@@ -175,6 +206,14 @@ object Stats {
     /** 範囲（最大 − 最小）。値が無ければ null。 */
     @JvmStatic
     fun range(values: List<String>): String? {
+        try {
+            return rangeImpl(values)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_RANGE, arrayOf<Any?>(values))
+        }
+    }
+
+    private fun rangeImpl(values: List<String>): String? {
         val l = parseDlist(values)
         if (l.xs.isEmpty()) return null
         return fmtDec(l.xs.maxOrNull()!!.subtract(l.xs.minOrNull()!!), l.s)
@@ -183,6 +222,14 @@ object Stats {
     /** 平均。値が無ければ null。 */
     @JvmStatic
     fun mean(values: List<String>, digits: Int, mode: Int): String? {
+        try {
+            return meanImpl(values, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_MEAN, arrayOf<Any?>(values, digits, mode))
+        }
+    }
+
+    private fun meanImpl(values: List<String>, digits: Int, mode: Int): String? {
         val l = parseDlist(values)
         val d = pDigits(digits)
         val m = pMode(mode)
@@ -193,6 +240,14 @@ object Stats {
     /** 中央値。値が無ければ null。 */
     @JvmStatic
     fun median(values: List<String>, digits: Int, mode: Int): String? {
+        try {
+            return medianImpl(values, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_MEDIAN, arrayOf<Any?>(values, digits, mode))
+        }
+    }
+
+    private fun medianImpl(values: List<String>, digits: Int, mode: Int): String? {
         val l = parseDlist(values)
         val d = pDigits(digits)
         val m = pMode(mode)
@@ -218,6 +273,14 @@ object Stats {
     /** 最頻値（tie 0 は小さい方、1 は大きい方）。全部が 1 回ずつなら null。 */
     @JvmStatic
     fun mode(values: List<String>, tie: Int): String? {
+        try {
+            return modeImpl(values, tie)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_MODE, arrayOf<Any?>(values, tie))
+        }
+    }
+
+    private fun modeImpl(values: List<String>, tie: Int): String? {
         val l = parseDlist(values)
         val t = needFlag(tie)
         if (l.xs.isEmpty()) return null
@@ -228,6 +291,14 @@ object Stats {
     /** 最頻値の一覧（昇順）。全部が 1 回ずつなら null。 */
     @JvmStatic
     fun modes(values: List<String>): List<String>? {
+        try {
+            return modesImpl(values)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_MODES, arrayOf<Any?>(values))
+        }
+    }
+
+    private fun modesImpl(values: List<String>): List<String>? {
         val l = parseDlist(values)
         if (l.xs.isEmpty()) return null
         val cands = modeCands(l.xs) ?: return null
@@ -237,6 +308,14 @@ object Stats {
     /** 分位（方法 1〜9）。p は 0〜1 の小数（小数点以下 4 桁まで）。値が無ければ null。 */
     @JvmStatic
     fun quantile(values: List<String>, p: String, method: Int, digits: Int, mode: Int): String? {
+        try {
+            return quantileImpl(values, p, method, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_QUANTILE, arrayOf<Any?>(values, p, method, digits, mode))
+        }
+    }
+
+    private fun quantileImpl(values: List<String>, p: String, method: Int, digits: Int, mode: Int): String? {
         val l = parseDlist(values)
         val pr = parseP(p)
         val meth = needMethod(method)
@@ -250,6 +329,14 @@ object Stats {
     /** 四分位範囲（第 3 四分位 − 第 1 四分位）。値が無ければ null。 */
     @JvmStatic
     fun iqr(values: List<String>, method: Int, digits: Int, mode: Int): String? {
+        try {
+            return iqrImpl(values, method, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_IQR, arrayOf<Any?>(values, method, digits, mode))
+        }
+    }
+
+    private fun iqrImpl(values: List<String>, method: Int, digits: Int, mode: Int): String? {
         val l = parseDlist(values)
         val meth = needMethod(method)
         val d = pDigits(digits)
@@ -265,6 +352,14 @@ object Stats {
     /** 分散（kind 0 は母分散、1 は不偏分散）。 */
     @JvmStatic
     fun variance(values: List<String>, kind: Int, digits: Int, mode: Int): String? {
+        try {
+            return varianceImpl(values, kind, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_VARIANCE, arrayOf<Any?>(values, kind, digits, mode))
+        }
+    }
+
+    private fun varianceImpl(values: List<String>, kind: Int, digits: Int, mode: Int): String? {
         val l = parseDlist(values)
         val k = needFlag(kind)
         val d = pDigits(digits)
@@ -278,6 +373,14 @@ object Stats {
     /** 標準偏差（kind 0 は母集団、1 は不偏）。 */
     @JvmStatic
     fun stddev(values: List<String>, kind: Int, digits: Int, mode: Int): String? {
+        try {
+            return stddevImpl(values, kind, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_STDDEV, arrayOf<Any?>(values, kind, digits, mode))
+        }
+    }
+
+    private fun stddevImpl(values: List<String>, kind: Int, digits: Int, mode: Int): String? {
         val l = parseDlist(values)
         val k = needFlag(kind)
         val d = pDigits(digits)
@@ -291,6 +394,14 @@ object Stats {
     /** 共分散。件数が違えば INVALID。 */
     @JvmStatic
     fun covariance(xsIn: List<String>, ysIn: List<String>, kind: Int, digits: Int, mode: Int): String? {
+        try {
+            return covarianceImpl(xsIn, ysIn, kind, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_COVARIANCE, arrayOf<Any?>(xsIn, ysIn, kind, digits, mode))
+        }
+    }
+
+    private fun covarianceImpl(xsIn: List<String>, ysIn: List<String>, kind: Int, digits: Int, mode: Int): String? {
         val x = parseDlist(xsIn)
         val y = parseDlist(ysIn)
         val k = needFlag(kind)
@@ -316,6 +427,14 @@ object Stats {
     /** 加重平均。重みの合計が 0 なら null。 */
     @JvmStatic
     fun weightedMean(values: List<String>, weights: List<String>, digits: Int, mode: Int): String? {
+        try {
+            return weightedMeanImpl(values, weights, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_WEIGHTED_MEAN, arrayOf<Any?>(values, weights, digits, mode))
+        }
+    }
+
+    private fun weightedMeanImpl(values: List<String>, weights: List<String>, digits: Int, mode: Int): String? {
         val x = parseDlist(values)
         val w = parseDlist(weights)
         val d = pDigits(digits)
@@ -335,6 +454,14 @@ object Stats {
     /** 平方根。負の値は INVALID。 */
     @JvmStatic
     fun sqrt(value: String, digits: Int, mode: Int): String {
+        try {
+            return sqrtImpl(value, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_SQRT, arrayOf<Any?>(value, digits, mode))
+        }
+    }
+
+    private fun sqrtImpl(value: String, digits: Int, mode: Int): String {
         val v = parseDec(value)
         val d = pDigits(digits)
         val m = pMode(mode)
@@ -345,6 +472,14 @@ object Stats {
     /** 端数処理（小数点以下 digits 桁に）。 */
     @JvmStatic
     fun round(value: String, digits: Int, mode: Int): String {
+        try {
+            return roundImpl(value, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_ROUND, arrayOf<Any?>(value, digits, mode))
+        }
+    }
+
+    private fun roundImpl(value: String, digits: Int, mode: Int): String {
         val v = parseDec(value)
         val d = pDigits(digits)
         val m = pMode(mode)

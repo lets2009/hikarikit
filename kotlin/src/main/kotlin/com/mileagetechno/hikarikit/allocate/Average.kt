@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.allocate
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.Decimal
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
@@ -59,6 +60,14 @@ object Average {
      */
     @JvmStatic
     fun weighted(prices: List<String>, quantities: List<String>, scale: Int, rounding: Int): String {
+        try {
+            return weightedImpl(prices, quantities, scale, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_AVERAGE_WEIGHTED, arrayOf<Any?>(prices, quantities, scale, rounding))
+        }
+    }
+
+    private fun weightedImpl(prices: List<String>, quantities: List<String>, scale: Int, rounding: Int): String {
         Dec.checkEnum(rounding, 4)
         val pr = Dec.parseDecList(prices, 12, 6)
         val qs = Dec.parseDecList(quantities, 12, 6)
@@ -87,6 +96,14 @@ object Average {
      */
     @JvmStatic
     fun moving(rows: List<List<String>>, priceScale: Int, rounding: Int): List<List<String>> {
+        try {
+            return movingImpl(rows, priceScale, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_AVERAGE_MOVING, arrayOf<Any?>(rows, priceScale, rounding))
+        }
+    }
+
+    private fun movingImpl(rows: List<List<String>>, priceScale: Int, rounding: Int): List<List<String>> {
         Dec.checkEnum(rounding, 4)
         Dec.needItems(rows)
         val ps = priceScale
@@ -118,6 +135,14 @@ object Average {
     /** 総平均法。rows は {"I", 数量, 金額} の表（期首の繰越も I）。結果は {平均単価, 払出金額, 期末数量, 期末金額}（文字列）。 */
     @JvmStatic
     fun total(rows: List<List<String>>, issueQty: String, priceScale: Int, rounding: Int): List<String> {
+        try {
+            return totalImpl(rows, issueQty, priceScale, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_AVERAGE_TOTAL, arrayOf<Any?>(rows, issueQty, priceScale, rounding))
+        }
+    }
+
+    private fun totalImpl(rows: List<List<String>>, issueQty: String, priceScale: Int, rounding: Int): List<String> {
         Dec.checkEnum(rounding, 4)
         Dec.needItems(rows)
         val iqv = Dec.parseDec(issueQty)

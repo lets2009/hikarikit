@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 
 namespace MileageTechno.HikariKit.Number
@@ -39,17 +40,24 @@ namespace MileageTechno.HikariKit.Number
         /// <param name="body">第 1〜5 桁</param>
         public static int LocalGovernmentCodeCheckDigit(string body)
         {
-            if (!IsDigits(body, 5))
+            try
             {
-                throw new HikariKitNumberException("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: " + (body ?? "null"), NumberErrorCodes.BadPublicCodeBody);
+                if (!IsDigits(body, 5))
+                {
+                    throw new HikariKitNumberException("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください", NumberErrorCodes.BadPublicCodeBody);
+                }
+                int[] w = { 6, 5, 4, 3, 2 };
+                int sum = 0;
+                for (int i = 0; i < 5; i++)
+                {
+                    sum += (body[i] - '0') * w[i];
+                }
+                return (11 - sum % 11) % 10;
             }
-            int[] w = { 6, 5, 4, 3, 2 };
-            int sum = 0;
-            for (int i = 0; i < 5; i++)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumberErrorCodes.LookPublicCodesLocalGovernmentCodeCheckDigit, new object[] { body }))
             {
-                sum += (body[i] - '0') * w[i];
+                throw;
             }
-            return (11 - sum % 11) % 10;
         }
 
         /// <summary>全国地方公共団体コード（6 桁。都道府県番号 01〜47）として正しいか</summary>
@@ -71,12 +79,19 @@ namespace MileageTechno.HikariKit.Number
         /// <param name="body">先頭 12 桁（例 "B14821234567"）</param>
         public static int SchoolCodeCheckDigit(string body)
         {
-            if (body == null || body.Length != 12 || body[0] < 'A' || body[0] > 'H'
-                || !IsDigits(body.Substring(1), 11))
+            try
             {
-                throw new HikariKitNumberException("学校コードの先頭 12 桁が不正です: " + (body ?? "null"), NumberErrorCodes.BadPublicCodeBody);
+                if (body == null || body.Length != 12 || body[0] < 'A' || body[0] > 'H'
+                    || !IsDigits(body.Substring(1), 11))
+                {
+                    throw new HikariKitNumberException("学校コードの先頭 12 桁が不正です", NumberErrorCodes.BadPublicCodeBody);
+                }
+                return SchoolCd(body, true);
             }
-            return SchoolCd(body, true);
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumberErrorCodes.LookPublicCodesSchoolCodeCheckDigit, new object[] { body }))
+            {
+                throw;
+            }
         }
 
         /// <summary>学校コード（13 桁）として正しいか（文部科学省の資料どおりの計算だけを正しいとする）</summary>
@@ -144,17 +159,24 @@ namespace MileageTechno.HikariKit.Number
         /// <param name="body">検証番号を除いた 7 桁（国民健康保険は 5 桁）</param>
         public static int InsurerNumberCheckDigit(string body)
         {
-            if (!IsDigits(body, 7) && !IsDigits(body, 5))
+            try
             {
-                throw new HikariKitNumberException("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: " + (body ?? "null"), NumberErrorCodes.BadPublicCodeBody);
+                if (!IsDigits(body, 7) && !IsDigits(body, 5))
+                {
+                    throw new HikariKitNumberException("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください", NumberErrorCodes.BadPublicCodeBody);
+                }
+                int sum = 0;
+                for (int n = 1; n <= body.Length; n++)
+                {
+                    int p = (body[body.Length - n] - '0') * (n % 2 == 1 ? 2 : 1);
+                    sum += p / 10 + p % 10;
+                }
+                return (10 - sum % 10) % 10;
             }
-            int sum = 0;
-            for (int n = 1; n <= body.Length; n++)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumberErrorCodes.LookPublicCodesInsurerNumberCheckDigit, new object[] { body }))
             {
-                int p = (body[body.Length - n] - '0') * (n % 2 == 1 ? 2 : 1);
-                sum += p / 10 + p % 10;
+                throw;
             }
-            return (10 - sum % 10) % 10;
         }
 
         /// <summary>保険者番号（8 桁。国民健康保険は 6 桁）として正しいか</summary>

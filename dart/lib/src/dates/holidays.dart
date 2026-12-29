@@ -1,6 +1,7 @@
 import 'hikarikit_date_exception.dart';
 import 'ymd.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 日本の祝日・休日。
 ///
@@ -21,6 +22,15 @@ abstract final class Holidays {
 
   /// 祝日・休日の名称。祝日でなければ null。範囲外は [DateErrorKind.range]
   static String? nameOf(Ymd date) {
+    try {
+      return _origNameOf(date);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesErrorLook.holidaysNameOf, [lookDate(date)]);
+      rethrow;
+    }
+  }
+
+  static String? _origNameOf(Ymd date) {
     _checkRange(date);
     final name = _national(date);
     if (name != null) {
@@ -53,12 +63,21 @@ abstract final class Holidays {
   }
 
   /// 祝日・休日なら true。範囲外は [DateErrorKind.range]
-  static bool isHoliday(Ymd date) => nameOf(date) != null;
+  static bool isHoliday(Ymd date) {
+    try {
+      return _origIsHoliday(date);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesErrorLook.holidaysIsHoliday, [lookDate(date)]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsHoliday(Ymd date) => nameOf(date) != null;
 
   static void _checkRange(Ymd date) {
     if (date.year < minYear || date.year > maxYear) {
       throw HikariKitDateException(DateErrorKind.range,
-          '祝日は $minYear〜$maxYear 年だけ扱えます: $date', DatesErrorCodes.holidayYearOutOfRange);
+          '祝日は $minYear〜$maxYear 年だけ扱えます', DatesErrorCodes.holidayYearOutOfRange);
     }
   }
 

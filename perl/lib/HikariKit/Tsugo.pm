@@ -3,6 +3,7 @@ package HikariKit::Tsugo;
 # 名寄せ（HikariKit::Nayose）に依存する。浮動小数点は使わない。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::Tsugo::ErrorCodes;
 use utf8;
 
@@ -232,7 +233,7 @@ sub summary {
     my ($rows) = @_;
     my %c = map { $_ => 0 } @STATUSES;
     for my $r (@$rows) {
-        _bad('状態が不正です: ' . (defined $r->{status} ? $r->{status} : ''), HikariKit::Tsugo::ErrorCodes::BAD_STATUS) unless defined $r->{status} && exists $c{ $r->{status} };
+        _bad('状態が不正です', HikariKit::Tsugo::ErrorCodes::BAD_STATUS) unless defined $r->{status} && exists $c{ $r->{status} };
         $c{ $r->{status} }++;
     }
     return join('|', map { "$_ $c{$_}" } @STATUSES);
@@ -283,5 +284,12 @@ sub find {
     }
     return [];
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Tsugo',
+    find => [HikariKit::Tsugo::ErrorCodes::LOOK_COMBINATION_FIND, HikariKit::Tsugo::ErrorCodes::LOOK_COMBINATION_FIND_T],
+    reconcile => [HikariKit::Tsugo::ErrorCodes::LOOK_MATCH_RECONCILE, HikariKit::Tsugo::ErrorCodes::LOOK_MATCH_RECONCILE_T],
+    summary => [HikariKit::Tsugo::ErrorCodes::LOOK_MATCH_SUMMARY, HikariKit::Tsugo::ErrorCodes::LOOK_MATCH_SUMMARY_T],
+);
 
 1;

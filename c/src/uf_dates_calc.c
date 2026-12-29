@@ -13,6 +13,8 @@
 #include "uf_error.h"
 #include "uf_date_errors.h"
 #include "uf_dates_calc_errors.h"
+#include "uf_look.h"
+#include "uf_dates_calc_look.h"
 
 typedef long long ll;
 
@@ -255,7 +257,7 @@ static int need_year(ll y) { return (y < 1 || y > 9999) ? uf_fail(UF_ERR_RANGE, 
 /* 曜日                                                                   */
 /* ====================================================================== */
 
-int uf_calc_weekday(uf_ymd d, int style, int *out)
+static int uf_calc_weekday_body(uf_ymd d, int style, int *out)
 {
     int w;
     ORD_OF(d, n);
@@ -265,7 +267,14 @@ int uf_calc_weekday(uf_ymd d, int style, int *out)
     return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
 }
 
-int uf_calc_weekday_name(uf_ymd d, int style, char *buf, size_t size)
+int uf_calc_weekday(uf_ymd d, int style, int *out)
+{
+    int rc = uf_calc_weekday_body(d, style, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_WEEKDAY, "di", (int)style);
+    return rc;
+}
+
+static int uf_calc_weekday_name_body(uf_ymd d, int style, char *buf, size_t size)
 {
     int w;
     char t[32];
@@ -280,14 +289,28 @@ int uf_calc_weekday_name(uf_ymd d, int style, char *buf, size_t size)
     }
 }
 
-int uf_calc_is_weekend(uf_ymd d, int *out)
+int uf_calc_weekday_name(uf_ymd d, int style, char *buf, size_t size)
+{
+    int rc = uf_calc_weekday_name_body(d, style, buf, size);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_WEEKDAY_NAME, "di", (int)style);
+    return rc;
+}
+
+static int uf_calc_is_weekend_body(uf_ymd d, int *out)
 {
     ORD_OF(d, n);
     *out = uf_calc_iso_wd(n) >= 6;
     return UF_OK;
 }
 
-int uf_calc_next_weekday(uf_ymd d, int weekday, int include, uf_ymd *out)
+int uf_calc_is_weekend(uf_ymd d, int *out)
+{
+    int rc = uf_calc_is_weekend_body(d, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_IS_WEEKEND, "d");
+    return rc;
+}
+
+static int uf_calc_next_weekday_body(uf_ymd d, int weekday, int include, uf_ymd *out)
 {
     ll delta;
     ORD_OF(d, n);
@@ -297,7 +320,14 @@ int uf_calc_next_weekday(uf_ymd d, int weekday, int include, uf_ymd *out)
     return uf_calc_date_of(n + delta, out);
 }
 
-int uf_calc_prev_weekday(uf_ymd d, int weekday, int include, uf_ymd *out)
+int uf_calc_next_weekday(uf_ymd d, int weekday, int include, uf_ymd *out)
+{
+    int rc = uf_calc_next_weekday_body(d, weekday, include, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_NEXT_WEEKDAY, "diB", (int)weekday, (int)include);
+    return rc;
+}
+
+static int uf_calc_prev_weekday_body(uf_ymd d, int weekday, int include, uf_ymd *out)
 {
     ll delta;
     ORD_OF(d, n);
@@ -307,7 +337,14 @@ int uf_calc_prev_weekday(uf_ymd d, int weekday, int include, uf_ymd *out)
     return uf_calc_date_of(n - delta, out);
 }
 
-int uf_calc_nth_weekday(ll year, ll month, ll n, ll weekday, uf_ymd *out)
+int uf_calc_prev_weekday(uf_ymd d, int weekday, int include, uf_ymd *out)
+{
+    int rc = uf_calc_prev_weekday_body(d, weekday, include, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_PREV_WEEKDAY, "diB", (int)weekday, (int)include);
+    return rc;
+}
+
+static int uf_calc_nth_weekday_body(ll year, ll month, ll n, ll weekday, uf_ymd *out)
 {
     long first;
     int dm, rc;
@@ -323,22 +360,43 @@ int uf_calc_nth_weekday(ll year, ll month, ll n, ll weekday, uf_ymd *out)
     return uf_calc_date_of(first + day - 1, out);
 }
 
+int uf_calc_nth_weekday(ll year, ll month, ll n, ll weekday, uf_ymd *out)
+{
+    int rc = uf_calc_nth_weekday_body(year, month, n, weekday, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_NTH_WEEKDAY, "llll", (long long)year, (long long)month, (long long)n, (long long)weekday);
+    return rc;
+}
+
 /* ====================================================================== */
 /* 足し引き                                                               */
 /* ====================================================================== */
 
-int uf_calc_add_days(uf_ymd d, ll n, uf_ymd *out)
+static int uf_calc_add_days_body(uf_ymd d, ll n, uf_ymd *out)
 {
     ORD_OF(d, o);
     if (n > MAXO || n < -MAXO) return uf_fail(UF_ERR_RANGE, UF_DATE_E_DATE_OUT_OF_RANGE);
     return uf_calc_date_of(o + n, out);
 }
 
-int uf_calc_add_weeks(uf_ymd d, ll n, uf_ymd *out)
+int uf_calc_add_days(uf_ymd d, ll n, uf_ymd *out)
+{
+    int rc = uf_calc_add_days_body(d, n, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_ADD_DAYS, "dl", (long long)n);
+    return rc;
+}
+
+static int uf_calc_add_weeks_body(uf_ymd d, ll n, uf_ymd *out)
 {
     ORD_OF(d, o);
     if (n > MAXO || n < -MAXO) return uf_fail(UF_ERR_RANGE, UF_DATE_E_DATE_OUT_OF_RANGE);
     return uf_calc_date_of(o + 7 * n, out);
+}
+
+int uf_calc_add_weeks(uf_ymd d, ll n, uf_ymd *out)
+{
+    int rc = uf_calc_add_weeks_body(d, n, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_ADD_WEEKS, "dl", (long long)n);
+    return rc;
 }
 
 /* 通日 n に k か月を足した通日（結果の範囲の検査は呼び出し側） */
@@ -356,7 +414,7 @@ static int add_months_ord(long n, ll k, int mode, ll *res)
     return UF_OK;
 }
 
-int uf_calc_add_months(uf_ymd d, ll n, int end_mode, uf_ymd *out)
+static int uf_calc_add_months_body(uf_ymd d, ll n, int end_mode, uf_ymd *out)
 {
     ll r;
     int rc;
@@ -365,7 +423,14 @@ int uf_calc_add_months(uf_ymd d, ll n, int end_mode, uf_ymd *out)
     return uf_calc_date_of(r, out);
 }
 
-int uf_calc_add_years(uf_ymd d, ll n, int leap_mode, uf_ymd *out)
+int uf_calc_add_months(uf_ymd d, ll n, int end_mode, uf_ymd *out)
+{
+    int rc = uf_calc_add_months_body(d, n, end_mode, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_ADD_MONTHS, "dli", (long long)n, (int)end_mode);
+    return rc;
+}
+
+static int uf_calc_add_years_body(uf_ymd d, ll n, int leap_mode, uf_ymd *out)
 {
     ll y2;
     int rc;
@@ -380,7 +445,14 @@ int uf_calc_add_years(uf_ymd d, ll n, int leap_mode, uf_ymd *out)
     return uf_calc_date_of(uf_calc_to_ord(y2, d.m, d.d), out);
 }
 
-int uf_calc_add_ymd(uf_ymd d, ll years, ll months, ll days, int end_mode, uf_ymd *out)
+int uf_calc_add_years(uf_ymd d, ll n, int leap_mode, uf_ymd *out)
+{
+    int rc = uf_calc_add_years_body(d, n, leap_mode, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_ADD_YEARS, "dli", (long long)n, (int)leap_mode);
+    return rc;
+}
+
+static int uf_calc_add_ymd_body(uf_ymd d, ll years, ll months, ll days, int end_mode, uf_ymd *out)
 {
     ll r, tm;
     int rc;
@@ -397,11 +469,18 @@ int uf_calc_add_ymd(uf_ymd d, ll years, ll months, ll days, int end_mode, uf_ymd
     return uf_calc_date_of(r + days, out);
 }
 
+int uf_calc_add_ymd(uf_ymd d, ll years, ll months, ll days, int end_mode, uf_ymd *out)
+{
+    int rc = uf_calc_add_ymd_body(d, years, months, days, end_mode, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_ADD_YMD, "dllli", (long long)years, (long long)months, (long long)days, (int)end_mode);
+    return rc;
+}
+
 /* ====================================================================== */
 /* 差                                                                     */
 /* ====================================================================== */
 
-int uf_calc_diff_days(uf_ymd from, uf_ymd to, ll *out)
+static int uf_calc_diff_days_body(uf_ymd from, uf_ymd to, ll *out)
 {
     ORD_OF(from, a);
     ORD_OF(to, b);
@@ -409,12 +488,26 @@ int uf_calc_diff_days(uf_ymd from, uf_ymd to, ll *out)
     return UF_OK;
 }
 
-int uf_calc_diff_weeks(uf_ymd from, uf_ymd to, ll *out)
+int uf_calc_diff_days(uf_ymd from, uf_ymd to, ll *out)
+{
+    int rc = uf_calc_diff_days_body(from, to, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_DIFF_DAYS, "dd");
+    return rc;
+}
+
+static int uf_calc_diff_weeks_body(uf_ymd from, uf_ymd to, ll *out)
 {
     ORD_OF(from, a);
     ORD_OF(to, b);
     *out = ((ll)b - a) / 7;
     return UF_OK;
+}
+
+int uf_calc_diff_weeks(uf_ymd from, uf_ymd to, ll *out)
+{
+    int rc = uf_calc_diff_weeks_body(from, to, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_DIFF_WEEKS, "dd");
+    return rc;
 }
 
 static ll diff_months_ord(long a, long b)
@@ -429,7 +522,7 @@ static ll diff_months_ord(long a, long b)
     return r <= b ? m0 : m0 - 1;
 }
 
-int uf_calc_diff_months(uf_ymd from, uf_ymd to, ll *out)
+static int uf_calc_diff_months_body(uf_ymd from, uf_ymd to, ll *out)
 {
     ORD_OF(from, a);
     ORD_OF(to, b);
@@ -437,7 +530,14 @@ int uf_calc_diff_months(uf_ymd from, uf_ymd to, ll *out)
     return UF_OK;
 }
 
-int uf_calc_diff_years(uf_ymd from, uf_ymd to, ll *out)
+int uf_calc_diff_months(uf_ymd from, uf_ymd to, ll *out)
+{
+    int rc = uf_calc_diff_months_body(from, to, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_DIFF_MONTHS, "dd");
+    return rc;
+}
+
+static int uf_calc_diff_years_body(uf_ymd from, uf_ymd to, ll *out)
 {
     ORD_OF(from, a);
     ORD_OF(to, b);
@@ -445,7 +545,14 @@ int uf_calc_diff_years(uf_ymd from, uf_ymd to, ll *out)
     return UF_OK;
 }
 
-int uf_calc_diff_ymd(uf_ymd from, uf_ymd to, ll out[3])
+int uf_calc_diff_years(uf_ymd from, uf_ymd to, ll *out)
+{
+    int rc = uf_calc_diff_years_body(from, to, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_DIFF_YEARS, "dd");
+    return rc;
+}
+
+static int uf_calc_diff_ymd_body(uf_ymd from, uf_ymd to, ll out[3])
 {
     ll m, base;
     ORD_OF(from, a);
@@ -459,25 +566,46 @@ int uf_calc_diff_ymd(uf_ymd from, uf_ymd to, ll out[3])
     return UF_OK;
 }
 
+int uf_calc_diff_ymd(uf_ymd from, uf_ymd to, ll out[3])
+{
+    int rc = uf_calc_diff_ymd_body(from, to, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_DIFF_YMD, "dd");
+    return rc;
+}
+
 /* ====================================================================== */
 /* 月・年                                                                 */
 /* ====================================================================== */
 
-int uf_calc_first_of_month(uf_ymd d, uf_ymd *out)
+static int uf_calc_first_of_month_body(uf_ymd d, uf_ymd *out)
 {
     ORD_OF(d, o);
     (void)o;
     return uf_calc_date_of(uf_calc_to_ord(d.y, d.m, 1), out);
 }
 
-int uf_calc_end_of_month(uf_ymd d, uf_ymd *out)
+int uf_calc_first_of_month(uf_ymd d, uf_ymd *out)
+{
+    int rc = uf_calc_first_of_month_body(d, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_FIRST_OF_MONTH, "d");
+    return rc;
+}
+
+static int uf_calc_end_of_month_body(uf_ymd d, uf_ymd *out)
 {
     ORD_OF(d, o);
     (void)o;
     return uf_calc_date_of(uf_calc_to_ord(d.y, d.m, uf_calc_dim(d.y, d.m)), out);
 }
 
-int uf_calc_days_in_month(ll year, ll month, ll *out)
+int uf_calc_end_of_month(uf_ymd d, uf_ymd *out)
+{
+    int rc = uf_calc_end_of_month_body(d, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_END_OF_MONTH, "d");
+    return rc;
+}
+
+static int uf_calc_days_in_month_body(ll year, ll month, ll *out)
 {
     int rc;
     if ((rc = need_month(month)) != 0) return rc;
@@ -486,7 +614,14 @@ int uf_calc_days_in_month(ll year, ll month, ll *out)
     return UF_OK;
 }
 
-int uf_calc_is_leap_year(ll year, int *out)
+int uf_calc_days_in_month(ll year, ll month, ll *out)
+{
+    int rc = uf_calc_days_in_month_body(year, month, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_DAYS_IN_MONTH, "ll", (long long)year, (long long)month);
+    return rc;
+}
+
+static int uf_calc_is_leap_year_body(ll year, int *out)
 {
     int rc;
     if ((rc = need_year(year)) != 0) return rc;
@@ -494,14 +629,28 @@ int uf_calc_is_leap_year(ll year, int *out)
     return UF_OK;
 }
 
-int uf_calc_day_of_year(uf_ymd d, ll *out)
+int uf_calc_is_leap_year(ll year, int *out)
+{
+    int rc = uf_calc_is_leap_year_body(year, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_IS_LEAP_YEAR, "l", (long long)year);
+    return rc;
+}
+
+static int uf_calc_day_of_year_body(uf_ymd d, ll *out)
 {
     ORD_OF(d, o);
     *out = (ll)o - uf_calc_to_ord(d.y, 1, 1) + 1;
     return UF_OK;
 }
 
-int uf_calc_add_year_month(const char *ym, ll n, char *buf, size_t size)
+int uf_calc_day_of_year(uf_ymd d, ll *out)
+{
+    int rc = uf_calc_day_of_year_body(d, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_DAY_OF_YEAR, "d");
+    return rc;
+}
+
+static int uf_calc_add_year_month_body(const char *ym, ll n, char *buf, size_t size)
 {
     ll y, y2;
     int m, m2, rc;
@@ -512,7 +661,14 @@ int uf_calc_add_year_month(const char *ym, ll n, char *buf, size_t size)
     return uf_calc_put(buf, size, t);
 }
 
-int uf_calc_diff_year_month(const char *from_ym, const char *to_ym, ll *out)
+int uf_calc_add_year_month(const char *ym, ll n, char *buf, size_t size)
+{
+    int rc = uf_calc_add_year_month_body(ym, n, buf, size);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_ADD_YEAR_MONTH, "sl", ym, (long long)n);
+    return rc;
+}
+
+static int uf_calc_diff_year_month_body(const char *from_ym, const char *to_ym, ll *out)
 {
     ll fy, ty;
     int fm, tm, rc;
@@ -522,7 +678,14 @@ int uf_calc_diff_year_month(const char *from_ym, const char *to_ym, ll *out)
     return UF_OK;
 }
 
-int uf_calc_list_year_months(const char *from_ym, const char *to_ym, char **out, size_t *n)
+int uf_calc_diff_year_month(const char *from_ym, const char *to_ym, ll *out)
+{
+    int rc = uf_calc_diff_year_month_body(from_ym, to_ym, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_DIFF_YEAR_MONTH, "ss", from_ym, to_ym);
+    return rc;
+}
+
+static int uf_calc_list_year_months_body(const char *from_ym, const char *to_ym, char **out, size_t *n)
 {
     ll fy, ty, cnt, i, y2;
     int fm, tm, rc, m2;
@@ -545,6 +708,13 @@ int uf_calc_list_year_months(const char *from_ym, const char *to_ym, char **out,
     return UF_OK;
 }
 
+int uf_calc_list_year_months(const char *from_ym, const char *to_ym, char **out, size_t *n)
+{
+    int rc = uf_calc_list_year_months_body(from_ym, to_ym, out, n);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_LIST_YEAR_MONTHS, "ss", from_ym, to_ym);
+    return rc;
+}
+
 /* ====================================================================== */
 /* 週                                                                     */
 /* ====================================================================== */
@@ -556,7 +726,7 @@ static int week_offset(long n, int start, ll *off)
     return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
 }
 
-int uf_calc_week_start(uf_ymd d, int start, uf_ymd *out)
+static int uf_calc_week_start_body(uf_ymd d, int start, uf_ymd *out)
 {
     ll off;
     int rc;
@@ -565,7 +735,14 @@ int uf_calc_week_start(uf_ymd d, int start, uf_ymd *out)
     return uf_calc_date_of(n - off, out);
 }
 
-int uf_calc_week_end(uf_ymd d, int start, uf_ymd *out)
+int uf_calc_week_start(uf_ymd d, int start, uf_ymd *out)
+{
+    int rc = uf_calc_week_start_body(d, start, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_WEEK_START, "di", (int)start);
+    return rc;
+}
+
+static int uf_calc_week_end_body(uf_ymd d, int start, uf_ymd *out)
 {
     ll off;
     int rc;
@@ -574,7 +751,14 @@ int uf_calc_week_end(uf_ymd d, int start, uf_ymd *out)
     return uf_calc_date_of(n - off + 6, out);
 }
 
-int uf_calc_iso_week(uf_ymd d, ll *out)
+int uf_calc_week_end(uf_ymd d, int start, uf_ymd *out)
+{
+    int rc = uf_calc_week_end_body(d, start, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_WEEK_END, "di", (int)start);
+    return rc;
+}
+
+static int uf_calc_iso_week_body(uf_ymd d, ll *out)
 {
     ll y;
     int m, dd;
@@ -586,7 +770,14 @@ int uf_calc_iso_week(uf_ymd d, ll *out)
     return UF_OK;
 }
 
-int uf_calc_iso_week_year(uf_ymd d, ll *out)
+int uf_calc_iso_week(uf_ymd d, ll *out)
+{
+    int rc = uf_calc_iso_week_body(d, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_ISO_WEEK, "d");
+    return rc;
+}
+
+static int uf_calc_iso_week_year_body(uf_ymd d, ll *out)
 {
     ll y;
     int m, dd;
@@ -596,7 +787,14 @@ int uf_calc_iso_week_year(uf_ymd d, ll *out)
     return UF_OK;
 }
 
-int uf_calc_week_of_month(uf_ymd d, int start, ll *out)
+int uf_calc_iso_week_year(uf_ymd d, ll *out)
+{
+    int rc = uf_calc_iso_week_year_body(d, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_ISO_WEEK_YEAR, "d");
+    return rc;
+}
+
+static int uf_calc_week_of_month_body(uf_ymd d, int start, ll *out)
 {
     ll off;
     int rc;
@@ -607,13 +805,20 @@ int uf_calc_week_of_month(uf_ymd d, int start, ll *out)
     return UF_OK;
 }
 
+int uf_calc_week_of_month(uf_ymd d, int start, ll *out)
+{
+    int rc = uf_calc_week_of_month_body(d, start, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_WEEK_OF_MONTH, "di", (int)start);
+    return rc;
+}
+
 /* ====================================================================== */
 /* 年度・四半期                                                           */
 /* ====================================================================== */
 
 static int need_start(ll sm) { return (sm < 1 || sm > 12) ? uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_BAD_FISCAL_START_MONTH) : UF_OK; }
 
-int uf_calc_fiscal_year(uf_ymd d, ll sm, ll *out)
+static int uf_calc_fiscal_year_body(uf_ymd d, ll sm, ll *out)
 {
     int rc;
     CHK_DATE(d);
@@ -622,7 +827,14 @@ int uf_calc_fiscal_year(uf_ymd d, ll sm, ll *out)
     return UF_OK;
 }
 
-int uf_calc_fiscal_year_start(ll fy, ll sm, uf_ymd *out)
+int uf_calc_fiscal_year(uf_ymd d, ll sm, ll *out)
+{
+    int rc = uf_calc_fiscal_year_body(d, sm, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_FISCAL_YEAR, "dl", (long long)sm);
+    return rc;
+}
+
+static int uf_calc_fiscal_year_start_body(ll fy, ll sm, uf_ymd *out)
 {
     int rc;
     if ((rc = need_start(sm)) != 0) return rc;
@@ -630,7 +842,14 @@ int uf_calc_fiscal_year_start(ll fy, ll sm, uf_ymd *out)
     return uf_calc_date_of(uf_calc_to_ord(fy, (int)sm, 1), out);
 }
 
-int uf_calc_fiscal_year_end(ll fy, ll sm, uf_ymd *out)
+int uf_calc_fiscal_year_start(ll fy, ll sm, uf_ymd *out)
+{
+    int rc = uf_calc_fiscal_year_start_body(fy, sm, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_FISCAL_YEAR_START, "ll", (long long)fy, (long long)sm);
+    return rc;
+}
+
+static int uf_calc_fiscal_year_end_body(ll fy, ll sm, uf_ymd *out)
 {
     int rc;
     if ((rc = need_start(sm)) != 0) return rc;
@@ -640,10 +859,17 @@ int uf_calc_fiscal_year_end(ll fy, ll sm, uf_ymd *out)
     return uf_calc_date_of(uf_calc_to_ord(fy + 1, (int)sm, 1) - 1, out);
 }
 
+int uf_calc_fiscal_year_end(ll fy, ll sm, uf_ymd *out)
+{
+    int rc = uf_calc_fiscal_year_end_body(fy, sm, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_FISCAL_YEAR_END, "ll", (long long)fy, (long long)sm);
+    return rc;
+}
+
 /* 年度の最初の月から何か月目か（0〜11） */
 static int fiscal_k(uf_ymd d, ll sm) { return (int)fmod_pos(d.m - sm, 12); }
 
-int uf_calc_fiscal_quarter(uf_ymd d, ll sm, ll *out)
+static int uf_calc_fiscal_quarter_body(uf_ymd d, ll sm, ll *out)
 {
     int rc;
     CHK_DATE(d);
@@ -652,7 +878,14 @@ int uf_calc_fiscal_quarter(uf_ymd d, ll sm, ll *out)
     return UF_OK;
 }
 
-int uf_calc_quarter_start(uf_ymd d, ll sm, uf_ymd *out)
+int uf_calc_fiscal_quarter(uf_ymd d, ll sm, ll *out)
+{
+    int rc = uf_calc_fiscal_quarter_body(d, sm, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_FISCAL_QUARTER, "dl", (long long)sm);
+    return rc;
+}
+
+static int uf_calc_quarter_start_body(uf_ymd d, ll sm, uf_ymd *out)
 {
     ll y2;
     int m2, rc;
@@ -662,7 +895,14 @@ int uf_calc_quarter_start(uf_ymd d, ll sm, uf_ymd *out)
     return uf_calc_date_of(uf_calc_to_ord(y2, m2, 1), out);
 }
 
-int uf_calc_quarter_end(uf_ymd d, ll sm, uf_ymd *out)
+int uf_calc_quarter_start(uf_ymd d, ll sm, uf_ymd *out)
+{
+    int rc = uf_calc_quarter_start_body(d, sm, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_QUARTER_START, "dl", (long long)sm);
+    return rc;
+}
+
+static int uf_calc_quarter_end_body(uf_ymd d, ll sm, uf_ymd *out)
 {
     ll y2;
     int m2, rc;
@@ -672,13 +912,27 @@ int uf_calc_quarter_end(uf_ymd d, ll sm, uf_ymd *out)
     return uf_calc_date_of(uf_calc_to_ord(y2, m2, 1) - 1, out);
 }
 
-int uf_calc_fiscal_half(uf_ymd d, ll sm, ll *out)
+int uf_calc_quarter_end(uf_ymd d, ll sm, uf_ymd *out)
+{
+    int rc = uf_calc_quarter_end_body(d, sm, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_QUARTER_END, "dl", (long long)sm);
+    return rc;
+}
+
+static int uf_calc_fiscal_half_body(uf_ymd d, ll sm, ll *out)
 {
     int rc;
     CHK_DATE(d);
     if ((rc = need_start(sm)) != 0) return rc;
     *out = fiscal_k(d, sm) < 6 ? 1 : 2;
     return UF_OK;
+}
+
+int uf_calc_fiscal_half(uf_ymd d, ll sm, ll *out)
+{
+    int rc = uf_calc_fiscal_half_body(d, sm, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_FISCAL_HALF, "dl", (long long)sm);
+    return rc;
 }
 
 /* ====================================================================== */
@@ -696,7 +950,7 @@ static int four_dates(uf_ymd af, uf_ymd at, uf_ymd bf, uf_ymd bt, long v[4])
     return UF_OK;
 }
 
-int uf_calc_overlaps(uf_ymd af, uf_ymd at, uf_ymd bf, uf_ymd bt, int *out)
+static int uf_calc_overlaps_body(uf_ymd af, uf_ymd at, uf_ymd bf, uf_ymd bt, int *out)
 {
     long v[4];
     int rc = four_dates(af, at, bf, bt, v);
@@ -705,7 +959,14 @@ int uf_calc_overlaps(uf_ymd af, uf_ymd at, uf_ymd bf, uf_ymd bt, int *out)
     return UF_OK;
 }
 
-int uf_calc_overlap_days(uf_ymd af, uf_ymd at, uf_ymd bf, uf_ymd bt, ll *out)
+int uf_calc_overlaps(uf_ymd af, uf_ymd at, uf_ymd bf, uf_ymd bt, int *out)
+{
+    int rc = uf_calc_overlaps_body(af, at, bf, bt, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_OVERLAPS, "dddd");
+    return rc;
+}
+
+static int uf_calc_overlap_days_body(uf_ymd af, uf_ymd at, uf_ymd bf, uf_ymd bt, ll *out)
 {
     long v[4], lo, hi;
     int rc = four_dates(af, at, bf, bt, v);
@@ -716,7 +977,14 @@ int uf_calc_overlap_days(uf_ymd af, uf_ymd at, uf_ymd bf, uf_ymd bt, ll *out)
     return UF_OK;
 }
 
-int uf_calc_list_days(uf_ymd from, uf_ymd to, ll weekdays, uf_ymd **out, size_t *n)
+int uf_calc_overlap_days(uf_ymd af, uf_ymd at, uf_ymd bf, uf_ymd bt, ll *out)
+{
+    int rc = uf_calc_overlap_days_body(af, at, bf, bt, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_OVERLAP_DAYS, "dddd");
+    return rc;
+}
+
+static int uf_calc_list_days_body(uf_ymd from, uf_ymd to, ll weekdays, uf_ymd **out, size_t *n)
 {
     long f, t, o;
     size_t cnt = 0, cap;
@@ -752,6 +1020,13 @@ int uf_calc_list_days(uf_ymd from, uf_ymd to, ll weekdays, uf_ymd **out, size_t 
     return UF_OK;
 }
 
+int uf_calc_list_days(uf_ymd from, uf_ymd to, ll weekdays, uf_ymd **out, size_t *n)
+{
+    int rc = uf_calc_list_days_body(from, to, weekdays, out, n);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_LIST_DAYS, "ddl", (long long)weekdays);
+    return rc;
+}
+
 int uf_calc_is_valid_date(const char *text)
 {
     long o;
@@ -762,7 +1037,7 @@ int uf_calc_is_valid_date(const char *text)
 /* 暦の周辺                                                               */
 /* ====================================================================== */
 
-int uf_calc_era_of(uf_ymd d, char *buf, size_t size)
+static int uf_calc_era_of_body(uf_ymd d, char *buf, size_t size)
 {
     const uf_calc_era_row *e;
     int rc;
@@ -771,13 +1046,27 @@ int uf_calc_era_of(uf_ymd d, char *buf, size_t size)
     return uf_calc_put(buf, size, e->name);
 }
 
-int uf_calc_era_year(uf_ymd d, ll *out)
+int uf_calc_era_of(uf_ymd d, char *buf, size_t size)
+{
+    int rc = uf_calc_era_of_body(d, buf, size);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_WAREKI_ERA_OF, "d");
+    return rc;
+}
+
+static int uf_calc_era_year_body(uf_ymd d, ll *out)
 {
     const uf_calc_era_row *e;
     int rc;
     ORD_OF(d, n);
     if ((rc = uf_calc_era_row_of(n, &e, out)) != 0) return rc;
     return UF_OK;
+}
+
+int uf_calc_era_year(uf_ymd d, ll *out)
+{
+    int rc = uf_calc_era_year_body(d, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_WAREKI_ERA_YEAR, "d");
+    return rc;
 }
 
 int uf_calc_eras(uf_table *out)
@@ -816,7 +1105,7 @@ static const uf_calc_era_row *era_by_name(const char *tok)
     return NULL;
 }
 
-int uf_calc_to_seireki(const char *era, ll year, ll *out)
+static int uf_calc_to_seireki_body(const char *era, ll year, ll *out)
 {
     const uf_calc_era_row *e = era_by_name(era);
     ll gy, fy, ly;
@@ -832,6 +1121,13 @@ int uf_calc_to_seireki(const char *era, ll year, ll *out)
     if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE);
     *out = gy;
     return UF_OK;
+}
+
+int uf_calc_to_seireki(const char *era, ll year, ll *out)
+{
+    int rc = uf_calc_to_seireki_body(era, year, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_WAREKI_TO_SEIREKI, "sl", era, (long long)year);
+    return rc;
 }
 
 /* ---- 元号の番号つきの和暦（1 明治〜5 令和は ERAS の並び順 + 1）と、元号の切り替わりのルール ---- */
@@ -909,7 +1205,7 @@ static int era_index_year(long n, int rule, int *g, ll *ey)
     return UF_OK;
 }
 
-int uf_calc_year_from_code(const char *text, int rule, ll *out)
+static int uf_calc_year_from_code_body(const char *text, int rule, ll *out)
 {
     int rc, g, yy;
     if ((rc = split_code(text, 3, &g, &yy)) != 0) return rc;
@@ -917,7 +1213,14 @@ int uf_calc_year_from_code(const char *text, int rule, ll *out)
     return code_year(g, yy, rule, out);
 }
 
-int uf_calc_from_code(const char *text, int rule, uf_ymd *out)
+int uf_calc_year_from_code(const char *text, int rule, ll *out)
+{
+    int rc = uf_calc_year_from_code_body(text, rule, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_WAREKI_YEAR_FROM_CODE, "si", text, (int)rule);
+    return rc;
+}
+
+static int uf_calc_from_code_body(const char *text, int rule, uf_ymd *out)
 {
     int rc, g, yy, m, d, got;
     ll gy, ey;
@@ -934,7 +1237,14 @@ int uf_calc_from_code(const char *text, int rule, uf_ymd *out)
     return uf_calc_date_of(n, out);
 }
 
-int uf_calc_to_code(uf_ymd d, int rule, char *buf, size_t size)
+int uf_calc_from_code(const char *text, int rule, uf_ymd *out)
+{
+    int rc = uf_calc_from_code_body(text, rule, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_WAREKI_FROM_CODE, "si", text, (int)rule);
+    return rc;
+}
+
+static int uf_calc_to_code_body(uf_ymd d, int rule, char *buf, size_t size)
 {
     char t[32];
     int rc, g, m, dd;
@@ -948,7 +1258,14 @@ int uf_calc_to_code(uf_ymd d, int rule, char *buf, size_t size)
     return uf_calc_put(buf, size, t);
 }
 
-int uf_calc_code_to_ymd(const char *text, int rule, char *buf, size_t size)
+int uf_calc_to_code(uf_ymd d, int rule, char *buf, size_t size)
+{
+    int rc = uf_calc_to_code_body(d, rule, buf, size);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_WAREKI_TO_CODE, "di", (int)rule);
+    return rc;
+}
+
+static int uf_calc_code_to_ymd_body(const char *text, int rule, char *buf, size_t size)
 {
     char t[32];
     int rc, m, dd;
@@ -963,7 +1280,14 @@ int uf_calc_code_to_ymd(const char *text, int rule, char *buf, size_t size)
     return uf_calc_put(buf, size, t);
 }
 
-int uf_calc_ymd_to_code(const char *text, int rule, char *buf, size_t size)
+int uf_calc_code_to_ymd(const char *text, int rule, char *buf, size_t size)
+{
+    int rc = uf_calc_code_to_ymd_body(text, rule, buf, size);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_WAREKI_CODE_TO_YMD, "si", text, (int)rule);
+    return rc;
+}
+
+static int uf_calc_ymd_to_code_body(const char *text, int rule, char *buf, size_t size)
 {
     size_t i;
     int rc, m, dd;
@@ -981,7 +1305,14 @@ int uf_calc_ymd_to_code(const char *text, int rule, char *buf, size_t size)
     return uf_calc_to_code(d, rule, buf, size);
 }
 
-int uf_calc_format_with_rule(uf_ymd d, int style, int rule, char *buf, size_t size)
+int uf_calc_ymd_to_code(const char *text, int rule, char *buf, size_t size)
+{
+    int rc = uf_calc_ymd_to_code_body(text, rule, buf, size);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_WAREKI_YMD_TO_CODE, "si", text, (int)rule);
+    return rc;
+}
+
+static int uf_calc_format_with_rule_body(uf_ymd d, int style, int rule, char *buf, size_t size)
 {
     char t[64];
     int rc, g, m, dd;
@@ -1008,6 +1339,13 @@ int uf_calc_format_with_rule(uf_ymd d, int style, int rule, char *buf, size_t si
     return uf_calc_put(buf, size, t);
 }
 
+int uf_calc_format_with_rule(uf_ymd d, int style, int rule, char *buf, size_t size)
+{
+    int rc = uf_calc_format_with_rule_body(d, style, rule, buf, size);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_WAREKI_FORMAT_WITH_RULE, "dii", (int)style, (int)rule);
+    return rc;
+}
+
 static const char *const STEMS[10] = {"甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"};
 static const char *const BRANCHES[12] = {"子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"};
 
@@ -1018,20 +1356,34 @@ static int put_eto(ll i, char *buf, size_t size)
     return uf_calc_put(buf, size, t);
 }
 
-int uf_calc_eto_of_year(ll year, char *buf, size_t size)
+static int uf_calc_eto_of_year_body(ll year, char *buf, size_t size)
 {
     int rc;
     if ((rc = need_year(year)) != 0) return rc;
     return put_eto(fmod_pos(year - 4, 60), buf, size);
 }
 
-int uf_calc_eto_of_day(uf_ymd d, char *buf, size_t size)
+int uf_calc_eto_of_year(ll year, char *buf, size_t size)
+{
+    int rc = uf_calc_eto_of_year_body(year, buf, size);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_ETO_OF_YEAR, "l", (long long)year);
+    return rc;
+}
+
+static int uf_calc_eto_of_day_body(uf_ymd d, char *buf, size_t size)
 {
     ORD_OF(d, n);
     return put_eto(fmod_pos((ll)n + 1721425 + 49, 60), buf, size);
 }
 
-int uf_calc_school_grade(uf_ymd birth, uf_ymd on, ll *out)
+int uf_calc_eto_of_day(uf_ymd d, char *buf, size_t size)
+{
+    int rc = uf_calc_eto_of_day_body(d, buf, size);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_CALC_ETO_OF_DAY, "d");
+    return rc;
+}
+
+static int uf_calc_school_grade_body(uf_ymd birth, uf_ymd on, ll *out)
 {
     ll school_year, entry, g;
     ORD_OF(birth, b);
@@ -1042,5 +1394,12 @@ int uf_calc_school_grade(uf_ymd birth, uf_ymd on, ll *out)
     g = school_year - entry + 1;
     *out = g < 1 ? 0 : (g > 12 ? 13 : g);
     return UF_OK;
+}
+
+int uf_calc_school_grade(uf_ymd birth, uf_ymd on, ll *out)
+{
+    int rc = uf_calc_school_grade_body(birth, on, out);
+    if (rc < 0) UF_LOOK(UF_DATES_CALC_LOOK_AGES_SCHOOL_GRADE, "dd");
+    return rc;
 }
 

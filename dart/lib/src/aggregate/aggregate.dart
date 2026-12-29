@@ -10,6 +10,7 @@ import 'error_codes.dart';
 import '../bizcore/error_codes.dart';
 import '../com_error_codes.dart';
 import '../dates_calc/error_codes.dart';
+import '../com_error_detail.dart';
 
 const int _spanMax = 36600; // 期間の一覧・欠けた期間の補いで数える日数の上限
 const int _ageMax = 200;
@@ -92,6 +93,15 @@ List<String> _allLabels(int n1, int n2, int unit, int start, int closing, int na
 abstract final class AggregatePeriod {
   /// 日付の属する期間の名前
   static String periodOf(String date, int unit, String spec) {
+    try {
+      return _origPeriodOf(date, unit, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, AggregateErrorLook.periodPeriodOf, [date, unit, spec]);
+      rethrow;
+    }
+  }
+
+  static String _origPeriodOf(String date, int unit, String spec) {
     final d = _pdate(date);
     final u = _needUnit(unit);
     final (start, closing, naming, _) = _periodArgs(spec, u);
@@ -100,6 +110,15 @@ abstract final class AggregatePeriod {
 
   /// 期間の名前の一覧
   static List<String> listPeriods(String fromDate, String toDate, int unit, String spec) {
+    try {
+      return _origListPeriods(fromDate, toDate, unit, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, AggregateErrorLook.periodListPeriods, [fromDate, toDate, unit, spec]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origListPeriods(String fromDate, String toDate, int unit, String spec) {
     final a = _pdate(fromDate), b = _pdate(toDate);
     final u = _needUnit(unit);
     final (start, closing, naming, _) = _periodArgs(spec, u);
@@ -109,6 +128,15 @@ abstract final class AggregatePeriod {
 
   /// 期間ごとの件数と合計（table は 日付|金額）
   static List<List<String>> byPeriod(List<List<String>> table, int unit, String spec) {
+    try {
+      return _origByPeriod(table, unit, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, AggregateErrorLook.periodByPeriod, [table, unit, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origByPeriod(List<List<String>> table, int unit, String spec) {
     final rows = needRows(table);
     final u = _needUnit(unit);
     final (start, closing, naming, fill) = _periodArgs(spec, u);
@@ -159,6 +187,15 @@ void _needBand(int width, int openFrom) {
 abstract final class Age {
   /// 年齢の階級の名前（`20-29`・`60+`）
   static String ageBand(int age, int width, int openFrom) {
+    try {
+      return _origAgeBand(age, width, openFrom);
+    } catch (lookErr) {
+      lookAt(lookErr, AggregateErrorLook.ageAgeBand, [age, width, openFrom]);
+      rethrow;
+    }
+  }
+
+  static String _origAgeBand(int age, int width, int openFrom) {
     if (age < 0) throw invalid(null, '年齢が負です', AggregateErrorCodes.ageNegative);
     if (age > _ageMax) throw rangeError('年齢は 200 までです', AggregateErrorCodes.ageTooLarge);
     _needBand(width, openFrom);
@@ -169,6 +206,15 @@ abstract final class Age {
 
   /// 生年月日の一覧を基準日の年齢の階級ごとに数える
   static List<List<String>> byAgeBand(List<String> births, String asof, int width, int openFrom) {
+    try {
+      return _origByAgeBand(births, asof, width, openFrom);
+    } catch (lookErr) {
+      lookAt(lookErr, AggregateErrorLook.ageByAgeBand, [births, asof, width, openFrom]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origByAgeBand(List<String> births, String asof, int width, int openFrom) {
     final bs = needList(births);
     final on = _pdate(asof);
     _needBand(width, openFrom);
@@ -211,6 +257,15 @@ int _classIndex(int x, int w, int st, int right) {
 abstract final class Histogram {
   /// 階級ごとの度数（下限|上限|件数）
   static List<List<String>> bins(List<String> values, String spec) {
+    try {
+      return _origBins(values, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, AggregateErrorLook.histogramBins, [values, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origBins(List<String> values, String spec) {
     final (xs, S) = parseDlist(values);
     final sp = parseSpec(spec, _histKnown, ['width']);
     final (wm, ws) = sDec(sp, 'width');
@@ -241,6 +296,15 @@ abstract final class Histogram {
 
   /// 値の階級（下限・上限）
   static List<String> classOf(String value, String width, String start, int right) {
+    try {
+      return _origClassOf(value, width, start, right);
+    } catch (lookErr) {
+      lookAt(lookErr, AggregateErrorLook.histogramClassOf, [value, width, start, right]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origClassOf(String value, String width, String start, int right) {
     final (vm, vs) = parseDec(value);
     final (wm, ws) = parseDec(width);
     final (sm, ss) = parseDec(start);
@@ -270,6 +334,15 @@ List<String> _orderKeys(Iterable<String> keysInOrder, String order) {
 abstract final class Cross {
   /// クロス集計（table は 行|列|値）
   static List<List<String>> crosstab(List<List<String>> table, String spec) {
+    try {
+      return _origCrosstab(table, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, AggregateErrorLook.crossCrosstab, [table, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origCrosstab(List<List<String>> table, String spec) {
     final rows = needRows(table);
     final sp = parseSpec(spec, _crossKnown);
     final agg = sp['agg'] ?? 'sum';
@@ -330,6 +403,15 @@ abstract final class Cross {
 abstract final class Group {
   /// キーごとの 件数・合計・最小・最大・平均（table は キー|値）
   static List<List<String>> groupBy(List<List<String>> table, String spec) {
+    try {
+      return _origGroupBy(table, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, AggregateErrorLook.groupGroupBy, [table, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origGroupBy(List<List<String>> table, String spec) {
     final rows = needRows(table);
     final sp = parseSpec(spec, _groupKnown);
     final order = sp['order'] ?? 'first';

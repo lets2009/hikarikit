@@ -12,7 +12,8 @@
     "autoload": {
         "files": [
             "src/require64bit.php",
-            "src/ComErrorCodes.php"
+            "src/ComErrorCodes.php",
+            "src/ComErrorDetail.php"
         ],
         "psr-4": {
             "MileageTechno\\HikariKit\\Dates\\": "src/",

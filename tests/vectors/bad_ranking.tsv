@@ -1,0 +1,50 @@
+# ありえない値の正解表（ranking）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+ranking.abc.classify	;	a=1;b=2						!INVALID
+ranking.abc.classify	p|-1	a=1;b=2						!INVALID
+ranking.abc.classify	p|1							!INVALID@a
+ranking.abc.classify	p|1							!INVALID@spec
+ranking.abc.classify	p|1	 a=1;b=2						!INVALID@ a
+ranking.abc.classify	p|1	a=1;b=						!INVALID@b
+ranking.abc.classify	p|70;q|20;r|10	a=70;b=90;digits=0;mode=						!INVALID@mode
+ranking.abc.classify	p|9999999999999999999999999999999999999999	a=1;b=2						!RANGE
+ranking.abc.classify	|	a=1;b=2						!INVALID
+ranking.abc.pareto_count	-1	80						!INVALID
+ranking.abc.pareto_count	10							!INVALID
+ranking.abc.pareto_count	10	0						!INVALID
+ranking.abc.pareto_count	10	9999999999999999999999999999999999999999						!RANGE
+ranking.abc.pareto_count	9999999999999999999999999999999999999999	80						!RANGE
+ranking.abc.pareto_count	;	50						!INVALID
+ranking.abc.summary	1|p|-1|100.00|100.00|C	0	1					!INVALID
+ranking.abc.summary	1|p|1|100.00|100.00	0	1					!INVALID
+ranking.abc.summary	1|p|1|100.00|100.00|C	-1	1					!INVALID
+ranking.abc.summary	1|p|1|100.00|100.00|C	0	4					!INVALID
+ranking.abc.summary	1|p|9999999999999999999999999999999999999999|100.00|100.00|C	0	1					!RANGE
+ranking.abc.summary	1|p||100.00|100.00|C	0	1					!INVALID
+ranking.abc.summary	;	0	1					!INVALID
+ranking.rank.deviation_score	5	-1	3					!INVALID
+ranking.rank.deviation_score	5	1	4					!INVALID
+ranking.rank.deviation_score	9999999999999999999999999999999999999999	1	3					!RANGE
+ranking.rank.deviation_score	;	0	3					!INVALID
+ranking.rank.percent_rank	1|2		1	0				!INVALID
+ranking.rank.percent_rank	1|2	1	-1	0				!INVALID
+ranking.rank.percent_rank	1|2	1	1	4				!INVALID
+ranking.rank.percent_rank	1|2	9999999999999999999999999999999999999999	1	0				!RANGE
+ranking.rank.percent_rank	1|9999999999999999999999999999999999999999	1	1	0				!RANGE
+ranking.rank.percent_rank	;	1	1	0				!INVALID
+ranking.rank.rank	5	0	4					!INVALID
+ranking.rank.rank	5	2	0					!INVALID
+ranking.rank.rank	9999999999999999999999999999999999999999	0	0					!RANGE
+ranking.rank.rank	;	0	0					!INVALID
+ranking.rank.rank_table	;	0	0					!INVALID
+ranking.rank.rank_table	k0|4	0	4					!INVALID
+ranking.rank.rank_table	k0|4	2	1					!INVALID
+ranking.rank.rank_table	k0|9999999999999999999999999999999999999999	0	1					!RANGE
+ranking.rank.rank_table	|	0	0					!INVALID
+ranking.rank.top_n	;	2	0	true				!INVALID
+ranking.rank.top_n	k0|4	-1	0	false				!INVALID
+ranking.rank.top_n	k0|4	1	2	false				!INVALID
+ranking.rank.top_n	k0|4	1000000	0	false				!RANGE
+ranking.rank.top_n	k0|9999999999999999999999999999999999999999	1	0	false				!RANGE
+ranking.rank.top_n	|	2	0	true				!INVALID

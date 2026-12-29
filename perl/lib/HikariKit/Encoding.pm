@@ -6,6 +6,7 @@ package HikariKit::Encoding;
 # 言語・OS の変換機能（Encode・iconv）は使わない。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Encoding::ErrorCodes;
 no warnings "once";
@@ -662,5 +663,23 @@ sub custom_decode {
     invalid(undef, '読めないバイトの扱いが不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $on_error == 0 || $on_error == 1 || $on_error == 2;
     return _codec_decode($c, $data, $on_error);
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Encoding',
+    convert_apply_replace_table => [HikariKit::Encoding::ErrorCodes::LOOK_CONVERT_APPLY_REPLACE_TABLE, HikariKit::Encoding::ErrorCodes::LOOK_CONVERT_APPLY_REPLACE_TABLE_T],
+    cp932_decode => [HikariKit::Encoding::ErrorCodes::LOOK_CP932_DECODE, HikariKit::Encoding::ErrorCodes::LOOK_CP932_DECODE_T],
+    cp932_encode => [HikariKit::Encoding::ErrorCodes::LOOK_CP932_ENCODE, HikariKit::Encoding::ErrorCodes::LOOK_CP932_ENCODE_T],
+    cp932_find_unconvertible => [HikariKit::Encoding::ErrorCodes::LOOK_CP932_FIND_UNCONVERTIBLE, HikariKit::Encoding::ErrorCodes::LOOK_CP932_FIND_UNCONVERTIBLE_T],
+    custom_check_table => [HikariKit::Encoding::ErrorCodes::LOOK_CUSTOM_CHECK_TABLE, HikariKit::Encoding::ErrorCodes::LOOK_CUSTOM_CHECK_TABLE_T],
+    custom_decode => [HikariKit::Encoding::ErrorCodes::LOOK_CUSTOM_DECODE, HikariKit::Encoding::ErrorCodes::LOOK_CUSTOM_DECODE_T],
+    custom_encode => [HikariKit::Encoding::ErrorCodes::LOOK_CUSTOM_ENCODE, HikariKit::Encoding::ErrorCodes::LOOK_CUSTOM_ENCODE_T],
+    ebcdic_decode => [HikariKit::Encoding::ErrorCodes::LOOK_EBCDIC_DECODE, HikariKit::Encoding::ErrorCodes::LOOK_EBCDIC_DECODE_T],
+    ebcdic_encode => [HikariKit::Encoding::ErrorCodes::LOOK_EBCDIC_ENCODE, HikariKit::Encoding::ErrorCodes::LOOK_EBCDIC_ENCODE_T],
+    ebcdic_find_unconvertible => [HikariKit::Encoding::ErrorCodes::LOOK_EBCDIC_FIND_UNCONVERTIBLE, HikariKit::Encoding::ErrorCodes::LOOK_EBCDIC_FIND_UNCONVERTIBLE_T],
+    ebcdic_is_valid => [HikariKit::Encoding::ErrorCodes::LOOK_EBCDIC_IS_VALID, HikariKit::Encoding::ErrorCodes::LOOK_EBCDIC_IS_VALID_T],
+    utf16_decode => [HikariKit::Encoding::ErrorCodes::LOOK_UTF16_DECODE, HikariKit::Encoding::ErrorCodes::LOOK_UTF16_DECODE_T],
+    utf16_encode => [HikariKit::Encoding::ErrorCodes::LOOK_UTF16_ENCODE, HikariKit::Encoding::ErrorCodes::LOOK_UTF16_ENCODE_T],
+    utf8_decode => [HikariKit::Encoding::ErrorCodes::LOOK_UTF8_DECODE, HikariKit::Encoding::ErrorCodes::LOOK_UTF8_DECODE_T],
+);
 
 1;

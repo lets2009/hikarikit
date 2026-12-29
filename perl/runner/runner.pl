@@ -154,7 +154,7 @@ sub parse_value {    # 型 t（int long string bool date enum bytes table list:�
     if ($t eq 'date') {
         protocol("日付（YYYY-MM-DD）ではありません: $s") unless $s =~ /\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/;
         # 形（YYYY-MM-DD）は合うが存在しない日（2100-02-29・0000-01-01 など）は、取り決めどおり !INVALID（!PROTOCOL ではない）
-        invalid("存在しない日付です: $s", 'HK-COM-0002') unless valid_date($s);
+        invalid('存在しない日付です', 'HK-COM-0002') unless valid_date($s);
         return $s;
     }
     if ($t eq 'bytes') {

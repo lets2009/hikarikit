@@ -8,6 +8,8 @@
 #include "uf_tree_load.h"
 #include "uf_com_errors.h"
 #include "uf_hiercode_errors.h"
+#include "uf_look.h"
+#include "uf_hiercode_look.h"
 
 #define LEVEL_MAX 8
 #define WIDTH_MAX 6
@@ -172,7 +174,7 @@ static void list_out(uf_ctx *c, char **items, size_t n, uf_row *out)
     out->n = n;
 }
 
-int uf_hiercode_validate(uf_err *err, const char *code, const char *spec, int *out)
+static int uf_hiercode_validate_body(uf_err *err, const char *code, const char *spec, int *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -199,7 +201,14 @@ int uf_hiercode_validate(uf_err *err, const char *code, const char *spec, int *o
     return UF_END(cx, err);
 }
 
-int uf_hiercode_level(uf_err *err, const char *code, const char *spec, long long *out)
+int uf_hiercode_validate(uf_err *err, const char *code, const char *spec, int *out)
+{
+    int rc = uf_hiercode_validate_body(err, code, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_HIERCODE_LOOK_CODE_VALIDATE, "ss", code, spec);
+    return rc;
+}
+
+static int uf_hiercode_level_body(uf_err *err, const char *code, const char *spec, long long *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -208,7 +217,14 @@ int uf_hiercode_level(uf_err *err, const char *code, const char *spec, long long
     return UF_END(cx, err);
 }
 
-int uf_hiercode_segments(uf_err *err, const char *code, const char *spec, uf_row *out)
+int uf_hiercode_level(uf_err *err, const char *code, const char *spec, long long *out)
+{
+    int rc = uf_hiercode_level_body(err, code, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_HIERCODE_LOOK_CODE_LEVEL, "ss", code, spec);
+    return rc;
+}
+
+static int uf_hiercode_segments_body(uf_err *err, const char *code, const char *spec, uf_row *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -221,7 +237,14 @@ int uf_hiercode_segments(uf_err *err, const char *code, const char *spec, uf_row
     return UF_END(cx, err);
 }
 
-int uf_hiercode_join(uf_err *err, char *const *segments, size_t n, const char *spec, char **out)
+int uf_hiercode_segments(uf_err *err, const char *code, const char *spec, uf_row *out)
+{
+    int rc = uf_hiercode_segments_body(err, code, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_HIERCODE_LOOK_CODE_SEGMENTS, "ss", code, spec);
+    return rc;
+}
+
+static int uf_hiercode_join_body(uf_err *err, char *const *segments, size_t n, const char *spec, char **out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -236,7 +259,14 @@ int uf_hiercode_join(uf_err *err, char *const *segments, size_t n, const char *s
     return UF_END(cx, err);
 }
 
-int uf_hiercode_parent(uf_err *err, const char *code, const char *spec, char **out)
+int uf_hiercode_join(uf_err *err, char *const *segments, size_t n, const char *spec, char **out)
+{
+    int rc = uf_hiercode_join_body(err, segments, n, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_HIERCODE_LOOK_CODE_JOIN, "ns", (size_t)n, spec);
+    return rc;
+}
+
+static int uf_hiercode_parent_body(uf_err *err, const char *code, const char *spec, char **out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -247,7 +277,14 @@ int uf_hiercode_parent(uf_err *err, const char *code, const char *spec, char **o
     return UF_END(cx, err);
 }
 
-int uf_hiercode_ancestors(uf_err *err, const char *code, const char *spec, uf_row *out)
+int uf_hiercode_parent(uf_err *err, const char *code, const char *spec, char **out)
+{
+    int rc = uf_hiercode_parent_body(err, code, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_HIERCODE_LOOK_CODE_PARENT, "ss", code, spec);
+    return rc;
+}
+
+static int uf_hiercode_ancestors_body(uf_err *err, const char *code, const char *spec, uf_row *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -264,7 +301,14 @@ int uf_hiercode_ancestors(uf_err *err, const char *code, const char *spec, uf_ro
     return UF_END(cx, err);
 }
 
-int uf_hiercode_is_ancestor(uf_err *err, const char *a, const char *b, const char *spec, int *out)
+int uf_hiercode_ancestors(uf_err *err, const char *code, const char *spec, uf_row *out)
+{
+    int rc = uf_hiercode_ancestors_body(err, code, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_HIERCODE_LOOK_CODE_ANCESTORS, "ss", code, spec);
+    return rc;
+}
+
+static int uf_hiercode_is_ancestor_body(uf_err *err, const char *a, const char *b, const char *spec, int *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -275,6 +319,13 @@ int uf_hiercode_is_ancestor(uf_err *err, const char *a, const char *b, const cha
     for (i = 0; ok && i < sa.n; i++) if (strcmp(sa.s[i], sb.s[i]) != 0) ok = 0;
     *out = ok;
     return UF_END(cx, err);
+}
+
+int uf_hiercode_is_ancestor(uf_err *err, const char *a, const char *b, const char *spec, int *out)
+{
+    int rc = uf_hiercode_is_ancestor_body(err, a, b, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_HIERCODE_LOOK_CODE_IS_ANCESTOR, "sss", a, b, spec);
+    return rc;
 }
 
 typedef struct { segs_t segs; size_t i; const char *orig; } keyed;
@@ -291,7 +342,7 @@ static int cmp_keyed(const void *a, const void *b)
     return p->i < q->i ? -1 : p->i > q->i ? 1 : 0;
 }
 
-int uf_hiercode_sort(uf_err *err, char *const *codes, size_t n, const char *spec, uf_row *out)
+static int uf_hiercode_sort_body(uf_err *err, char *const *codes, size_t n, const char *spec, uf_row *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -311,7 +362,14 @@ int uf_hiercode_sort(uf_err *err, char *const *codes, size_t n, const char *spec
     return UF_END(cx, err);
 }
 
-int uf_hiercode_to_table(uf_err *err, char *const *codes, size_t n, const char *spec, uf_rows *out)
+int uf_hiercode_sort(uf_err *err, char *const *codes, size_t n, const char *spec, uf_row *out)
+{
+    int rc = uf_hiercode_sort_body(err, codes, n, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_HIERCODE_LOOK_CODE_SORT, "ns", (size_t)n, spec);
+    return rc;
+}
+
+static int uf_hiercode_to_table_body(uf_err *err, char *const *codes, size_t n, const char *spec, uf_rows *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -330,9 +388,16 @@ int uf_hiercode_to_table(uf_err *err, char *const *codes, size_t n, const char *
     return UF_END(cx, err);
 }
 
+int uf_hiercode_to_table(uf_err *err, char *const *codes, size_t n, const char *spec, uf_rows *out)
+{
+    int rc = uf_hiercode_to_table_body(err, codes, n, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_HIERCODE_LOOK_CODE_TO_TABLE, "ns", (size_t)n, spec);
+    return rc;
+}
+
 typedef struct { size_t k; size_t no; segs_t psegs; } frame;
 
-int uf_hiercode_from_table(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
+static int uf_hiercode_from_table_body(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -377,13 +442,20 @@ int uf_hiercode_from_table(uf_err *err, const uf_rows *table, const char *spec, 
     return UF_END(cx, err);
 }
 
+int uf_hiercode_from_table(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
+{
+    int rc = uf_hiercode_from_table_body(err, table, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_HIERCODE_LOOK_CODE_FROM_TABLE, "ns", (table ? table->n : (size_t)0), spec);
+    return rc;
+}
+
 static int cmp_ll(const void *a, const void *b)
 {
     long long x = *(const long long *)a, y = *(const long long *)b;
     return x < y ? -1 : x > y ? 1 : 0;
 }
 
-int uf_hiercode_next_sibling(uf_err *err, char *const *codes, size_t n, const char *parent, const char *spec, long long fill,
+static int uf_hiercode_next_sibling_body(uf_err *err, char *const *codes, size_t n, const char *parent, const char *spec, long long fill,
                              char **out)
 {
     UF_BEGIN(cx, err);
@@ -422,4 +494,12 @@ int uf_hiercode_next_sibling(uf_err *err, char *const *codes, size_t n, const ch
         *out = uf_xstrdup(c, fmt_code(c, segs, L, g));
     }
     return UF_END(cx, err);
+}
+
+int uf_hiercode_next_sibling(uf_err *err, char *const *codes, size_t n, const char *parent, const char *spec,
+                             long long fill, char **out)
+{
+    int rc = uf_hiercode_next_sibling_body(err, codes, n, parent, spec, fill, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_HIERCODE_LOOK_CODE_NEXT_SIBLING, "nssl", (size_t)n, parent, spec, (long long)fill);
+    return rc;
 }

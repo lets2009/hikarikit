@@ -6,6 +6,8 @@
 #include "uf_bizcore_errors.h"
 #include "uf_com_errors.h"
 #include "uf_stats_errors.h"
+#include "uf_look.h"
+#include "uf_stats_look.h"
 
 static int cmp_ll(const void *a, const void *b)
 {
@@ -65,7 +67,7 @@ static long long var_den(size_t n, long long kind)
     return kind == 0 ? m * m : m * (m - 1);
 }
 
-int uf_stats_count(uf_err *err, char *const *items, size_t n, long long *out)
+static int uf_stats_count_body(uf_err *err, char *const *items, size_t n, long long *out)
 {
     int S;
     UF_BEGIN(cx, err);
@@ -75,7 +77,14 @@ int uf_stats_count(uf_err *err, char *const *items, size_t n, long long *out)
     return UF_END(cx, err);
 }
 
-int uf_stats_sum(uf_err *err, char *const *items, size_t n, char **out)
+int uf_stats_count(uf_err *err, char *const *items, size_t n, long long *out)
+{
+    int rc = uf_stats_count_body(err, items, n, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_COUNT, "n", (size_t)n);
+    return rc;
+}
+
+static int uf_stats_sum_body(uf_err *err, char *const *items, size_t n, char **out)
 {
     int S;
     long long *xs;
@@ -84,6 +93,13 @@ int uf_stats_sum(uf_err *err, char *const *items, size_t n, char **out)
     xs = uf_sc_parse_dlist(c, items, n, 0, &S);
     *out = uf_xstrdup(c, uf_sc_fmt_ans_big(c, sum_big(c, xs, n), S));
     return UF_END(cx, err);
+}
+
+int uf_stats_sum(uf_err *err, char *const *items, size_t n, char **out)
+{
+    int rc = uf_stats_sum_body(err, items, n, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_SUM, "n", (size_t)n);
+    return rc;
 }
 
 static int minmax(uf_err *err, char *const *items, size_t n, int which, char **out)
@@ -106,11 +122,32 @@ static int minmax(uf_err *err, char *const *items, size_t n, int which, char **o
     return UF_END(cx, err);
 }
 
-int uf_stats_min(uf_err *err, char *const *items, size_t n, char **out) { return minmax(err, items, n, 0, out); }
-int uf_stats_max(uf_err *err, char *const *items, size_t n, char **out) { return minmax(err, items, n, 1, out); }
-int uf_stats_range(uf_err *err, char *const *items, size_t n, char **out) { return minmax(err, items, n, 2, out); }
+static int uf_stats_min_body(uf_err *err, char *const *items, size_t n, char **out) { return minmax(err, items, n, 0, out); }
 
-int uf_stats_mean(uf_err *err, char *const *items, size_t n, long long digits, long long mode, char **out)
+int uf_stats_min(uf_err *err, char *const *items, size_t n, char **out)
+{
+    int rc = uf_stats_min_body(err, items, n, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_MIN, "n", (size_t)n);
+    return rc;
+}
+static int uf_stats_max_body(uf_err *err, char *const *items, size_t n, char **out) { return minmax(err, items, n, 1, out); }
+
+int uf_stats_max(uf_err *err, char *const *items, size_t n, char **out)
+{
+    int rc = uf_stats_max_body(err, items, n, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_MAX, "n", (size_t)n);
+    return rc;
+}
+static int uf_stats_range_body(uf_err *err, char *const *items, size_t n, char **out) { return minmax(err, items, n, 2, out); }
+
+int uf_stats_range(uf_err *err, char *const *items, size_t n, char **out)
+{
+    int rc = uf_stats_range_body(err, items, n, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_RANGE, "n", (size_t)n);
+    return rc;
+}
+
+static int uf_stats_mean_body(uf_err *err, char *const *items, size_t n, long long digits, long long mode, char **out)
 {
     int S, d, m;
     long long *xs, v;
@@ -127,7 +164,14 @@ int uf_stats_mean(uf_err *err, char *const *items, size_t n, long long digits, l
     return UF_END(cx, err);
 }
 
-int uf_stats_median(uf_err *err, char *const *items, size_t n, long long digits, long long mode, char **out)
+int uf_stats_mean(uf_err *err, char *const *items, size_t n, long long digits, long long mode, char **out)
+{
+    int rc = uf_stats_mean_body(err, items, n, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_MEAN, "nll", (size_t)n, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_stats_median_body(uf_err *err, char *const *items, size_t n, long long digits, long long mode, char **out)
 {
     int S, d, m;
     long long *xs, *ys, v;
@@ -144,6 +188,13 @@ int uf_stats_median(uf_err *err, char *const *items, size_t n, long long digits,
         *out = uf_xstrdup(c, uf_sc_fmt_dec(c, v, d));
     }
     return UF_END(cx, err);
+}
+
+int uf_stats_median(uf_err *err, char *const *items, size_t n, long long digits, long long mode, char **out)
+{
+    int rc = uf_stats_median_body(err, items, n, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_MEDIAN, "nll", (size_t)n, (long long)digits, (long long)mode);
+    return rc;
 }
 
 /* 昇順 ys の中の最頻値の候補（昇順）を返す（個数を *ncand。最頻の回数が 1 なら 0 個） */
@@ -170,7 +221,7 @@ static long long *mode_cands(uf_ctx *c, const long long *ys, size_t n, size_t *n
     return cands;
 }
 
-int uf_stats_mode(uf_err *err, char *const *items, size_t n, long long tie, char **out)
+static int uf_stats_mode_body(uf_err *err, char *const *items, size_t n, long long tie, char **out)
 {
     int S;
     long long *xs, *cands;
@@ -187,7 +238,14 @@ int uf_stats_mode(uf_err *err, char *const *items, size_t n, long long tie, char
     return UF_END(cx, err);
 }
 
-int uf_stats_modes(uf_err *err, char *const *items, size_t n, uf_row *out)
+int uf_stats_mode(uf_err *err, char *const *items, size_t n, long long tie, char **out)
+{
+    int rc = uf_stats_mode_body(err, items, n, tie, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_MODE, "nl", (size_t)n, (long long)tie);
+    return rc;
+}
+
+static int uf_stats_modes_body(uf_err *err, char *const *items, size_t n, uf_row *out)
 {
     int S;
     long long *xs, *cands;
@@ -207,6 +265,13 @@ int uf_stats_modes(uf_err *err, char *const *items, size_t n, uf_row *out)
         }
     }
     return UF_END(cx, err);
+}
+
+int uf_stats_modes(uf_err *err, char *const *items, size_t n, uf_row *out)
+{
+    int rc = uf_stats_modes_body(err, items, n, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_MODES, "n", (size_t)n);
+    return rc;
 }
 
 /* ---- 分位 ---- */
@@ -270,7 +335,7 @@ static void need_method(uf_ctx *c, long long m)
     if (m < 1 || m > 9) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
 }
 
-int uf_stats_quantile(uf_err *err, char *const *items, size_t n, const char *p, long long method, long long digits,
+static int uf_stats_quantile_body(uf_err *err, char *const *items, size_t n, const char *p, long long method, long long digits,
                       long long mode, char **out)
 {
     int S, d, m, ps, i;
@@ -296,7 +361,15 @@ int uf_stats_quantile(uf_err *err, char *const *items, size_t n, const char *p, 
     return UF_END(cx, err);
 }
 
-int uf_stats_iqr(uf_err *err, char *const *items, size_t n, long long method, long long digits, long long mode, char **out)
+int uf_stats_quantile(uf_err *err, char *const *items, size_t n, const char *p, long long method, long long digits,
+                      long long mode, char **out)
+{
+    int rc = uf_stats_quantile_body(err, items, n, p, method, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_QUANTILE, "nslll", (size_t)n, p, (long long)method, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_stats_iqr_body(uf_err *err, char *const *items, size_t n, long long method, long long digits, long long mode, char **out)
 {
     int S, d, m;
     long long *xs, *ys, v;
@@ -319,7 +392,15 @@ int uf_stats_iqr(uf_err *err, char *const *items, size_t n, long long method, lo
     return UF_END(cx, err);
 }
 
-int uf_stats_variance(uf_err *err, char *const *items, size_t n, long long kind, long long digits, long long mode, char **out)
+int uf_stats_iqr(uf_err *err, char *const *items, size_t n, long long method, long long digits, long long mode,
+                 char **out)
+{
+    int rc = uf_stats_iqr_body(err, items, n, method, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_IQR, "nlll", (size_t)n, (long long)method, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_stats_variance_body(uf_err *err, char *const *items, size_t n, long long kind, long long digits, long long mode, char **out)
 {
     int S, d, m;
     long long *xs, v;
@@ -338,7 +419,15 @@ int uf_stats_variance(uf_err *err, char *const *items, size_t n, long long kind,
     return UF_END(cx, err);
 }
 
-int uf_stats_stddev(uf_err *err, char *const *items, size_t n, long long kind, long long digits, long long mode, char **out)
+int uf_stats_variance(uf_err *err, char *const *items, size_t n, long long kind, long long digits, long long mode,
+                      char **out)
+{
+    int rc = uf_stats_variance_body(err, items, n, kind, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_VARIANCE, "nlll", (size_t)n, (long long)kind, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_stats_stddev_body(uf_err *err, char *const *items, size_t n, long long kind, long long digits, long long mode, char **out)
 {
     int S, d, m;
     long long *xs, v;
@@ -358,7 +447,15 @@ int uf_stats_stddev(uf_err *err, char *const *items, size_t n, long long kind, l
     return UF_END(cx, err);
 }
 
-int uf_stats_covariance(uf_err *err, char *const *xs_, size_t nx, char *const *ys_, size_t ny, long long kind, long long digits,
+int uf_stats_stddev(uf_err *err, char *const *items, size_t n, long long kind, long long digits, long long mode,
+                    char **out)
+{
+    int rc = uf_stats_stddev_body(err, items, n, kind, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_STDDEV, "nlll", (size_t)n, (long long)kind, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_stats_covariance_body(uf_err *err, char *const *xs_, size_t nx, char *const *ys_, size_t ny, long long kind, long long digits,
                         long long mode, char **out)
 {
     int sx, sy, d, m;
@@ -388,7 +485,15 @@ int uf_stats_covariance(uf_err *err, char *const *xs_, size_t nx, char *const *y
     return UF_END(cx, err);
 }
 
-int uf_stats_weighted_mean(uf_err *err, char *const *values, size_t nv, char *const *weights, size_t nw, long long digits,
+int uf_stats_covariance(uf_err *err, char *const *xs_, size_t nx, char *const *ys_, size_t ny, long long kind,
+                        long long digits, long long mode, char **out)
+{
+    int rc = uf_stats_covariance_body(err, xs_, nx, ys_, ny, kind, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_COVARIANCE, "nnlll", (size_t)nx, (size_t)ny, (long long)kind, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_stats_weighted_mean_body(uf_err *err, char *const *values, size_t nv, char *const *weights, size_t nw, long long digits,
                            long long mode, char **out)
 {
     int sx, sw, d, m;
@@ -414,7 +519,15 @@ int uf_stats_weighted_mean(uf_err *err, char *const *values, size_t nv, char *co
     return UF_END(cx, err);
 }
 
-int uf_stats_sqrt(uf_err *err, const char *value, long long digits, long long mode, char **out)
+int uf_stats_weighted_mean(uf_err *err, char *const *values, size_t nv, char *const *weights, size_t nw,
+                           long long digits, long long mode, char **out)
+{
+    int rc = uf_stats_weighted_mean_body(err, values, nv, weights, nw, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_WEIGHTED_MEAN, "nnll", (size_t)nv, (size_t)nw, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_stats_sqrt_body(uf_err *err, const char *value, long long digits, long long mode, char **out)
 {
     int s, d, m;
     long long mm, v;
@@ -429,7 +542,14 @@ int uf_stats_sqrt(uf_err *err, const char *value, long long digits, long long mo
     return UF_END(cx, err);
 }
 
-int uf_stats_round(uf_err *err, const char *value, long long digits, long long mode, char **out)
+int uf_stats_sqrt(uf_err *err, const char *value, long long digits, long long mode, char **out)
+{
+    int rc = uf_stats_sqrt_body(err, value, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_SQRT, "sll", value, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_stats_round_body(uf_err *err, const char *value, long long digits, long long mode, char **out)
 {
     int s, d, m;
     long long mm, v;
@@ -442,4 +562,11 @@ int uf_stats_round(uf_err *err, const char *value, long long digits, long long m
     else v = uf_bz_round_div(c, mm, uf_pow10(c, s - d), m);
     *out = uf_xstrdup(c, uf_sc_fmt_dec(c, v, d));
     return UF_END(cx, err);
+}
+
+int uf_stats_round(uf_err *err, const char *value, long long digits, long long mode, char **out)
+{
+    int rc = uf_stats_round_body(err, value, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_STATS_LOOK_BASIC_ROUND, "sll", value, (long long)digits, (long long)mode);
+    return rc;
 }

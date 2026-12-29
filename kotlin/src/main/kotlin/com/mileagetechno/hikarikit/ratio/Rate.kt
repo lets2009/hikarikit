@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.ratio
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled.DList
@@ -53,6 +54,14 @@ object Rate {
     /** 割合（numer ÷ denom × 単位）。unit 0 は %・1 は ‰・2 は比。denom が 0 なら null。 */
     @JvmStatic
     fun percent(numer: String, denom: String, unit: Int, digits: Int, mode: Int): String? {
+        try {
+            return percentImpl(numer, denom, unit, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_PERCENT, arrayOf<Any?>(numer, denom, unit, digits, mode))
+        }
+    }
+
+    private fun percentImpl(numer: String, denom: String, unit: Int, digits: Int, mode: Int): String? {
         val n = parseDec(numer)
         val dn = parseDec(denom)
         if (unit < 0 || unit > 2) throw HikariKitError.invalidMsg("単位は 0〜2 です", ComErrorCodes.BAD_ENUM)
@@ -65,6 +74,14 @@ object Rate {
     /** 構成比（各値 ÷ 合計 × 100）。合計が 0 なら null。 */
     @JvmStatic
     fun share(values: List<String>, digits: Int, mode: Int): List<String>? {
+        try {
+            return shareImpl(values, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_SHARE, arrayOf<Any?>(values, digits, mode))
+        }
+    }
+
+    private fun shareImpl(values: List<String>, digits: Int, mode: Int): List<String>? {
         val l = parseDlist(values)
         val d = pDigits(digits)
         val m = pMode(mode)
@@ -79,6 +96,14 @@ object Rate {
     /** 構成比（合計がちょうど 100 になるように最大剰余法で配る）。値が負なら INVALID・合計が 0 なら null。 */
     @JvmStatic
     fun shareFit(values: List<String>, digits: Int): List<String>? {
+        try {
+            return shareFitImpl(values, digits)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_SHARE_FIT, arrayOf<Any?>(values, digits))
+        }
+    }
+
+    private fun shareFitImpl(values: List<String>, digits: Int): List<String>? {
         val l = parseDlist(values)
         val d = pDigits(digits)
         for (x in l.xs) {
@@ -119,6 +144,14 @@ object Rate {
     /** 伸び率（(current − previous) ÷ |previous| × 100）。previous が 0 なら null。 */
     @JvmStatic
     fun growth(current: String, previous: String, digits: Int, mode: Int): String? {
+        try {
+            return growthImpl(current, previous, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_GROWTH, arrayOf<Any?>(current, previous, digits, mode))
+        }
+    }
+
+    private fun growthImpl(current: String, previous: String, digits: Int, mode: Int): String? {
         val c = parseDec(current)
         val p = parseDec(previous)
         val d = pDigits(digits)
@@ -133,6 +166,14 @@ object Rate {
     /** 達成率（実績 ÷ 目標 × 100）。cap（空でなければ）が上限（%）。目標が 0 なら null。上限は比べるだけ。 */
     @JvmStatic
     fun achievement(actual: String, target: String, cap: String, digits: Int, mode: Int): String? {
+        try {
+            return achievementImpl(actual, target, cap, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_ACHIEVEMENT, arrayOf<Any?>(actual, target, cap, digits, mode))
+        }
+    }
+
+    private fun achievementImpl(actual: String, target: String, cap: String, digits: Int, mode: Int): String? {
         val a = parseDec(actual)
         val t = parseDec(target)
         val d = pDigits(digits)
@@ -153,6 +194,14 @@ object Rate {
     /** 寄与度（各項目の増減 ÷ 分母 × 100）。kind 0 は前期の合計、1 は増減の合計が分母。分母が 0 なら null。 */
     @JvmStatic
     fun contribution(current: List<String>, previous: List<String>, kind: Int, digits: Int, mode: Int): List<String>? {
+        try {
+            return contributionImpl(current, previous, kind, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_CONTRIBUTION, arrayOf<Any?>(current, previous, kind, digits, mode))
+        }
+    }
+
+    private fun contributionImpl(current: List<String>, previous: List<String>, kind: Int, digits: Int, mode: Int): List<String>? {
         val c = parseDlist(current)
         val p = parseDlist(previous)
         val k = needFlag(kind)
@@ -178,6 +227,14 @@ object Rate {
      */
     @JvmStatic
     fun seriesChange(table: List<List<String>>, lag: Int, digits: Int, mode: Int): List<List<String>> {
+        try {
+            return seriesChangeImpl(table, lag, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_SERIES_CHANGE, arrayOf<Any?>(table, lag, digits, mode))
+        }
+    }
+
+    private fun seriesChangeImpl(table: List<List<String>>, lag: Int, digits: Int, mode: Int): List<List<String>> {
         val rows = needRows(table)
         if (lag < 1 || lag > 1200) throw HikariKitError.invalidMsg("期数は 1〜1200 です", RatioErrorCodes.BAD_LAG)
         val d = pDigits(digits)

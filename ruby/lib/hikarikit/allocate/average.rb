@@ -75,6 +75,9 @@ module HikariKit
 
         num = ps.zip(qq).sum { |p, q| p * q }
         Util.fmt_dec_checked(B.round_div(num * (10**scale), qq.sum * (10**sp), rounding), scale)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_AVERAGE_WEIGHTED, [prices, quantities, scale, rounding])
+        raise
       end
 
       # 移動平均法の在庫の推移。結果の各行は [在庫数量, 在庫金額, 平均単価, 払出金額]（文字列）
@@ -108,6 +111,9 @@ module HikariKit
           out << [B.format_decimal(qq, QTY_SCALE), aa.to_s, B.format_decimal(price, ps), pay.to_s]
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_AVERAGE_MOVING, [rows, price_scale, rounding])
+        raise
       end
 
       # 総平均法。結果は [平均単価, 払出金額, 期末数量, 期末金額]（文字列）
@@ -130,6 +136,9 @@ module HikariKit
         price = price_of(aa, qq, ps, rounding)
         pay = iq.positive? ? pay_of(iq, qq, aa, price, ps, rounding) : 0
         [Util.fmt_dec_checked(price, ps), pay.to_s, B.format_decimal(qq - iq, QTY_SCALE), (aa - pay).to_s]
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_AVERAGE_TOTAL, [rows, issue_qty, price_scale, rounding])
+        raise
       end
     end
   end

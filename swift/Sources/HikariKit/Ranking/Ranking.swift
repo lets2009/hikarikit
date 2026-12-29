@@ -50,23 +50,29 @@ private func ranks(_ xs: [Int], _ order: Int, _ ties: Int) -> ([String], [Int]) 
 }
 
 public enum Rank {
-    public static func rank(_ values: [String], _ order: Int, _ ties: Int) throws -> [String] {
+    public static func rank(_ values: [String], _ order: Int, _ ties: Int) throws -> [String] { do {
         let (xs, _) = try Bz.parseDlist(values)
         let o = try need01(order)
         let t = try needTies(ties)
         return ranks(xs, o, t).0
+        } catch let lookError {
+            throw lookAt(lookError, RankingErrorCodes.LOOK_RANK_RANK, [values, order, ties])
+        }
     }
 
-    public static func rankTable(_ table: [[String]], _ order: Int, _ ties: Int) throws -> [[String]] {
+    public static func rankTable(_ table: [[String]], _ order: Int, _ ties: Int) throws -> [[String]] { do {
         let rows = try Bz.needRows(table)
         let o = try need01(order)
         let t = try needTies(ties)
         let (xs, _) = try Bz.colDec(rows, 1, rowTooShort: RankingErrorCodes.rowTooShort)
         let (rk, idx) = ranks(xs, o, t)
         return idx.map { [rows[$0][0], rows[$0][1], rk[$0]] }
+        } catch let lookError {
+            throw lookAt(lookError, RankingErrorCodes.LOOK_RANK_RANK_TABLE, [table, order, ties])
+        }
     }
 
-    public static func topN(_ table: [[String]], _ n: Int, _ order: Int, _ withTies: Bool) throws -> [[String]] {
+    public static func topN(_ table: [[String]], _ n: Int, _ order: Int, _ withTies: Bool) throws -> [[String]] { do {
         let rows = try Bz.needRows(table)
         if n < 0 { throw BizError.invalid("件数が負です", errorCode: RankingErrorCodes.topNNegative) }
         if n > Bz.nMax { throw BizError.range("件数が多すぎます", errorCode: RankingErrorCodes.topNTooLarge) }
@@ -79,9 +85,12 @@ public enum Rank {
             while cut < idx.count && xs[idx[cut]] == xs[idx[cut - 1]] { cut += 1 }
         }
         return idx[0..<cut].map { [rk[$0], rows[$0][0], rows[$0][1]] }
+        } catch let lookError {
+            throw lookAt(lookError, RankingErrorCodes.LOOK_RANK_TOP_N, [table, n, order, withTies])
+        }
     }
 
-    public static func percentRank(_ values: [String], _ value: String, _ digits: Int, _ mode: Int) throws -> String? {
+    public static func percentRank(_ values: [String], _ value: String, _ digits: Int, _ mode: Int) throws -> String? { do {
         let (xs, S) = try Bz.parseDlist(values)
         let (vm, vs) = try Bz.parseDec(value)
         let d = try Bz.pDigits(digits)
@@ -93,9 +102,12 @@ public enum Rank {
         if n < 2 || !xs2.contains(v2) { return nil }
         let less = xs2.reduce(0) { $0 + ($1 < v2 ? 1 : 0) }
         return Bz.fmtDec(try Bz.scaledDiv(Big(less * 100), Big(n - 1), 0, d, m), d)
+        } catch let lookError {
+            throw lookAt(lookError, RankingErrorCodes.LOOK_RANK_PERCENT_RANK, [values, value, digits, mode])
+        }
     }
 
-    public static func deviationScore(_ values: [String], _ digits: Int, _ mode: Int) throws -> [String] {
+    public static func deviationScore(_ values: [String], _ digits: Int, _ mode: Int) throws -> [String] { do {
         let (xs, _) = try Bz.parseDlist(values)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
@@ -114,6 +126,9 @@ public enum Rank {
             out.append(try Bz.fmtAns(base + (dev.isNeg ? v.negated : v), d))
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, RankingErrorCodes.LOOK_RANK_DEVIATION_SCORE, [values, digits, mode])
+        }
     }
 }
 
@@ -133,7 +148,7 @@ private func pct2Arg(_ s: String) throws -> Int {
 public enum Abc {
     private static let known = ["a", "b", "edge", "digits", "mode"]
 
-    public static func classify(_ table: [[String]], _ spec: String) throws -> [[String]] {
+    public static func classify(_ table: [[String]], _ spec: String) throws -> [[String]] { do {
         let rows = try Bz.needRows(table)
         let sp = try Bz.parseSpec(spec, allowed: known, required: ["a", "b"])
         let a100 = try pct2(sp, "a")
@@ -170,9 +185,12 @@ public enum Abc {
             out.append([String(rk), rows[i][0], Bz.fmtDec(xs[i], S), Bz.fmtDec(share, d), Bz.fmtDec(cs, d), cls])
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, RankingErrorCodes.LOOK_ABC_CLASSIFY, [table, spec])
+        }
     }
 
-    public static func summary(_ result: [[String]], _ digits: Int, _ mode: Int) throws -> [[String]]? {
+    public static func summary(_ result: [[String]], _ digits: Int, _ mode: Int) throws -> [[String]]? { do {
         let rows = try Bz.needRows(result)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
@@ -198,9 +216,12 @@ public enum Abc {
                         Bz.fmtDec(try Bz.scaledDiv(amt[k] * 100, total, 0, d, m), d)])
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, RankingErrorCodes.LOOK_ABC_SUMMARY, [result, digits, mode])
+        }
     }
 
-    public static func paretoCount(_ values: [String], _ pct: String) throws -> Int? {
+    public static func paretoCount(_ values: [String], _ pct: String) throws -> Int? { do {
         let (xs, _) = try Bz.parseDlist(values)
         let p = try pct2Arg(pct)
         if !(0 < p && p <= 10000) { throw BizError.invalid("累積構成比は 0 より大きく 100 以下です", errorCode: RankingErrorCodes.badParetoPercent) }
@@ -216,5 +237,8 @@ public enum Abc {
             k += 1
         } while cum * 10000 < target
         return k
+        } catch let lookError {
+            throw lookAt(lookError, RankingErrorCodes.LOOK_ABC_PARETO_COUNT, [values, pct])
+        }
     }
 }

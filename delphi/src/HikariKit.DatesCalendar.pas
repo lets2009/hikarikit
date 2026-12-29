@@ -23,6 +23,7 @@ type
       const ACode: UnicodeString = '');
     property Where: UnicodeString read FWhere;
     property HasWhere: Boolean read FHasWhere;
+    function LookWhere(out AWhere: UnicodeString): Boolean; override;
   end;
 
   { 会社のカレンダー（関数 id dates.calendar.*）。最後の引数 ACalendar が定義の文字列。 }
@@ -152,6 +153,12 @@ begin
   inherited CreateCoded(ukInvalid, ACode, AMessage);
   FHasWhere := AHasWhere;
   FWhere := AWhere;
+end;
+
+function EHikariKitCalendarError.LookWhere(out AWhere: UnicodeString): Boolean;
+begin
+  AWhere := FWhere;
+  Result := FHasWhere;
 end;
 
 { 場所つきの INVALID }
@@ -978,15 +985,31 @@ end;
 
 class function TCompanyCalendar.Normalize(const ACalendar: UnicodeString): UnicodeString;
 begin
-  Result := ParseCalendar(ACalendar).Text;
+  try
+    Result := ParseCalendar(ACalendar).Text;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_NORMALIZE, [ACalendar]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCompanyCalendar.IsBusinessDay(const ADate: TCalcDate; const ACalendar: UnicodeString): Boolean;
 var
   N: Int64;
 begin
-  N := DxOrdOf(ADate);
-  Result := IsBd(ParseCalendar(ACalendar), N);
+  try
+    N := DxOrdOf(ADate);
+    Result := IsBd(ParseCalendar(ACalendar), N);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_IS_BUSINESS_DAY, [LkDate, ACalendar]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCompanyCalendar.ClosedReason(const ADate: TCalcDate; const ACalendar: UnicodeString;
@@ -994,24 +1017,48 @@ class function TCompanyCalendar.ClosedReason(const ADate: TCalcDate; const ACale
 var
   N: Int64;
 begin
-  N := DxOrdOf(ADate);
-  Result := ClosedReasonOf(ParseCalendar(ACalendar), N, Reason);
+  try
+    N := DxOrdOf(ADate);
+    Result := ClosedReasonOf(ParseCalendar(ACalendar), N, Reason);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_CLOSED_REASON, [LkDate, ACalendar]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCompanyCalendar.NextBusinessDay(const ADate: TCalcDate; const ACalendar: UnicodeString): TCalcDate;
 var
   N: Int64;
 begin
-  N := DxOrdOf(ADate);
-  Result := DxDateOf(Step(ParseCalendar(ACalendar), N, 1));
+  try
+    N := DxOrdOf(ADate);
+    Result := DxDateOf(Step(ParseCalendar(ACalendar), N, 1));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_NEXT_BUSINESS_DAY, [LkDate, ACalendar]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCompanyCalendar.PrevBusinessDay(const ADate: TCalcDate; const ACalendar: UnicodeString): TCalcDate;
 var
   N: Int64;
 begin
-  N := DxOrdOf(ADate);
-  Result := DxDateOf(Step(ParseCalendar(ACalendar), N, -1));
+  try
+    N := DxOrdOf(ADate);
+    Result := DxDateOf(Step(ParseCalendar(ACalendar), N, -1));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_PREV_BUSINESS_DAY, [LkDate, ACalendar]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCompanyCalendar.AddBusinessDays(const ADate: TCalcDate; N: Int64;
@@ -1021,33 +1068,49 @@ var
   Cal: TCalDef;
   S: Integer;
 begin
-  O := DxOrdOf(ADate);
-  Cal := ParseCalendar(ACalendar);
-  if N >= 0 then
-  begin
-    S := 1;
-    Cnt := N;
-  end
-  else
-  begin
-    S := -1;
-    Cnt := -N;
+  try
+    O := DxOrdOf(ADate);
+    Cal := ParseCalendar(ACalendar);
+    if N >= 0 then
+    begin
+      S := 1;
+      Cnt := N;
+    end
+    else
+    begin
+      S := -1;
+      Cnt := -N;
+    end;
+    I := 0;
+    while I < Cnt do
+    begin
+      O := Step(Cal, O, S);
+      Inc(I);
+    end;
+    Result := DxDateOf(O);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_ADD_BUSINESS_DAYS, [LkDate, N, ACalendar]);
+      raise;
+    end;
   end;
-  I := 0;
-  while I < Cnt do
-  begin
-    O := Step(Cal, O, S);
-    Inc(I);
-  end;
-  Result := DxDateOf(O);
 end;
 
 class function TCompanyCalendar.Adjust(const ADate: TCalcDate; Mode: Int64; const ACalendar: UnicodeString): TCalcDate;
 var
   N: Int64;
 begin
-  N := DxOrdOf(ADate);
-  Result := DxDateOf(AdjustOrd(N, Mode, ACalendar));
+  try
+    N := DxOrdOf(ADate);
+    Result := DxDateOf(AdjustOrd(N, Mode, ACalendar));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_ADJUST, [LkDate, Mode, ACalendar]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCompanyCalendar.CountBusinessDays(const AFrom, ATo: TCalcDate;
@@ -1057,26 +1120,34 @@ var
   Sign: Integer;
   Cal: TCalDef;
 begin
-  A := DxOrdOf(AFrom);
-  B := DxOrdOf(ATo);
-  Cal := ParseCalendar(ACalendar);
-  Sign := 1;
-  if A > B then
-  begin
+  try
+    A := DxOrdOf(AFrom);
+    B := DxOrdOf(ATo);
+    Cal := ParseCalendar(ACalendar);
+    Sign := 1;
+    if A > B then
+    begin
+      N := A;
+      A := B;
+      B := N;
+      Sign := -1;
+    end;
+    C := 0;
     N := A;
-    A := B;
-    B := N;
-    Sign := -1;
+    while N <= B do
+    begin
+      if IsBd(Cal, N) then
+        Inc(C);
+      Inc(N);
+    end;
+    Result := C * Sign;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_COUNT_BUSINESS_DAYS, [LkDate, LkDate, ACalendar]);
+      raise;
+    end;
   end;
-  C := 0;
-  N := A;
-  while N <= B do
-  begin
-    if IsBd(Cal, N) then
-      Inc(C);
-    Inc(N);
-  end;
-  Result := C * Sign;
 end;
 
 class function TCompanyCalendar.ListBusinessDays(const AFrom, ATo: TCalcDate;
@@ -1086,26 +1157,34 @@ var
   Cal: TCalDef;
   Cnt: Integer;
 begin
-  A := DxOrdOf(AFrom);
-  B := DxOrdOf(ATo);
-  Cal := ParseCalendar(ACalendar);
-  Result := nil;
-  Cnt := 0;
-  N := A;
-  while N <= B do
-  begin
-    if IsBd(Cal, N) then
+  try
+    A := DxOrdOf(AFrom);
+    B := DxOrdOf(ATo);
+    Cal := ParseCalendar(ACalendar);
+    Result := nil;
+    Cnt := 0;
+    N := A;
+    while N <= B do
     begin
-      if Cnt >= Length(Result) then
-        SetLength(Result, Cnt * 2 + 16);
-      Result[Cnt] := DxDateOf(N);
-      Inc(Cnt);
-      if Cnt > DX_LIST_LIMIT then
-        DxRaiseRange('日付が範囲外です', DATES_CALC_E_LIST_TOO_LONG);
+      if IsBd(Cal, N) then
+      begin
+        if Cnt >= Length(Result) then
+          SetLength(Result, Cnt * 2 + 16);
+        Result[Cnt] := DxDateOf(N);
+        Inc(Cnt);
+        if Cnt > DX_LIST_LIMIT then
+          DxRaiseRange('日付が範囲外です', DATES_CALC_E_LIST_TOO_LONG);
+      end;
+      Inc(N);
     end;
-    Inc(N);
+    SetLength(Result, Cnt);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_LIST_BUSINESS_DAYS, [LkDate, LkDate, ACalendar]);
+      raise;
+    end;
   end;
-  SetLength(Result, Cnt);
 end;
 
 class function TCompanyCalendar.ListClosedDays(const AFrom, ATo: TCalcDate;
@@ -1116,28 +1195,36 @@ var
   Cnt: Integer;
   R: UnicodeString;
 begin
-  A := DxOrdOf(AFrom);
-  B := DxOrdOf(ATo);
-  Cal := ParseCalendar(ACalendar);
-  Result := nil;
-  Cnt := 0;
-  N := A;
-  while N <= B do
-  begin
-    if ClosedReasonOf(Cal, N, R) then
+  try
+    A := DxOrdOf(AFrom);
+    B := DxOrdOf(ATo);
+    Cal := ParseCalendar(ACalendar);
+    Result := nil;
+    Cnt := 0;
+    N := A;
+    while N <= B do
     begin
-      if Cnt >= Length(Result) then
-        SetLength(Result, Cnt * 2 + 16);
-      SetLength(Result[Cnt], 2);
-      Result[Cnt][0] := DxFmtDate(N);
-      Result[Cnt][1] := R;
-      Inc(Cnt);
-      if Cnt > DX_LIST_LIMIT then
-        DxRaiseRange('日付が範囲外です', DATES_CALC_E_LIST_TOO_LONG);
+      if ClosedReasonOf(Cal, N, R) then
+      begin
+        if Cnt >= Length(Result) then
+          SetLength(Result, Cnt * 2 + 16);
+        SetLength(Result[Cnt], 2);
+        Result[Cnt][0] := DxFmtDate(N);
+        Result[Cnt][1] := R;
+        Inc(Cnt);
+        if Cnt > DX_LIST_LIMIT then
+          DxRaiseRange('日付が範囲外です', DATES_CALC_E_LIST_TOO_LONG);
+      end;
+      Inc(N);
     end;
-    Inc(N);
+    SetLength(Result, Cnt);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_LIST_CLOSED_DAYS, [LkDate, LkDate, ACalendar]);
+      raise;
+    end;
   end;
-  SetLength(Result, Cnt);
 end;
 
 class function TCompanyCalendar.BusinessDaysInMonth(Year, Month: Int64; const ACalendar: UnicodeString): Int64;
@@ -1146,24 +1233,48 @@ var
   First: Int64;
   I, Dm: Integer;
 begin
-  Cal := ParseCalendar(ACalendar);
-  NeedMonthDays(Year, Month);
-  First := DxToOrd(Year, Integer(Month), 1);
-  Dm := DxDim(Year, Integer(Month));
-  Result := 0;
-  for I := 0 to Dm - 1 do
-    if IsBd(Cal, First + I) then
-      Inc(Result);
+  try
+    Cal := ParseCalendar(ACalendar);
+    NeedMonthDays(Year, Month);
+    First := DxToOrd(Year, Integer(Month), 1);
+    Dm := DxDim(Year, Integer(Month));
+    Result := 0;
+    for I := 0 to Dm - 1 do
+      if IsBd(Cal, First + I) then
+        Inc(Result);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_BUSINESS_DAYS_IN_MONTH, [Year, Month, ACalendar]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCompanyCalendar.NthBusinessDay(Year, Month, N: Int64; const ACalendar: UnicodeString): TCalcDate;
 begin
-  Result := DxDateOf(NthBd(ParseCalendar(ACalendar), Year, Month, N));
+  try
+    Result := DxDateOf(NthBd(ParseCalendar(ACalendar), Year, Month, N));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_NTH_BUSINESS_DAY, [Year, Month, N, ACalendar]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCompanyCalendar.LastBusinessDay(Year, Month: Int64; const ACalendar: UnicodeString): TCalcDate;
 begin
-  Result := DxDateOf(NthBd(ParseCalendar(ACalendar), Year, Month, -1));
+  try
+    Result := DxDateOf(NthBd(ParseCalendar(ACalendar), Year, Month, -1));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_LAST_BUSINESS_DAY, [Year, Month, ACalendar]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCompanyCalendar.AddBusinessMinutes(const ADateTime: UnicodeString; Minutes: Int64;
@@ -1174,36 +1285,44 @@ var
   Periods: TPeriods;
   Cal: TCalDef;
 begin
-  ParseDt(ADateTime, Day, T);
-  if Minutes < 0 then
-    InvalidNoWhere(DATES_CALENDAR_E_NEGATIVE_MINUTES);
-  Periods := ParseHours(AHours);
-  Cal := ParseCalendar(ACalendar);
-  if not IsBd(Cal, Day) then
-  begin
-    Day := Step(Cal, Day, 1);
-    T := 0;
-  end;
-  Remaining := Minutes;
-  while True do
-  begin
-    for I := 0 to High(Periods) do
+  try
+    ParseDt(ADateTime, Day, T);
+    if Minutes < 0 then
+      InvalidNoWhere(DATES_CALENDAR_E_NEGATIVE_MINUTES);
+    Periods := ParseHours(AHours);
+    Cal := ParseCalendar(ACalendar);
+    if not IsBd(Cal, Day) then
     begin
-      if Periods[I].E <= T then
-        Continue;                    // もう終わった時間帯
-      if Periods[I].S > T then
-        Start := Periods[I].S
-      else
-        Start := T;
-      if Remaining <= Periods[I].E - Start then
-      begin
-        Result := FmtDt(Day, Start + Integer(Remaining));
-        Exit;
-      end;
-      Remaining := Remaining - (Periods[I].E - Start);
+      Day := Step(Cal, Day, 1);
+      T := 0;
     end;
-    Day := Step(Cal, Day, 1);
-    T := 0;
+    Remaining := Minutes;
+    while True do
+    begin
+      for I := 0 to High(Periods) do
+      begin
+        if Periods[I].E <= T then
+          Continue;                    // もう終わった時間帯
+        if Periods[I].S > T then
+          Start := Periods[I].S
+        else
+          Start := T;
+        if Remaining <= Periods[I].E - Start then
+        begin
+          Result := FmtDt(Day, Start + Integer(Remaining));
+          Exit;
+        end;
+        Remaining := Remaining - (Periods[I].E - Start);
+      end;
+      Day := Step(Cal, Day, 1);
+      T := 0;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_ADD_BUSINESS_MINUTES, [ADateTime, Minutes, AHours, ACalendar]);
+      raise;
+    end;
   end;
 end;
 
@@ -1216,52 +1335,60 @@ var
   Cal: TCalDef;
   Sign: Integer;
 begin
-  ParseDt(AFromDateTime, An, At);
-  ParseDt(AToDateTime, Bn, Bt);
-  Periods := ParseHours(AHours);
-  Cal := ParseCalendar(ACalendar);
-  Sign := 1;
-  if (An > Bn) or ((An = Bn) and (At > Bt)) then
-  begin
-    Tmp := An;
-    An := Bn;
-    Bn := Tmp;
-    TmpT := At;
-    At := Bt;
-    Bt := TmpT;
-    Sign := -1;
-  end;
-  Total := 0;
-  N := An;
-  while N <= Bn do
-  begin
-    if IsBd(Cal, N) then
+  try
+    ParseDt(AFromDateTime, An, At);
+    ParseDt(AToDateTime, Bn, Bt);
+    Periods := ParseHours(AHours);
+    Cal := ParseCalendar(ACalendar);
+    Sign := 1;
+    if (An > Bn) or ((An = Bn) and (At > Bt)) then
     begin
-      if N = An then
-        Lo := At
-      else
-        Lo := 0;
-      if N = Bn then
-        Hi := Bt
-      else
-        Hi := 1440;
-      for I := 0 to High(Periods) do
-      begin
-        if Periods[I].E < Hi then
-          V := Periods[I].E
-        else
-          V := Hi;
-        if Periods[I].S > Lo then
-          V := V - Periods[I].S
-        else
-          V := V - Lo;
-        if V > 0 then
-          Total := Total + V;
-      end;
+      Tmp := An;
+      An := Bn;
+      Bn := Tmp;
+      TmpT := At;
+      At := Bt;
+      Bt := TmpT;
+      Sign := -1;
     end;
-    Inc(N);
+    Total := 0;
+    N := An;
+    while N <= Bn do
+    begin
+      if IsBd(Cal, N) then
+      begin
+        if N = An then
+          Lo := At
+        else
+          Lo := 0;
+        if N = Bn then
+          Hi := Bt
+        else
+          Hi := 1440;
+        for I := 0 to High(Periods) do
+        begin
+          if Periods[I].E < Hi then
+            V := Periods[I].E
+          else
+            V := Hi;
+          if Periods[I].S > Lo then
+            V := V - Periods[I].S
+          else
+            V := V - Lo;
+          if V > 0 then
+            Total := Total + V;
+        end;
+      end;
+      Inc(N);
+    end;
+    Result := Total * Sign;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALENDAR_BUSINESS_MINUTES_BETWEEN, [AFromDateTime, AToDateTime, AHours, ACalendar]);
+      raise;
+    end;
   end;
-  Result := Total * Sign;
 end;
 
 { ---- THolidayList ---- }
@@ -1295,22 +1422,38 @@ end;
 
 class function THolidayList.ListYear(Year: Int64): TCalcTable;
 begin
-  if (Year < DX_HOL_MIN) or (Year > DX_HOL_MAX) then
-    DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
-  Result := HolRows(DxToOrd(Year, 1, 1), DxToOrd(Year, 12, 31));
+  try
+    if (Year < DX_HOL_MIN) or (Year > DX_HOL_MAX) then
+      DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
+    Result := HolRows(DxToOrd(Year, 1, 1), DxToOrd(Year, 12, 31));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_HOLIDAYS_LIST_YEAR, [Year]);
+      raise;
+    end;
+  end;
 end;
 
 class function THolidayList.ListRange(const AFrom, ATo: TCalcDate): TCalcTable;
 var
   A, B: Int64;
 begin
-  A := DxOrdOf(AFrom);
-  B := DxOrdOf(ATo);
-  if (DxYearOf(A) < DX_HOL_MIN) or (DxYearOf(A) > DX_HOL_MAX) then
-    DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
-  if (DxYearOf(B) < DX_HOL_MIN) or (DxYearOf(B) > DX_HOL_MAX) then
-    DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
-  Result := HolRows(A, B);
+  try
+    A := DxOrdOf(AFrom);
+    B := DxOrdOf(ATo);
+    if (DxYearOf(A) < DX_HOL_MIN) or (DxYearOf(A) > DX_HOL_MAX) then
+      DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
+    if (DxYearOf(B) < DX_HOL_MIN) or (DxYearOf(B) > DX_HOL_MAX) then
+      DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
+    Result := HolRows(A, B);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_HOLIDAYS_LIST_RANGE, [LkDate, LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function THolidayList.NextHoliday(const ADate: TCalcDate): TUniStringArray;
@@ -1319,26 +1462,34 @@ var
   H: UnicodeString;
   Y: Int64;
 begin
-  N := DxOrdOf(ADate);
-  Y := DxYearOf(N);
-  if (Y < DX_HOL_MIN) or (Y > DX_HOL_MAX) then
-    DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
-  Last := DxToOrd(DX_HOL_MAX, 12, 31);
-  C := N + 1;
-  while C <= Last do
-  begin
-    if DxHolidayName(C, H) then
+  try
+    N := DxOrdOf(ADate);
+    Y := DxYearOf(N);
+    if (Y < DX_HOL_MIN) or (Y > DX_HOL_MAX) then
+      DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
+    Last := DxToOrd(DX_HOL_MAX, 12, 31);
+    C := N + 1;
+    while C <= Last do
     begin
-      Result := nil;
-      SetLength(Result, 2);
-      Result[0] := DxFmtDate(C);
-      Result[1] := H;
-      Exit;
+      if DxHolidayName(C, H) then
+      begin
+        Result := nil;
+        SetLength(Result, 2);
+        Result[0] := DxFmtDate(C);
+        Result[1] := H;
+        Exit;
+      end;
+      Inc(C);
     end;
-    Inc(C);
+    Result := nil;
+    DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_HOLIDAYS_NEXT_HOLIDAY, [LkDate]);
+      raise;
+    end;
   end;
-  Result := nil;
-  DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
 end;
 
 initialization

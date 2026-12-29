@@ -93,48 +93,76 @@ namespace MileageTechno.HikariKit.DatesTerms
         /// <summary>開始日 start から期間 term の契約が満了する日</summary>
         public static DateTime ContractEnd(DateTime start, string term, int firstDay)
         {
-            NeedFirstDay(firstDay);
-            Period p = ParsePeriod(term);
-            return DateCore.DateOf(PeriodEnd(FirstBase(DateCore.OrdOf(start), firstDay), p.Kind, p.N));
+            try
+            {
+                NeedFirstDay(firstDay);
+                Period p = ParsePeriod(term);
+                return DateCore.DateOf(PeriodEnd(FirstBase(DateCore.OrdOf(start), firstDay), p.Kind, p.N));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsContractEnd, new object[] { start, term, firstDay }))
+            {
+                throw;
+            }
         }
 
         /// <summary>引渡日 delivery の翌日から数えた保証期間の満了日</summary>
         public static DateTime WarrantyEnd(DateTime delivery, string term)
         {
-            Period p = ParsePeriod(term);
-            return DateCore.DateOf(PeriodEnd(DateCore.Chk(DateCore.OrdOf(delivery) + 1), p.Kind, p.N));
+            try
+            {
+                Period p = ParsePeriod(term);
+                return DateCore.DateOf(PeriodEnd(DateCore.Chk(DateCore.OrdOf(delivery) + 1), p.Kind, p.N));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsWarrantyEnd, new object[] { delivery, term }))
+            {
+                throw;
+            }
         }
 
         /// <summary>更新ごとの期間 term で n 回更新した後の満了日（n=0 は最初の期間の満了日。10,000 回まで）</summary>
         public static DateTime RenewalEnd(DateTime start, string term, int n, int firstDay)
         {
-            NeedFirstDay(firstDay);
-            Period p = ParsePeriod(term);
-            if (n < 0) throw Fail.Invalid(null, "更新の回数が負です", DatesTermsErrorCodes.BadCount);
-            if (n > TermsUtil.RenewLimit) throw Fail.Range("更新の回数は 10000 までです", DatesTermsErrorCodes.TooManyRenewals);
-            long e = PeriodEnd(FirstBase(DateCore.OrdOf(start), firstDay), p.Kind, p.N);
-            for (int k = 0; k < n; k++) e = PeriodEnd(DateCore.Chk(e + 1), p.Kind, p.N);
-            return DateCore.DateOf(e);
+            try
+            {
+                NeedFirstDay(firstDay);
+                Period p = ParsePeriod(term);
+                if (n < 0) throw Fail.Invalid(null, "更新の回数が負です", DatesTermsErrorCodes.BadCount);
+                if (n > TermsUtil.RenewLimit) throw Fail.Range("更新の回数は 10000 までです", DatesTermsErrorCodes.TooManyRenewals);
+                long e = PeriodEnd(FirstBase(DateCore.OrdOf(start), firstDay), p.Kind, p.N);
+                for (int k = 0; k < n; k++) e = PeriodEnd(DateCore.Chk(e + 1), p.Kind, p.N);
+                return DateCore.DateOf(e);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsRenewalEnd, new object[] { start, term, n, firstDay }))
+            {
+                throw;
+            }
         }
 
         /// <summary>日 on を含む期間 [初日, 満了日]（開始日 start から更新を繰り返したもの）。on が start より前なら !INVALID</summary>
         public static List<DateTime> CurrentTerm(DateTime start, string term, DateTime on, int firstDay)
         {
-            NeedFirstDay(firstDay);
-            Period p = ParsePeriod(term);
-            long s = DateCore.OrdOf(start), o = DateCore.OrdOf(on);
-            long b = FirstBase(s, firstDay);
-            if (o < s) throw Fail.Invalid(null, "調べる日が開始日より前です", DatesTermsErrorCodes.OnBeforeStart);
-            long frm = s, e = PeriodEnd(b, p.Kind, p.N);
-            int cnt = 0;
-            while (e < o)
+            try
             {
-                frm = DateCore.Chk(e + 1);
-                e = PeriodEnd(frm, p.Kind, p.N);
-                cnt++;
-                if (cnt > TermsUtil.RenewLimit) throw Fail.Range("更新の回数が 10000 を超えます", DatesTermsErrorCodes.TooManyRenewals);
+                NeedFirstDay(firstDay);
+                Period p = ParsePeriod(term);
+                long s = DateCore.OrdOf(start), o = DateCore.OrdOf(on);
+                long b = FirstBase(s, firstDay);
+                if (o < s) throw Fail.Invalid(null, "調べる日が開始日より前です", DatesTermsErrorCodes.OnBeforeStart);
+                long frm = s, e = PeriodEnd(b, p.Kind, p.N);
+                int cnt = 0;
+                while (e < o)
+                {
+                    frm = DateCore.Chk(e + 1);
+                    e = PeriodEnd(frm, p.Kind, p.N);
+                    cnt++;
+                    if (cnt > TermsUtil.RenewLimit) throw Fail.Range("更新の回数が 10000 を超えます", DatesTermsErrorCodes.TooManyRenewals);
+                }
+                return new List<DateTime> { DateCore.DateOf(frm), DateCore.DateOf(e) };
             }
-            return new List<DateTime> { DateCore.DateOf(frm), DateCore.DateOf(e) };
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsCurrentTerm, new object[] { start, term, on, firstDay }))
+            {
+                throw;
+            }
         }
 
         /// <summary>
@@ -143,13 +171,20 @@ namespace MileageTechno.HikariKit.DatesTerms
         /// </summary>
         public static DateTime NoticeDeadline(DateTime baseDate, string notice, int endMode, string calendar, int adjust)
         {
-            TermsUtil.NeedEnum(endMode, 0, 1, 2);
-            TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4);
-            Period p = ParsePeriod(notice);
-            CompanyCalendar.Cal cal = CompanyCalendar.ParseCalendar(calendar);
-            long b = DateCore.OrdOf(baseDate);
-            long d = p.Kind == 'd' ? DateCore.Chk(b - p.N) : DateCalc.AddMonthsOrd(b, -p.N, endMode);
-            return DateCore.DateOf(TermsUtil.AdjustDay(cal, d, adjust));
+            try
+            {
+                TermsUtil.NeedEnum(endMode, 0, 1, 2);
+                TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4);
+                Period p = ParsePeriod(notice);
+                CompanyCalendar.Cal cal = CompanyCalendar.ParseCalendar(calendar);
+                long b = DateCore.OrdOf(baseDate);
+                long d = p.Kind == 'd' ? DateCore.Chk(b - p.N) : DateCalc.AddMonthsOrd(b, -p.N, endMode);
+                return DateCore.DateOf(TermsUtil.AdjustDay(cal, d, adjust));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsNoticeDeadline, new object[] { baseDate, notice, endMode, calendar, adjust }))
+            {
+                throw;
+            }
         }
     }
 }

@@ -16,6 +16,8 @@ pub enum Adjust {
     ModifiedPreceding,
 }
 
+crate::com_error_detail::shape_enum!(Adjust);
+
 impl Adjust {
     /// C 版などの番号（0〜4）から。範囲外は INVALID。
     pub fn of_code(code: i32) -> Result<Adjust, DateError> {

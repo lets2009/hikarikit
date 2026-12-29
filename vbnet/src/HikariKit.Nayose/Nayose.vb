@@ -353,8 +353,12 @@ Namespace MileageTechno.HikariKit.Nayose
         ''' </summary>
         ''' <exception cref="HikariKitNayoseException">flags が 0〜255 でないとき</exception>
         Public Shared Function NormalizeText(s As String, flags As Integer) As String
-            CheckFlags(flags)
-            Return Str(NormalizeCps(ToCodePoints(s), flags))
+            Try
+                CheckFlags(flags)
+                Return Str(NormalizeCps(ToCodePoints(s), flags))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NayoseErrorCodes.LookNayoseNormalizeText, New Object() {s, flags})
+                Throw
+            End Try
         End Function
 
         ''' <summary>旧字体・異体字を標準の字に置き換えるだけ</summary>
@@ -438,37 +442,49 @@ Namespace MileageTechno.HikariKit.Nayose
         ''' <param name="corpMode">0 そのまま、1 取り除く、2 統一表記（種類ごとの正式名）</param>
         ''' <exception cref="HikariKitNayoseException">flags・corpMode が範囲外のとき</exception>
         Public Shared Function NormalizeCompany(s As String, flags As Integer, corpMode As Integer) As String
-            CheckFlags(flags)
-            If corpMode < 0 OrElse corpMode > 2 Then
-                Throw New HikariKitNayoseException("corp_mode は 0〜2", ComErrorCodes.BadEnum)
-            End If
-            If corpMode = CorpKeep Then Return NormalizeText(s, flags)
-            Dim p As PartsResult = CompanyParts(s)
-            Dim body As String = p.Body
-            If corpMode = CorpUnify AndAlso p.Type <> 0 Then
-                Dim formal As String = Str(CorpFormal(p.Type))
-                body = If(p.Position = PartsResult.PositionFront, formal & body, body & formal)
-            End If
-            Return NormalizeText(body, flags)
+            Try
+                CheckFlags(flags)
+                If corpMode < 0 OrElse corpMode > 2 Then
+                    Throw New HikariKitNayoseException("corp_mode は 0〜2", ComErrorCodes.BadEnum)
+                End If
+                If corpMode = CorpKeep Then Return NormalizeText(s, flags)
+                Dim p As PartsResult = CompanyParts(s)
+                Dim body As String = p.Body
+                If corpMode = CorpUnify AndAlso p.Type <> 0 Then
+                    Dim formal As String = Str(CorpFormal(p.Type))
+                    body = If(p.Position = PartsResult.PositionFront, formal & body, body & formal)
+                End If
+                Return NormalizeText(body, flags)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NayoseErrorCodes.LookNayoseNormalizeCompany, New Object() {s, flags, corpMode})
+                Throw
+            End Try
         End Function
 
         ' ------------------------------------------------------------ 個人・カナ・住所
 
         ''' <summary>個人の氏名のそろえ。前後の空白を取り除いてから <see cref="NormalizeText(String, Integer)"/>。</summary>
         Public Shared Function NormalizePerson(s As String, flags As Integer) As String
-            CheckFlags(flags)
-            Return Str(NormalizeCps(Trim(ToCodePoints(s)), flags))
+            Try
+                CheckFlags(flags)
+                Return Str(NormalizeCps(Trim(ToCodePoints(s)), flags))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NayoseErrorCodes.LookNayoseNormalizePerson, New Object() {s, flags})
+                Throw
+            End Try
         End Function
 
         ''' <summary>読みのカナのそろえ。ひらがな→カタカナを行い、Width を必ず付けて <see cref="NormalizeText(String, Integer)"/>。</summary>
         Public Shared Function NormalizeKana(s As String, flags As Integer) As String
-            CheckFlags(flags)
-            Dim cps As Integer() = ToCodePoints(s)
-            For i As Integer = 0 To cps.Length - 1
-                Dim c As Integer = cps(i)
-                If (c >= &H3041 AndAlso c <= &H3096) OrElse c = &H309D OrElse c = &H309E Then cps(i) = c + &H60
-            Next
-            Return Str(NormalizeCps(cps, flags Or Width))
+            Try
+                CheckFlags(flags)
+                Dim cps As Integer() = ToCodePoints(s)
+                For i As Integer = 0 To cps.Length - 1
+                    Dim c As Integer = cps(i)
+                    If (c >= &H3041 AndAlso c <= &H3096) OrElse c = &H309D OrElse c = &H309E Then cps(i) = c + &H60
+                Next
+                Return Str(NormalizeCps(cps, flags Or Width))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NayoseErrorCodes.LookNayoseNormalizeKana, New Object() {s, flags})
+                Throw
+            End Try
         End Function
 
         Private Const KNum As String = "〇一二三四五六七八九十百千"
@@ -650,8 +666,12 @@ Namespace MileageTechno.HikariKit.Nayose
 
         ''' <summary>住所のそろえ。Compat・Width・Hyphen を必ず付けて <see cref="NormalizeText(String, Integer)"/> し、漢数字・丁目番地号・ヶ・ノ をそろえる。</summary>
         Public Shared Function NormalizeAddress(s As String, flags As Integer) As String
-            CheckFlags(flags)
-            Return Str(AddressRules(NormalizeCps(ToCodePoints(s), flags Or Width Or Compat Or Hyphen)))
+            Try
+                CheckFlags(flags)
+                Return Str(AddressRules(NormalizeCps(ToCodePoints(s), flags Or Width Or Compat Or Hyphen)))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NayoseErrorCodes.LookNayoseNormalizeAddress, New Object() {s, flags})
+                Throw
+            End Try
         End Function
     End Class
 

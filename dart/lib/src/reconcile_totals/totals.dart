@@ -7,6 +7,7 @@ import '../migrate/migrate_core.dart';
 import 'sha256.dart';
 import '../migrate/error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 List<int> _enc(String c) {
   final b = utf8.encode(c);
@@ -149,6 +150,15 @@ abstract final class ReconcileTotals {
 
   /// 列のハッシュ（行の順によらない）
   static String columnHash(List<List<String>> table, int col, String options) {
+    try {
+      return _origColumnHash(table, col, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ReconcileTotalsErrorLook.totalColumnHash, [table, col, options]);
+      rethrow;
+    }
+  }
+
+  static String _origColumnHash(List<List<String>> table, int col, String options) {
     needCol(col);
     final (h, t, n) = _colOpts(options);
     final vals = _colnorm(dataRows(table, h), col, t, n != 0);
@@ -157,6 +167,15 @@ abstract final class ReconcileTotals {
 
   /// 列のハッシュ（行の順を含む）
   static String columnHashOrdered(List<List<String>> table, int col, String options) {
+    try {
+      return _origColumnHashOrdered(table, col, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ReconcileTotalsErrorLook.totalColumnHashOrdered, [table, col, options]);
+      rethrow;
+    }
+  }
+
+  static String _origColumnHashOrdered(List<List<String>> table, int col, String options) {
     needCol(col);
     final (h, t, n) = _colOpts(options);
     final vals = _colnorm(dataRows(table, h), col, t, n != 0);
@@ -165,6 +184,15 @@ abstract final class ReconcileTotals {
 
   /// 1 行のハッシュ
   static String rowHash(List<String> cells, String options) {
+    try {
+      return _origRowHash(cells, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ReconcileTotalsErrorLook.totalRowHash, [null, options]);
+      rethrow;
+    }
+  }
+
+  static String _origRowHash(List<String> cells, String options) {
     final o = parseOpts(options, const ['trim', 'num']);
     final t = optInt(o, 'trim', 0, 1, 0);
     final num = optCols(o, 'num', maxCols) ?? [];
@@ -174,18 +202,45 @@ abstract final class ReconcileTotals {
 
   /// 表のハッシュ（行の順によらない）
   static String tableHash(List<List<String>> table, String options) {
+    try {
+      return _origTableHash(table, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ReconcileTotalsErrorLook.totalTableHash, [null, options]);
+      rethrow;
+    }
+  }
+
+  static String _origTableHash(List<List<String>> table, String options) {
     final (h, t, num, cols) = _rowOpts(options);
     return _setHash(_digests(table, h, t, num, cols));
   }
 
   /// 表のハッシュ（行の順を含む）
   static String tableHashOrdered(List<List<String>> table, String options) {
+    try {
+      return _origTableHashOrdered(table, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ReconcileTotalsErrorLook.totalTableHashOrdered, [table, options]);
+      rethrow;
+    }
+  }
+
+  static String _origTableHashOrdered(List<List<String>> table, String options) {
     final (h, t, num, cols) = _rowOpts(options);
     return _orderedHash(_digests(table, h, t, num, cols));
   }
 
   /// 列の合計（小数も正確に）
   static String columnSum(List<List<String>> table, int col, String options) {
+    try {
+      return _origColumnSum(table, col, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ReconcileTotalsErrorLook.totalColumnSum, [table, col, options]);
+      rethrow;
+    }
+  }
+
+  static String _origColumnSum(List<List<String>> table, int col, String options) {
     needCol(col);
     final o = parseOpts(options, const ['header', 'blank']);
     final h = optInt(o, 'header', 0, 1, 0), b = optInt(o, 'blank', 0, 1, 0);
@@ -195,6 +250,15 @@ abstract final class ReconcileTotals {
 
   /// キーごとの件数と合計
   static List<List<String>> groupTotals(List<List<String>> table, int kcol, int vcol, String options) {
+    try {
+      return _origGroupTotals(table, kcol, vcol, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ReconcileTotalsErrorLook.totalGroupTotals, [table, kcol, vcol, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origGroupTotals(List<List<String>> table, int kcol, int vcol, String options) {
     needCol(kcol);
     needCol(vcol);
     final o = parseOpts(options, const ['header', 'trim']);
@@ -238,6 +302,15 @@ abstract final class ReconcileTotals {
 
   /// コントロールトータル（件数・合計・ハッシュ）を出す
   static List<List<String>> controlTotals(List<List<String>> table, String spec, String options) {
+    try {
+      return _origControlTotals(table, spec, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ReconcileTotalsErrorLook.totalControlTotals, [table, spec, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origControlTotals(List<List<String>> table, String spec, String options) {
     final (items, tk) = _parseCtSpec(spec);
     final (h, t, num, _) = _rowOpts(options, const ['header', 'trim', 'num']);
     final rows = dataRows(table, h);
@@ -272,6 +345,15 @@ abstract final class ReconcileTotals {
 
   /// 移行の前後のコントロールトータルを突き合わせる
   static List<List<String>> compareTotals(List<List<String>> a, List<List<String>> b) {
+    try {
+      return _origCompareTotals(a, b);
+    } catch (lookErr) {
+      lookAt(lookErr, ReconcileTotalsErrorLook.totalCompareTotals, [a, b]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origCompareTotals(List<List<String>> a, List<List<String>> b) {
     final all = [...a, ...b];
     for (final r in all) {
       if (r.length != 3) throw shapeError(); // 表の列の数が決まった形（列|種類|値）と違う
@@ -307,6 +389,15 @@ abstract final class ReconcileTotals {
 
   /// 移行の前後で、相手のない行を特定する
   static List<List<String>> unmatchedRows(List<List<String>> before, List<List<String>> after, String options) {
+    try {
+      return _origUnmatchedRows(before, after, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ReconcileTotalsErrorLook.totalUnmatchedRows, [null, null, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origUnmatchedRows(List<List<String>> before, List<List<String>> after, String options) {
     final o = parseOpts(options, const ['header', 'trim', 'num', 'cols', 'cols_b']);
     final h = optInt(o, 'header', 0, 1, 0), t = optInt(o, 'trim', 0, 1, 0);
     final num = optCols(o, 'num', maxCols) ?? [];
@@ -354,6 +445,15 @@ abstract final class ReconcileTotals {
 
   /// 行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る）
   static List<List<String>> blockHashes(List<List<String>> table, int size, String options) {
+    try {
+      return _origBlockHashes(table, size, options);
+    } catch (lookErr) {
+      lookAt(lookErr, ReconcileTotalsErrorLook.totalBlockHashes, [null, size, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origBlockHashes(List<List<String>> table, int size, String options) {
     if (size < 1) throw invalid(null, '不正な値です', ReconcileTotalsErrorCodes.badBlockSize);
     if (size > maxLen * 10) throw rangeError('範囲の外です', ReconcileTotalsErrorCodes.blockSizeTooLarge);
     final (h, t, num, cols) = _rowOpts(options);

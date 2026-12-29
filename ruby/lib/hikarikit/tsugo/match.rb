@@ -219,16 +219,22 @@ module HikariKit
           end
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MATCH_RECONCILE, [left, right, spec])
+        raise
       end
 
       # 結果（MatchRow の並び）を数えて "MATCH 件数|DIFF 件数|LEFT 件数|RIGHT 件数|BAD 件数" にする。
       def summary(result)
         counts = STATUSES.to_h { |s| [s, 0] }
         result.each do |r|
-          bad("状態が不正です: #{r.status}", ErrorCodes::BAD_STATUS) unless counts.key?(r.status)
+          bad("状態が不正です", ErrorCodes::BAD_STATUS) unless counts.key?(r.status)
           counts[r.status] += 1
         end
         STATUSES.map { |s| "#{s} #{counts[s]}" }.join('|')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MATCH_SUMMARY, [result])
+        raise
       end
     end
   end

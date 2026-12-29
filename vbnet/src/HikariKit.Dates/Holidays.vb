@@ -28,42 +28,51 @@ Namespace MileageTechno.HikariKit.Dates
 
         ''' <summary>祝日・休日の名称。祝日でなければ null（Nothing）。範囲外は <see cref="HikariKitDateException"/>（Range）</summary>
         Public Shared Function [NameOf]([date] As DateTime) As String
-            [date] = [date].Date
-            If [date].Year < MinYear OrElse [date].Year > MaxYear Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Range,
-                    "祝日は " & MinYear & "〜" & MaxYear & " 年だけ扱えます: " & Wareki.Iso([date]), DatesErrorCodes.HolidayYearOutOfRange)
-            End If
-            Dim name As String = National([date])
-            If name IsNot Nothing Then
-                Return name
-            End If
-            ' 振替休日（2007 年以降）: 日曜の祝日のあと、最初の「祝日でない日」
-            If [date] > Law2007 Then
-                Dim k As DateTime = [date].AddDays(-1)
-                While National(k) IsNot Nothing
-                    If k.DayOfWeek = DayOfWeek.Sunday AndAlso k >= Law2007 Then
-                        Return "休日"
-                    End If
-                    k = k.AddDays(-1)
-                End While
-            End If
-            ' 振替休日（2006 年まで）: 日曜の祝日の翌日
-            Dim prev As DateTime = [date].AddDays(-1)
-            If prev >= FurikaeStart AndAlso prev < Law2007 AndAlso prev.DayOfWeek = DayOfWeek.Sunday AndAlso National(prev) IsNot Nothing Then
-                Return "休日"
-            End If
-            ' 国民の休日: 前日と翌日がともに祝日
-            If [date] >= KokuminStart AndAlso National(prev) IsNot Nothing AndAlso National([date].AddDays(1)) IsNot Nothing Then
-                If [date] >= Law2007 OrElse [date].DayOfWeek <> DayOfWeek.Sunday Then
+            Dim lookDate = [date]
+            Try
+                [date] = [date].Date
+                If [date].Year < MinYear OrElse [date].Year > MaxYear Then
+                    Throw New HikariKitDateException(HikariKitDateErrorKind.Range,
+                        "祝日は " & MinYear & "〜" & MaxYear & " 年だけ扱えます", DatesErrorCodes.HolidayYearOutOfRange)
+                End If
+                Dim name As String = National([date])
+                If name IsNot Nothing Then
+                    Return name
+                End If
+                ' 振替休日（2007 年以降）: 日曜の祝日のあと、最初の「祝日でない日」
+                If [date] > Law2007 Then
+                    Dim k As DateTime = [date].AddDays(-1)
+                    While National(k) IsNot Nothing
+                        If k.DayOfWeek = DayOfWeek.Sunday AndAlso k >= Law2007 Then
+                            Return "休日"
+                        End If
+                        k = k.AddDays(-1)
+                    End While
+                End If
+                ' 振替休日（2006 年まで）: 日曜の祝日の翌日
+                Dim prev As DateTime = [date].AddDays(-1)
+                If prev >= FurikaeStart AndAlso prev < Law2007 AndAlso prev.DayOfWeek = DayOfWeek.Sunday AndAlso National(prev) IsNot Nothing Then
                     Return "休日"
                 End If
-            End If
-            Return Nothing
+                ' 国民の休日: 前日と翌日がともに祝日
+                If [date] >= KokuminStart AndAlso National(prev) IsNot Nothing AndAlso National([date].AddDays(1)) IsNot Nothing Then
+                    If [date] >= Law2007 OrElse [date].DayOfWeek <> DayOfWeek.Sunday Then
+                        Return "休日"
+                    End If
+                End If
+                Return Nothing
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesErrorCodes.LookHolidaysNameOf, New Object() {lookDate})
+                Throw
+            End Try
         End Function
 
         ''' <summary>祝日・休日なら true。範囲外は <see cref="HikariKitDateException"/>（Range）</summary>
         Public Shared Function IsHoliday([date] As DateTime) As Boolean
-            Return [NameOf]([date]) IsNot Nothing
+            Try
+                Return [NameOf]([date]) IsNot Nothing
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesErrorCodes.LookHolidaysIsHoliday, New Object() {[date]})
+                Throw
+            End Try
         End Function
 
         Private Shared Function NthMonday(y As Integer, m As Integer, n As Integer) As Integer

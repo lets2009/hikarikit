@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.aggregate
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.aggregate.AggUtil.colDec
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled.DIG_FRAC
@@ -20,6 +21,14 @@ object Group {
      */
     @JvmStatic
     fun groupBy(table: List<List<String>>, spec: String): List<List<String>> {
+        try {
+            return groupByImpl(table, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_GROUP_GROUP_BY, arrayOf<Any?>(table, spec))
+        }
+    }
+
+    private fun groupByImpl(table: List<List<String>>, spec: String): List<List<String>> {
         val rows = needRows(table)
         val sp = Spec.parse(spec, KNOWN, emptyList<String>())
         val order = sp["order"] ?: "first"

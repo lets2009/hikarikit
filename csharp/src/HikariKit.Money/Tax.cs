@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 
@@ -25,65 +26,100 @@ namespace MileageTechno.HikariKit.Money
         /// <summary>numerator / denominator を端数処理して整数にする（denominator は正）</summary>
         public static long Round(long numerator, long denominator, Rounding mode)
         {
-            if (denominator <= 0)
+            try
             {
-                throw new HikariKitMoneyException("割る数は正にしてください: " + denominator.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.DenominatorNotPositive);
+                if (denominator <= 0)
+                {
+                    throw new HikariKitMoneyException("割る数は正にしてください", MoneyErrorCodes.DenominatorNotPositive);
+                }
+                if (numerator == long.MinValue)
+                {
+                    throw new HikariKitMoneyException("範囲外です", ComErrorCodes.Int64Min);
+                }
+                long a = numerator < 0 ? -numerator : numerator;
+                long q = a / denominator;
+                long r = a % denominator;
+                bool up;
+                switch (mode)
+                {
+                    case Rounding.Down:
+                        up = false;
+                        break;
+                    case Rounding.Up:
+                        up = r > 0;
+                        break;
+                    case Rounding.HalfUp:
+                        up = r >= denominator - r; // 2r >= d（桁あふれしない書き方）
+                        break;
+                    case Rounding.HalfEven:
+                        up = r > denominator - r || (r == denominator - r && q % 2 == 1);
+                        break;
+                    default:
+                        throw new HikariKitMoneyException("端数処理の指定が不正です: " + ((int)mode).ToString(CultureInfo.InvariantCulture), ComErrorCodes.BadEnum);
+                }
+                long v = up ? q + 1 : q;
+                return numerator < 0 ? -v : v;
             }
-            if (numerator == long.MinValue)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MoneyErrorCodes.LookTaxRound, new object[] { numerator, denominator, mode }))
             {
-                throw new HikariKitMoneyException("範囲外です", ComErrorCodes.Int64Min);
+                throw;
             }
-            long a = numerator < 0 ? -numerator : numerator;
-            long q = a / denominator;
-            long r = a % denominator;
-            bool up;
-            switch (mode)
-            {
-                case Rounding.Down:
-                    up = false;
-                    break;
-                case Rounding.Up:
-                    up = r > 0;
-                    break;
-                case Rounding.HalfUp:
-                    up = r >= denominator - r; // 2r >= d（桁あふれしない書き方）
-                    break;
-                case Rounding.HalfEven:
-                    up = r > denominator - r || (r == denominator - r && q % 2 == 1);
-                    break;
-                default:
-                    throw new HikariKitMoneyException("端数処理の指定が不正です: " + ((int)mode).ToString(CultureInfo.InvariantCulture), ComErrorCodes.BadEnum);
-            }
-            long v = up ? q + 1 : q;
-            return numerator < 0 ? -v : v;
         }
 
         /// <summary>税抜金額の消費税（外税）</summary>
         public static long TaxOfNet(long net, int rate, Rounding mode)
         {
-            CheckAmount(net);
-            CheckRate(rate);
-            return Round(net * rate, 100, mode);
+            try
+            {
+                CheckAmount(net);
+                CheckRate(rate);
+                return Round(net * rate, 100, mode);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MoneyErrorCodes.LookTaxTaxOfNet, new object[] { net, rate, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>税抜 → 税込</summary>
         public static long GrossOfNet(long net, int rate, Rounding mode)
         {
-            return net + TaxOfNet(net, rate, mode);
+            try
+            {
+                return net + TaxOfNet(net, rate, mode);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MoneyErrorCodes.LookTaxGrossOfNet, new object[] { net, rate, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>税込金額に含まれる消費税（内税）＝ gross × rate ÷ (100 + rate)。税抜は gross − 戻り値</summary>
         public static long TaxInGross(long gross, int rate, Rounding mode)
         {
-            CheckAmount(gross);
-            CheckRate(rate);
-            return Round(gross * rate, 100 + rate, mode);
+            try
+            {
+                CheckAmount(gross);
+                CheckRate(rate);
+                return Round(gross * rate, 100 + rate, mode);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MoneyErrorCodes.LookTaxTaxInGross, new object[] { gross, rate, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>税込 → 税抜</summary>
         public static long NetOfGross(long gross, int rate, Rounding mode)
         {
-            return gross - TaxInGross(gross, rate, mode);
+            try
+            {
+                return gross - TaxInGross(gross, rate, mode);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MoneyErrorCodes.LookTaxNetOfGross, new object[] { gross, rate, mode }))
+            {
+                throw;
+            }
         }
 
         // ---- インボイス ------------------------------------------------------
@@ -138,40 +174,47 @@ namespace MileageTechno.HikariKit.Money
         /// <returns>税率の大きい順の合計（10% → 8% → …）</returns>
         public static IList<RateTotal> Invoice(IEnumerable<Line> lines, bool inclusive, Rounding mode)
         {
-            // 1 行 1,000 兆円未満なので 9,000 行まではあふれない
-            var totals = new SortedDictionary<int, long>(Comparer<int>.Create((x, y) => y.CompareTo(x)));
-            foreach (Line l in lines)
+            try
             {
-                CheckAmount(l.Amount);
-                CheckRate(l.Rate);
-                long cur;
-                totals.TryGetValue(l.Rate, out cur);
-                totals[l.Rate] = cur + l.Amount;
+                // 1 行 1,000 兆円未満なので 9,000 行まではあふれない
+                var totals = new SortedDictionary<int, long>(Comparer<int>.Create((x, y) => y.CompareTo(x)));
+                foreach (Line l in lines)
+                {
+                    CheckAmount(l.Amount);
+                    CheckRate(l.Rate);
+                    long cur;
+                    totals.TryGetValue(l.Rate, out cur);
+                    totals[l.Rate] = cur + l.Amount;
+                }
+                var result = new List<RateTotal>();
+                foreach (KeyValuePair<int, long> e in totals)
+                {
+                    int rate = e.Key;
+                    long t = e.Value;
+                    if (inclusive)
+                    {
+                        long tax = TaxInGross(t, rate, mode);
+                        result.Add(new RateTotal(rate, t - tax, tax, t));
+                    }
+                    else
+                    {
+                        long tax = TaxOfNet(t, rate, mode);
+                        result.Add(new RateTotal(rate, t, tax, t + tax));
+                    }
+                }
+                return result;
             }
-            var result = new List<RateTotal>();
-            foreach (KeyValuePair<int, long> e in totals)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MoneyErrorCodes.LookTaxInvoice, new object[] { lines, inclusive, mode }))
             {
-                int rate = e.Key;
-                long t = e.Value;
-                if (inclusive)
-                {
-                    long tax = TaxInGross(t, rate, mode);
-                    result.Add(new RateTotal(rate, t - tax, tax, t));
-                }
-                else
-                {
-                    long tax = TaxOfNet(t, rate, mode);
-                    result.Add(new RateTotal(rate, t, tax, t + tax));
-                }
+                throw;
             }
-            return result;
         }
 
         internal static void CheckAmount(long a)
         {
             if (a <= -Limit || a >= Limit)
             {
-                throw new HikariKitMoneyException("金額が範囲外です（絶対値 1,000 兆円未満）: " + a.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.AmountOutOfRange);
+                throw new HikariKitMoneyException("金額が範囲外です（絶対値 1,000 兆円未満）", MoneyErrorCodes.AmountOutOfRange);
             }
         }
 
@@ -179,7 +222,7 @@ namespace MileageTechno.HikariKit.Money
         {
             if (rate < 0 || rate > 100)
             {
-                throw new HikariKitMoneyException("税率が範囲外です（0〜100）: " + rate.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.RateOutOfRange);
+                throw new HikariKitMoneyException("税率が範囲外です（0〜100）", MoneyErrorCodes.RateOutOfRange);
             }
         }
     }

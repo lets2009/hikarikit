@@ -1,5 +1,6 @@
 //! 締めと支払い（`dates.terms.parse` ほか）。
 
+use crate::com_error_detail::{Lit, Look};
 use crate::dates::error_codes as dec;
 use crate::dates_terms::error_codes as ec;
 use super::*;
@@ -201,11 +202,21 @@ fn parse_ym(s: &str) -> Res<(i64, i64)> {
 
 /// 締めと支払いの書き方を spec（close=20;after=1;pay=10）にする
 pub fn parse(text: &str) -> Res<String> {
+    parse_body(text).map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_PARSE, &[&text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn parse_body(text: &str) -> Res<String> {
     Ok(read_terms(text)?.spec())
 }
 
 /// 書き方か spec を日本語の書き方（20日締め翌月10日払い）にする
 pub fn format(text: &str) -> Res<String> {
+    format_body(text).map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_FORMAT, &[&text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn format_body(text: &str) -> Res<String> {
     Ok(read_terms(text)?.japanese())
 }
 
@@ -219,12 +230,24 @@ fn closing_arg(v: i64) -> Res<i64> {
 
 /// date を含む締めの期間の締め日。closing_day は 0〜31（0 と 31 は月末）
 pub fn closing_date(date: Date, closing_day: i64) -> Res<Date> {
+    closing_date_body(date, closing_day)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_CLOSING_DATE, &[&Lit("日付"), &closing_day]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn closing_date_body(date: Date, closing_day: i64) -> Res<Date> {
     let c = closing_arg(closing_day)?;
     date_of(closing_ord(ord_of(date), c)?)
 }
 
 /// date を含む締めの期間 [初日, 締め日]
 pub fn closing_period(date: Date, closing_day: i64) -> Res<Vec<Date>> {
+    closing_period_body(date, closing_day)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_CLOSING_PERIOD, &[&Lit("日付"), &closing_day]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn closing_period_body(date: Date, closing_day: i64) -> Res<Vec<Date>> {
     let c = closing_arg(closing_day)?;
     let e = closing_ord(ord_of(date), c)?;
     let (y, m, _) = dc::from_ord(e);
@@ -233,6 +256,12 @@ pub fn closing_period(date: Date, closing_day: i64) -> Res<Vec<Date>> {
 
 /// 年月 from〜to（YYYY-MM）の月ごとの締め日の一覧。1,200 か月まで
 pub fn closing_dates(from_ym: &str, to_ym: &str, closing_day: i64) -> Res<Vec<Date>> {
+    closing_dates_body(from_ym, to_ym, closing_day)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_CLOSING_DATES, &[&from_ym, &to_ym, &closing_day]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn closing_dates_body(from_ym: &str, to_ym: &str, closing_day: i64) -> Res<Vec<Date>> {
     let (ya, ma) = parse_ym(from_ym)?;
     let (yb, mb) = parse_ym(to_ym)?;
     need_close(closing_day)?;
@@ -250,6 +279,12 @@ pub fn closing_dates(from_ym: &str, to_ym: &str, closing_day: i64) -> Res<Vec<Da
 
 /// date の月度（YYYY-MM）。naming 0 は期間の終わりの月、1 は期間の始まりの月（締め日 0〜28 だけ）
 pub fn fiscal_month(date: Date, closing_day: i64, naming: i64) -> Res<String> {
+    fiscal_month_body(date, closing_day, naming)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_FISCAL_MONTH, &[&Lit("日付"), &closing_day, &naming]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn fiscal_month_body(date: Date, closing_day: i64, naming: i64) -> Res<String> {
     need_enum(naming, &[0, 1])?;
     need_close(closing_day)?;
     need_naming(closing_day, naming)?;
@@ -264,6 +299,12 @@ pub fn fiscal_month(date: Date, closing_day: i64, naming: i64) -> Res<String> {
 
 /// 月度 ym（YYYY-MM）の期間 [初日, 末日]
 pub fn fiscal_month_range(ym: &str, closing_day: i64, naming: i64) -> Res<Vec<Date>> {
+    fiscal_month_range_body(ym, closing_day, naming)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_FISCAL_MONTH_RANGE, &[&ym, &closing_day, &naming]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn fiscal_month_range_body(ym: &str, closing_day: i64, naming: i64) -> Res<Vec<Date>> {
     need_enum(naming, &[0, 1])?;
     let (y, m) = parse_ym(ym)?;
     need_close(closing_day)?;
@@ -277,6 +318,12 @@ pub fn fiscal_month_range(ym: &str, closing_day: i64, naming: i64) -> Res<Vec<Da
 
 /// 取引日 date の支払日。terms は締めと支払いの書き方、calendar は会社のカレンダーの定義、adjust は休みの日の寄せ方（0〜4）
 pub fn payment_date(date: Date, terms_text: &str, calendar: &str, adjust: i64) -> Res<Date> {
+    payment_date_body(date, terms_text, calendar, adjust)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_PAYMENT_DATE, &[&Lit("日付"), &terms_text, &calendar, &adjust]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn payment_date_body(date: Date, terms_text: &str, calendar: &str, adjust: i64) -> Res<Date> {
     need_enum(adjust, &[0, 1, 2, 3, 4])?;
     let t = read_terms(terms_text)?;
     let cal = parse_calendar(calendar)?;
@@ -285,6 +332,12 @@ pub fn payment_date(date: Date, terms_text: &str, calendar: &str, adjust: i64) -
 
 /// 年月 from〜to の月ごとの支払日の一覧（その月の締め日の分）。1,200 か月まで
 pub fn payment_dates(from_ym: &str, to_ym: &str, terms_text: &str, calendar: &str, adjust: i64) -> Res<Vec<Date>> {
+    payment_dates_body(from_ym, to_ym, terms_text, calendar, adjust)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_PAYMENT_DATES, &[&from_ym, &to_ym, &terms_text, &calendar, &adjust]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn payment_dates_body(from_ym: &str, to_ym: &str, terms_text: &str, calendar: &str, adjust: i64) -> Res<Vec<Date>> {
     need_enum(adjust, &[0, 1, 2, 3, 4])?;
     let (ya, ma) = parse_ym(from_ym)?;
     let (yb, mb) = parse_ym(to_ym)?;
@@ -304,6 +357,12 @@ pub fn payment_dates(from_ym: &str, to_ym: &str, terms_text: &str, calendar: &st
 
 /// 手形のサイト（90日・3か月・90d・3m）の満期日。休みの日は adjust で寄せる
 pub fn bill_due_date(date: Date, site: &str, calendar: &str, adjust: i64) -> Res<Date> {
+    bill_due_date_body(date, site, calendar, adjust)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_BILL_DUE_DATE, &[&Lit("日付"), &site, &calendar, &adjust]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn bill_due_date_body(date: Date, site: &str, calendar: &str, adjust: i64) -> Res<Date> {
     need_enum(adjust, &[0, 1, 2, 3, 4])?;
     let s = squash(site);
     if s.is_empty() {

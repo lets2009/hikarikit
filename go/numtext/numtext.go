@@ -166,6 +166,15 @@ var (
 // ParseFixed は数字のゆれを読んで固定小数（整数。小数点以下 scale 桁）にする。形が読めなければ !PARSE、scale が 0〜9 の外は !INVALID、
 // 10^18 以上・桁数の上限（整数部 18 桁・小数部 18 桁）超過は !RANGE。
 func ParseFixed(text string, scale, rounding int) (r int64, err error) {
+	r, err = parseFixedRaw(text, scale, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookParseFixed, text, scale, rounding)
+	}
+	return
+}
+
+// parseFixedRaw は ParseFixed の本体（エラーの文に「見る引数」を付ける前）。
+func parseFixedRaw(text string, scale, rounding int) (r int64, err error) {
 	defer bz.Catch(&err)
 	bz.CheckRoundMode(rounding)
 	if scale < 0 || scale > 9 {
@@ -195,6 +204,15 @@ func ParseFixed(text string, scale, rounding int) (r int64, err error) {
 // ParseAmount は数字のゆれ（全角・,・円・¥・▲△・(1,234)・1.2万・3億5千万 など）を読んで金額（円）にする。
 // 読めなければ !PARSE。10^15 以上・桁数の上限超過は !RANGE。小数点以下は数字の並び 1 つにつき 6 桁まで。
 func ParseAmount(text string, rounding int) (r int64, err error) {
+	r, err = parseAmountRaw(text, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookParseAmount, text, rounding)
+	}
+	return
+}
+
+// parseAmountRaw は ParseAmount の本体（エラーの文に「見る引数」を付ける前）。
+func parseAmountRaw(text string, rounding int) (r int64, err error) {
 	defer bz.Catch(&err)
 	bz.CheckRoundMode(rounding)
 	body, neg := stripWrappers(text)
@@ -290,6 +308,15 @@ var (
 // KanjiParse は漢数字・大字（一万二千・壱万弐千・金壱万円也・二〇二六）を数にする。money の書き出しの逆。読めなければ !PARSE（60 文字まで）。
 // 位取りの書き方（二〇二六）は 16 桁を超えると !RANGE。
 func KanjiParse(text string) (r int64, err error) {
+	r, err = kanjiParseRaw(text)
+	if err != nil {
+		err = comcodes.Look(err, lookKanjiParse, text)
+	}
+	return
+}
+
+// kanjiParseRaw は KanjiParse の本体（エラーの文に「見る引数」を付ける前）。
+func kanjiParseRaw(text string) (r int64, err error) {
 	defer bz.Catch(&err)
 	if len([]rune(text)) > kanjiMax {
 		panic(bz.ParseErr("文字列が長すぎます", CodeTextTooLong))
@@ -389,6 +416,15 @@ func KanjiParse(text string) (r int64, err error) {
 
 // KanjiToPositional は数を位取りの漢数字（2026 → 二〇二六）にする。0 以上 1 京未満。外は !RANGE。
 func KanjiToPositional(number int64) (r string, err error) {
+	r, err = kanjiToPositionalRaw(number)
+	if err != nil {
+		err = comcodes.Look(err, lookKanjiToPositional, number)
+	}
+	return
+}
+
+// kanjiToPositionalRaw は KanjiToPositional の本体（エラーの文に「見る引数」を付ける前）。
+func kanjiToPositionalRaw(number int64) (r string, err error) {
 	defer bz.Catch(&err)
 	bz.CheckLongArg(number)
 	if number < 0 || number >= kanjiLimit {
@@ -433,6 +469,15 @@ func absStr(v int64) string {
 
 // FormatFixed は固定小数（整数・小数点以下 scale 桁）を小数の文字列にする。scale は 0〜18（外は !INVALID）。withComma なら整数部を 3 桁区切り。
 func FormatFixed(value int64, scale int, withComma bool) (r string, err error) {
+	r, err = formatFixedRaw(value, scale, withComma)
+	if err != nil {
+		err = comcodes.Look(err, lookFormatFixed, value, scale, withComma)
+	}
+	return
+}
+
+// formatFixedRaw は FormatFixed の本体（エラーの文に「見る引数」を付ける前）。
+func formatFixedRaw(value int64, scale int, withComma bool) (r string, err error) {
 	defer bz.Catch(&err)
 	bz.CheckLongArg(value)
 	if scale < 0 || scale > 18 {
@@ -461,6 +506,15 @@ func FormatFixed(value int64, scale int, withComma bool) (r string, err error) {
 
 // FormatNegative は負の金額の書き方（3 桁区切りつき）。style: 0 -1,234・1 ▲1,234・2 △1,234・3 (1,234)。0 以上は符号なし。
 func FormatNegative(amount int64, style int) (r string, err error) {
+	r, err = formatNegativeRaw(amount, style)
+	if err != nil {
+		err = comcodes.Look(err, lookFormatNegative, amount, style)
+	}
+	return
+}
+
+// formatNegativeRaw は FormatNegative の本体（エラーの文に「見る引数」を付ける前）。
+func formatNegativeRaw(amount int64, style int) (r string, err error) {
 	defer bz.Catch(&err)
 	checkEnum(style, 4)
 	bz.CheckLongArg(amount)
@@ -473,6 +527,15 @@ func FormatNegative(amount int64, style int) (r string, err error) {
 
 // FormatManOku は 3億5,000万 の形にする。style: 0 そのまま・1 末尾に 円。絶対値が 1 京未満（外は !RANGE）。
 func FormatManOku(amount int64, style int) (r string, err error) {
+	r, err = formatManOkuRaw(amount, style)
+	if err != nil {
+		err = comcodes.Look(err, lookFormatManOku, amount, style)
+	}
+	return
+}
+
+// formatManOkuRaw は FormatManOku の本体（エラーの文に「見る引数」を付ける前）。
+func formatManOkuRaw(amount int64, style int) (r string, err error) {
 	defer bz.Catch(&err)
 	checkEnum(style, 2)
 	bz.CheckLongArg(amount)
@@ -516,6 +579,15 @@ func absI(v int64) int64 {
 // FormatToUnit は金額（円）を千円・万円などの単位にする（結果は小数点以下 scale 桁の固定小数）。
 // unit: 0 円・1 千円・2 万円・3 百万円・4 千万円・5 億円。|amount| ≥ 10^15・結果 ≥ 10^18 は !RANGE。
 func FormatToUnit(amount int64, unit, scale, rounding int) (r int64, err error) {
+	r, err = formatToUnitRaw(amount, unit, scale, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookFormatToUnit, amount, unit, scale, rounding)
+	}
+	return
+}
+
+// formatToUnitRaw は FormatToUnit の本体（エラーの文に「見る引数」を付ける前）。
+func formatToUnitRaw(amount int64, unit, scale, rounding int) (r int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(unit, 6)
 	bz.CheckRoundMode(rounding)
@@ -544,6 +616,15 @@ func mulDivRange(a, b, c int64, mode int, limit int64) int64 {
 
 // FormatFromUnit は単位つきの固定小数（value・小数点以下 scale 桁）を円にする。to_unit の逆。|value| ≥ 10^18・結果 ≥ 10^15 は !RANGE。
 func FormatFromUnit(value int64, scale, unit, rounding int) (r int64, err error) {
+	r, err = formatFromUnitRaw(value, scale, unit, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookFormatFromUnit, value, scale, unit, rounding)
+	}
+	return
+}
+
+// formatFromUnitRaw は FormatFromUnit の本体（エラーの文に「見る引数」を付ける前）。
+func formatFromUnitRaw(value int64, scale, unit, rounding int) (r int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(unit, 6)
 	bz.CheckRoundMode(rounding)
@@ -559,6 +640,15 @@ func FormatFromUnit(value int64, scale, unit, rounding int) (r int64, err error)
 
 // FixedRescale は固定小数の桁数を変える。桁を減らすときだけ端数処理。|value|・結果が 10^18 以上は !RANGE。
 func FixedRescale(value int64, fromScale, toScale, rounding int) (r int64, err error) {
+	r, err = fixedRescaleRaw(value, fromScale, toScale, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookFixedRescale, value, fromScale, toScale, rounding)
+	}
+	return
+}
+
+// fixedRescaleRaw は FixedRescale の本体（エラーの文に「見る引数」を付ける前）。
+func fixedRescaleRaw(value int64, fromScale, toScale, rounding int) (r int64, err error) {
 	defer bz.Catch(&err)
 	bz.CheckRoundMode(rounding)
 	bz.CheckLongArg(value)

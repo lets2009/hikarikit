@@ -4,6 +4,7 @@
 //! 80・A0・FD〜FF は使わない。同じ字が複数のコードに当たるときは「JIS の区（81〜84・88〜EA）→ NEC 13 区（87）→
 //! IBM 拡張（FA〜FC）→ NEC 選定 IBM 拡張（ED・EE）」の順で最初のものを書き込みに使う（Windows の変換と同じ）。
 
+use crate::com_error_detail::{Bytes, Look};
 use super::convert::{parse_map, pieces};
 use super::*;
 use crate::encoding::error_codes as ec;
@@ -121,6 +122,12 @@ pub fn decode_at(data: &[u8], i: usize) -> (Option<char>, usize) {
 
 /// 文字列 → CP932 のバイト列。置き換え表を先に適用する。on_error（変換できない文字）0 エラー（!INVALID@位置）・1 ?・2 〓・3 読み飛ばす
 pub fn encode(s: &str, on_error: i64, replace_map: &str) -> Res<Vec<u8>> {
+    encode_body(s, on_error, replace_map)
+        .map_err(|e| e.look(crate::encoding::error_codes::LOOK_CP932_ENCODE, &[&s, &on_error, &replace_map]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn encode_body(s: &str, on_error: i64, replace_map: &str) -> Res<Vec<u8>> {
     check_range(on_error, 0, 3, "変換できない文字の扱いが不正です")?;
     let mp = parse_map(replace_map)?;
     let mut out = Vec::new();
@@ -141,6 +148,12 @@ pub fn encode(s: &str, on_error: i64, replace_map: &str) -> Res<Vec<u8>> {
 
 /// CP932 に変換できない最初の文字の位置（置き換え表を適用したあと）。無ければ -1
 pub fn find_unconvertible(s: &str, replace_map: &str) -> Res<i64> {
+    find_unconvertible_body(s, replace_map)
+        .map_err(|e| e.look(crate::encoding::error_codes::LOOK_CP932_FIND_UNCONVERTIBLE, &[&s, &replace_map]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn find_unconvertible_body(s: &str, replace_map: &str) -> Res<i64> {
     let mp = parse_map(replace_map)?;
     for (pos, c) in pieces(s, &mp) {
         if encode_char(c).is_none() {
@@ -152,6 +165,12 @@ pub fn find_unconvertible(s: &str, replace_map: &str) -> Res<i64> {
 
 /// CP932 のバイト列 → 文字列。on_error（読めないバイト）0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす
 pub fn decode(d: &[u8], on_error: i64) -> Res<String> {
+    decode_body(d, on_error)
+        .map_err(|e| e.look(crate::encoding::error_codes::LOOK_CP932_DECODE, &[&Bytes(d), &on_error]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn decode_body(d: &[u8], on_error: i64) -> Res<String> {
     check_range(on_error, 0, 2, "読めないバイトの扱いが不正です")?;
     let mut out = String::new();
     let mut i = 0;

@@ -61,7 +61,7 @@ impl Date {
     /// 年月日から日付を作る。存在しない日付は INVALID、年が 1〜9999 の外なら RANGE。
     pub fn new(year: i32, month: u32, day: u32) -> Result<Date, DateError> {
         if !(Self::MIN_YEAR..=Self::MAX_YEAR).contains(&year) {
-            return Err(DateError::range(format!("年は 1〜9999 だけ扱えます: {}", year)).with_code(ec::YEAR_OUT_OF_RANGE));
+            return Err(DateError::range("年は 1〜9999 だけ扱えます").with_code(ec::YEAR_OUT_OF_RANGE));
         }
         if !(1..=12).contains(&month) || day < 1 || day > days_in_month(year, month) {
             return Err(DateError::invalid(format!(

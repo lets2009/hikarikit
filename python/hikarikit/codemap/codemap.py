@@ -4,6 +4,8 @@ from .. import com_error_codes as com
 from ..bizcore import invalid, range_error
 from . import error_codes as ec
 from ..migrate._core import (CATCH, MAX_LIST, at, cell, check_table, fold_key, need_col, opt_int, parse_opts, strip)
+from . import error_codes as ek
+from ..com_error_detail import look
 
 
 # ================================================================ codemap（コード変換表）
@@ -129,6 +131,7 @@ class CodeMap:
     """コード変換表（旧コード→新コード）の適用・検査・組み替え（関数 id ``codemap.map.*``）。表は「旧|新」の 2 列の行（足りない行は !INVALID@map:行）。"""
 
     @staticmethod
+    @look(ek.LOOK_MAP_NORMALIZE_KEY)
     def normalize_key(code, fold):
         """変換表のキーのゆれをそろえる"""
         if fold < 0 or fold > 7:
@@ -136,12 +139,14 @@ class CodeMap:
         return fold_key(code, fold)
 
     @staticmethod
+    @look(ek.LOOK_MAP_APPLY)
     def apply(code, mp, options):
         """旧コードを新コードに変える（見つからないときの扱いを選ぶ）"""
         o = _map_opts(options, ("missing", "default", "dup", "fold", "header", "blank"))
         return _lookup(code, _index(_load_map(mp, o["header"]), o["fold"]), o)
 
     @staticmethod
+    @look(ek.LOOK_MAP_APPLY_ALL)
     def apply_all(codes, mp, options):
         """コードの一覧をまとめて変える"""
         o = _map_opts(options, ("missing", "default", "dup", "fold", "header", "blank"))
@@ -157,6 +162,7 @@ class CodeMap:
         return out
 
     @staticmethod
+    @look(ek.LOOK_MAP_APPLY_COLUMN)
     def apply_column(table, col, mp, options):
         """表の 1 列のコードを変える"""
         o = _map_opts(options, ("missing", "default", "dup", "fold", "header", "blank"))
@@ -179,6 +185,7 @@ class CodeMap:
         return out
 
     @staticmethod
+    @look(ek.LOOK_MAP_CHECK)
     def check(mp, options):
         """変換表の誤りを調べる（空・重複・1 対多・旧=新・循環・連鎖）"""
         o = _map_opts(options, ("fold", "header"))
@@ -219,6 +226,7 @@ class CodeMap:
         return [[str(i), old, new, str(c), REASONS_MAP[c]] for i, c, old, new in problems]
 
     @staticmethod
+    @look(ek.LOOK_MAP_FIND_CYCLES)
     def find_cycles(mp, options):
         """変換表の循環を見つける"""
         o = _map_opts(options, ("fold", "header"))
@@ -232,6 +240,7 @@ class CodeMap:
         return [[str(n), m] for n, mem in enumerate(ordered, 1) for m in mem]
 
     @staticmethod
+    @look(ek.LOOK_MAP_MANY_TO_ONE)
     def many_to_one(mp, options):
         """多対 1（別の旧コードが同じ新コードになる）を見つける"""
         o = _map_opts(options, ("fold", "header"))
@@ -241,6 +250,7 @@ class CodeMap:
         return [[n, old] for n in sorted(by_new) if len(by_new[n]) >= 2 for old in sorted(by_new[n])]
 
     @staticmethod
+    @look(ek.LOOK_MAP_ONE_TO_MANY)
     def one_to_many(mp, options):
         """1 対多（同じ旧コードに別の新コードがある）を見つける"""
         o = _map_opts(options, ("fold", "header"))
@@ -250,6 +260,7 @@ class CodeMap:
         return [[k, n] for k in sorted(by_old) if len(by_old[k]) >= 2 for n in sorted(by_old[k])]
 
     @staticmethod
+    @look(ek.LOOK_MAP_INVERT)
     def invert(mp, options):
         """新から旧への表にひっくり返す"""
         o = _map_opts(options, ("dup", "header"))
@@ -267,6 +278,7 @@ class CodeMap:
         return [[n, olds[n][0] if o["dup"] != 2 else olds[n][-1]] for n in order]
 
     @staticmethod
+    @look(ek.LOOK_MAP_UNMAPPED)
     def unmapped(codes, mp, options):
         """変換表に無いコード（抜け）を探す"""
         o = _map_opts(options, ("fold", "header"))
@@ -282,6 +294,7 @@ class CodeMap:
         return out
 
     @staticmethod
+    @look(ek.LOOK_MAP_UNUSED)
     def unused(codes, mp, options):
         """使われていない旧コードを探す"""
         o = _map_opts(options, ("fold", "header"))
@@ -297,6 +310,7 @@ class CodeMap:
         return out
 
     @staticmethod
+    @look(ek.LOOK_MAP_COMPOSE)
     def compose(a, b, options):
         """2 つの変換表をつなぐ（旧→中間→新）"""
         o = _map_opts(options, ("unmatched", "dup", "fold"))

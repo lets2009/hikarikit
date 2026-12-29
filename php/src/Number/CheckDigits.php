@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\Number;
 
 use MileageTechno\HikariKit\ComErrorCodes;
 use MileageTechno\HikariKit\Number\ErrorCodes as NumberErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Number\ErrorCodes as LookCodes;
 
 /**
  * 番号の検査用数字（チェックデジット）。
@@ -38,15 +40,19 @@ final class CheckDigits
      */
     public static function myNumberCheckDigit(?string $body): int
     {
-        self::requireDigits($body, 11, '個人番号の先頭 11 桁');
-        $sum = 0;
-        for ($n = 1; $n <= 11; $n++) {
-            $p = (int) $body[11 - $n];
-            $q = $n <= 6 ? $n + 1 : $n - 5;
-            $sum += $p * $q;
+        try {
+            self::requireDigits($body, 11, '個人番号の先頭 11 桁');
+            $sum = 0;
+            for ($n = 1; $n <= 11; $n++) {
+                $p = (int) $body[11 - $n];
+                $q = $n <= 6 ? $n + 1 : $n - 5;
+                $sum += $p * $q;
+            }
+            $r = $sum % 11;
+            return $r <= 1 ? 0 : 11 - $r;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CHECK_DIGITS_MY_NUMBER_CHECK_DIGIT, [$body]);
         }
-        $r = $sum % 11;
-        return $r <= 1 ? 0 : 11 - $r;
     }
 
     /** 個人番号（12 桁）として正しいか */
@@ -65,13 +71,17 @@ final class CheckDigits
      */
     public static function corporateNumberCheckDigit(?string $body): int
     {
-        self::requireDigits($body, 12, '法人番号の基礎番号 12 桁');
-        $sum = 0;
-        for ($n = 1; $n <= 12; $n++) {
-            $p = (int) $body[12 - $n];
-            $sum += $p * ($n % 2 === 1 ? 1 : 2);
+        try {
+            self::requireDigits($body, 12, '法人番号の基礎番号 12 桁');
+            $sum = 0;
+            for ($n = 1; $n <= 12; $n++) {
+                $p = (int) $body[12 - $n];
+                $sum += $p * ($n % 2 === 1 ? 1 : 2);
+            }
+            return 9 - $sum % 9;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CHECK_DIGITS_CORPORATE_NUMBER_CHECK_DIGIT, [$body]);
         }
-        return 9 - $sum % 9;
     }
 
     /** 法人番号（13 桁）として正しいか */
@@ -96,17 +106,21 @@ final class CheckDigits
      */
     public static function gtinCheckDigit(?string $body): int
     {
-        self::requireDigits($body, -1, 'GTIN');
-        $len = strlen($body);
-        if ($len !== 7 && $len !== 11 && $len !== 12 && $len !== 13) {
-            throw new HikariKitNumberException('GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: ' . $len, NumberErrorCodes::BAD_GTIN_LENGTH);
+        try {
+            self::requireDigits($body, -1, 'GTIN');
+            $len = strlen($body);
+            if ($len !== 7 && $len !== 11 && $len !== 12 && $len !== 13) {
+                throw new HikariKitNumberException('GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）', NumberErrorCodes::BAD_GTIN_LENGTH);
+            }
+            $sum = 0;
+            for ($n = 1; $n <= $len; $n++) {
+                $p = (int) $body[$len - $n];
+                $sum += $p * ($n % 2 === 1 ? 3 : 1);
+            }
+            return (10 - $sum % 10) % 10;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CHECK_DIGITS_GTIN_CHECK_DIGIT, [$body]);
         }
-        $sum = 0;
-        for ($n = 1; $n <= $len; $n++) {
-            $p = (int) $body[$len - $n];
-            $sum += $p * ($n % 2 === 1 ? 3 : 1);
-        }
-        return (10 - $sum % 10) % 10;
     }
 
     /** GTIN（8・12・13・14 桁）として正しいか */
@@ -131,20 +145,24 @@ final class CheckDigits
      */
     public static function luhnCheckDigit(?string $body): int
     {
-        self::requireDigits($body, -1, 'Luhn');
-        $len = strlen($body);
-        $sum = 0;
-        for ($n = 1; $n <= $len; $n++) {
-            $x = (int) $body[$len - $n];
-            if ($n % 2 === 1) {
-                $x *= 2;
-                if ($x > 9) {
-                    $x -= 9;
+        try {
+            self::requireDigits($body, -1, 'Luhn');
+            $len = strlen($body);
+            $sum = 0;
+            for ($n = 1; $n <= $len; $n++) {
+                $x = (int) $body[$len - $n];
+                if ($n % 2 === 1) {
+                    $x *= 2;
+                    if ($x > 9) {
+                        $x -= 9;
+                    }
                 }
+                $sum += $x;
             }
-            $sum += $x;
+            return (10 - $sum % 10) % 10;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CHECK_DIGITS_LUHN_CHECK_DIGIT, [$body]);
         }
-        return (10 - $sum % 10) % 10;
     }
 
     /** Luhn で正しいか（2 桁以上） */
@@ -228,7 +246,7 @@ final class CheckDigits
     {
         if (!self::isDigits($s, $len)) {
             throw new HikariKitNumberException(
-                $what . 'は半角数字' . ($len >= 0 ? $len . ' 桁' : '') . 'で指定してください: ' . ($s ?? 'null')
+                $what . 'は半角数字' . ($len >= 0 ? $len . ' 桁' : '') . 'で指定してください'
             , NumberErrorCodes::BAD_DIGITS);
         }
     }

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.doitsu
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.nayose.Nayose
 
 /** 2 件の似ている度合いの点数。仕様は docs/doitsu.md。浮動小数点は使わない。 */
@@ -198,6 +199,14 @@ object Score {
 
     /** 1 件 [a]・[b]（文字列の並び）を spec（`fields=列:種類:重み,…`）で比べる。spec が不正なら例外。 */
     fun pair(a: List<String>, b: List<String>, spec: String): PairScore {
+        try {
+            return pairImpl(a, b, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DoitsuErrorCodes.LOOK_SCORE_PAIR, arrayOf<Any?>(a, b, spec))
+        }
+    }
+
+    private fun pairImpl(a: List<String>, b: List<String>, spec: String): PairScore {
         val sp = parseSpec(spec, "fields")
         val per = IntArray(sp.fields.size)
         val s = score(NormRow(a, sp.fields), NormRow(b, sp.fields), sp.fields, per)

@@ -59,7 +59,7 @@ public enum Cluster {
 
     /// 表 `rows` の各件をまとまりに束ね、件番号の順に `GroupRow` を返す。
     /// - Throws: `HikariKitDoitsuError`（spec・列・比べる組の数が不正のとき）
-    public static func group(_ rows: [[String]], _ spec: String) throws -> [GroupRow] {
+    public static func group(_ rows: [[String]], _ spec: String) throws -> [GroupRow] { do {
         let (sp, norms, edges) = try prepare(rows, spec)
         let n = rows.count
         var parent = Array(0..<n)
@@ -96,12 +96,18 @@ public enum Cluster {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, DoitsuErrorCodes.LOOK_CLUSTER_GROUP, [rows, spec])
+        }
     }
 
     /// 比べた組のうち点数がしきい値以上のものを、(A, B) の小さい順に `PairRow` で返す。
     /// - Throws: `HikariKitDoitsuError`（spec・列・比べる組の数が不正のとき）
-    public static func pairs(_ rows: [[String]], _ spec: String) throws -> [PairRow] {
+    public static func pairs(_ rows: [[String]], _ spec: String) throws -> [PairRow] { do {
         let (sp, _, edges) = try prepare(rows, spec)
         return edges.map { PairRow(a: $0.i + 1, b: $0.j + 1, score: $0.score, detail: Core.fmtPer(sp.fields, $0.per)) }
+        } catch let lookError {
+            throw lookAt(lookError, DoitsuErrorCodes.LOOK_CLUSTER_PAIRS, [rows, spec])
+        }
     }
 }

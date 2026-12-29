@@ -278,16 +278,24 @@ class function THierCode.Validate(const Code, Spec: UnicodeString): Boolean;
 var
   C: TCfg;
 begin
-  C := Cfg(Spec);
   try
-    ParseCode(Code, C);
-    Result := True;
+    C := Cfg(Spec);
+    try
+      ParseCode(Code, C);
+      Result := True;
+    except
+      on E: EBizError do
+        if (E.BizKind = bkInvalid) and not E.HasWhere then
+          Result := False
+        else
+          raise;
+    end;
   except
-    on E: EBizError do
-      if (E.BizKind = bkInvalid) and not E.HasWhere then
-        Result := False
-      else
-        raise;
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CODE_VALIDATE, [Code, Spec]);
+      raise;
+    end;
   end;
 end;
 
@@ -295,16 +303,32 @@ class function THierCode.Level(const Code, Spec: UnicodeString): Int64;
 var
   C: TCfg;
 begin
-  C := Cfg(Spec);
-  Result := Length(ParseCode(Code, C));
+  try
+    C := Cfg(Spec);
+    Result := Length(ParseCode(Code, C));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CODE_LEVEL, [Code, Spec]);
+      raise;
+    end;
+  end;
 end;
 
 class function THierCode.Segments(const Code, Spec: UnicodeString): TUniStringArray;
 var
   C: TCfg;
 begin
-  C := Cfg(Spec);
-  Result := ParseCode(Code, C);
+  try
+    C := Cfg(Spec);
+    Result := ParseCode(Code, C);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CODE_SEGMENTS, [Code, Spec]);
+      raise;
+    end;
+  end;
 end;
 
 class function THierCode.Join(const Segments: TUniStringArray; const Spec: UnicodeString): UnicodeString;
@@ -312,14 +336,22 @@ var
   C: TCfg;
   I: Integer;
 begin
-  C := Cfg(Spec);
-  NeedList(Length(Segments));
-  if (Length(Segments) = 0) or (Length(Segments) > C.K) then
-    RaiseInvalid('段の数が不正です', HIERCODE_E_BAD_LEVEL_COUNT);
-  for I := 0 to High(Segments) do
-    if (not OkSeg(Segments[I], C.W[I], C)) or (Segments[I] = Zeros(C.W[I])) then
-      RaiseInvalid('段の書き方が不正です', HIERCODE_E_BAD_SEGMENT);
-  Result := FmtCode(Segments, Length(Segments), C);
+  try
+    C := Cfg(Spec);
+    NeedList(Length(Segments));
+    if (Length(Segments) = 0) or (Length(Segments) > C.K) then
+      RaiseInvalid('段の数が不正です', HIERCODE_E_BAD_LEVEL_COUNT);
+    for I := 0 to High(Segments) do
+      if (not OkSeg(Segments[I], C.W[I], C)) or (Segments[I] = Zeros(C.W[I])) then
+        RaiseInvalid('段の書き方が不正です', HIERCODE_E_BAD_SEGMENT);
+    Result := FmtCode(Segments, Length(Segments), C);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CODE_JOIN, [LkCount(Length(Segments)), Spec]);
+      raise;
+    end;
+  end;
 end;
 
 class function THierCode.Parent(const Code, Spec: UnicodeString): UnicodeString;
@@ -327,12 +359,20 @@ var
   C: TCfg;
   Segs: TUniStringArray;
 begin
-  C := Cfg(Spec);
-  Segs := ParseCode(Code, C);
-  if Length(Segs) = 1 then
-    Result := NULL_STR
-  else
-    Result := FmtCode(Segs, Length(Segs) - 1, C);
+  try
+    C := Cfg(Spec);
+    Segs := ParseCode(Code, C);
+    if Length(Segs) = 1 then
+      Result := NULL_STR
+    else
+      Result := FmtCode(Segs, Length(Segs) - 1, C);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CODE_PARENT, [Code, Spec]);
+      raise;
+    end;
+  end;
 end;
 
 class function THierCode.Ancestors(const Code, Spec: UnicodeString): TUniStringArray;
@@ -341,17 +381,25 @@ var
   Segs: TUniStringArray;
   K, N: Integer;
 begin
-  C := Cfg(Spec);
-  Segs := ParseCode(Code, C);
-  N := 0;
-  Result := nil;
-  SetLength(Result, Length(Segs));
-  for K := Length(Segs) - 1 downto 1 do
-  begin
-    Result[N] := FmtCode(Segs, K, C);
-    Inc(N);
+  try
+    C := Cfg(Spec);
+    Segs := ParseCode(Code, C);
+    N := 0;
+    Result := nil;
+    SetLength(Result, Length(Segs));
+    for K := Length(Segs) - 1 downto 1 do
+    begin
+      Result[N] := FmtCode(Segs, K, C);
+      Inc(N);
+    end;
+    SetLength(Result, N);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CODE_ANCESTORS, [Code, Spec]);
+      raise;
+    end;
   end;
-  SetLength(Result, N);
 end;
 
 class function THierCode.IsAncestor(const A, B, Spec: UnicodeString): Boolean;
@@ -360,14 +408,22 @@ var
   Sa, Sb: TUniStringArray;
   I: Integer;
 begin
-  C := Cfg(Spec);
-  Sa := ParseCode(A, C);
-  Sb := ParseCode(B, C);
-  Result := Length(Sa) < Length(Sb);
-  if Result then
-    for I := 0 to High(Sa) do
-      if Sa[I] <> Sb[I] then
-        Result := False;
+  try
+    C := Cfg(Spec);
+    Sa := ParseCode(A, C);
+    Sb := ParseCode(B, C);
+    Result := Length(Sa) < Length(Sb);
+    if Result then
+      for I := 0 to High(Sa) do
+        if Sa[I] <> Sb[I] then
+          Result := False;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CODE_IS_ANCESTOR, [A, B, Spec]);
+      raise;
+    end;
+  end;
 end;
 
 var
@@ -443,23 +499,31 @@ var
   end;
 
 begin
-  C := Cfg(Spec);
-  NeedList(Length(Codes));
-  N := Length(Codes);
-  SetLength(GSortSegs, N);
-  for I := 0 to N - 1 do
-    GSortSegs[I] := ParseCode(Codes[I], C);
-  SetLength(Ix, N);
-  SetLength(Tmp, N);
-  for I := 0 to N - 1 do
-    Ix[I] := I;
-  if N > 1 then
-    MSort(0, N - 1);
-  Result := nil;
-  SetLength(Result, N);
-  for I := 0 to N - 1 do
-    Result[I] := Codes[Ix[I]];
-  GSortSegs := nil;
+  try
+    C := Cfg(Spec);
+    NeedList(Length(Codes));
+    N := Length(Codes);
+    SetLength(GSortSegs, N);
+    for I := 0 to N - 1 do
+      GSortSegs[I] := ParseCode(Codes[I], C);
+    SetLength(Ix, N);
+    SetLength(Tmp, N);
+    for I := 0 to N - 1 do
+      Ix[I] := I;
+    if N > 1 then
+      MSort(0, N - 1);
+    Result := nil;
+    SetLength(Result, N);
+    for I := 0 to N - 1 do
+      Result[I] := Codes[Ix[I]];
+    GSortSegs := nil;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CODE_SORT, [LkCount(Length(Codes)), Spec]);
+      raise;
+    end;
+  end;
 end;
 
 class function THierCode.ToTable(const Codes: TUniStringArray; const Spec: UnicodeString): TBizTable;
@@ -468,17 +532,25 @@ var
   I: Integer;
   Segs: TUniStringArray;
 begin
-  C := Cfg(Spec);
-  NeedList(Length(Codes));
-  Result := nil;
-  SetLength(Result, Length(Codes));
-  for I := 0 to High(Codes) do
-  begin
-    Segs := ParseCode(Codes[I], C);
-    if Length(Segs) > 1 then
-      Result[I] := Cells([Codes[I], FmtCode(Segs, Length(Segs) - 1, C)])
-    else
-      Result[I] := Cells([Codes[I], '']);
+  try
+    C := Cfg(Spec);
+    NeedList(Length(Codes));
+    Result := nil;
+    SetLength(Result, Length(Codes));
+    for I := 0 to High(Codes) do
+    begin
+      Segs := ParseCode(Codes[I], C);
+      if Length(Segs) > 1 then
+        Result[I] := Cells([Codes[I], FmtCode(Segs, Length(Segs) - 1, C)])
+      else
+        Result[I] := Cells([Codes[I], '']);
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CODE_TO_TABLE, [LkCount(Length(Codes)), Spec]);
+      raise;
+    end;
   end;
 end;
 
@@ -492,48 +564,56 @@ var
   Psegs, Segs: TUniStringArray;
   Buf: TRowBuf;
 begin
-  C := Cfg(Spec);
-  NeedRows(Length(Table));
-  T := LoadTree(Table, False);
-  Cap := T.N + 1;
-  SetLength(StK, Cap);
-  SetLength(StNo, Cap);
-  SetLength(StSegs, Cap);
-  Sp := 0;
-  for I := High(T.Roots) downto 0 do
-  begin
-    StK[Sp] := T.Roots[I];
-    StNo[Sp] := I + 1;
-    StSegs[Sp] := nil;
-    Inc(Sp);
-  end;
-  Buf.N := 0;
-  Buf.A := nil;
-  while Sp > 0 do
-  begin
-    Dec(Sp);
-    K := StK[Sp];
-    No := StNo[Sp];
-    Psegs := StSegs[Sp];
-    L := Length(Psegs) + 1;
-    if L > C.K then
-      RaiseRange('段の数が多すぎます', HIERCODE_E_TOO_MANY_LEVELS);
-    Segs := nil;
-    SetLength(Segs, L);
-    for I := 0 to L - 2 do
-      Segs[I] := Psegs[I];
-    Segs[L - 1] := SegStr(No, C.W[L - 1], C);
-    RowAdd(Buf, Cells([T.G.Keys[K], FmtCode(Segs, L, C)]));
-    for I := High(T.Kids[K]) downto 0 do
+  try
+    C := Cfg(Spec);
+    NeedRows(Length(Table));
+    T := LoadTree(Table, False);
+    Cap := T.N + 1;
+    SetLength(StK, Cap);
+    SetLength(StNo, Cap);
+    SetLength(StSegs, Cap);
+    Sp := 0;
+    for I := High(T.Roots) downto 0 do
     begin
-      U := T.Kids[K][I];
-      StK[Sp] := U;
+      StK[Sp] := T.Roots[I];
       StNo[Sp] := I + 1;
-      StSegs[Sp] := Segs;
+      StSegs[Sp] := nil;
       Inc(Sp);
     end;
+    Buf.N := 0;
+    Buf.A := nil;
+    while Sp > 0 do
+    begin
+      Dec(Sp);
+      K := StK[Sp];
+      No := StNo[Sp];
+      Psegs := StSegs[Sp];
+      L := Length(Psegs) + 1;
+      if L > C.K then
+        RaiseRange('段の数が多すぎます', HIERCODE_E_TOO_MANY_LEVELS);
+      Segs := nil;
+      SetLength(Segs, L);
+      for I := 0 to L - 2 do
+        Segs[I] := Psegs[I];
+      Segs[L - 1] := SegStr(No, C.W[L - 1], C);
+      RowAdd(Buf, Cells([T.G.Keys[K], FmtCode(Segs, L, C)]));
+      for I := High(T.Kids[K]) downto 0 do
+      begin
+        U := T.Kids[K][I];
+        StK[Sp] := U;
+        StNo[Sp] := I + 1;
+        StSegs[Sp] := Segs;
+        Inc(Sp);
+      end;
+    end;
+    Result := RowDone(Buf);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CODE_FROM_TABLE, [LkCount(Length(Table)), Spec]);
+      raise;
+    end;
   end;
-  Result := RowDone(Buf);
 end;
 
 class function THierCode.NextSibling(const Codes: TUniStringArray; const Parent, Spec: UnicodeString; Fill: Int64): UnicodeString;
@@ -548,66 +628,74 @@ var
   Mx: Int64;
   Found: Boolean;
 begin
-  C := Cfg(Spec);
-  if (Fill < 0) or (Fill > 1) then
-    RaiseInvalid('fill は 0 か 1 です', COM_E_BAD_ENUM);
-  NeedList(Length(Codes));
-  SetLength(Cs, Length(Codes));
-  for I := 0 to High(Codes) do
-    Cs[I] := ParseCode(Codes[I], C);
-  Psegs := nil;
-  if Parent <> '' then
-    Psegs := ParseCode(Parent, C);
-  L := Length(Psegs) + 1;
-  if L > C.K then
-    RaiseRange('段の数が多すぎます', HIERCODE_E_TOO_MANY_LEVELS);
-  Used := nil;
-  N := 0;
-  SetLength(Used, Length(Cs));
-  for I := 0 to High(Cs) do
-  begin
-    if Length(Cs[I]) <> L then
-      Continue;
-    Same := True;
-    for J := 0 to L - 2 do
-      if Cs[I][J] <> Psegs[J] then
-        Same := False;
-    if Same then
+  try
+    C := Cfg(Spec);
+    if (Fill < 0) or (Fill > 1) then
+      RaiseInvalid('fill は 0 か 1 です', COM_E_BAD_ENUM);
+    NeedList(Length(Codes));
+    SetLength(Cs, Length(Codes));
+    for I := 0 to High(Codes) do
+      Cs[I] := ParseCode(Codes[I], C);
+    Psegs := nil;
+    if Parent <> '' then
+      Psegs := ParseCode(Parent, C);
+    L := Length(Psegs) + 1;
+    if L > C.K then
+      RaiseRange('段の数が多すぎます', HIERCODE_E_TOO_MANY_LEVELS);
+    Used := nil;
+    N := 0;
+    SetLength(Used, Length(Cs));
+    for I := 0 to High(Cs) do
     begin
-      Used[N] := SegVal(Cs[I][L - 1], C);
-      Inc(N);
+      if Length(Cs[I]) <> L then
+        Continue;
+      Same := True;
+      for J := 0 to L - 2 do
+        if Cs[I][J] <> Psegs[J] then
+          Same := False;
+      if Same then
+      begin
+        Used[N] := SegVal(Cs[I][L - 1], C);
+        Inc(N);
+      end;
+    end;
+    SetLength(Used, N);
+    SortI64(Used);
+    if Fill = 0 then
+    begin
+      Mx := 0;
+      if N > 0 then
+        Mx := Used[N - 1];
+      V := Mx + 1;
+    end
+    else
+    begin
+      V := 1;
+      repeat
+        Found := False;
+        for I := 0 to N - 1 do
+          if Used[I] = V then
+          begin
+            Found := True;
+            Break;
+          end;
+        if Found then
+          Inc(V);
+      until not Found;
+    end;
+    Segs := nil;
+    SetLength(Segs, L);
+    for I := 0 to L - 2 do
+      Segs[I] := Psegs[I];
+    Segs[L - 1] := SegStr(V, C.W[L - 1], C);
+    Result := FmtCode(Segs, L, C);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CODE_NEXT_SIBLING, [LkCount(Length(Codes)), Parent, Spec, Fill]);
+      raise;
     end;
   end;
-  SetLength(Used, N);
-  SortI64(Used);
-  if Fill = 0 then
-  begin
-    Mx := 0;
-    if N > 0 then
-      Mx := Used[N - 1];
-    V := Mx + 1;
-  end
-  else
-  begin
-    V := 1;
-    repeat
-      Found := False;
-      for I := 0 to N - 1 do
-        if Used[I] = V then
-        begin
-          Found := True;
-          Break;
-        end;
-      if Found then
-        Inc(V);
-    until not Found;
-  end;
-  Segs := nil;
-  SetLength(Segs, L);
-  for I := 0 to L - 2 do
-    Segs[I] := Psegs[I];
-  Segs[L - 1] := SegStr(V, C.W[L - 1], C);
-  Result := FmtCode(Segs, L, C);
 end;
 
 end.

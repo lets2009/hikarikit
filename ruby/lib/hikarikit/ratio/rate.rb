@@ -82,6 +82,9 @@ module HikariKit
             return nil
           end
           return Sc.fmt_dec(RateLib.dec_ratio(nm, ns, dm, ds, UNITS[unit], d, m), d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RATE_PERCENT, [numer, denom, unit, digits, mode])
+          raise
         end
 
         def self.share(values, digits, mode)
@@ -95,6 +98,9 @@ module HikariKit
             return nil
           end
           return xs.map { |x| Sc.fmt_dec(RateLib.dec_ratio(x, s_u, total, s_u, 100, d, m), d) }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RATE_SHARE, [values, digits, mode])
+          raise
         end
 
         def self.share_fit(values, digits)
@@ -123,6 +129,9 @@ module HikariKit
             fl[i] += 1
           end
           return fl.map { |v| Sc.fmt_dec(v, d) }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RATE_SHARE_FIT, [values, digits])
+          raise
         end
 
         def self.growth(current, previous, digits, mode)
@@ -135,6 +144,9 @@ module HikariKit
             return nil
           end
           return Sc.fmt_dec(RateLib.dec_ratio(c - p_, s, p_.abs, s, 100, d, m), d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RATE_GROWTH, [current, previous, digits, mode])
+          raise
         end
 
         def self.achievement(actual, target, cap, digits, mode)
@@ -160,6 +172,9 @@ module HikariKit
             v = capv
           end
           return Sc.fmt_ans(v, d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RATE_ACHIEVEMENT, [actual, target, cap, digits, mode])
+          raise
         end
 
         def self.contribution(current, previous, kind, digits, mode)
@@ -182,6 +197,9 @@ module HikariKit
             return nil
           end
           return Bz::Py.zip(cs2, ps2).map { |c, p_| Sc.fmt_dec(RateLib.dec_ratio(c - p_, s, den, s, 100, d, m), d) }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RATE_CONTRIBUTION, [current, previous, kind, digits, mode])
+          raise
         end
 
         def self.series_change(table, lag, digits, mode)
@@ -226,6 +244,9 @@ module HikariKit
             end
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RATE_SERIES_CHANGE, [table, lag, digits, mode])
+          raise
         end
       end
 
@@ -253,6 +274,9 @@ module HikariKit
             end
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_SERIES_MOVING_AVERAGE, [values, window, partial, digits, mode])
+          raise
         end
 
         def self.cumulative(values)
@@ -263,6 +287,9 @@ module HikariKit
             out << Sc.fmt_ans(t, s_u)
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_SERIES_CUMULATIVE, [values])
+          raise
         end
 
         def self.cumulative_share(values, digits, mode)
@@ -281,6 +308,9 @@ module HikariKit
             out << Sc.fmt_dec(RateLib.dec_ratio(t, s_u, total, s_u, 100, d, m), d)
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_SERIES_CUMULATIVE_SHARE, [values, digits, mode])
+          raise
         end
 
         def self.index(values, base_pos, digits, mode)
@@ -297,6 +327,9 @@ module HikariKit
             return nil
           end
           return xs.map { |x| Sc.fmt_dec(RateLib.dec_ratio(x, s_u, base, s_u, 100, d, m), d) }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_SERIES_INDEX, [values, base_pos, digits, mode])
+          raise
         end
       end
     end

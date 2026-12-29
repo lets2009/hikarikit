@@ -3,6 +3,8 @@ package number
 import (
 	"fmt"
 	"strings"
+
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // Error は検査用数字を計算できない入力（桁数違い・数字以外を含む など）。
@@ -45,13 +47,22 @@ func requireDigits(s string, n int, what string) error {
 	if n >= 0 {
 		digits = fmt.Sprintf("%d 桁", n)
 	}
-	return newErr(fmt.Sprintf("%sは半角数字%sで指定してください: %s", what, digits, s), CodeBadDigits)
+	return newErr(fmt.Sprintf("%sは半角数字%sで指定してください", what, digits), CodeBadDigits)
 }
 
 // ---- 個人番号（マイナンバー） ------------------------------------------
 
 // MyNumberCheckDigit は個人番号の検査用数字（番号法施行令 第 8 条）。body は先頭 11 桁。
 func MyNumberCheckDigit(body string) (int, error) {
+	r0, err := myNumberCheckDigitRaw(body)
+	if err != nil {
+		err = comcodes.Look(err, lookCheckDigitsMyNumberCheckDigit, body)
+	}
+	return r0, err
+}
+
+// myNumberCheckDigitRaw は MyNumberCheckDigit の本体（エラーの文に「見る引数」を付ける前）。
+func myNumberCheckDigitRaw(body string) (int, error) {
 	if err := requireDigits(body, 11, "個人番号の先頭 11 桁"); err != nil {
 		return 0, err
 	}
@@ -85,6 +96,15 @@ func IsValidMyNumber(s string) bool {
 // CorporateNumberCheckDigit は法人番号の検査用数字（法人番号の指定等に関する省令 第 2 条）。
 // 法人番号では先頭の 1 桁になる。body は基礎番号 12 桁。
 func CorporateNumberCheckDigit(body string) (int, error) {
+	r0, err := corporateNumberCheckDigitRaw(body)
+	if err != nil {
+		err = comcodes.Look(err, lookCheckDigitsCorporateNumberCheckDigit, body)
+	}
+	return r0, err
+}
+
+// corporateNumberCheckDigitRaw は CorporateNumberCheckDigit の本体（エラーの文に「見る引数」を付ける前）。
+func corporateNumberCheckDigitRaw(body string) (int, error) {
 	if err := requireDigits(body, 12, "法人番号の基礎番号 12 桁"); err != nil {
 		return 0, err
 	}
@@ -119,12 +139,21 @@ func IsValidInvoiceNumber(s string) bool {
 // GtinCheckDigit は GTIN（JAN・EAN-13 / EAN-8 / UPC-A / ITF-14）の検査用数字。
 // body は検査用数字を除いた 7・11・12・13 桁。
 func GtinCheckDigit(body string) (int, error) {
+	r0, err := gtinCheckDigitRaw(body)
+	if err != nil {
+		err = comcodes.Look(err, lookCheckDigitsGtinCheckDigit, body)
+	}
+	return r0, err
+}
+
+// gtinCheckDigitRaw は GtinCheckDigit の本体（エラーの文に「見る引数」を付ける前）。
+func gtinCheckDigitRaw(body string) (int, error) {
 	if err := requireDigits(body, -1, "GTIN"); err != nil {
 		return 0, err
 	}
 	n := len(body)
 	if n != 7 && n != 11 && n != 12 && n != 13 {
-		return 0, newErr(fmt.Sprintf("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: %d", n), CodeBadGtinLength)
+		return 0, newErr(fmt.Sprintf("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）"), CodeBadGtinLength)
 	}
 	sum := 0
 	for i := 1; i <= n; i++ {
@@ -155,6 +184,15 @@ func IsValidGtin(s string) bool {
 
 // LuhnCheckDigit は Luhn（クレジットカード番号など）の検査用数字。body は 1 桁以上。
 func LuhnCheckDigit(body string) (int, error) {
+	r0, err := luhnCheckDigitRaw(body)
+	if err != nil {
+		err = comcodes.Look(err, lookCheckDigitsLuhnCheckDigit, body)
+	}
+	return r0, err
+}
+
+// luhnCheckDigitRaw は LuhnCheckDigit の本体（エラーの文に「見る引数」を付ける前）。
+func luhnCheckDigitRaw(body string) (int, error) {
 	if err := requireDigits(body, -1, "Luhn"); err != nil {
 		return 0, err
 	}

@@ -4,6 +4,7 @@
 //! 固定電話（0AB～J 番号）のデータによる。元データで市外局番が決まらない番号
 //! （まだ使われていない番号の範囲など）はエラーにする。
 
+use crate::com_error_detail::Look;
 use crate::number::error_codes as ec;
 use super::check_digits::normalize;
 use super::phone_area_table::RULES;
@@ -34,9 +35,14 @@ fn rules() -> &'static HashMap<&'static str, usize> {
 ///
 /// 上のどれにも当たらないものは [`NumberError`]。
 pub fn format_phone(s: &str) -> Result<String, NumberError> {
+    format_phone_body(s).map_err(|e| e.look(crate::number::error_codes::LOOK_PHONE_NUMBERS_FORMAT_PHONE, &[&s]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn format_phone_body(s: &str) -> Result<String, NumberError> {
     let d = match phone_digits(s) {
         Some(d) if d.starts_with('0') => d,
-        _ => return Err(invalid(s).with_code(ec::CANNOT_FORMAT_PHONE)),
+        _ => return Err(invalid().with_code(ec::CANNOT_FORMAT_PHONE)),
     };
     let n = d.len();
     if n == 11 && d.starts_with("0800") {
@@ -61,7 +67,7 @@ pub fn format_phone(s: &str) -> Result<String, NumberError> {
             }
         }
     }
-    Err(invalid(s).with_code(ec::CANNOT_FORMAT_PHONE))
+    Err(invalid().with_code(ec::CANNOT_FORMAT_PHONE))
 }
 
 /// 電話番号として整形できれば true
@@ -97,15 +103,21 @@ fn phone_digits(s: &str) -> Option<String> {
 /// 郵便番号を 123-4567 の形にする。先頭の 〒・空白・ハイフン類は無視し、全角数字も可。
 /// 7 桁でなければ [`NumberError`]（実在するかは確かめない）。
 pub fn format_postal_code(s: &str) -> Result<String, NumberError> {
+    format_postal_code_body(s)
+        .map_err(|e| e.look(crate::number::error_codes::LOOK_PHONE_NUMBERS_FORMAT_POSTAL_CODE, &[&s]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn format_postal_code_body(s: &str) -> Result<String, NumberError> {
     let t = s.trim_matches(|c| c == ' ' || c == '　');
     let t = t.strip_prefix('〒').unwrap_or(t);
     let t = normalize(t);
     if t.chars().count() != 7 || !t.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(invalid(s).with_code(ec::CANNOT_FORMAT_POSTAL));
+        return Err(invalid().with_code(ec::CANNOT_FORMAT_POSTAL));
     }
     Ok(format!("{}-{}", &t[..3], &t[3..]))
 }
 
-fn invalid(s: &str) -> NumberError {
-    NumberError::new(format!("整形できない番号です: {}", s))
+fn invalid() -> NumberError {
+    NumberError::new("整形できない番号です")
 }

@@ -6,6 +6,8 @@ from .errors import HikariKitMoneyError
 from .. import com_error_codes as com
 from . import error_codes as ec
 from .rounding import Rounding
+from . import error_codes as ek
+from ..com_error_detail import look
 
 #: 扱う金額の絶対値の上限（この値未満）
 LIMIT = 1_000_000_000_000_000
@@ -27,12 +29,12 @@ RateTotal = namedtuple("RateTotal", ["rate", "net", "tax", "gross"])
 
 def _check_amount(a):
     if a <= -LIMIT or a >= LIMIT:
-        raise HikariKitMoneyError("金額が範囲外です（絶対値 1,000 兆円未満）: %d" % a, ec.AMOUNT_OUT_OF_RANGE)
+        raise HikariKitMoneyError("金額が範囲外です（絶対値 1,000 兆円未満）", ec.AMOUNT_OUT_OF_RANGE)
 
 
 def _check_rate(rate):
     if rate < 0 or rate > 100:
-        raise HikariKitMoneyError("税率が範囲外です（0〜100）: %d" % rate, ec.RATE_OUT_OF_RANGE)
+        raise HikariKitMoneyError("税率が範囲外です（0〜100）", ec.RATE_OUT_OF_RANGE)
 
 
 class Tax(object):
@@ -46,10 +48,11 @@ class Tax(object):
     RateTotal = RateTotal
 
     @staticmethod
+    @look(ek.LOOK_TAX_ROUND)
     def round(numerator, denominator, mode):
         """numerator / denominator を端数処理して整数にする（denominator は正）。"""
         if denominator <= 0:
-            raise HikariKitMoneyError("割る数は正にしてください: %d" % denominator, ec.DENOMINATOR_NOT_POSITIVE)
+            raise HikariKitMoneyError("割る数は正にしてください", ec.DENOMINATOR_NOT_POSITIVE)
         if numerator < -_LONG_MAX:
             # 64 ビットの最小値は符号を変えられない（多くの言語であふれる）。整数の引数は ±(2^63−1) まで（docs/boundary-rules.md の 3）
             raise HikariKitMoneyError("範囲外です: %d" % numerator, com.INT64_MIN)
@@ -69,6 +72,7 @@ class Tax(object):
         return -v if numerator < 0 else v
 
     @staticmethod
+    @look(ek.LOOK_TAX_TAX_OF_NET)
     def tax_of_net(net, rate, mode):
         """税抜金額の消費税（外税）。税込は net ＋ 戻り値。"""
         _check_amount(net)
@@ -76,11 +80,13 @@ class Tax(object):
         return Tax.round(net * rate, 100, mode)
 
     @staticmethod
+    @look(ek.LOOK_TAX_GROSS_OF_NET)
     def gross_of_net(net, rate, mode):
         """税抜 → 税込。"""
         return net + Tax.tax_of_net(net, rate, mode)
 
     @staticmethod
+    @look(ek.LOOK_TAX_TAX_IN_GROSS)
     def tax_in_gross(gross, rate, mode):
         """税込金額に含まれる消費税（内税）＝ gross × rate ÷ (100 + rate)。税抜は gross − 戻り値。"""
         _check_amount(gross)
@@ -88,11 +94,13 @@ class Tax(object):
         return Tax.round(gross * rate, 100 + rate, mode)
 
     @staticmethod
+    @look(ek.LOOK_TAX_NET_OF_GROSS)
     def net_of_gross(gross, rate, mode):
         """税込 → 税抜。"""
         return gross - Tax.tax_in_gross(gross, rate, mode)
 
     @staticmethod
+    @look(ek.LOOK_TAX_INVOICE)
     def invoice(lines, inclusive, mode):
         """インボイス（適格請求書）の消費税。
 

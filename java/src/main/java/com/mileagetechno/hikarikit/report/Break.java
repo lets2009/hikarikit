@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.report;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtAns;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.needRows;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.parseDec;
@@ -64,6 +65,14 @@ public final class Break {
      * spec: keys（切れ目の列）・sum（合計する列）・grand・single・detail（0 か 1。既定 1）・labelcol・s1〜s8・g（見出し）。
      */
     public static List<List<String>> insertTotals(List<List<String>> table, String spec) {
+        try {
+            return implInsertTotals(table, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_BREAK_INSERT_TOTALS, new Object[] {table, spec});
+        }
+    }
+
+    private static List<List<String>> implInsertTotals(List<List<String>> table, String spec) {
         List<List<String>> rows = needRows(table);
         Map<String, String> sp = Spec.parse(spec, BREAK_KNOWN, Util.NONE);
         List<Integer> keys = Util.cols(sp.containsKey("keys") ? sp.get("keys") : "", "keys");
@@ -197,6 +206,14 @@ public final class Break {
 
     /** 各行の「ここで切れる」段（0 は切れない・1 が最上位のキー）。keys は列番号のカンマ区切り。 */
     public static List<Integer> breakLevels(List<List<String>> table, String keys) {
+        try {
+            return implBreakLevels(table, keys);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_BREAK_BREAK_LEVELS, new Object[] {table, keys});
+        }
+    }
+
+    private static List<Integer> implBreakLevels(List<List<String>> table, String keys) {
         List<List<String>> rows = needRows(table);
         List<Integer> ks = Util.cols(keys, "keys");
         if (ks.size() > Util.KEY_MAX) {
@@ -217,6 +234,14 @@ public final class Break {
 
     /** キーが変わるたびに 0 に戻る累計。spec: keys・sum（列 1 つ）。 */
     public static List<String> runningTotal(List<List<String>> table, String spec) {
+        try {
+            return implRunningTotal(table, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_BREAK_RUNNING_TOTAL, new Object[] {table, spec});
+        }
+    }
+
+    private static List<String> implRunningTotal(List<List<String>> table, String spec) {
         List<List<String>> rows = needRows(table);
         Map<String, String> sp = Spec.parse(spec, RUN_KNOWN, Util.NONE);
         List<Integer> keys = Util.cols(sp.containsKey("keys") ? sp.get("keys") : "", "keys");

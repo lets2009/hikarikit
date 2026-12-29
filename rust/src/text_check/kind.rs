@@ -1,5 +1,6 @@
 //! 文字の検査（`text_check.kind.*`）。
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::text_check::error_codes as ec;
 use super::*;
@@ -106,6 +107,12 @@ const LABEL_SET: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012
 
 /// 全部が全角カタカナ（ァ〜ヺ・ー・ヽ・ヾ）。flags 1 空白（全角・半角）も許す・2 中黒（・）も許す
 pub fn is_zenkaku_kana(s: &str, flags: i64) -> Res<bool> {
+    is_zenkaku_kana_body(s, flags)
+        .map_err(|e| e.look(crate::text_check::error_codes::LOOK_KIND_IS_ZENKAKU_KANA, &[&s, &flags]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_zenkaku_kana_body(s: &str, flags: i64) -> Res<bool> {
     flags_ok(flags, 3)?;
     if s.is_empty() {
         return Ok(false);
@@ -122,6 +129,12 @@ pub fn is_zenkaku_kana(s: &str, flags: i64) -> Res<bool> {
 
 /// 全部が半角カタカナ（ｦ〜ﾟ）。flags 1 半角空白・2 ･・4 ｡ ｢ ｣ ､（0〜7）
 pub fn is_hankaku_kana(s: &str, flags: i64) -> Res<bool> {
+    is_hankaku_kana_body(s, flags)
+        .map_err(|e| e.look(crate::text_check::error_codes::LOOK_KIND_IS_HANKAKU_KANA, &[&s, &flags]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_hankaku_kana_body(s: &str, flags: i64) -> Res<bool> {
     flags_ok(flags, 7)?;
     if s.is_empty() {
         return Ok(false);
@@ -142,6 +155,12 @@ pub fn is_hankaku_kana(s: &str, flags: i64) -> Res<bool> {
 
 /// 全部がひらがな（ぁ〜ゖ・ゝ・ゞ・ー）。flags 1 空白・2 中黒（・）
 pub fn is_hiragana(s: &str, flags: i64) -> Res<bool> {
+    is_hiragana_body(s, flags)
+        .map_err(|e| e.look(crate::text_check::error_codes::LOOK_KIND_IS_HIRAGANA, &[&s, &flags]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_hiragana_body(s: &str, flags: i64) -> Res<bool> {
     flags_ok(flags, 3)?;
     if s.is_empty() {
         return Ok(false);
@@ -168,11 +187,21 @@ fn is_alnum_impl(s: &str, width: i64, letters: bool) -> Res<bool> {
 
 /// 英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも
 pub fn is_alnum(s: &str, width: i64) -> Res<bool> {
+    is_alnum_body(s, width).map_err(|e| e.look(crate::text_check::error_codes::LOOK_KIND_IS_ALNUM, &[&s, &width]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_alnum_body(s: &str, width: i64) -> Res<bool> {
     is_alnum_impl(s, width, true)
 }
 
 /// 数字だけ。width は is_alnum と同じ
 pub fn is_digits(s: &str, width: i64) -> Res<bool> {
+    is_digits_body(s, width).map_err(|e| e.look(crate::text_check::error_codes::LOOK_KIND_IS_DIGITS, &[&s, &width]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_digits_body(s: &str, width: i64) -> Res<bool> {
     is_alnum_impl(s, width, false)
 }
 
@@ -191,6 +220,11 @@ pub fn find_platform_dependent(s: &str) -> Res<i64> {
 /// 1 文字の水準。0 1 バイト文字・1 JIS X 0208 の非漢字・2 第 1 水準・3 第 2 水準・4 JIS X 0208 の外の CP932 の字・-1 CP932 に無い。
 /// 1 文字でなければ !INVALID
 pub fn jis_level(ch: &str) -> Res<i64> {
+    jis_level_body(ch).map_err(|e| e.look(crate::text_check::error_codes::LOOK_KIND_JIS_LEVEL, &[&ch]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn jis_level_body(ch: &str) -> Res<i64> {
     let mut it = ch.chars();
     match (it.next(), it.next()) {
         (Some(c), None) => Ok(level(c)),
@@ -201,6 +235,12 @@ pub fn jis_level(ch: &str) -> Res<i64> {
 /// 全部が JIS X 0208 の字。max_level 1 は第 1 水準まで・2 は第 2 水準まで（ほかは !INVALID）。
 /// single_byte が true なら半角（ASCII・半角カナ）も許す
 pub fn is_jis_x0208(s: &str, max_level: i64, single_byte: bool) -> Res<bool> {
+    is_jis_x0208_body(s, max_level, single_byte)
+        .map_err(|e| e.look(crate::text_check::error_codes::LOOK_KIND_IS_JIS_X0208, &[&s, &max_level, &single_byte]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_jis_x0208_body(s: &str, max_level: i64, single_byte: bool) -> Res<bool> {
     if max_level != 1 && max_level != 2 {
         return Err(invalid("水準が不正です").with_code(ec::BAD_LEVEL));
     }
@@ -238,17 +278,35 @@ pub fn count_nonbmp(s: &str) -> Res<i64> {
 
 /// flags の種類の文字の最初の位置。1 制御文字・2 タブ・改行・4 ゼロ幅・向きの制御・BOM・8 私用領域（0〜15）。無ければ -1
 pub fn find_control(s: &str, flags: i64) -> Res<i64> {
+    find_control_body(s, flags)
+        .map_err(|e| e.look(crate::text_check::error_codes::LOOK_KIND_FIND_CONTROL, &[&s, &flags]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn find_control_body(s: &str, flags: i64) -> Res<i64> {
     flags_ok(flags, 15)?;
     Ok(s.chars().position(|c| is_ctl(c as u32, flags)).map_or(-1, |i| i as i64))
 }
 
 /// 半角数字 3 桁＋4 桁。style 0 123-4567・1 1234567・2 どちらでも。実在は調べない
 pub fn is_postal_code(s: &str, style: i64) -> Res<bool> {
+    is_postal_code_body(s, style)
+        .map_err(|e| e.look(crate::text_check::error_codes::LOOK_KIND_IS_POSTAL_CODE, &[&s, &style]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_postal_code_body(s: &str, style: i64) -> Res<bool> {
     Ok(postal_digits(s, style)?.is_some())
 }
 
 /// どちらの形も受けて、hyphen が true なら 123-4567、false なら 1234567。形が違えば !INVALID
 pub fn format_postal_code(s: &str, hyphen: bool) -> Res<String> {
+    format_postal_code_body(s, hyphen)
+        .map_err(|e| e.look(crate::text_check::error_codes::LOOK_KIND_FORMAT_POSTAL_CODE, &[&s, &hyphen]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn format_postal_code_body(s: &str, hyphen: bool) -> Res<String> {
     let d = postal_digits(s, 2)?.ok_or_else(|| invalid("郵便番号の形ではありません").with_code(ec::BAD_POSTAL_FORMAT))?;
     if hyphen {
         let a: String = d[..3].iter().collect();
@@ -297,6 +355,12 @@ pub fn is_email(s: &str, legacy: bool) -> Res<bool> {
 /// カナ（ひらがな）の氏名。kind 0 全角カナ・1 半角カナ・2 ひらがな。
 /// sep 0 空白 1 つで姓と名を区切る・1 区切りなし・2 どちらでも
 pub fn is_kana_name(s: &str, kind: i64, sep: i64) -> Res<bool> {
+    is_kana_name_body(s, kind, sep)
+        .map_err(|e| e.look(crate::text_check::error_codes::LOOK_KIND_IS_KANA_NAME, &[&s, &kind, &sep]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_kana_name_body(s: &str, kind: i64, sep: i64) -> Res<bool> {
     if !(0..=2).contains(&kind) || !(0..=2).contains(&sep) {
         return Err(invalid("種類・区切りの番号が不正です").with_code(com::BAD_ENUM));
     }

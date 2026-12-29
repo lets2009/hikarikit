@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MileageTechno\HikariKit\Text;
 
 use MileageTechno\HikariKit\Text\ErrorCodes as TextErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Text\ErrorCodes as LookCodes;
 
 /**
  * 全銀フォーマット（総合振込・給与振込など）の口座名義・依頼人名に使う半角カナへの変換。
@@ -57,7 +59,11 @@ final class Zengin
      */
     public static function toZengin(string $s, bool $ext = false): string
     {
-        return self::convert(Utf8::decode($s), $ext, 0);
+        try {
+            return self::convert(Utf8::decode($s), $ext, 0);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_ZENGIN_TO_ZENGIN, [$s, $ext]);
+        }
     }
 
     /**
@@ -68,11 +74,15 @@ final class Zengin
      */
     public static function toZenginBytes(string $s, bool $ext = false): string
     {
-        $bytes = '';
-        foreach (Utf8::decode(self::toZengin($s, $ext)) as $c) {
-            $bytes .= chr($c < 0x80 ? $c : $c - 0xFF61 + 0xA1);
+        try {
+            $bytes = '';
+            foreach (Utf8::decode(self::toZengin($s, $ext)) as $c) {
+                $bytes .= chr($c < 0x80 ? $c : $c - 0xFF61 + 0xA1);
+            }
+            return $bytes;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_ZENGIN_TO_ZENGIN_BYTES, [$s, $ext]);
         }
-        return $bytes;
     }
 
     /**
@@ -313,72 +323,76 @@ final class Zengin
      */
     public static function accountName(string $s, bool $ext = false): string
     {
-        self::init();
-        $cps = Utf8::decode($s);
-        $start = 0;
-        $end = count($cps);
-        while ($start < $end && self::isSpace($cps[$start])) {
-            $start++;
-        }
-        while ($end > $start && self::isSpace($cps[$end - 1])) {
-            $end--;
-        }
-        $out = '';
-        $used = [];
-        $bufStart = $start;
-        $afterAbbrev = false;
-        $i = $start;
-        // 略語の先頭の 1 文字（長い入力で、先頭が合わない位置を素早く飛ばす）
-        $firstCps = [];
-        foreach (self::$byLength as $a) {
-            $w0 = Utf8::decode($a->getName());
-            $firstCps[$w0[0]] = true;
-        }
-        while ($i < $end) {
-            $hit = null;
-            $hitCps = null;
-            if (!isset($firstCps[$cps[$i]])) {
-                $i++;
-                continue;
+        try {
+            self::init();
+            $cps = Utf8::decode($s);
+            $start = 0;
+            $end = count($cps);
+            while ($start < $end && self::isSpace($cps[$start])) {
+                $start++;
             }
+            while ($end > $start && self::isSpace($cps[$end - 1])) {
+                $end--;
+            }
+            $out = '';
+            $used = [];
+            $bufStart = $start;
+            $afterAbbrev = false;
+            $i = $start;
+            // 略語の先頭の 1 文字（長い入力で、先頭が合わない位置を素早く飛ばす）
+            $firstCps = [];
             foreach (self::$byLength as $a) {
-                $w = Utf8::decode($a->getName());
-                if (self::matches($cps, $i, $end, $w)) {
-                    $hit = $a;
-                    $hitCps = $w;
-                    break;
+                $w0 = Utf8::decode($a->getName());
+                $firstCps[$w0[0]] = true;
+            }
+            while ($i < $end) {
+                $hit = null;
+                $hitCps = null;
+                if (!isset($firstCps[$cps[$i]])) {
+                    $i++;
+                    continue;
                 }
+                foreach (self::$byLength as $a) {
+                    $w = Utf8::decode($a->getName());
+                    if (self::matches($cps, $i, $end, $w)) {
+                        $hit = $a;
+                        $hitCps = $w;
+                        break;
+                    }
+                }
+                if ($hit === null) {
+                    $i++;
+                    continue;
+                }
+                if (isset($used[$hit->getCategory()])) {
+                    throw new HikariKitTextException(
+                        $i,
+                        '同じ種類の略語が 2 回あります: 位置 ' . $i . ' 「' . $hit->getName() . '」'
+                    , TextErrorCodes::DUPLICATE_ABBREVIATION);
+                }
+                $used[$hit->getCategory()] = true;
+                $out .= self::textPart($cps, $bufStart, $i, $afterAbbrev, true, $ext);
+                $len = count($hitCps);
+                $head = $i === $start;
+                $tail = $i + $len === $end;
+                if ($hit->getCategory() === Abbreviation::BUSINESS) {
+                    $out .= $hit->getKana();
+                } elseif ($head) {
+                    $out .= $hit->getKana() . ')';
+                } elseif ($tail) {
+                    $out .= '(' . $hit->getKana();
+                } else {
+                    $out .= '(' . $hit->getKana() . ')';
+                }
+                $i += $len;
+                $bufStart = $i;
+                $afterAbbrev = true;
             }
-            if ($hit === null) {
-                $i++;
-                continue;
-            }
-            if (isset($used[$hit->getCategory()])) {
-                throw new HikariKitTextException(
-                    $i,
-                    '同じ種類の略語が 2 回あります: 位置 ' . $i . ' 「' . $hit->getName() . '」'
-                , TextErrorCodes::DUPLICATE_ABBREVIATION);
-            }
-            $used[$hit->getCategory()] = true;
-            $out .= self::textPart($cps, $bufStart, $i, $afterAbbrev, true, $ext);
-            $len = count($hitCps);
-            $head = $i === $start;
-            $tail = $i + $len === $end;
-            if ($hit->getCategory() === Abbreviation::BUSINESS) {
-                $out .= $hit->getKana();
-            } elseif ($head) {
-                $out .= $hit->getKana() . ')';
-            } elseif ($tail) {
-                $out .= '(' . $hit->getKana();
-            } else {
-                $out .= '(' . $hit->getKana() . ')';
-            }
-            $i += $len;
-            $bufStart = $i;
-            $afterAbbrev = true;
+            $out .= self::textPart($cps, $bufStart, $end, $afterAbbrev, false, $ext);
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_ZENGIN_ACCOUNT_NAME, [$s, $ext]);
         }
-        $out .= self::textPart($cps, $bufStart, $end, $afterAbbrev, false, $ext);
-        return $out;
     }
 
     /**

@@ -5,6 +5,7 @@ import '../dates_calc/date_calc.dart';
 import 'terms_util.dart';
 import '../dates/error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// close: 締め日（0 は月末）。after と pay: 締めの月から何か月後の何日（0 は月末）か。days: 締め日から何日後か（どちらか一方）
 class TermsSpec {
@@ -159,19 +160,55 @@ void _needNaming(int c, int naming) {
 /// 月度の名づけ naming: 0 期間の終わりの月・1 期間の始まりの月（締め日 0〜28 だけ）。
 abstract final class Terms {
   /// 締めと支払いの書き方を spec（`close=20;after=1;pay=10`）にする。
-  static String parse(String text) => readTerms(text).spec();
+  static String parse(String text) {
+    try {
+      return _origParse(text);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsParse, [text]);
+      rethrow;
+    }
+  }
+
+  static String _origParse(String text) => readTerms(text).spec();
 
   /// 書き方か spec を日本語の書き方（`20日締め翌月10日払い`）にする。
-  static String format(String text) => readTerms(text).japanese();
+  static String format(String text) {
+    try {
+      return _origFormat(text);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsFormat, [text]);
+      rethrow;
+    }
+  }
+
+  static String _origFormat(String text) => readTerms(text).japanese();
 
   /// [date] を含む締めの期間の締め日。
   static Ymd closingDate(Ymd date, int closingDay) {
+    try {
+      return _origClosingDate(date, closingDay);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsClosingDate, [lookDate(date), closingDay]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origClosingDate(Ymd date, int closingDay) {
     _needClose(closingDay);
     return DatesCore.dateOf(closingOrd(DatesCore.ordOf(date), closingDay));
   }
 
   /// [date] を含む締めの期間 [初日, 締め日]。
   static List<Ymd> closingPeriod(Ymd date, int closingDay) {
+    try {
+      return _origClosingPeriod(date, closingDay);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsClosingPeriod, [lookDate(date), closingDay]);
+      rethrow;
+    }
+  }
+
+  static List<Ymd> _origClosingPeriod(Ymd date, int closingDay) {
     _needClose(closingDay);
     final e = closingOrd(DatesCore.ordOf(date), closingDay);
     final (y, m, _) = DatesCore.fromOrd(e);
@@ -180,6 +217,15 @@ abstract final class Terms {
 
   /// 年月 fromYm〜toYm（`YYYY-MM`）の月ごとの締め日の一覧。1,200 か月まで。
   static List<Ymd> closingDates(String fromYm, String toYm, int closingDay) {
+    try {
+      return _origClosingDates(fromYm, toYm, closingDay);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsClosingDates, [fromYm, toYm, closingDay]);
+      rethrow;
+    }
+  }
+
+  static List<Ymd> _origClosingDates(String fromYm, String toYm, int closingDay) {
     final (ya, ma) = DatesCore.parseYm(fromYm);
     final (yb, mb) = DatesCore.parseYm(toYm);
     _needClose(closingDay);
@@ -195,6 +241,15 @@ abstract final class Terms {
 
   /// [date] の月度（`YYYY-MM`）。naming 0 は期間の終わりの月、1 は期間の始まりの月（締め日 0〜28 だけ）。
   static String fiscalMonth(Ymd date, int closingDay, int naming) {
+    try {
+      return _origFiscalMonth(date, closingDay, naming);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsFiscalMonth, [lookDate(date), closingDay, naming]);
+      rethrow;
+    }
+  }
+
+  static String _origFiscalMonth(Ymd date, int closingDay, int naming) {
     _needNamingEnum(naming);
     _needClose(closingDay);
     _needNaming(closingDay, naming);
@@ -207,6 +262,15 @@ abstract final class Terms {
 
   /// 月度 [ym]（`YYYY-MM`）の期間 [初日, 末日]。
   static List<Ymd> fiscalMonthRange(String ym, int closingDay, int naming) {
+    try {
+      return _origFiscalMonthRange(ym, closingDay, naming);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsFiscalMonthRange, [ym, closingDay, naming]);
+      rethrow;
+    }
+  }
+
+  static List<Ymd> _origFiscalMonthRange(String ym, int closingDay, int naming) {
     _needNamingEnum(naming);
     final (y, m) = DatesCore.parseYm(ym);
     _needClose(closingDay);
@@ -220,6 +284,15 @@ abstract final class Terms {
 
   /// 取引日 [date] の支払日。terms は締めと支払いの書き方、calendar は会社のカレンダーの定義、adjust は休みの日の寄せ方（0〜4）。
   static Ymd paymentDate(Ymd date, String terms, String calendar, int adjust) {
+    try {
+      return _origPaymentDate(date, terms, calendar, adjust);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsPaymentDate, [lookDate(date), terms, calendar, adjust]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origPaymentDate(Ymd date, String terms, String calendar, int adjust) {
     needEnum(adjust, const [0, 1, 2, 3, 4]);
     final t = readTerms(terms);
     final cal = parseCalendar(calendar);
@@ -228,6 +301,15 @@ abstract final class Terms {
 
   /// 年月 fromYm〜toYm の月ごとの支払日の一覧（その月の締め日の分）。1,200 か月まで。
   static List<Ymd> paymentDates(String fromYm, String toYm, String terms, String calendar, int adjust) {
+    try {
+      return _origPaymentDates(fromYm, toYm, terms, calendar, adjust);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsPaymentDates, [fromYm, toYm, terms, calendar, adjust]);
+      rethrow;
+    }
+  }
+
+  static List<Ymd> _origPaymentDates(String fromYm, String toYm, String terms, String calendar, int adjust) {
     needEnum(adjust, const [0, 1, 2, 3, 4]);
     final (ya, ma) = DatesCore.parseYm(fromYm);
     final (yb, mb) = DatesCore.parseYm(toYm);
@@ -245,6 +327,15 @@ abstract final class Terms {
 
   /// 手形のサイト（`90日`・`3か月`・`90d`・`3m`）の満期日。休みの日は adjust で寄せる。
   static Ymd billDueDate(Ymd date, String site, String calendar, int adjust) {
+    try {
+      return _origBillDueDate(date, site, calendar, adjust);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsBillDueDate, [lookDate(date), site, calendar, adjust]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origBillDueDate(Ymd date, String site, String calendar, int adjust) {
     needEnum(adjust, const [0, 1, 2, 3, 4]);
     final s = squash(site);
     if (s.isEmpty) throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);

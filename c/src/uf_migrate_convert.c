@@ -14,6 +14,8 @@
 #include "uf_number.h"
 #include "uf_text.h"
 #include "uf_migrate_errors.h"
+#include "uf_look.h"
+#include "uf_migrate_look.h"
 
 /* 既存のモジュール（text・nayose・number）の失敗は、すべて !INVALID にする（Python 版の lib()） */
 #define LIB(c, rc) do { if ((rc) < 0) uf_invalid_code((c), uf_last_error_code(), NULL); } while (0)
@@ -497,12 +499,20 @@ static void convert_table(uf_ctx *c, const uf_rows *table, const rule *rules, si
  * 公開関数
  * ====================================================================== */
 
-int uf_migrate_convert_value(uf_err *err, const char *text, const char *kind, char *const *params, size_t np, char **out)
+static int uf_migrate_convert_value_body(uf_err *err, const char *text, const char *kind, char *const *params, size_t np, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
     *out = uf_xstrdup(&c, convert_value(&c, text, kind, params, np));
     return UF_END(c, err);
+}
+
+int uf_migrate_convert_value(uf_err *err, const char *text, const char *kind, char *const *params, size_t np,
+                             char **out)
+{
+    int rc = uf_migrate_convert_value_body(err, text, kind, params, np, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_CONVERT_VALUE, "ssn", text, kind, (size_t)np);
+    return rc;
 }
 
 static int cmp_str(const void *a, const void *b)
@@ -527,7 +537,7 @@ int uf_migrate_convert_kinds(uf_err *err, uf_row *out)
     return UF_END(c, err);
 }
 
-int uf_migrate_convert_apply(uf_err *err, const uf_rows *table, const uf_rows *defs, const char *options, uf_rows *out)
+static int uf_migrate_convert_apply_body(uf_err *err, const uf_rows *table, const uf_rows *defs, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     int header, on_error;
@@ -543,7 +553,15 @@ int uf_migrate_convert_apply(uf_err *err, const uf_rows *table, const uf_rows *d
     return UF_END(c, err);
 }
 
-int uf_migrate_convert_check_defs(uf_err *err, const uf_rows *defs, int ncols, int *out)
+int uf_migrate_convert_apply(uf_err *err, const uf_rows *table, const uf_rows *defs, const char *options,
+                             uf_rows *out)
+{
+    int rc = uf_migrate_convert_apply_body(err, table, defs, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_CONVERT_APPLY, "nns", (table ? table->n : (size_t)0), (defs ? defs->n : (size_t)0), options);
+    return rc;
+}
+
+static int uf_migrate_convert_check_defs_body(uf_err *err, const uf_rows *defs, int ncols, int *out)
 {
     UF_BEGIN(c, err);
     size_t nr;
@@ -554,7 +572,14 @@ int uf_migrate_convert_check_defs(uf_err *err, const uf_rows *defs, int ncols, i
     return UF_END(c, err);
 }
 
-int uf_migrate_convert_errors(uf_err *err, const uf_rows *table, const uf_rows *defs, const char *options, uf_rows *out)
+int uf_migrate_convert_check_defs(uf_err *err, const uf_rows *defs, int ncols, int *out)
+{
+    int rc = uf_migrate_convert_check_defs_body(err, defs, ncols, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_CONVERT_CHECK_DEFS, "ni", (defs ? defs->n : (size_t)0), (int)ncols);
+    return rc;
+}
+
+static int uf_migrate_convert_errors_body(uf_err *err, const uf_rows *table, const uf_rows *defs, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     int header, on_error;
@@ -571,6 +596,14 @@ int uf_migrate_convert_errors(uf_err *err, const uf_rows *table, const uf_rows *
     return UF_END(c, err);
 }
 
+int uf_migrate_convert_errors(uf_err *err, const uf_rows *table, const uf_rows *defs, const char *options,
+                              uf_rows *out)
+{
+    int rc = uf_migrate_convert_errors_body(err, table, defs, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_CONVERT_ERRORS, "nns", (table ? table->n : (size_t)0), (defs ? defs->n : (size_t)0), options);
+    return rc;
+}
+
 typedef struct { const char *text; const kind_def *kd; const pv *p; const char *out; } cv_arg;
 
 static void cv_fn(uf_ctx *c, void *a)
@@ -579,7 +612,7 @@ static void cv_fn(uf_ctx *c, void *a)
     x->out = (x->kd->blank && uf_mg_is_blank(c, x->text)) ? "" : run_kind(c, x->kd->id, x->text, x->p);
 }
 
-int uf_migrate_convert_apply_column(uf_err *err, const uf_rows *table, int col, const char *kind, char *const *params, size_t np,
+static int uf_migrate_convert_apply_column_body(uf_err *err, const uf_rows *table, int col, const char *kind, char *const *params, size_t np,
                                     const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
@@ -624,6 +657,14 @@ int uf_migrate_convert_apply_column(uf_err *err, const uf_rows *table, int col, 
     }
     uf_rows_out(&c, &tb, out);
     return UF_END(c, err);
+}
+
+int uf_migrate_convert_apply_column(uf_err *err, const uf_rows *table, int col, const char *kind, char *const *params,
+                                    size_t np, const char *options, uf_rows *out)
+{
+    int rc = uf_migrate_convert_apply_column_body(err, table, col, kind, params, np, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_CONVERT_APPLY_COLUMN, "nisns", (table ? table->n : (size_t)0), (int)col, kind, (size_t)np, options);
+    return rc;
 }
 
 /* ======================================================================
@@ -698,7 +739,7 @@ static void ov_int_fn(uf_ctx *c, void *a)
     (void)uf_mgv_fit_int(c, x->t, (int)x->l->a[0], x->l->a[1] == 1);
 }
 
-int uf_migrate_convert_find_overflow(uf_err *err, const uf_rows *table, const uf_rows *limits, const char *options, uf_rows *out)
+static int uf_migrate_convert_find_overflow_body(uf_err *err, const uf_rows *table, const uf_rows *limits, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     static const char *const allowed[] = {"header", NULL};
@@ -765,4 +806,12 @@ int uf_migrate_convert_find_overflow(uf_err *err, const uf_rows *table, const uf
     }
     uf_rows_out(&c, &tb, out);
     return UF_END(c, err);
+}
+
+int uf_migrate_convert_find_overflow(uf_err *err, const uf_rows *table, const uf_rows *limits, const char *options,
+                                     uf_rows *out)
+{
+    int rc = uf_migrate_convert_find_overflow_body(err, table, limits, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_MIGRATE_LOOK_CONVERT_FIND_OVERFLOW, "nns", (table ? table->n : (size_t)0), (limits ? limits->n : (size_t)0), options);
+    return rc;
 }

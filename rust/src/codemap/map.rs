@@ -1,5 +1,6 @@
 //! 変換表（`codemap.map.*`）。
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::codemap::error_codes as ec;
 use crate::bizcore::{invalid, invalid_w, range, Res};
@@ -201,6 +202,12 @@ fn scc(edges: &[Edge]) -> (HashMap<String, usize>, HashMap<usize, usize>, Vec<St
 
 /// 変換表のキーのゆれをそろえる
 pub fn normalize_key(code: &str, fold: i64) -> Res<String> {
+    normalize_key_body(code, fold)
+        .map_err(|e| e.look(crate::codemap::error_codes::LOOK_MAP_NORMALIZE_KEY, &[&code, &fold]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn normalize_key_body(code: &str, fold: i64) -> Res<String> {
     if !(0..=7).contains(&fold) {
         return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
@@ -211,12 +218,24 @@ const APPLY_ALLOWED: [&str; 6] = ["missing", "default", "dup", "fold", "header",
 
 /// 旧コードを新コードに変える（見つからないときの扱いを選ぶ）
 pub fn apply(code: &str, mp: &[Vec<String>], options: &str) -> Res<String> {
+    apply_body(code, mp, options)
+        .map_err(|e| e.look(crate::codemap::error_codes::LOOK_MAP_APPLY, &[&code, &mp, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn apply_body(code: &str, mp: &[Vec<String>], options: &str) -> Res<String> {
     let o = map_opts(options, &APPLY_ALLOWED)?;
     lookup(code, &index(&load_map(mp, o.header, "map")?, o.fold), &o)
 }
 
 /// コードの一覧をまとめて変える
 pub fn apply_all(codes: &[String], mp: &[Vec<String>], options: &str) -> Res<Vec<String>> {
+    apply_all_body(codes, mp, options)
+        .map_err(|e| e.look(crate::codemap::error_codes::LOOK_MAP_APPLY_ALL, &[&codes, &mp, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn apply_all_body(codes: &[String], mp: &[Vec<String>], options: &str) -> Res<Vec<String>> {
     let o = map_opts(options, &APPLY_ALLOWED)?;
     if codes.len() > MAX_LIST {
         return Err(range().with_code(ec::LIST_TOO_LONG));
@@ -234,6 +253,12 @@ pub fn apply_all(codes: &[String], mp: &[Vec<String>], options: &str) -> Res<Vec
 
 /// 表の 1 列のコードを変える
 pub fn apply_column(table: &[Vec<String>], col: i64, mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
+    apply_column_body(table, col, mp, options)
+        .map_err(|e| e.look(crate::codemap::error_codes::LOOK_MAP_APPLY_COLUMN, &[&table, &col, &mp, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn apply_column_body(table: &[Vec<String>], col: i64, mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let o = map_opts(options, &APPLY_ALLOWED)?;
     need_col(col)?;
     let idx = index(&load_map(mp, 0, "map")?, o.fold); // 変換表には header を付けない（header オプションはデータ表の見出し行）
@@ -266,6 +291,11 @@ struct Problem {
 
 /// 変換表の誤りを調べる（空・重複・1 対多・旧=新・循環・連鎖）
 pub fn check(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
+    check_body(mp, options).map_err(|e| e.look(crate::codemap::error_codes::LOOK_MAP_CHECK, &[&mp, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn check_body(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let o = map_opts(options, &["fold", "header"])?;
     let ent = load_map(mp, o.header, "map")?;
     let fold = o.fold;
@@ -317,6 +347,12 @@ pub fn check(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
 
 /// 変換表の循環を見つける
 pub fn find_cycles(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
+    find_cycles_body(mp, options)
+        .map_err(|e| e.look(crate::codemap::error_codes::LOOK_MAP_FIND_CYCLES, &[&mp, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn find_cycles_body(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let o = map_opts(options, &["fold", "header"])?;
     let edges = graph(&load_map(mp, o.header, "map")?, o.fold);
     let (comp, sizes, order) = scc(&edges);
@@ -343,6 +379,12 @@ pub fn find_cycles(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
 
 /// 多対 1（別の旧コードが同じ新コードになる）を見つける
 pub fn many_to_one(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
+    many_to_one_body(mp, options)
+        .map_err(|e| e.look(crate::codemap::error_codes::LOOK_MAP_MANY_TO_ONE, &[&mp, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn many_to_one_body(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let o = map_opts(options, &["fold", "header"])?;
     let mut by_new: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for e in load_map(mp, o.header, "map")? {
@@ -361,6 +403,12 @@ pub fn many_to_one(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
 
 /// 1 対多（同じ旧コードに別の新コードがある）を見つける
 pub fn one_to_many(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
+    one_to_many_body(mp, options)
+        .map_err(|e| e.look(crate::codemap::error_codes::LOOK_MAP_ONE_TO_MANY, &[&mp, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn one_to_many_body(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let o = map_opts(options, &["fold", "header"])?;
     let mut by_old: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for e in load_map(mp, o.header, "map")? {
@@ -379,6 +427,11 @@ pub fn one_to_many(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
 
 /// 新から旧への表にひっくり返す
 pub fn invert(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
+    invert_body(mp, options).map_err(|e| e.look(crate::codemap::error_codes::LOOK_MAP_INVERT, &[&mp, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn invert_body(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let o = map_opts(options, &["dup", "header"])?;
     let mut order: Vec<String> = Vec::new();
     let mut olds: HashMap<String, Vec<String>> = HashMap::new();
@@ -408,6 +461,12 @@ pub fn invert(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
 
 /// 変換表に無いコード（抜け）を探す
 pub fn unmapped(codes: &[String], mp: &[Vec<String>], options: &str) -> Res<Vec<String>> {
+    unmapped_body(codes, mp, options)
+        .map_err(|e| e.look(crate::codemap::error_codes::LOOK_MAP_UNMAPPED, &[&codes, &mp, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn unmapped_body(codes: &[String], mp: &[Vec<String>], options: &str) -> Res<Vec<String>> {
     let o = map_opts(options, &["fold", "header"])?;
     if codes.len() > MAX_LIST {
         return Err(range().with_code(ec::LIST_TOO_LONG));
@@ -426,6 +485,12 @@ pub fn unmapped(codes: &[String], mp: &[Vec<String>], options: &str) -> Res<Vec<
 
 /// 使われていない旧コードを探す
 pub fn unused(codes: &[String], mp: &[Vec<String>], options: &str) -> Res<Vec<String>> {
+    unused_body(codes, mp, options)
+        .map_err(|e| e.look(crate::codemap::error_codes::LOOK_MAP_UNUSED, &[&codes, &mp, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn unused_body(codes: &[String], mp: &[Vec<String>], options: &str) -> Res<Vec<String>> {
     let o = map_opts(options, &["fold", "header"])?;
     if codes.len() > MAX_LIST {
         return Err(range().with_code(ec::LIST_TOO_LONG));
@@ -444,6 +509,12 @@ pub fn unused(codes: &[String], mp: &[Vec<String>], options: &str) -> Res<Vec<St
 
 /// 2 つの変換表をつなぐ（旧→中間→新）
 pub fn compose(a: &[Vec<String>], b: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
+    compose_body(a, b, options)
+        .map_err(|e| e.look(crate::codemap::error_codes::LOOK_MAP_COMPOSE, &[&a, &b, &options]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn compose_body(a: &[Vec<String>], b: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let o = map_opts(options, &["unmatched", "dup", "fold"])?;
     let idx = index(&load_map(b, 0, "b")?, o.fold);
     let mut out = Vec::new();

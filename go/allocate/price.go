@@ -2,11 +2,21 @@ package allocate
 
 import (
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // PriceLineTotal は単価（小数の文字列）× 数量（小数の文字列）= 金額（円）。どちらも負でよい。|結果| ≥ 10^15 は !RANGE。
 // rounding: 0 切り捨て・1 四捨五入・2 切り上げ・3 銀行型。
 func PriceLineTotal(unitPrice, quantity string, rounding int) (r int64, err error) {
+	r, err = priceLineTotalRaw(unitPrice, quantity, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookPriceLineTotal, unitPrice, quantity, rounding)
+	}
+	return
+}
+
+// priceLineTotalRaw は PriceLineTotal の本体（エラーの文に「見る引数」を付ける前）。
+func priceLineTotalRaw(unitPrice, quantity string, rounding int) (r int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(rounding, 4)
 	p, sp := parseDec(unitPrice, 18, 9)
@@ -16,6 +26,15 @@ func PriceLineTotal(unitPrice, quantity string, rounding int) (r int64, err erro
 
 // PriceApplyRate は金額 × 掛け率（%の小数。7 掛けは 70）。rate は 0 以上（100 を超えてよい）、負は !INVALID。金額・結果は 10^15 未満。
 func PriceApplyRate(amount int64, rate string, rounding int) (r int64, err error) {
+	r, err = priceApplyRateRaw(amount, rate, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookPriceApplyRate, amount, rate, rounding)
+	}
+	return
+}
+
+// priceApplyRateRaw は PriceApplyRate の本体（エラーの文に「見る引数」を付ける前）。
+func priceApplyRateRaw(amount int64, rate string, rounding int) (r int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(rounding, 4)
 	bz.CheckLongArg(amount)
@@ -30,6 +49,15 @@ func PriceApplyRate(amount int64, rate string, rounding int) (r int64, err error
 // PriceDiscount は値引き後の金額。kind 0 率: 値引き額 = 金額 × 率 ÷ 100 を rounding で丸める（率は 0〜100）。
 // kind 1 額: value は整数（小数点なし）で 0〜金額。金額が負・範囲外の値は !INVALID。
 func PriceDiscount(amount int64, kind int, value string, rounding int) (r int64, err error) {
+	r, err = priceDiscountRaw(amount, kind, value, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookPriceDiscount, amount, kind, value, rounding)
+	}
+	return
+}
+
+// priceDiscountRaw は PriceDiscount の本体（エラーの文に「見る引数」を付ける前）。
+func priceDiscountRaw(amount int64, kind int, value string, rounding int) (r int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(kind, 2)
 	checkEnum(rounding, 4)
@@ -62,6 +90,15 @@ func PriceDiscount(amount int64, kind int, value string, rounding int) (r int64,
 // PriceMarginToMarkup は利益率（%）→ 値入率（%）。値入率 = 利益率 ÷ (100 − 利益率) × 100。利益率 100 以上は !INVALID（負は可）。
 // 結果は小数点以下 scale 桁（0〜9）の文字列。
 func PriceMarginToMarkup(margin string, scale, rounding int) (r string, err error) {
+	r, err = priceMarginToMarkupRaw(margin, scale, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookPriceMarginToMarkup, margin, scale, rounding)
+	}
+	return
+}
+
+// priceMarginToMarkupRaw は PriceMarginToMarkup の本体（エラーの文に「見る引数」を付ける前）。
+func priceMarginToMarkupRaw(margin string, scale, rounding int) (r string, err error) {
 	defer bz.Catch(&err)
 	checkEnum(rounding, 4)
 	m, s := parseDec(margin, 18, 9)
@@ -75,6 +112,15 @@ func PriceMarginToMarkup(margin string, scale, rounding int) (r string, err erro
 
 // PriceMarkupToMargin は値入率（%）→ 利益率（%）。利益率 = 値入率 ÷ (100 + 値入率) × 100。値入率が −100 以下は !INVALID。
 func PriceMarkupToMargin(markup string, scale, rounding int) (r string, err error) {
+	r, err = priceMarkupToMarginRaw(markup, scale, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookPriceMarkupToMargin, markup, scale, rounding)
+	}
+	return
+}
+
+// priceMarkupToMarginRaw は PriceMarkupToMargin の本体（エラーの文に「見る引数」を付ける前）。
+func priceMarkupToMarginRaw(markup string, scale, rounding int) (r string, err error) {
 	defer bz.Catch(&err)
 	checkEnum(rounding, 4)
 	u, s := parseDec(markup, 18, 9)
@@ -90,6 +136,15 @@ func PriceMarkupToMargin(markup string, scale, rounding int) (r string, err erro
 // PricePriceFromCost は原価 → 売価。kind 0 利益率: 売価 = 原価 ÷ (1 − 率)（率 100 以上は !INVALID）。
 // kind 1 値入率: 売価 = 原価 × (1 + 率)（率 −100 以下は !INVALID）。cost は 0 以上・10^15 未満、結果も 10^15 未満。
 func PricePriceFromCost(cost int64, kind int, percent string, rounding int) (r int64, err error) {
+	r, err = pricePriceFromCostRaw(cost, kind, percent, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookPricePriceFromCost, cost, kind, percent, rounding)
+	}
+	return
+}
+
+// pricePriceFromCostRaw は PricePriceFromCost の本体（エラーの文に「見る引数」を付ける前）。
+func pricePriceFromCostRaw(cost int64, kind int, percent string, rounding int) (r int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(kind, 2)
 	checkEnum(rounding, 4)

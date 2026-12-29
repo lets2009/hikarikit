@@ -98,88 +98,123 @@ namespace MileageTechno.HikariKit.Ranking
         /// <summary>順位（入力の順に返す）。order 0: 大きい順・1: 小さい順。ties 0: 競技順位・1: 密な順位・2: 平均順位・3: 入力順</summary>
         public static IList<string> RankOf(IList<string> values, long order, long ties)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            int o = Need01(order), t = NeedTies(ties);
-            List<int> idx;
-            return Ranks(xs, o, t, out idx);
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                int o = Need01(order), t = NeedTies(ties);
+                List<int> idx;
+                return Ranks(xs, o, t, out idx);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, RankingErrorCodes.LookRankRank, new object[] { values, order, ties }))
+            {
+                throw;
+            }
         }
 
         /// <summary>表（名前・値）に順位を付けて、順位の順に返す</summary>
         public static IList<string[]> RankTable(IList<string[]> table, long order, long ties)
         {
-            Scaled.NeedRows(table.Count);
-            int o = Need01(order), t = NeedTies(ties);
-            int S;
-            var xs = ColDec(table, 1, out S);
-            List<int> idx;
-            string[] rk = Ranks(xs, o, t, out idx);
-            var res = new List<string[]>();
-            foreach (int i in idx) res.Add(new[] { table[i][0], table[i][1], rk[i] });
-            return res;
+            try
+            {
+                Scaled.NeedRows(table.Count);
+                int o = Need01(order), t = NeedTies(ties);
+                int S;
+                var xs = ColDec(table, 1, out S);
+                List<int> idx;
+                string[] rk = Ranks(xs, o, t, out idx);
+                var res = new List<string[]>();
+                foreach (int i in idx) res.Add(new[] { table[i][0], table[i][1], rk[i] });
+                return res;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, RankingErrorCodes.LookRankRankTable, new object[] { table, order, ties }))
+            {
+                throw;
+            }
         }
 
         /// <summary>上位 n 件（withTies なら同順位を含める）</summary>
         public static IList<string[]> TopN(IList<string[]> table, long n, long order, bool withTies)
         {
-            Scaled.NeedRows(table.Count);
-            if (n < 0) throw Fail.Invalid(null, "件数が負です", RankingErrorCodes.TopNNegative);
-            if (n > Scaled.NMax) throw Fail.Range("件数が多すぎます", RankingErrorCodes.TopNTooLarge);
-            int o = Need01(order);
-            int S;
-            var xs = ColDec(table, 1, out S);
-            List<int> idx;
-            string[] rk = Ranks(xs, o, 0, out idx);
-            var res = new List<string[]>();
-            if (n == 0 || table.Count == 0) return res;
-            int cut = (int)Math.Min(n, idx.Count);
-            if (withTies)
-                while (cut < idx.Count && xs[idx[cut]] == xs[idx[cut - 1]]) cut++;
-            for (int j = 0; j < cut; j++) res.Add(new[] { rk[idx[j]], table[idx[j]][0], table[idx[j]][1] });
-            return res;
+            try
+            {
+                Scaled.NeedRows(table.Count);
+                if (n < 0) throw Fail.Invalid(null, "件数が負です", RankingErrorCodes.TopNNegative);
+                if (n > Scaled.NMax) throw Fail.Range("件数が多すぎます", RankingErrorCodes.TopNTooLarge);
+                int o = Need01(order);
+                int S;
+                var xs = ColDec(table, 1, out S);
+                List<int> idx;
+                string[] rk = Ranks(xs, o, 0, out idx);
+                var res = new List<string[]>();
+                if (n == 0 || table.Count == 0) return res;
+                int cut = (int)Math.Min(n, idx.Count);
+                if (withTies)
+                    while (cut < idx.Count && xs[idx[cut]] == xs[idx[cut - 1]]) cut++;
+                for (int j = 0; j < cut; j++) res.Add(new[] { rk[idx[j]], table[idx[j]][0], table[idx[j]][1] });
+                return res;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, RankingErrorCodes.LookRankTopN, new object[] { table, n, order, withTies }))
+            {
+                throw;
+            }
         }
 
         /// <summary>百分位順位（値より小さい要素の割合 %）。値が一覧に無い・2 件未満は null</summary>
         public static string PercentRank(IList<string> values, string value, long digits, long mode)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            Dec v = Scaled.ParseDec(value);
-            int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            int S2 = Math.Max(S, v.Sc);
-            var xs2 = Scaled.Realign(xs, S, S2);
-            BigInteger v2 = Scaled.Rescale(v.M, v.Sc, S2);
-            int n = xs2.Count;
-            if (n < 2 || !xs2.Contains(v2)) return null;
-            int less = 0;
-            foreach (BigInteger x in xs2) if (x < v2) less++;
-            return Scaled.FmtDec(Scaled.ScaledDiv((BigInteger)less * 100, n - 1, 0, d, m), d);
+            try
+            {
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                Dec v = Scaled.ParseDec(value);
+                int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
+                int S2 = Math.Max(S, v.Sc);
+                var xs2 = Scaled.Realign(xs, S, S2);
+                BigInteger v2 = Scaled.Rescale(v.M, v.Sc, S2);
+                int n = xs2.Count;
+                if (n < 2 || !xs2.Contains(v2)) return null;
+                int less = 0;
+                foreach (BigInteger x in xs2) if (x < v2) less++;
+                return Scaled.FmtDec(Scaled.ScaledDiv((BigInteger)less * 100, n - 1, 0, d, m), d);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, RankingErrorCodes.LookRankPercentRank, new object[] { values, value, digits, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>偏差値（平均 50・標準偏差 10。母集団）</summary>
         public static IList<string> DeviationScore(IList<string> values, long digits, long mode)
         {
-            int S;
-            var xs = Scaled.ParseDlist(values, out S);
-            int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            int n = xs.Count;
-            var res = new List<string>();
-            if (n == 0) return res;
-            BigInteger tt;
-            BigInteger w = Ss(xs, out tt);
-            BigInteger bas = 50 * Scaled.Pow10(d);
-            foreach (BigInteger x in xs)
+            try
             {
-                if (w.IsZero)
+                int S;
+                var xs = Scaled.ParseDlist(values, out S);
+                int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
+                int n = xs.Count;
+                var res = new List<string>();
+                if (n == 0) return res;
+                BigInteger tt;
+                BigInteger w = Ss(xs, out tt);
+                BigInteger bas = 50 * Scaled.Pow10(d);
+                foreach (BigInteger x in xs)
                 {
-                    res.Add(Scaled.FmtDec(bas, d));
-                    continue;
+                    if (w.IsZero)
+                    {
+                        res.Add(Scaled.FmtDec(bas, d));
+                        continue;
+                    }
+                    BigInteger dev = n * (x - xs[0]) - tt;
+                    BigInteger v = Scaled.SqrtRatioRound(dev * dev, w, d + 1, m);
+                    res.Add(Scaled.FmtAns(bas + (dev.Sign < 0 ? -v : v), d));
                 }
-                BigInteger dev = n * (x - xs[0]) - tt;
-                BigInteger v = Scaled.SqrtRatioRound(dev * dev, w, d + 1, m);
-                res.Add(Scaled.FmtAns(bas + (dev.Sign < 0 ? -v : v), d));
+                return res;
             }
-            return res;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, RankingErrorCodes.LookRankDeviationScore, new object[] { values, digits, mode }))
+            {
+                throw;
+            }
         }
     }
 }

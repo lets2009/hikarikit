@@ -1,5 +1,6 @@
 //! 数字のゆれを読む（`numtext.parse.*`）。
 
+use crate::com_error_detail::Look;
 use crate::bizcore::error_codes as bec;
 use crate::numtext::error_codes as ec;
 use super::core::*;
@@ -162,6 +163,12 @@ fn signed(v: Big, neg: bool, limit: i64) -> Res<i64> {
 /// 数字のゆれを読んで固定小数（整数。小数点以下 scale 桁）にする。形が読めなければ !PARSE、scale が 0〜9 の外は !INVALID、
 /// 10^18 以上・桁数の上限（整数部 18 桁・小数部 18 桁）超過は !RANGE
 pub fn fixed(text: &str, scale: i64, rounding: i64) -> Res<i64> {
+    fixed_body(text, scale, rounding)
+        .map_err(|e| e.look(crate::numtext::error_codes::LOOK_PARSE_FIXED, &[&text, &scale, &rounding]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn fixed_body(text: &str, scale: i64, rounding: i64) -> Res<i64> {
     let mode = round_mode(rounding)?;
     if !(0..=9).contains(&scale) {
         return Err(crate::bizcore::invalid("小数点以下の桁数が 0〜9 の外です").with_code(bec::BAD_DIGITS));
@@ -185,6 +192,12 @@ pub fn fixed(text: &str, scale: i64, rounding: i64) -> Res<i64> {
 /// 数字のゆれ（全角・,・円・¥・▲△・(1,234)・1.2万・3億5千万 など）を読んで金額（円）にする。
 /// 読めなければ !PARSE。10^15 以上・桁数の上限超過は !RANGE。小数点以下は数字の並び 1 つにつき 6 桁まで
 pub fn amount(text: &str, rounding: i64) -> Res<i64> {
+    amount_body(text, rounding)
+        .map_err(|e| e.look(crate::numtext::error_codes::LOOK_PARSE_AMOUNT, &[&text, &rounding]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn amount_body(text: &str, rounding: i64) -> Res<i64> {
     let mode = round_mode(rounding)?;
     let (body, neg) = strip_wrappers(text)?;
     if body.is_empty() {

@@ -26,6 +26,9 @@ module HikariKit
         end
         r = sum % 11
         r <= 1 ? 0 : 11 - r
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CHECK_DIGITS_MY_NUMBER_CHECK_DIGIT, [body])
+        raise
       end
 
       # 個人番号（12 桁）として正しいか。
@@ -45,6 +48,9 @@ module HikariKit
           sum += p * (n.odd? ? 1 : 2)
         end
         9 - sum % 9
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CHECK_DIGITS_CORPORATE_NUMBER_CHECK_DIGIT, [body])
+        raise
       end
 
       # 法人番号（13 桁）として正しいか。
@@ -65,7 +71,7 @@ module HikariKit
         require_digits(body, -1, 'GTIN')
         len = body.length
         unless [7, 11, 12, 13].include?(len)
-          raise NumberError.new("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: #{len}", error_code: ErrorCodes::BAD_GTIN_LENGTH)
+          raise NumberError.new("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）", error_code: ErrorCodes::BAD_GTIN_LENGTH)
         end
 
         sum = 0
@@ -74,6 +80,9 @@ module HikariKit
           sum += p * (n.odd? ? 3 : 1)
         end
         (10 - sum % 10) % 10
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CHECK_DIGITS_GTIN_CHECK_DIGIT, [body])
+        raise
       end
 
       # GTIN（8・12・13・14 桁）として正しいか。
@@ -102,6 +111,9 @@ module HikariKit
           sum += x
         end
         (10 - sum % 10) % 10
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CHECK_DIGITS_LUHN_CHECK_DIGIT, [body])
+        raise
       end
 
       # Luhn で正しいか（2 桁以上）。
@@ -141,7 +153,7 @@ module HikariKit
       def require_digits(s, len, what)
         return if digits?(s, len)
 
-        raise NumberError.new("#{what}は半角数字#{len >= 0 ? "#{len} 桁" : ''}で指定してください: #{s}", error_code: ErrorCodes::BAD_DIGITS)
+        raise NumberError.new("#{what}は半角数字#{len >= 0 ? "#{len} 桁" : ''}で指定してください", error_code: ErrorCodes::BAD_DIGITS)
       end
 
       private_class_method :digits?, :require_digits

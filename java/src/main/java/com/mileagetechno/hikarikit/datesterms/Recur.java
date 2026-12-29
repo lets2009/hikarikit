@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datesterms;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.datesterms.TermsUtil.LIST_LIMIT;
 
 import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes;
@@ -416,6 +417,14 @@ public final class Recur {
      * 9999-12-31 までに n 件なければ RANGE。
      */
     public static List<LocalDate> recurNext(String rule, LocalDate anchor, LocalDate fromDate, int n, String calendar) {
+        try {
+            return implRecurNext(rule, anchor, fromDate, n, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_RECUR_NEXT, new Object[] {rule, anchor, fromDate, n, calendar});
+        }
+    }
+
+    private static List<LocalDate> implRecurNext(String rule, LocalDate anchor, LocalDate fromDate, int n, String calendar) {
         Rule r = parseRule(rule);
         if (n < 1) {
             throw HikariKitError.invalidMsg("個数は 1 以上です", DatesTermsErrorCodes.BAD_COUNT);

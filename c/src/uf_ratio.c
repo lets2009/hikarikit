@@ -6,6 +6,8 @@
 #include "uf_com_errors.h"
 #include "uf_bizcore_errors.h"
 #include "uf_ratio_errors.h"
+#include "uf_look.h"
+#include "uf_ratio_look.h"
 
 static const long long UNITS[3] = {100, 1000, 1};
 
@@ -72,7 +74,7 @@ static long long *col_dec(uf_ctx *c, const uf_rows *t, size_t col, int *S)
     return ms;
 }
 
-int uf_ratio_percent(uf_err *err, const char *numer, const char *denom, long long unit, long long digits, long long mode,
+static int uf_ratio_percent_body(uf_err *err, const char *numer, const char *denom, long long unit, long long digits, long long mode,
                      char **out)
 {
     int ns, ds, d, m;
@@ -89,7 +91,15 @@ int uf_ratio_percent(uf_err *err, const char *numer, const char *denom, long lon
     return UF_END(cx, err);
 }
 
-int uf_ratio_share(uf_err *err, char *const *items, size_t n, long long digits, long long mode, uf_row *out)
+int uf_ratio_percent(uf_err *err, const char *numer, const char *denom, long long unit, long long digits,
+                     long long mode, char **out)
+{
+    int rc = uf_ratio_percent_body(err, numer, denom, unit, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RATIO_LOOK_RATE_PERCENT, "sslll", numer, denom, (long long)unit, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_ratio_share_body(uf_err *err, char *const *items, size_t n, long long digits, long long mode, uf_row *out)
 {
     int S, d, m;
     long long *xs;
@@ -113,6 +123,13 @@ int uf_ratio_share(uf_err *err, char *const *items, size_t n, long long digits, 
     return UF_END(cx, err);
 }
 
+int uf_ratio_share(uf_err *err, char *const *items, size_t n, long long digits, long long mode, uf_row *out)
+{
+    int rc = uf_ratio_share_body(err, items, n, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RATIO_LOOK_RATE_SHARE, "nll", (size_t)n, (long long)digits, (long long)mode);
+    return rc;
+}
+
 typedef struct { const uf_big *rem; size_t i; } remi;
 
 static int cmp_rem(const void *a, const void *b)
@@ -123,7 +140,7 @@ static int cmp_rem(const void *a, const void *b)
     return p->i < q->i ? -1 : p->i > q->i ? 1 : 0;
 }
 
-int uf_ratio_share_fit(uf_err *err, char *const *items, size_t n, long long digits, uf_row *out)
+static int uf_ratio_share_fit_body(uf_err *err, char *const *items, size_t n, long long digits, uf_row *out)
 {
     int S, d;
     long long *xs, u, *fl, left, sumfl = 0;
@@ -161,7 +178,14 @@ int uf_ratio_share_fit(uf_err *err, char *const *items, size_t n, long long digi
     return UF_END(cx, err);
 }
 
-int uf_ratio_growth(uf_err *err, const char *current, const char *previous, long long digits, long long mode, char **out)
+int uf_ratio_share_fit(uf_err *err, char *const *items, size_t n, long long digits, uf_row *out)
+{
+    int rc = uf_ratio_share_fit_body(err, items, n, digits, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RATIO_LOOK_RATE_SHARE_FIT, "nl", (size_t)n, (long long)digits);
+    return rc;
+}
+
+static int uf_ratio_growth_body(uf_err *err, const char *current, const char *previous, long long digits, long long mode, char **out)
 {
     int cs, ps, s, d, m;
     long long cm, pm, cc, pp;
@@ -179,7 +203,15 @@ int uf_ratio_growth(uf_err *err, const char *current, const char *previous, long
     return UF_END(cx, err);
 }
 
-int uf_ratio_achievement(uf_err *err, const char *actual, const char *target, const char *cap, long long digits, long long mode,
+int uf_ratio_growth(uf_err *err, const char *current, const char *previous, long long digits, long long mode,
+                    char **out)
+{
+    int rc = uf_ratio_growth_body(err, current, previous, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RATIO_LOOK_RATE_GROWTH, "ssll", current, previous, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_ratio_achievement_body(uf_err *err, const char *actual, const char *target, const char *cap, long long digits, long long mode,
                          char **out)
 {
     int as, ts, d, m, cs = 0, has_cap = 0;
@@ -207,7 +239,15 @@ int uf_ratio_achievement(uf_err *err, const char *actual, const char *target, co
     return UF_END(cx, err);
 }
 
-int uf_ratio_contribution(uf_err *err, char *const *cur, size_t ncur, char *const *prev, size_t nprev, long long kind,
+int uf_ratio_achievement(uf_err *err, const char *actual, const char *target, const char *cap, long long digits,
+                         long long mode, char **out)
+{
+    int rc = uf_ratio_achievement_body(err, actual, target, cap, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RATIO_LOOK_RATE_ACHIEVEMENT, "sssll", actual, target, cap, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_ratio_contribution_body(uf_err *err, char *const *cur, size_t ncur, char *const *prev, size_t nprev, long long kind,
                           long long digits, long long mode, uf_row *out)
 {
     int sc, sp, s, d, m;
@@ -240,6 +280,14 @@ int uf_ratio_contribution(uf_err *err, char *const *cur, size_t ncur, char *cons
         }
     }
     return UF_END(cx, err);
+}
+
+int uf_ratio_contribution(uf_err *err, char *const *cur, size_t ncur, char *const *prev, size_t nprev, long long kind,
+                          long long digits, long long mode, uf_row *out)
+{
+    int rc = uf_ratio_contribution_body(err, cur, ncur, prev, nprev, kind, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RATIO_LOOK_RATE_CONTRIBUTION, "nnlll", (size_t)ncur, (size_t)nprev, (long long)kind, (long long)digits, (long long)mode);
+    return rc;
 }
 
 /* 期の書き方: 4 桁の年 → (0, 年)、YYYY-MM → (1, 年*12+月-1) */
@@ -280,7 +328,7 @@ static int cmp_pk(const void *a, const void *b)
     return p->i < q->i ? -1 : p->i > q->i ? 1 : 0;
 }
 
-int uf_ratio_series_change(uf_err *err, const uf_rows *table, long long lag, long long digits, long long mode, uf_rows *out)
+static int uf_ratio_series_change_body(uf_err *err, const uf_rows *table, long long lag, long long digits, long long mode, uf_rows *out)
 {
     int S, d, m;
     size_t i, n;
@@ -336,7 +384,15 @@ int uf_ratio_series_change(uf_err *err, const uf_rows *table, long long lag, lon
     return UF_END(cx, err);
 }
 
-int uf_ratio_moving_average(uf_err *err, char *const *items, size_t n, long long window, long long partial, long long digits,
+int uf_ratio_series_change(uf_err *err, const uf_rows *table, long long lag, long long digits, long long mode,
+                           uf_rows *out)
+{
+    int rc = uf_ratio_series_change_body(err, table, lag, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RATIO_LOOK_RATE_SERIES_CHANGE, "nlll", (table ? table->n : (size_t)0), (long long)lag, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_ratio_moving_average_body(uf_err *err, char *const *items, size_t n, long long window, long long partial, long long digits,
                             long long mode, uf_row *out)
 {
     int S, d, m;
@@ -370,7 +426,15 @@ int uf_ratio_moving_average(uf_err *err, char *const *items, size_t n, long long
     return UF_END(cx, err);
 }
 
-int uf_ratio_cumulative(uf_err *err, char *const *items, size_t n, uf_row *out)
+int uf_ratio_moving_average(uf_err *err, char *const *items, size_t n, long long window, long long partial,
+                            long long digits, long long mode, uf_row *out)
+{
+    int rc = uf_ratio_moving_average_body(err, items, n, window, partial, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RATIO_LOOK_SERIES_MOVING_AVERAGE, "nllll", (size_t)n, (long long)window, (long long)partial, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_ratio_cumulative_body(uf_err *err, char *const *items, size_t n, uf_row *out)
 {
     int S;
     long long *xs, t = 0;
@@ -391,7 +455,14 @@ int uf_ratio_cumulative(uf_err *err, char *const *items, size_t n, uf_row *out)
     return UF_END(cx, err);
 }
 
-int uf_ratio_cumulative_share(uf_err *err, char *const *items, size_t n, long long digits, long long mode, uf_row *out)
+int uf_ratio_cumulative(uf_err *err, char *const *items, size_t n, uf_row *out)
+{
+    int rc = uf_ratio_cumulative_body(err, items, n, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RATIO_LOOK_SERIES_CUMULATIVE, "n", (size_t)n);
+    return rc;
+}
+
+static int uf_ratio_cumulative_share_body(uf_err *err, char *const *items, size_t n, long long digits, long long mode, uf_row *out)
 {
     int S, d, m;
     long long *xs;
@@ -418,7 +489,15 @@ int uf_ratio_cumulative_share(uf_err *err, char *const *items, size_t n, long lo
     return UF_END(cx, err);
 }
 
-int uf_ratio_index(uf_err *err, char *const *items, size_t n, long long base_pos, long long digits, long long mode, uf_row *out)
+int uf_ratio_cumulative_share(uf_err *err, char *const *items, size_t n, long long digits, long long mode,
+                              uf_row *out)
+{
+    int rc = uf_ratio_cumulative_share_body(err, items, n, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RATIO_LOOK_SERIES_CUMULATIVE_SHARE, "nll", (size_t)n, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_ratio_index_body(uf_err *err, char *const *items, size_t n, long long base_pos, long long digits, long long mode, uf_row *out)
 {
     int S, d, m;
     long long *xs, base;
@@ -438,4 +517,12 @@ int uf_ratio_index(uf_err *err, char *const *items, size_t n, long long base_pos
         *out = make_list(c, res, n);
     }
     return UF_END(cx, err);
+}
+
+int uf_ratio_index(uf_err *err, char *const *items, size_t n, long long base_pos, long long digits, long long mode,
+                   uf_row *out)
+{
+    int rc = uf_ratio_index_body(err, items, n, base_pos, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RATIO_LOOK_SERIES_INDEX, "nlll", (size_t)n, (long long)base_pos, (long long)digits, (long long)mode);
+    return rc;
 }

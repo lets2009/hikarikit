@@ -70,23 +70,35 @@ Namespace MileageTechno.HikariKit.Fixed
 
         ''' <summary>CP932 に直したときのバイト数</summary>
         Public Shared Function ByteLength(s As String, other As Integer) As Long
-            Limits.OtherOk(other)
-            Return Limits.ByteLength(CodePoints.ToArray(s), other)
+            Try
+                Limits.OtherOk(other)
+                Return Limits.ByteLength(CodePoints.ToArray(s), other)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, FixedErrorCodes.LookWidthByteLength, New Object() {s, other})
+                Throw
+            End Try
         End Function
 
         ''' <summary>width バイトに収まるか。width が負は !INVALID・100000 超は !RANGE</summary>
         Public Shared Function Fits(s As String, width As Long, other As Integer) As Boolean
-            Limits.OtherOk(other)
-            Limits.WidthArg(width)
-            Return Limits.ByteLength(CodePoints.ToArray(s), other) <= width
+            Try
+                Limits.OtherOk(other)
+                Limits.WidthArg(width)
+                Return Limits.ByteLength(CodePoints.ToArray(s), other) <= width
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, FixedErrorCodes.LookWidthFits, New Object() {s, width, other})
+                Throw
+            End Try
         End Function
 
         ''' <summary>width バイトに収まる先頭の部分（全角を半分に切らない）</summary>
         Public Shared Function Truncate(s As String, width As Long, other As Integer) As String
-            Limits.OtherOk(other)
-            Limits.WidthArg(width)
-            Dim cps As Integer() = CodePoints.ToArray(s)
-            Return CodePoints.FromArray(cps, 0, Limits.TruncateCount(cps, width, other))
+            Try
+                Limits.OtherOk(other)
+                Limits.WidthArg(width)
+                Dim cps As Integer() = CodePoints.ToArray(s)
+                Return CodePoints.FromArray(cps, 0, Limits.TruncateCount(cps, width, other))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, FixedErrorCodes.LookWidthTruncate, New Object() {s, width, other})
+                Throw
+            End Try
         End Function
     End Class
 

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 	m "mileage-techno.com/hikarikit/migrate"
 )
 
@@ -221,6 +222,15 @@ func colDigests(vals []string) []digest {
 
 // TotalColumnHash は列のハッシュ（行の順によらない）。
 func TotalColumnHash(table [][]string, col int, options string) (r string, err error) {
+	r, err = totalColumnHashRaw(table, col, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTotalColumnHash, table, col, options)
+	}
+	return
+}
+
+// totalColumnHashRaw は TotalColumnHash の本体（エラーの文に「見る引数」を付ける前）。
+func totalColumnHashRaw(table [][]string, col int, options string) (r string, err error) {
 	defer bz.Catch(&err)
 	m.NeedCol(col)
 	h, t, n := colOpts(options)
@@ -230,6 +240,15 @@ func TotalColumnHash(table [][]string, col int, options string) (r string, err e
 
 // TotalColumnHashOrdered は列のハッシュ（行の順を含む）。
 func TotalColumnHashOrdered(table [][]string, col int, options string) (r string, err error) {
+	r, err = totalColumnHashOrderedRaw(table, col, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTotalColumnHashOrdered, table, col, options)
+	}
+	return
+}
+
+// totalColumnHashOrderedRaw は TotalColumnHashOrdered の本体（エラーの文に「見る引数」を付ける前）。
+func totalColumnHashOrderedRaw(table [][]string, col int, options string) (r string, err error) {
 	defer bz.Catch(&err)
 	m.NeedCol(col)
 	h, t, n := colOpts(options)
@@ -239,6 +258,15 @@ func TotalColumnHashOrdered(table [][]string, col int, options string) (r string
 
 // TotalRowHash は 1 行のハッシュ。
 func TotalRowHash(cells []string, options string) (r string, err error) {
+	r, err = totalRowHashRaw(cells, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTotalRowHash, cells, options)
+	}
+	return
+}
+
+// totalRowHashRaw は TotalRowHash の本体（エラーの文に「見る引数」を付ける前）。
+func totalRowHashRaw(cells []string, options string) (r string, err error) {
 	defer bz.Catch(&err)
 	o := m.ParseOpts(options, []string{"trim", "num"})
 	t := m.OptInt(o, "trim", 0, 1, 0) == 1
@@ -252,6 +280,15 @@ func TotalRowHash(cells []string, options string) (r string, err error) {
 
 // TotalTableHash は表のハッシュ（行の順によらない）。
 func TotalTableHash(table [][]string, options string) (r string, err error) {
+	r, err = totalTableHashRaw(table, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTotalTableHash, table, options)
+	}
+	return
+}
+
+// totalTableHashRaw は TotalTableHash の本体（エラーの文に「見る引数」を付ける前）。
+func totalTableHashRaw(table [][]string, options string) (r string, err error) {
 	defer bz.Catch(&err)
 	ro := rowOpts(options)
 	return setHash(digests(table, ro.header, ro.trim, ro.num, ro.cols, ro.hasCols)), nil
@@ -259,6 +296,15 @@ func TotalTableHash(table [][]string, options string) (r string, err error) {
 
 // TotalTableHashOrdered は表のハッシュ（行の順を含む）。
 func TotalTableHashOrdered(table [][]string, options string) (r string, err error) {
+	r, err = totalTableHashOrderedRaw(table, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTotalTableHashOrdered, table, options)
+	}
+	return
+}
+
+// totalTableHashOrderedRaw は TotalTableHashOrdered の本体（エラーの文に「見る引数」を付ける前）。
+func totalTableHashOrderedRaw(table [][]string, options string) (r string, err error) {
 	defer bz.Catch(&err)
 	ro := rowOpts(options)
 	return orderedHash(digests(table, ro.header, ro.trim, ro.num, ro.cols, ro.hasCols)), nil
@@ -266,6 +312,15 @@ func TotalTableHashOrdered(table [][]string, options string) (r string, err erro
 
 // TotalColumnSum は列の合計（小数も正確に）。
 func TotalColumnSum(table [][]string, col int, options string) (r string, err error) {
+	r, err = totalColumnSumRaw(table, col, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTotalColumnSum, table, col, options)
+	}
+	return
+}
+
+// totalColumnSumRaw は TotalColumnSum の本体（エラーの文に「見る引数」を付ける前）。
+func totalColumnSumRaw(table [][]string, col int, options string) (r string, err error) {
 	defer bz.Catch(&err)
 	m.NeedCol(col)
 	o := m.ParseOpts(options, []string{"header", "blank"})
@@ -276,6 +331,15 @@ func TotalColumnSum(table [][]string, col int, options string) (r string, err er
 
 // TotalGroupTotals はキーごとの件数と合計。
 func TotalGroupTotals(table [][]string, kcol, vcol int, options string) (r [][]string, err error) {
+	r, err = totalGroupTotalsRaw(table, kcol, vcol, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTotalGroupTotals, table, kcol, vcol, options)
+	}
+	return
+}
+
+// totalGroupTotalsRaw は TotalGroupTotals の本体（エラーの文に「見る引数」を付ける前）。
+func totalGroupTotalsRaw(table [][]string, kcol, vcol int, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	m.NeedCol(kcol)
 	m.NeedCol(vcol)
@@ -334,6 +398,15 @@ func TotalGroupTotals(table [][]string, kcol, vcol int, options string) (r [][]s
 
 // TotalControlTotals はコントロールトータル（件数・合計・ハッシュ）を出す。
 func TotalControlTotals(table [][]string, spec, options string) (r [][]string, err error) {
+	r, err = totalControlTotalsRaw(table, spec, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTotalControlTotals, table, spec, options)
+	}
+	return
+}
+
+// totalControlTotalsRaw は TotalControlTotals の本体（エラーの文に「見る引数」を付ける前）。
+func totalControlTotalsRaw(table [][]string, spec, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	items, tk := parseCtSpec(spec)
 	ro := rowOpts(options, "header", "trim", "num")
@@ -413,6 +486,15 @@ func totLess(a, b totKey) bool {
 
 // TotalCompareTotals は移行の前後のコントロールトータルを突き合わせる。
 func TotalCompareTotals(a, b [][]string) (r [][]string, err error) {
+	r, err = totalCompareTotalsRaw(a, b)
+	if err != nil {
+		err = comcodes.Look(err, lookTotalCompareTotals, a, b)
+	}
+	return
+}
+
+// totalCompareTotalsRaw は TotalCompareTotals の本体（エラーの文に「見る引数」を付ける前）。
+func totalCompareTotalsRaw(a, b [][]string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	all := append(append([][]string{}, a...), b...)
 	for _, row := range all {
@@ -476,6 +558,15 @@ type rowHash struct {
 
 // TotalUnmatchedRows は移行の前後で、相手のない行を特定する。
 func TotalUnmatchedRows(before, after [][]string, options string) (r [][]string, err error) {
+	r, err = totalUnmatchedRowsRaw(before, after, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTotalUnmatchedRows, before, after, options)
+	}
+	return
+}
+
+// totalUnmatchedRowsRaw は TotalUnmatchedRows の本体（エラーの文に「見る引数」を付ける前）。
+func totalUnmatchedRowsRaw(before, after [][]string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	o := m.ParseOpts(options, []string{"header", "trim", "num", "cols", "cols_b"})
 	h, t := m.OptInt(o, "header", 0, 1, 0) == 1, m.OptInt(o, "trim", 0, 1, 0) == 1
@@ -541,6 +632,15 @@ func TotalUnmatchedRows(before, after [][]string, options string) (r [][]string,
 
 // TotalBlockHashes は行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る）。
 func TotalBlockHashes(table [][]string, size int, options string) (r [][]string, err error) {
+	r, err = totalBlockHashesRaw(table, size, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTotalBlockHashes, table, size, options)
+	}
+	return
+}
+
+// totalBlockHashesRaw は TotalBlockHashes の本体（エラーの文に「見る引数」を付ける前）。
+func totalBlockHashesRaw(table [][]string, size int, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	if size < 1 {
 		panic(bz.Invalid("不正な値です", CodeBadBlockSize))

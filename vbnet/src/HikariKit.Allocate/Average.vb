@@ -78,92 +78,104 @@ Namespace MileageTechno.HikariKit.Allocate
 
         ''' <summary>Σ(単価×数量) ÷ Σ数量。単価・数量は小数の文字列の一覧（全体 12 桁・小数点以下 6 桁まで）で同じ件数・0 以上。途中は 128 ビットを超えるので多倍長で計算する</summary>
         Public Shared Function Weighted(prices As IList(Of String), quantities As IList(Of String), scale As Integer, rounding As Integer) As String
-            AllocCore.CheckEnum(rounding, 4)
-            Dim fp As Integer() = Nothing
-            Dim fq As Integer() = Nothing
-            Dim pr As BigInteger() = AllocCore.ParseDecList(prices, fp, 12, 6)
-            Dim qs As BigInteger() = AllocCore.ParseDecList(quantities, fq, 12, 6)
-            If pr.Length = 0 OrElse pr.Length <> qs.Length OrElse scale < 0 OrElse scale > 6 Then Throw Fail.Invalid(Nothing, "件数・桁数が不正です", AllocateErrorCodes.WeightedArgsInvalid)
-            For Each p0 As BigInteger In pr
-                If p0.Sign < 0 Then Throw Fail.Invalid(Nothing, "負の単価・数量です", AllocateErrorCodes.NegativeValue)
-            Next
-            For Each q0 As BigInteger In qs
-                If q0.Sign < 0 Then Throw Fail.Invalid(Nothing, "負の単価・数量です", AllocateErrorCodes.NegativeValue)
-            Next
-            Dim sp As Integer = 0
-            Dim sq As Integer = 0
-            For Each s0 As Integer In fp
-                If s0 > sp Then sp = s0
-            Next
-            For Each s1 As Integer In fq
-                If s1 > sq Then sq = s1
-            Next
-            Dim sumQ As BigInteger = BigInteger.Zero
-            Dim numer As BigInteger = BigInteger.Zero
-            For i As Integer = 0 To pr.Length - 1
-                Dim p As BigInteger = pr(i) * Num.Pow10(sp - fp(i))
-                Dim q As BigInteger = qs(i) * Num.Pow10(sq - fq(i))
-                sumQ += q
-                numer += p * q
-            Next
-            If sumQ.IsZero Then Throw Fail.Invalid(Nothing, "数量の合計が 0 です", AllocateErrorCodes.QtyTotalZero)
-            Return AllocCore.FmtDecChecked(Num.RoundDiv(numer * Num.Pow10(scale), sumQ * Num.Pow10(sp), rounding), scale)
+            Try
+                AllocCore.CheckEnum(rounding, 4)
+                Dim fp As Integer() = Nothing
+                Dim fq As Integer() = Nothing
+                Dim pr As BigInteger() = AllocCore.ParseDecList(prices, fp, 12, 6)
+                Dim qs As BigInteger() = AllocCore.ParseDecList(quantities, fq, 12, 6)
+                If pr.Length = 0 OrElse pr.Length <> qs.Length OrElse scale < 0 OrElse scale > 6 Then Throw Fail.Invalid(Nothing, "件数・桁数が不正です", AllocateErrorCodes.WeightedArgsInvalid)
+                For Each p0 As BigInteger In pr
+                    If p0.Sign < 0 Then Throw Fail.Invalid(Nothing, "負の単価・数量です", AllocateErrorCodes.NegativeValue)
+                Next
+                For Each q0 As BigInteger In qs
+                    If q0.Sign < 0 Then Throw Fail.Invalid(Nothing, "負の単価・数量です", AllocateErrorCodes.NegativeValue)
+                Next
+                Dim sp As Integer = 0
+                Dim sq As Integer = 0
+                For Each s0 As Integer In fp
+                    If s0 > sp Then sp = s0
+                Next
+                For Each s1 As Integer In fq
+                    If s1 > sq Then sq = s1
+                Next
+                Dim sumQ As BigInteger = BigInteger.Zero
+                Dim numer As BigInteger = BigInteger.Zero
+                For i As Integer = 0 To pr.Length - 1
+                    Dim p As BigInteger = pr(i) * Num.Pow10(sp - fp(i))
+                    Dim q As BigInteger = qs(i) * Num.Pow10(sq - fq(i))
+                    sumQ += q
+                    numer += p * q
+                Next
+                If sumQ.IsZero Then Throw Fail.Invalid(Nothing, "数量の合計が 0 です", AllocateErrorCodes.QtyTotalZero)
+                Return AllocCore.FmtDecChecked(Num.RoundDiv(numer * Num.Pow10(scale), sumQ * Num.Pow10(sp), rounding), scale)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, AllocateErrorCodes.LookAverageWeighted, New Object() {prices, quantities, scale, rounding})
+                Throw
+            End Try
         End Function
 
         ''' <summary>移動平均法の在庫の推移。rows は ["I", 数量, 受入金額]・["O", 数量] の表。各行は [在庫数量, 在庫金額, 平均単価, 払出金額]（文字列）</summary>
         Public Shared Function Moving(rows As IList(Of String()), priceScale As Integer, rounding As Integer) As List(Of String())
-            AllocCore.CheckEnum(rounding, 4)
-            AllocCore.NeedItems(rows)
-            Dim ps As Integer = priceScale
-            If ps < 0 OrElse ps > 6 Then Throw Fail.Invalid(Nothing, "平均単価の桁数が不正です", AllocateErrorCodes.PriceScaleOutOfRange)
-            Dim rs As List(Of Row) = ReadRows(rows, False)
-            Dim qa As BigInteger = BigInteger.Zero
-            Dim aa As BigInteger = BigInteger.Zero
-            Dim price As BigInteger = BigInteger.Zero
-            Dim outl As New List(Of String())()
-            For Each r As Row In rs
-                Dim payv As BigInteger = BigInteger.Zero
-                If r.Kind = "I"c Then
-                    qa += r.Q
-                    aa += r.A
-                    price = PriceOf(aa, qa, ps, rounding)
-                Else
-                    If r.Q > qa Then Throw Fail.Invalid(Nothing, "在庫より多い払出です", AllocateErrorCodes.IssueMoreThanStock)
-                    payv = Pay(r.Q, qa, aa, price, ps, rounding)
-                    qa -= r.Q
-                    aa -= payv
-                    If qa.IsZero Then price = BigInteger.Zero
-                End If
-                If qa >= AllocCore.AmountLimit OrElse aa >= AllocCore.AmountLimit OrElse price >= AllocCore.FixedLimit Then
-                    Throw Fail.Range("在庫が範囲の外です", AllocateErrorCodes.StockOutOfRange)
-                End If
-                outl.Add(New String() {Decimals.Format(qa, QtyScale), Num.Str(aa), Decimals.Format(price, ps), Num.Str(payv)})
-            Next
-            Return outl
+            Try
+                AllocCore.CheckEnum(rounding, 4)
+                AllocCore.NeedItems(rows)
+                Dim ps As Integer = priceScale
+                If ps < 0 OrElse ps > 6 Then Throw Fail.Invalid(Nothing, "平均単価の桁数が不正です", AllocateErrorCodes.PriceScaleOutOfRange)
+                Dim rs As List(Of Row) = ReadRows(rows, False)
+                Dim qa As BigInteger = BigInteger.Zero
+                Dim aa As BigInteger = BigInteger.Zero
+                Dim price As BigInteger = BigInteger.Zero
+                Dim outl As New List(Of String())()
+                For Each r As Row In rs
+                    Dim payv As BigInteger = BigInteger.Zero
+                    If r.Kind = "I"c Then
+                        qa += r.Q
+                        aa += r.A
+                        price = PriceOf(aa, qa, ps, rounding)
+                    Else
+                        If r.Q > qa Then Throw Fail.Invalid(Nothing, "在庫より多い払出です", AllocateErrorCodes.IssueMoreThanStock)
+                        payv = Pay(r.Q, qa, aa, price, ps, rounding)
+                        qa -= r.Q
+                        aa -= payv
+                        If qa.IsZero Then price = BigInteger.Zero
+                    End If
+                    If qa >= AllocCore.AmountLimit OrElse aa >= AllocCore.AmountLimit OrElse price >= AllocCore.FixedLimit Then
+                        Throw Fail.Range("在庫が範囲の外です", AllocateErrorCodes.StockOutOfRange)
+                    End If
+                    outl.Add(New String() {Decimals.Format(qa, QtyScale), Num.Str(aa), Decimals.Format(price, ps), Num.Str(payv)})
+                Next
+                Return outl
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, AllocateErrorCodes.LookAverageMoving, New Object() {rows, priceScale, rounding})
+                Throw
+            End Try
         End Function
 
         ''' <summary>総平均法。rows は ["I", 数量, 金額] の表（期首の繰越も I）。結果は [平均単価, 払出金額, 期末数量, 期末金額]（文字列）</summary>
         Public Shared Function Total(rows As IList(Of String()), issueQty As String, priceScale As Integer, rounding As Integer) As List(Of String)
-            AllocCore.CheckEnum(rounding, 4)
-            AllocCore.NeedItems(rows)
-            Dim isc As Integer
-            Dim iq As BigInteger = AllocCore.ParseDec(issueQty, isc)
-            Dim ps As Integer = priceScale
-            If ps < 0 OrElse ps > 6 Then Throw Fail.Invalid(Nothing, "平均単価の桁数が不正です", AllocateErrorCodes.PriceScaleOutOfRange)
-            Dim rs As List(Of Row) = ReadRows(rows, True)
-            If isc > QtyScale OrElse iq.Sign < 0 Then Throw Fail.Invalid(Nothing, "払出数量が不正です", AllocateErrorCodes.IssueQtyInvalid)
-            iq *= Num.Pow10(QtyScale - isc)
-            Dim qa As BigInteger = BigInteger.Zero
-            Dim aa As BigInteger = BigInteger.Zero
-            For Each r As Row In rs
-                qa += r.Q
-                aa += r.A
-            Next
-            If iq > qa Then Throw Fail.Invalid(Nothing, "払出数量が在庫より多いです", AllocateErrorCodes.IssueMoreThanStock)
-            If qa >= AllocCore.AmountLimit OrElse aa >= AllocCore.AmountLimit Then Throw Fail.Range("在庫が範囲の外です", AllocateErrorCodes.StockOutOfRange)
-            Dim price As BigInteger = PriceOf(aa, qa, ps, rounding)
-            Dim payv As BigInteger = If(iq.Sign > 0, Pay(iq, qa, aa, price, ps, rounding), BigInteger.Zero)
-            Return New List(Of String)(New String() {AllocCore.FmtDecChecked(price, ps), Num.Str(payv), Decimals.Format(qa - iq, QtyScale), Num.Str(aa - payv)})
+            Try
+                AllocCore.CheckEnum(rounding, 4)
+                AllocCore.NeedItems(rows)
+                Dim isc As Integer
+                Dim iq As BigInteger = AllocCore.ParseDec(issueQty, isc)
+                Dim ps As Integer = priceScale
+                If ps < 0 OrElse ps > 6 Then Throw Fail.Invalid(Nothing, "平均単価の桁数が不正です", AllocateErrorCodes.PriceScaleOutOfRange)
+                Dim rs As List(Of Row) = ReadRows(rows, True)
+                If isc > QtyScale OrElse iq.Sign < 0 Then Throw Fail.Invalid(Nothing, "払出数量が不正です", AllocateErrorCodes.IssueQtyInvalid)
+                iq *= Num.Pow10(QtyScale - isc)
+                Dim qa As BigInteger = BigInteger.Zero
+                Dim aa As BigInteger = BigInteger.Zero
+                For Each r As Row In rs
+                    qa += r.Q
+                    aa += r.A
+                Next
+                If iq > qa Then Throw Fail.Invalid(Nothing, "払出数量が在庫より多いです", AllocateErrorCodes.IssueMoreThanStock)
+                If qa >= AllocCore.AmountLimit OrElse aa >= AllocCore.AmountLimit Then Throw Fail.Range("在庫が範囲の外です", AllocateErrorCodes.StockOutOfRange)
+                Dim price As BigInteger = PriceOf(aa, qa, ps, rounding)
+                Dim payv As BigInteger = If(iq.Sign > 0, Pay(iq, qa, aa, price, ps, rounding), BigInteger.Zero)
+                Return New List(Of String)(New String() {AllocCore.FmtDecChecked(price, ps), Num.Str(payv), Decimals.Format(qa - iq, QtyScale), Num.Str(aa - payv)})
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, AllocateErrorCodes.LookAverageTotal, New Object() {rows, issueQty, priceScale, rounding})
+                Throw
+            End Try
         End Function
     End Class
 

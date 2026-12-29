@@ -10,6 +10,8 @@
 
 from . import error_codes as ec
 from .errors import HikariKitNumberError
+from . import error_codes as ek
+from ..com_error_detail import look
 
 _STRIP = frozenset(" 　-‐−ー－―")
 
@@ -27,7 +29,7 @@ def _is_digits(s, length):
 def _require_digits(s, length, what):
     if not _is_digits(s, length):
         raise HikariKitNumberError(
-            "%sは半角数字%sで指定してください: %s" % (what, ("%d 桁" % length) if length >= 0 else "", s),
+            "%sは半角数字%sで指定してください" % (what, ("%d 桁" % length) if length >= 0 else ""),
             ec.BAD_DIGITS)
 
 
@@ -41,6 +43,7 @@ class CheckDigits:
     # ---- 個人番号（マイナンバー） ----
 
     @staticmethod
+    @look(ek.LOOK_CHECK_DIGITS_MY_NUMBER_CHECK_DIGIT)
     def my_number_check_digit(body):
         """個人番号の検査用数字（番号法施行令 第 8 条）。``body`` は先頭 11 桁。"""
         _require_digits(body, 11, "個人番号の先頭 11 桁")
@@ -60,6 +63,7 @@ class CheckDigits:
     # ---- 法人番号 ----
 
     @staticmethod
+    @look(ek.LOOK_CHECK_DIGITS_CORPORATE_NUMBER_CHECK_DIGIT)
     def corporate_number_check_digit(body):
         """法人番号の検査用数字（法人番号の指定等に関する省令 第 2 条）。法人番号では先頭の 1 桁になる。
 
@@ -86,6 +90,7 @@ class CheckDigits:
     # ---- GTIN（JAN など） ----
 
     @staticmethod
+    @look(ek.LOOK_CHECK_DIGITS_GTIN_CHECK_DIGIT)
     def gtin_check_digit(body):
         """GTIN（JAN・EAN-13 / EAN-8 / UPC-A / ITF-14）の検査用数字。
 
@@ -94,7 +99,7 @@ class CheckDigits:
         _require_digits(body, -1, "GTIN")
         n_len = len(body)
         if n_len not in (7, 11, 12, 13):
-            raise HikariKitNumberError("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: %d" % n_len, ec.BAD_GTIN_LENGTH)
+            raise HikariKitNumberError("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）", ec.BAD_GTIN_LENGTH)
         total = 0
         for n in range(1, n_len + 1):
             p = _d(body, n_len - n)
@@ -114,6 +119,7 @@ class CheckDigits:
     # ---- Luhn ----
 
     @staticmethod
+    @look(ek.LOOK_CHECK_DIGITS_LUHN_CHECK_DIGIT)
     def luhn_check_digit(body):
         """Luhn（クレジットカード番号など）の検査用数字。``body`` は 1 桁以上。"""
         _require_digits(body, -1, "Luhn")

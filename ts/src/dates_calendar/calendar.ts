@@ -16,6 +16,7 @@ import * as com from '../com_error_codes.js';
 import * as dtec from '../dates/error_codes.js';
 import * as cec from '../dates_calc/error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt, lookDate } from '../com_error_detail.js';
 
 /** adjust の寄せ方（既存の dates の Adjust と同じ番号） */
 export const ADJUST_NONE = 0;
@@ -246,105 +247,145 @@ function step(cal: Cal, n: number, direction: number): number {
 
 /** 定義を検査して決まった形に並べ直す。誤りは HikariKitCalendarError（where に場所）。 */
 export function normalize(calendar: string): string {
-  return parseCalendar(calendar).text;
+  try {
+    return parseCalendar(calendar).text;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_NORMALIZE, [calendar]);
+  }
 }
 
 export function isBusinessDay(date: DateInput, calendar: string): boolean {
-  const n = ordOf(date);
-  return isBd(parseCalendar(calendar), n);
+  try {
+    const n = ordOf(date);
+    return isBd(parseCalendar(calendar), n);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_IS_BUSINESS_DAY, [lookDate(date), calendar]);
+  }
 }
 
 /** 休みの理由（土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日）。営業日なら null。 */
 export function closedReason(date: DateInput, calendar: string): string | null {
-  const n = ordOf(date);
-  return closedReasonOf(parseCalendar(calendar), n);
+  try {
+    const n = ordOf(date);
+    return closedReasonOf(parseCalendar(calendar), n);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_CLOSED_REASON, [lookDate(date), calendar]);
+  }
 }
 
 export function nextBusinessDay(date: DateInput, calendar: string): string {
-  const n = ordOf(date);
-  return dateOf(step(parseCalendar(calendar), n, 1));
+  try {
+    const n = ordOf(date);
+    return dateOf(step(parseCalendar(calendar), n, 1));
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_NEXT_BUSINESS_DAY, [lookDate(date), calendar]);
+  }
 }
 
 export function prevBusinessDay(date: DateInput, calendar: string): string {
-  const n = ordOf(date);
-  return dateOf(step(parseCalendar(calendar), n, -1));
+  try {
+    const n = ordOf(date);
+    return dateOf(step(parseCalendar(calendar), n, -1));
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_PREV_BUSINESS_DAY, [lookDate(date), calendar]);
+  }
 }
 
 /** n 営業日後（起点は数えない。n=0 は起点のまま、負なら前）。 */
 export function addBusinessDays(date: DateInput, n: number, calendar: string): string {
-  let cur = ordOf(date);
-  const cal = parseCalendar(calendar);
-  const s = n >= 0 ? 1 : -1;
-  const cnt = Math.abs(n);
-  for (let i = 0; i < cnt; i++) cur = step(cal, cur, s);
-  return dateOf(cur);
+  try {
+    let cur = ordOf(date);
+    const cal = parseCalendar(calendar);
+    const s = n >= 0 ? 1 : -1;
+    const cnt = Math.abs(n);
+    for (let i = 0; i < cnt; i++) cur = step(cal, cur, s);
+    return dateOf(cur);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_ADD_BUSINESS_DAYS, [lookDate(date), n, calendar]);
+  }
 }
 
 export function adjust(date: DateInput, mode: number, calendar: string): string {
-  const n = ordOf(date);
-  if (mode !== 0 && mode !== 1 && mode !== 2 && mode !== 3 && mode !== 4) throw invalidAt(null, '区分の番号が表にありません', com.BAD_ENUM); // 列挙の番号の誤りは、定義の誤りより先
-  const cal = parseCalendar(calendar);
-  if (mode === 0 || isBd(cal, n)) return dateOf(n);
-  if (mode === 1) return dateOf(step(cal, n, 1));
-  if (mode === 2) return dateOf(step(cal, n, -1));
-  const [y, m] = fromOrd(n);
-  const sameMonth = (x: number): boolean => {
-    const t = fromOrd(x);
-    return t[0] === y && t[1] === m;
-  };
-  if (mode === 3) {
-    const f = step(cal, n, 1);
-    return dateOf(sameMonth(f) ? f : step(cal, n, -1));
+  try {
+    const n = ordOf(date);
+    if (mode !== 0 && mode !== 1 && mode !== 2 && mode !== 3 && mode !== 4) throw invalidAt(null, '区分の番号が表にありません', com.BAD_ENUM); // 列挙の番号の誤りは、定義の誤りより先
+    const cal = parseCalendar(calendar);
+    if (mode === 0 || isBd(cal, n)) return dateOf(n);
+    if (mode === 1) return dateOf(step(cal, n, 1));
+    if (mode === 2) return dateOf(step(cal, n, -1));
+    const [y, m] = fromOrd(n);
+    const sameMonth = (x: number): boolean => {
+      const t = fromOrd(x);
+      return t[0] === y && t[1] === m;
+    };
+    if (mode === 3) {
+      const f = step(cal, n, 1);
+      return dateOf(sameMonth(f) ? f : step(cal, n, -1));
+    }
+    const p = step(cal, n, -1);
+    return dateOf(sameMonth(p) ? p : step(cal, n, 1));
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_ADJUST, [lookDate(date), mode, calendar]);
   }
-  const p = step(cal, n, -1);
-  return dateOf(sameMonth(p) ? p : step(cal, n, 1));
 }
 
 /** 両端を含む営業日数。from が後なら負。 */
 export function countBusinessDays(from: DateInput, to: DateInput, calendar: string): number {
-  let a = ordOf(from);
-  let b = ordOf(to);
-  const cal = parseCalendar(calendar);
-  let sign = 1;
-  if (a > b) {
-    [a, b] = [b, a];
-    sign = -1;
+  try {
+    let a = ordOf(from);
+    let b = ordOf(to);
+    const cal = parseCalendar(calendar);
+    let sign = 1;
+    if (a > b) {
+      [a, b] = [b, a];
+      sign = -1;
+    }
+    let c = 0;
+    for (let n = a; n <= b; n++) {
+      if (isBd(cal, n)) c++;
+    }
+    return c * sign;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_COUNT_BUSINESS_DAYS, [lookDate(from), lookDate(to), calendar]);
   }
-  let c = 0;
-  for (let n = a; n <= b; n++) {
-    if (isBd(cal, n)) c++;
-  }
-  return c * sign;
 }
 
 export function listBusinessDays(from: DateInput, to: DateInput, calendar: string): string[] {
-  const a = ordOf(from);
-  const b = ordOf(to);
-  const cal = parseCalendar(calendar);
-  const out: string[] = [];
-  for (let n = a; n <= b; n++) {
-    if (isBd(cal, n)) {
-      out.push(fmtDate(n));
-      if (out.length > LIST_LIMIT) throw rangeError('一覧が 3,700 個を超えます', cec.LIST_TOO_LONG);
+  try {
+    const a = ordOf(from);
+    const b = ordOf(to);
+    const cal = parseCalendar(calendar);
+    const out: string[] = [];
+    for (let n = a; n <= b; n++) {
+      if (isBd(cal, n)) {
+        out.push(fmtDate(n));
+        if (out.length > LIST_LIMIT) throw rangeError('一覧が 3,700 個を超えます', cec.LIST_TOO_LONG);
+      }
     }
+    return out;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_LIST_BUSINESS_DAYS, [lookDate(from), lookDate(to), calendar]);
   }
-  return out;
 }
 
 /** 休みの日と理由の表 `[[YYYY-MM-DD, 理由], ...]`。 */
 export function listClosedDays(from: DateInput, to: DateInput, calendar: string): string[][] {
-  const a = ordOf(from);
-  const b = ordOf(to);
-  const cal = parseCalendar(calendar);
-  const out: string[][] = [];
-  for (let n = a; n <= b; n++) {
-    const r = closedReasonOf(cal, n);
-    if (r !== null) {
-      out.push([fmtDate(n), r]);
-      if (out.length > LIST_LIMIT) throw rangeError('一覧が 3,700 個を超えます', cec.LIST_TOO_LONG);
+  try {
+    const a = ordOf(from);
+    const b = ordOf(to);
+    const cal = parseCalendar(calendar);
+    const out: string[][] = [];
+    for (let n = a; n <= b; n++) {
+      const r = closedReasonOf(cal, n);
+      if (r !== null) {
+        out.push([fmtDate(n), r]);
+        if (out.length > LIST_LIMIT) throw rangeError('一覧が 3,700 個を超えます', cec.LIST_TOO_LONG);
+      }
     }
+    return out;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_LIST_CLOSED_DAYS, [lookDate(from), lookDate(to), calendar]);
   }
-  return out;
 }
 
 function monthFirst(y: number, m: number): [number, number] {
@@ -355,13 +396,17 @@ function monthFirst(y: number, m: number): [number, number] {
 }
 
 export function businessDaysInMonth(year: number, month: number, calendar: string): number {
-  const cal = parseCalendar(calendar);
-  const [lo, hi] = monthFirst(year, month);
-  let c = 0;
-  for (let n = lo; n < hi; n++) {
-    if (isBd(cal, n)) c++;
+  try {
+    const cal = parseCalendar(calendar);
+    const [lo, hi] = monthFirst(year, month);
+    let c = 0;
+    for (let n = lo; n < hi; n++) {
+      if (isBd(cal, n)) c++;
+    }
+    return c;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_BUSINESS_DAYS_IN_MONTH, [year, month, calendar]);
   }
-  return c;
 }
 
 function nthBd(cal: Cal, y: number, m: number, k: number): number {
@@ -388,11 +433,19 @@ function nthBd(cal: Cal, y: number, m: number, k: number): number {
 
 /** 月の n 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID。 */
 export function nthBusinessDay(year: number, month: number, n: number, calendar: string): string {
-  return dateOf(nthBd(parseCalendar(calendar), year, month, n));
+  try {
+    return dateOf(nthBd(parseCalendar(calendar), year, month, n));
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_NTH_BUSINESS_DAY, [year, month, n, calendar]);
+  }
 }
 
 export function lastBusinessDay(year: number, month: number, calendar: string): string {
-  return dateOf(nthBd(parseCalendar(calendar), year, month, -1));
+  try {
+    return dateOf(nthBd(parseCalendar(calendar), year, month, -1));
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_LAST_BUSINESS_DAY, [year, month, calendar]);
+  }
 }
 
 // ---- 営業時間
@@ -441,48 +494,56 @@ function fmtDt(n: number, t: number): string {
 
 /** 営業時間だけを数えて minutes 分後の日時（`YYYY-MM-DD HH:MM`）。hours は `09:00-12:00,13:00-18:00` の形。 */
 export function addBusinessMinutes(datetime: string, minutes: number, hours: string, calendar: string): string {
-  const [n, t0] = parseDt(datetime);
-  if (minutes < 0) throw invalidAt(null, '分に負の数は渡せません', ec.NEGATIVE_MINUTES);
-  const periods = parseHours(hours);
-  const cal = parseCalendar(calendar);
-  let day = n;
-  let t = t0;
-  if (!isBd(cal, day)) {
-    day = step(cal, day, 1);
-    t = 0;
-  }
-  let remaining = minutes;
-  for (;;) {
-    for (const [s, e] of periods) {
-      if (e <= t) continue; // もう終わった時間帯
-      const start = Math.max(s, t);
-      if (remaining <= e - start) return fmtDt(day, start + remaining);
-      remaining -= e - start;
+  try {
+    const [n, t0] = parseDt(datetime);
+    if (minutes < 0) throw invalidAt(null, '分に負の数は渡せません', ec.NEGATIVE_MINUTES);
+    const periods = parseHours(hours);
+    const cal = parseCalendar(calendar);
+    let day = n;
+    let t = t0;
+    if (!isBd(cal, day)) {
+      day = step(cal, day, 1);
+      t = 0;
     }
-    day = step(cal, day, 1);
-    t = 0;
+    let remaining = minutes;
+    for (;;) {
+      for (const [s, e] of periods) {
+        if (e <= t) continue; // もう終わった時間帯
+        const start = Math.max(s, t);
+        if (remaining <= e - start) return fmtDt(day, start + remaining);
+        remaining -= e - start;
+      }
+      day = step(cal, day, 1);
+      t = 0;
+    }
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_ADD_BUSINESS_MINUTES, [datetime, minutes, hours, calendar]);
   }
 }
 
 /** 2 つの日時の間の営業時間（分）。from が後なら負。 */
 export function businessMinutesBetween(fromDatetime: string, toDatetime: string, hours: string, calendar: string): number {
-  let a = parseDt(fromDatetime);
-  let b = parseDt(toDatetime);
-  const periods = parseHours(hours);
-  const cal = parseCalendar(calendar);
-  let sign = 1;
-  if (a[0] > b[0] || (a[0] === b[0] && a[1] > b[1])) {
-    [a, b] = [b, a];
-    sign = -1;
+  try {
+    let a = parseDt(fromDatetime);
+    let b = parseDt(toDatetime);
+    const periods = parseHours(hours);
+    const cal = parseCalendar(calendar);
+    let sign = 1;
+    if (a[0] > b[0] || (a[0] === b[0] && a[1] > b[1])) {
+      [a, b] = [b, a];
+      sign = -1;
+    }
+    let total = 0;
+    for (let n = a[0]; n <= b[0]; n++) {
+      if (!isBd(cal, n)) continue;
+      const lo = n === a[0] ? a[1] : 0;
+      const hi = n === b[0] ? b[1] : 1440;
+      for (const [s, e] of periods) total += Math.max(0, Math.min(e, hi) - Math.max(s, lo));
+    }
+    return total * sign;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CALENDAR_BUSINESS_MINUTES_BETWEEN, [fromDatetime, toDatetime, hours, calendar]);
   }
-  let total = 0;
-  for (let n = a[0]; n <= b[0]; n++) {
-    if (!isBd(cal, n)) continue;
-    const lo = n === a[0] ? a[1] : 0;
-    const hi = n === b[0] ? b[1] : 1440;
-    for (const [s, e] of periods) total += Math.max(0, Math.min(e, hi) - Math.max(s, lo));
-  }
-  return total * sign;
 }
 
 // 内部 API（拡充の dates_terms・kessai・tsuhan・yoyaku が使う。index からは公開しない。Python 版の company_calendar の _is_bd・_step・parse_calendar・parse_hours・_hm・_parse_dt に当たる）

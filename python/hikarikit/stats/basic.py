@@ -8,6 +8,8 @@ from . import error_codes as ec
 
 from ..bizcore.scaled import (ck, fmt_ans, fmt_dec, p_digits, p_mode, parse_dec, parse_dlist, pow10, scaled_div,
                      sqrt_ratio_round)
+from . import error_codes as ek
+from ..com_error_detail import look
 
 
 def _mode_counts(xs):
@@ -102,31 +104,37 @@ class Stats(object):
     """基本の統計（stats.basic.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_BASIC_COUNT)
     def count(values):
         xs, _ = parse_dlist(values)
         return len(xs)
 
     @staticmethod
+    @look(ek.LOOK_BASIC_SUM)
     def sum(values):
         xs, S = parse_dlist(values)
         return fmt_ans(sum(xs), S)
 
     @staticmethod
+    @look(ek.LOOK_BASIC_MIN)
     def min(values):
         xs, S = parse_dlist(values)
         return fmt_dec(min(xs), S) if xs else None
 
     @staticmethod
+    @look(ek.LOOK_BASIC_MAX)
     def max(values):
         xs, S = parse_dlist(values)
         return fmt_dec(max(xs), S) if xs else None
 
     @staticmethod
+    @look(ek.LOOK_BASIC_RANGE)
     def range(values):
         xs, S = parse_dlist(values)
         return fmt_dec(max(xs) - min(xs), S) if xs else None
 
     @staticmethod
+    @look(ek.LOOK_BASIC_MEAN)
     def mean(values, digits, mode):
         xs, S = parse_dlist(values)
         d, m = p_digits(digits), p_mode(mode)
@@ -135,6 +143,7 @@ class Stats(object):
         return fmt_dec(scaled_div(sum(xs), len(xs), S, d, m), d)
 
     @staticmethod
+    @look(ek.LOOK_BASIC_MEDIAN)
     def median(values, digits, mode):
         xs, S = parse_dlist(values)
         d, m = p_digits(digits), p_mode(mode)
@@ -147,6 +156,7 @@ class Stats(object):
         return fmt_dec(scaled_div(ys[n // 2 - 1] + ys[n // 2], 2, S, d, m), d)
 
     @staticmethod
+    @look(ek.LOOK_BASIC_MODE)
     def mode(values, tie):
         xs, S = parse_dlist(values)
         t = _need_flag(tie)
@@ -160,6 +170,7 @@ class Stats(object):
         return fmt_dec(cands[0] if t == 0 else cands[-1], S)
 
     @staticmethod
+    @look(ek.LOOK_BASIC_MODES)
     def modes(values):
         xs, S = parse_dlist(values)
         if not xs:
@@ -171,6 +182,7 @@ class Stats(object):
         return [fmt_dec(k, S) for k in sorted(k for k, c in cnt.items() if c == mx)]
 
     @staticmethod
+    @look(ek.LOOK_BASIC_QUANTILE)
     def quantile(values, p, method, digits, mode):
         xs, S = parse_dlist(values)
         num, den = _parse_p(p)
@@ -182,6 +194,7 @@ class Stats(object):
         return fmt_dec(scaled_div(n_, dn, S, d, m), d)
 
     @staticmethod
+    @look(ek.LOOK_BASIC_IQR)
     def iqr(values, method, digits, mode):
         xs, S = parse_dlist(values)
         meth = _need_method(method)
@@ -194,6 +207,7 @@ class Stats(object):
         return fmt_dec(scaled_div(n3 * d1 - n1 * d3, d1 * d3, S, d, m), d)
 
     @staticmethod
+    @look(ek.LOOK_BASIC_VARIANCE)
     def variance(values, kind, digits, mode):
         xs, S = parse_dlist(values)
         k = _need_flag(kind)
@@ -205,6 +219,7 @@ class Stats(object):
         return fmt_dec(scaled_div(w, _var_den(n, k), 2 * S, d, m), d)
 
     @staticmethod
+    @look(ek.LOOK_BASIC_STDDEV)
     def stddev(values, kind, digits, mode):
         xs, S = parse_dlist(values)
         k = _need_flag(kind)
@@ -216,6 +231,7 @@ class Stats(object):
         return fmt_dec(sqrt_ratio_round(w, _var_den(n, k) * pow10(2 * S), d, m), d)
 
     @staticmethod
+    @look(ek.LOOK_BASIC_COVARIANCE)
     def covariance(xs_, ys_, kind, digits, mode):
         xs, sx = parse_dlist(xs_)
         ys, sy = parse_dlist(ys_)
@@ -235,6 +251,7 @@ class Stats(object):
         return fmt_dec(scaled_div(n * q - tx * ty, _var_den(n, k), sx + sy, d, m), d)
 
     @staticmethod
+    @look(ek.LOOK_BASIC_WEIGHTED_MEAN)
     def weighted_mean(values, weights, digits, mode):
         xs, sx = parse_dlist(values)
         ws, _ = parse_dlist(weights)
@@ -252,6 +269,7 @@ class Stats(object):
         return fmt_dec(scaled_div(num, tw, sx, d, m), d)
 
     @staticmethod
+    @look(ek.LOOK_BASIC_SQRT)
     def sqrt(value, digits, mode):
         mm, s = parse_dec(value)
         d, m = p_digits(digits), p_mode(mode)
@@ -260,6 +278,7 @@ class Stats(object):
         return fmt_dec(sqrt_ratio_round(mm, pow10(s), d, m), d)
 
     @staticmethod
+    @look(ek.LOOK_BASIC_ROUND)
     def round(value, digits, mode):
         mm, s = parse_dec(value)
         d, m = p_digits(digits), p_mode(mode)

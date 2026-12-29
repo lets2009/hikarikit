@@ -11,3 +11,24 @@ const (
 	// CodeNegativeWeight は「重みが負です」。
 	CodeNegativeWeight = "HK-STATS-0003"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookBasicCount        = "values|HK-BIZ-0008=0 HK-BIZ-0011=0"
+	lookBasicSum          = "values|HK-BIZ-0008=0 HK-BIZ-0011=0"
+	lookBasicMin          = "values|HK-BIZ-0008=0 HK-BIZ-0011=0"
+	lookBasicMax          = "values|HK-BIZ-0008=0 HK-BIZ-0011=0"
+	lookBasicRange        = "values|HK-BIZ-0008=0 HK-BIZ-0011=0"
+	lookBasicMean         = "values,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2"
+	lookBasicMedian       = "values,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2"
+	lookBasicMode         = "values,tie=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=1"
+	lookBasicModes        = "values|HK-BIZ-0008=0 HK-BIZ-0011=0"
+	lookBasicQuantile     = "values,p,method=,digits=,mode=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-BIZ-0016=3 HK-COM-0001=2.4 HK-STATS-0001=1"
+	lookBasicIqr          = "values,method=,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=2 HK-COM-0001=1.3"
+	lookBasicVariance     = "values,kind=,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=2 HK-COM-0001=1.3"
+	lookBasicStddev       = "values,kind=,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=2 HK-COM-0001=1.3"
+	lookBasicCovariance   = "xs,ys,kind=,digits=,mode=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-BIZ-0016=3 HK-COM-0001=2.4 HK-STATS-0002=0.1"
+	lookBasicWeightedMean = "values,weights,digits=,mode=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-BIZ-0016=2 HK-COM-0001=3 HK-STATS-0002=0.1 HK-STATS-0003=1"
+	lookBasicSqrt         = "value,digits=,mode=|HK-BIZ-0004=0 HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2"
+	lookBasicRound        = "value,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2"
+)

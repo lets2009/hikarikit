@@ -74,6 +74,9 @@ module HikariKit
           raise B.range_error('時は 00〜47 です', error_code: ErrorCodes::CLOCK_HOUR_OUT_OF_RANGE)
         end
         format_clock(hh * 60 + m)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CLOCK_PARSE, [text])
+        raise
       end
 
       # 時刻を指定の書き方にする。style: 0 HH:MM・1 H:MM・2 H時M分・3 H時（0 分は省く・30 分は半）・4 午前午後（24 時未満だけ）
@@ -100,16 +103,25 @@ module HikariKit
 
           "#{h < 12 ? '午前' : '午後'}#{h % 12}時#{m}分"
         end
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CLOCK_FORMAT, [time, style])
+        raise
       end
 
       def to_minutes(time)
         clock_minutes(time)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CLOCK_TO_MINUTES, [time])
+        raise
       end
 
       def from_minutes(minutes)
         raise B.range_error('分は 0〜2879 です', error_code: ErrorCodes::CLOCK_RESULT_OUT_OF_RANGE) if minutes.negative? || minutes > CLOCK_MAX
 
         format_clock(minutes)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CLOCK_FROM_MINUTES, [minutes])
+        raise
       end
 
       # 2 つの時刻の間の分。overnight が false で終了が前なら !INVALID、true なら翌日とみなす
@@ -122,6 +134,9 @@ module HikariKit
           return y + 1440 - x
         end
         y - x
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CLOCK_DIFF_MINUTES, [from_time, to_time, overnight])
+        raise
       end
 
       # 時刻に分（負も可）を足す
@@ -133,6 +148,9 @@ module HikariKit
         raise B.range_error('結果が 00:00〜47:59 の外です', error_code: ErrorCodes::CLOCK_RESULT_OUT_OF_RANGE) if r.negative? || r > CLOCK_MAX
 
         format_clock(r)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CLOCK_ADD_MINUTES, [time, minutes])
+        raise
       end
 
       # 2 つの時間帯の重なる分。開始が終了より後なら !INVALID
@@ -144,6 +162,9 @@ module HikariKit
         raise B.invalid(nil, '開始が終了より後です', error_code: ErrorCodes::TIME_PERIOD_REVERSED) if x1 > x2 || y1 > y2
 
         [0, [x2, y2].min - [x1, y1].max].max
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CLOCK_OVERLAP_MINUTES, [a_from, a_to, b_from, b_to])
+        raise
       end
     end
   end

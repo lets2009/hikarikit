@@ -1,5 +1,6 @@
 //! 比で配る・等分・値引きの配分・税の按分（`allocate.split.*`）。
 
+use crate::com_error_detail::Look;
 use crate::allocate::error_codes as ec;
 use super::*;
 use crate::bizcore::muldiv;
@@ -78,6 +79,12 @@ fn by_ratio_inner(total: i64, weights: &[i64], mode: i32) -> Res<Vec<i64>> {
 /// remainder: 0 最大剰余法・1 先頭に寄せる・2 最後に寄せる・3 四捨五入して最後で調整。
 /// 重みが空・負・合計 0 は !INVALID。|total| ≥ 10^15・重みの合計 ≥ 10^15・要素 1000 超は !RANGE（3 は調整が負になっても !RANGE）
 pub fn by_ratio(total: i64, weights: &[i64], remainder: i64) -> Res<Vec<i64>> {
+    by_ratio_body(total, weights, remainder)
+        .map_err(|e| e.look(crate::allocate::error_codes::LOOK_SPLIT_BY_RATIO, &[&total, &weights, &remainder]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn by_ratio_body(total: i64, weights: &[i64], remainder: i64) -> Res<Vec<i64>> {
     let mode = check_enum(remainder, REMAINDER_MODES)?;
     check_longs(&[total])?;
     check_longs(weights)?;
@@ -88,6 +95,12 @@ pub fn by_ratio(total: i64, weights: &[i64], remainder: i64) -> Res<Vec<i64>> {
 /// total を n 等分する。remainder: 0 先頭から 1 円ずつ・1 最後から 1 円ずつ・2 先頭にまとめる・3 最後にまとめる。
 /// n < 1 は !INVALID、n > 1000・|total| ≥ 10^15 は !RANGE。負の total は符号を戻す
 pub fn equal(total: i64, n: i64, remainder: i64) -> Res<Vec<i64>> {
+    equal_body(total, n, remainder)
+        .map_err(|e| e.look(crate::allocate::error_codes::LOOK_SPLIT_EQUAL, &[&total, &n, &remainder]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn equal_body(total: i64, n: i64, remainder: i64) -> Res<Vec<i64>> {
     let mode = check_enum(remainder, 4)?;
     check_longs(&[total])?;
     if n < 1 {
@@ -132,6 +145,12 @@ pub fn discount_shares(amounts: &[i64], discount: i64, remainder: i64) -> Res<Ve
 /// 明細が空・負の金額・値引きが負・値引きが合計より大きいは !INVALID。値引き 0 はそのまま返す。
 /// 値引き ≥ 10^15・明細の合計 ≥ 10^15・明細 1000 超は !RANGE
 pub fn discount(amounts: &[i64], discount: i64, remainder: i64) -> Res<Vec<i64>> {
+    discount_body(amounts, discount, remainder)
+        .map_err(|e| e.look(crate::allocate::error_codes::LOOK_SPLIT_DISCOUNT, &[&amounts, &discount, &remainder]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn discount_body(amounts: &[i64], discount: i64, remainder: i64) -> Res<Vec<i64>> {
     let mode = check_enum(remainder, REMAINDER_MODES)?;
     check_longs(amounts)?;
     check_longs(&[discount])?;
@@ -154,6 +173,12 @@ pub fn discount(amounts: &[i64], discount: i64, remainder: i64) -> Res<Vec<i64>>
 /// 税抜の合計に 1 回だけ消費税を計算し（money の tax_of_net）、その税を明細の税抜金額の比で配る。
 /// 行は [税抜, 消費税, 税込]（文字列）。税率 0〜100 以外・明細が空・負の金額は !INVALID、合計 ≥ 10^15 は !RANGE。合計 0 なら全行 0
 pub fn tax_to_lines(nets: &[i64], rate: i64, rounding: i64, remainder: i64) -> Res<Vec<Vec<String>>> {
+    tax_to_lines_body(nets, rate, rounding, remainder)
+        .map_err(|e| e.look(crate::allocate::error_codes::LOOK_SPLIT_TAX_TO_LINES, &[&nets, &rate, &rounding, &remainder]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn tax_to_lines_body(nets: &[i64], rate: i64, rounding: i64, remainder: i64) -> Res<Vec<Vec<String>>> {
     check_enum(rounding, 4)?;
     let rem_mode = check_enum(remainder, REMAINDER_MODES)?;
     check_longs(nets)?;

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.money
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 
 /**
@@ -14,19 +15,47 @@ object KanjiNumbers {
     private const val MAX = 10_000_000_000_000_000L
 
     /** 漢数字。0 は「零」 */
-    fun toKanji(n: Long): String = build(n, false)
+    fun toKanji(n: Long): String = try {
+        toKanjiImpl(n)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_KANJI_NUMBERS_TO_KANJI, arrayOf<Any?>(n))
+    }
+
+    private fun toKanjiImpl(n: Long): String = build(n, false)
 
     /** 大字（壱 弐 参 拾）。0 は「零」 */
-    fun toDaiji(n: Long): String = build(n, true)
+    fun toDaiji(n: Long): String = try {
+        toDaijiImpl(n)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_KANJI_NUMBERS_TO_DAIJI, arrayOf<Any?>(n))
+    }
+
+    private fun toDaijiImpl(n: Long): String = build(n, true)
 
     /** 領収書の金額欄の書き方: 金壱万弐千参百四拾五円也（1 以上） */
     fun receiptAmount(n: Long): String {
-        if (n <= 0 || n >= MAX) throw HikariKitMoneyException("金額が範囲外です（1 以上 1 京未満）: $n", MoneyErrorCodes.RECEIPT_AMOUNT_OUT_OF_RANGE)
+        try {
+            return receiptAmountImpl(n)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_KANJI_NUMBERS_RECEIPT_AMOUNT, arrayOf<Any?>(n))
+        }
+    }
+
+    private fun receiptAmountImpl(n: Long): String {
+        if (n <= 0 || n >= MAX) throw HikariKitMoneyException("金額が範囲外です（1 以上 1 京未満）", MoneyErrorCodes.RECEIPT_AMOUNT_OUT_OF_RANGE)
         return "金" + toDaiji(n) + "円也"
     }
 
     /** 3 桁区切り（-1234567 → -1,234,567） */
     fun withCommas(n: Long): String {
+        try {
+            return withCommasImpl(n)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_KANJI_NUMBERS_WITH_COMMAS, arrayOf<Any?>(n))
+        }
+    }
+
+    private fun withCommasImpl(n: Long): String {
         if (n == Long.MIN_VALUE) throw HikariKitMoneyException("範囲外です", ComErrorCodes.INT64_MIN)
         val s = Math.abs(n).toString()
         val sb = StringBuilder()
@@ -41,7 +70,7 @@ object KanjiNumbers {
     }
 
     private fun build(n: Long, daiji: Boolean): String {
-        if (n < 0 || n >= MAX) throw HikariKitMoneyException("範囲外です（0 以上 1 京未満）: $n", MoneyErrorCodes.KANJI_OUT_OF_RANGE)
+        if (n < 0 || n >= MAX) throw HikariKitMoneyException("範囲外です（0 以上 1 京未満）", MoneyErrorCodes.KANJI_OUT_OF_RANGE)
         if (n == 0L) return "零"
         val sb = StringBuilder()
         val pow = longArrayOf(1L, 10_000L, 100_000_000L, 1_000_000_000_000L)

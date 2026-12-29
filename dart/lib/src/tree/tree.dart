@@ -6,6 +6,7 @@ import '../bizcore/bizcore.dart';
 import 'loaded.dart';
 import '../com_error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 const int _outlineChars = 10000000; // dfs_order の番号の長さの合計の上限
 
@@ -81,6 +82,15 @@ int _need01(int v) {
 abstract final class Tree {
   /// 表の点検（DUPLICATE・ORPHAN・CYCLE の行）
   static List<List<String>> check(List<List<String>> table) {
+    try {
+      return _origCheck(table);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeCheck, [table]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origCheck(List<List<String>> table) {
     final t = load(needRows(table), true);
     final out = <List<String>>[];
     for (final k in t.ids) {
@@ -96,22 +106,67 @@ abstract final class Tree {
   }
 
   /// 循環があるか
-  static bool hasCycle(List<List<String>> table) => load(needRows(table), true).cyc.isNotEmpty;
+  static bool hasCycle(List<List<String>> table) {
+    try {
+      return _origHasCycle(table);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeHasCycle, [table]);
+      rethrow;
+    }
+  }
+
+  static bool _origHasCycle(List<List<String>> table) => load(needRows(table), true).cyc.isNotEmpty;
 
   /// 循環に含まれる id（表の順）
   static List<String> cycleMembers(List<List<String>> table) {
+    try {
+      return _origCycleMembers(table);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeCycleMembers, [table]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origCycleMembers(List<List<String>> table) {
     final t = load(needRows(table), true);
     return [for (final k in t.ids) if (t.cyc.contains(k)) k];
   }
 
   /// 根
-  static List<String> roots(List<List<String>> table) => [..._tree(table).roots];
+  static List<String> roots(List<List<String>> table) {
+    try {
+      return _origRoots(table);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeRoots, [table]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origRoots(List<List<String>> table) => [..._tree(table).roots];
 
   /// 親が表に無い行の id
-  static List<String> orphans(List<List<String>> table) => [..._tree(table).orphans];
+  static List<String> orphans(List<List<String>> table) {
+    try {
+      return _origOrphans(table);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeOrphans, [table]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origOrphans(List<List<String>> table) => [..._tree(table).orphans];
 
   /// 子
   static List<String> children(List<List<String>> table, String id) {
+    try {
+      return _origChildren(table, id);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeChildren, [table, id]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origChildren(List<List<String>> table, String id) {
     final t = _tree(table);
     _need(t, id);
     return [...t.kids[id]!];
@@ -119,6 +174,15 @@ abstract final class Tree {
 
   /// 子孫（深さ優先）
   static List<String> descendants(List<List<String>> table, String id, bool includeSelf) {
+    try {
+      return _origDescendants(table, id, includeSelf);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeDescendants, [table, id]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origDescendants(List<List<String>> table, String id, bool includeSelf) {
     final t = _tree(table);
     _need(t, id);
     return [if (includeSelf) id, ..._descend(t, id)];
@@ -126,6 +190,15 @@ abstract final class Tree {
 
   /// 先祖（親から根へ）
   static List<String> ancestors(List<List<String>> table, String id) {
+    try {
+      return _origAncestors(table, id);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeAncestors, [table, id]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origAncestors(List<List<String>> table, String id) {
     final t = _tree(table);
     _need(t, id);
     return _up(t, id);
@@ -133,6 +206,15 @@ abstract final class Tree {
 
   /// 根から id までの経路（表示名を sep でつなぐ）
   static String path(List<List<String>> table, String id, String sep) {
+    try {
+      return _origPath(table, id, sep);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treePath, [table, id]);
+      rethrow;
+    }
+  }
+
+  static String _origPath(List<List<String>> table, String id, String sep) {
     final t = _tree(table);
     _need(t, id);
     String label(String k) {
@@ -146,6 +228,15 @@ abstract final class Tree {
 
   /// 深さ（base 0 なら根が 0・1 なら根が 1）
   static int depth(List<List<String>> table, String id, int base) {
+    try {
+      return _origDepth(table, id, base);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeDepth, [table, id, base]);
+      rethrow;
+    }
+  }
+
+  static int _origDepth(List<List<String>> table, String id, int base) {
     final t = _tree(table);
     final b = _need01(base);
     _need(t, id);
@@ -154,6 +245,15 @@ abstract final class Tree {
 
   /// 葉か
   static bool isLeaf(List<List<String>> table, String id) {
+    try {
+      return _origIsLeaf(table, id);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeIsLeaf, [table, id]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsLeaf(List<List<String>> table, String id) {
     final t = _tree(table);
     _need(t, id);
     return t.kids[id]!.isEmpty;
@@ -161,12 +261,30 @@ abstract final class Tree {
 
   /// 葉（深さ優先の順）
   static List<String> leaves(List<List<String>> table) {
+    try {
+      return _origLeaves(table);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeLeaves, [table]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origLeaves(List<List<String>> table) {
     final t = _tree(table);
     return [for (final (k, _, _) in _preorder(t)) if (t.kids[k]!.isEmpty) k];
   }
 
   /// 部分木の大きさ（自分を含む）
   static int subtreeSize(List<List<String>> table, String id) {
+    try {
+      return _origSubtreeSize(table, id);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeSubtreeSize, [table, id]);
+      rethrow;
+    }
+  }
+
+  static int _origSubtreeSize(List<List<String>> table, String id) {
     final t = _tree(table);
     _need(t, id);
     return 1 + _descend(t, id).length;
@@ -174,6 +292,15 @@ abstract final class Tree {
 
   /// id は ancestor の子孫か
   static bool isDescendant(List<List<String>> table, String id, String ancestor) {
+    try {
+      return _origIsDescendant(table, id, ancestor);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeIsDescendant, [table, id, ancestor]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsDescendant(List<List<String>> table, String id, String ancestor) {
     final t = _tree(table);
     _need(t, id);
     _need(t, ancestor);
@@ -182,6 +309,15 @@ abstract final class Tree {
 
   /// 最も近い共通の先祖。無ければ null
   static String? lowestCommonAncestor(List<List<String>> table, String a, String b) {
+    try {
+      return _origLowestCommonAncestor(table, a, b);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeLowestCommonAncestor, [table, a, b]);
+      rethrow;
+    }
+  }
+
+  static String? _origLowestCommonAncestor(List<List<String>> table, String a, String b) {
     final t = _tree(table);
     _need(t, a);
     _need(t, b);
@@ -194,6 +330,15 @@ abstract final class Tree {
 
   /// id の親を newParent に付け替えると循環になるか（newParent が空なら根にするので false）
   static bool wouldCycle(List<List<String>> table, String id, String newParent) {
+    try {
+      return _origWouldCycle(table, id, newParent);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeWouldCycle, [table, id, newParent]);
+      rethrow;
+    }
+  }
+
+  static bool _origWouldCycle(List<List<String>> table, String id, String newParent) {
     final t = _tree(table);
     _need(t, id);
     if (newParent == '') return false;
@@ -203,6 +348,15 @@ abstract final class Tree {
 
   /// 深さ優先の順（番号|id|深さ）。sort 1 なら兄弟を id の順に
   static List<List<String>> dfsOrder(List<List<String>> table, int sort) {
+    try {
+      return _origDfsOrder(table, sort);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeDfsOrder, [table, sort]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origDfsOrder(List<List<String>> table, int sort) {
     final t = _tree(table);
     final s = _need01(sort);
     return [for (final (k, dep, num) in _preorder(t, s, true)) [num!, k, '$dep']];
@@ -210,6 +364,15 @@ abstract final class Tree {
 
   /// 子の値の集計（agg 0 合計・1 件数・2 最大・3 最小）。行は 子|親|値
   static List<List<String>> rollup(List<List<String>> table, int agg) {
+    try {
+      return _origRollup(table, agg);
+    } catch (lookErr) {
+      lookAt(lookErr, TreeErrorLook.treeRollup, [table, agg]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origRollup(List<List<String>> table, int agg) {
     final rows = needRows(table);
     if (agg < 0 || agg > 3) throw invalid(null, '集計は 0〜3 です', ComErrorCodes.badEnum);
     final t = load(rows);

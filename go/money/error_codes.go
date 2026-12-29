@@ -17,3 +17,17 @@ const (
 	// CodeCellNotInteger は「表の欄が整数ではありません」。
 	CodeCellNotInteger = "HK-MONEY-0006"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookTaxRound                  = "numerator,denominator,mode=|HK-COM-0001=2 HK-COM-0005=0 HK-MONEY-0003=1"
+	lookTaxTaxOfNet               = "net,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1"
+	lookTaxGrossOfNet             = "net,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1"
+	lookTaxTaxInGross             = "gross,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1"
+	lookTaxNetOfGross             = "gross,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1"
+	lookTaxInvoice                = "lines,inclusive=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=0 HK-MONEY-0006=0"
+	lookKanjiNumbersToKanji       = "number|HK-MONEY-0004=0"
+	lookKanjiNumbersToDaiji       = "number|HK-MONEY-0004=0"
+	lookKanjiNumbersReceiptAmount = "number|HK-MONEY-0005=0"
+	lookKanjiNumbersWithCommas    = "number|HK-COM-0005=0"
+)

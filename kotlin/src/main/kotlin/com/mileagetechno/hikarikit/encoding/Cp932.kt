@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import java.io.ByteArrayOutputStream
@@ -91,6 +92,14 @@ object Cp932 {
      */
     @JvmStatic
     fun encode(s: String, onError: Int, replaceMap: String): ByteArray {
+        try {
+            return encodeImpl(s, onError, replaceMap)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_CP932_ENCODE, arrayOf<Any?>(s, onError, replaceMap))
+        }
+    }
+
+    private fun encodeImpl(s: String, onError: Int, replaceMap: String): ByteArray {
         if (onError < 0 || onError > 3) throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です", ComErrorCodes.BAD_ENUM)
         val pc = pieces(s, ReplaceMap.parse(replaceMap))
         val out = ByteArrayOutputStream()
@@ -112,6 +121,14 @@ object Cp932 {
     /** CP932 に変換できない最初の文字の（元の）位置（置き換え表を適用したあと）。無ければ -1。 */
     @JvmStatic
     fun findUnconvertible(s: String, replaceMap: String): Long {
+        try {
+            return findUnconvertibleImpl(s, replaceMap)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_CP932_FIND_UNCONVERTIBLE, arrayOf<Any?>(s, replaceMap))
+        }
+    }
+
+    private fun findUnconvertibleImpl(s: String, replaceMap: String): Long {
         val pc = pieces(s, ReplaceMap.parse(replaceMap))
         for (k in pc.pos.indices) {
             if (encodeChar(pc.cp[k]) == null) return pc.pos[k].toLong()
@@ -126,6 +143,14 @@ object Cp932 {
      */
     @JvmStatic
     fun decode(data: ByteArray, onError: Int): String {
+        try {
+            return decodeImpl(data, onError)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_CP932_DECODE, arrayOf<Any?>(data, onError))
+        }
+    }
+
+    private fun decodeImpl(data: ByteArray, onError: Int): String {
         if (onError < 0 || onError > 2) throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です", ComErrorCodes.BAD_ENUM)
         val out = StringBuilder()
         var i = 0

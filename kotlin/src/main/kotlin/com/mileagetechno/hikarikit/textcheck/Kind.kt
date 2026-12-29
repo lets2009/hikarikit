@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.textcheck
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.encoding.Cp932
@@ -96,6 +97,14 @@ object Kind {
     /** 全部が全角カタカナ（ァ〜ヺ・ー・ヽ・ヾ）。flags 1 空白（全角・半角）も許す・2 中黒（・）も許す。 */
     @JvmStatic
     fun isZenkakuKana(s: String, flags: Int): Boolean {
+        try {
+            return isZenkakuKanaImpl(s, flags)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_ZENKAKU_KANA, arrayOf<Any?>(s, flags))
+        }
+    }
+
+    private fun isZenkakuKanaImpl(s: String, flags: Int): Boolean {
         flagsOk(flags, 3)
         if (s.isEmpty()) return false
         for (o in codePointsOf(s)) {
@@ -110,6 +119,14 @@ object Kind {
     /** 全部が半角カタカナ（ｦ〜ﾟ）。flags 1 半角空白・2 ･・4 ｡ ｢ ｣ ､（0〜7）。 */
     @JvmStatic
     fun isHankakuKana(s: String, flags: Int): Boolean {
+        try {
+            return isHankakuKanaImpl(s, flags)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_HANKAKU_KANA, arrayOf<Any?>(s, flags))
+        }
+    }
+
+    private fun isHankakuKanaImpl(s: String, flags: Int): Boolean {
         flagsOk(flags, 7)
         if (s.isEmpty()) return false
         for (o in codePointsOf(s)) {
@@ -125,6 +142,14 @@ object Kind {
     /** 全部がひらがな（ぁ〜ゖ・ゝ・ゞ・ー）。flags 1 空白・2 中黒（・）。 */
     @JvmStatic
     fun isHiragana(s: String, flags: Int): Boolean {
+        try {
+            return isHiraganaImpl(s, flags)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_HIRAGANA, arrayOf<Any?>(s, flags))
+        }
+    }
+
+    private fun isHiraganaImpl(s: String, flags: Int): Boolean {
         flagsOk(flags, 3)
         if (s.isEmpty()) return false
         for (o in codePointsOf(s)) {
@@ -147,11 +172,23 @@ object Kind {
 
     /** 英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも。 */
     @JvmStatic
-    fun isAlnum(s: String, width: Int): Boolean = allWidth(s, width, true)
+    fun isAlnum(s: String, width: Int): Boolean = try {
+        isAlnumImpl(s, width)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_ALNUM, arrayOf<Any?>(s, width))
+    }
+
+    private fun isAlnumImpl(s: String, width: Int): Boolean = allWidth(s, width, true)
 
     /** 数字だけ。width は [isAlnum] と同じ。 */
     @JvmStatic
-    fun isDigits(s: String, width: Int): Boolean = allWidth(s, width, false)
+    fun isDigits(s: String, width: Int): Boolean = try {
+        isDigitsImpl(s, width)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_DIGITS, arrayOf<Any?>(s, width))
+    }
+
+    private fun isDigitsImpl(s: String, width: Int): Boolean = allWidth(s, width, false)
 
     /** 機種依存文字（CP932 に直すと 87 区・FA〜FC になる字）の最初の位置。無ければ -1。 */
     @JvmStatic
@@ -173,6 +210,14 @@ object Kind {
      */
     @JvmStatic
     fun jisLevel(ch: String): Int {
+        try {
+            return jisLevelImpl(ch)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_JIS_LEVEL, arrayOf<Any?>(ch))
+        }
+    }
+
+    private fun jisLevelImpl(ch: String): Int {
         if (codePointCountOf(ch) != 1) throw HikariKitError.invalidMsg("1 文字ではありません", TextCheckErrorCodes.NOT_ONE_CHAR)
         return level(ch.codePointAt(0))
     }
@@ -183,6 +228,14 @@ object Kind {
      */
     @JvmStatic
     fun isJisX0208(s: String, maxLevel: Int, singleByte: Boolean): Boolean {
+        try {
+            return isJisX0208Impl(s, maxLevel, singleByte)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_JIS_X0208, arrayOf<Any?>(s, maxLevel, singleByte))
+        }
+    }
+
+    private fun isJisX0208Impl(s: String, maxLevel: Int, singleByte: Boolean): Boolean {
         if (maxLevel != 1 && maxLevel != 2) throw HikariKitError.invalidMsg("水準が不正です", TextCheckErrorCodes.BAD_LEVEL)
         if (s.isEmpty()) return false
         for (o in codePointsOf(s)) {
@@ -219,6 +272,14 @@ object Kind {
     /** flags の種類の文字の最初の位置。1 制御文字・2 タブ・改行・4 ゼロ幅・向きの制御・BOM・8 私用領域（0〜15）。無ければ -1。 */
     @JvmStatic
     fun findControl(s: String, flags: Int): Long {
+        try {
+            return findControlImpl(s, flags)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_FIND_CONTROL, arrayOf<Any?>(s, flags))
+        }
+    }
+
+    private fun findControlImpl(s: String, flags: Int): Long {
         flagsOk(flags, 15)
         val c = codePointsOf(s)
         for (i in c.indices) {
@@ -229,11 +290,25 @@ object Kind {
 
     /** 半角数字 3 桁＋4 桁。style 0 `123-4567`・1 `1234567`・2 どちらでも。実在は調べない。 */
     @JvmStatic
-    fun isPostalCode(s: String, style: Int): Boolean = postalDigits(s, style) != null
+    fun isPostalCode(s: String, style: Int): Boolean = try {
+        isPostalCodeImpl(s, style)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_POSTAL_CODE, arrayOf<Any?>(s, style))
+    }
+
+    private fun isPostalCodeImpl(s: String, style: Int): Boolean = postalDigits(s, style) != null
 
     /** どちらの形も受けて、hyphen が true なら `123-4567`、false なら `1234567`。形が違えば !INVALID。 */
     @JvmStatic
     fun formatPostalCode(s: String, hyphen: Boolean): String {
+        try {
+            return formatPostalCodeImpl(s, hyphen)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_FORMAT_POSTAL_CODE, arrayOf<Any?>(s, hyphen))
+        }
+    }
+
+    private fun formatPostalCodeImpl(s: String, hyphen: Boolean): String {
         val d = postalDigits(s, 2) ?: throw HikariKitError.invalidMsg("郵便番号の形ではありません", TextCheckErrorCodes.BAD_POSTAL_FORMAT)
         return if (hyphen) d.substring(0, 3) + "-" + d.substring(3) else d
     }
@@ -281,6 +356,14 @@ object Kind {
      */
     @JvmStatic
     fun isKanaName(s: String, kind: Int, sep: Int): Boolean {
+        try {
+            return isKanaNameImpl(s, kind, sep)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_KANA_NAME, arrayOf<Any?>(s, kind, sep))
+        }
+    }
+
+    private fun isKanaNameImpl(s: String, kind: Int, sep: Int): Boolean {
         if (kind < 0 || kind > 2 || sep < 0 || sep > 2) throw HikariKitError.invalidMsg("種類・区切りの番号が不正です", ComErrorCodes.BAD_ENUM)
         val c = codePointsOf(s)
         var count = 0

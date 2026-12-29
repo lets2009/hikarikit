@@ -18,7 +18,7 @@ public struct HikariKitDateError: Error, CustomStringConvertible {
     }
 
     public let kind: Kind
-    public let message: String
+    public internal(set) var message: String
     /// エラー番号（`HK-…`。一覧は docs/error-codes.md。番号なしで作ったときは nil）。文面の先頭にも `[番号] ` が付く
     public let errorCode: String?
 
@@ -40,7 +40,7 @@ public struct CalendarDate: Comparable, Hashable, CustomStringConvertible {
     /// 存在しない日付なら INVALID
     public init(year: Int, month: Int, day: Int) throws {
         guard month >= 1, month <= 12, day >= 1, day <= CalendarDate.daysInMonth(year: year, month: month) else {
-            throw HikariKitDateError(.invalid, "存在しない日付です: \(year)-\(month)-\(day)", errorCode: ComErrorCodes.noSuchDate)
+            throw HikariKitDateError(.invalid, "存在しない日付です", errorCode: ComErrorCodes.noSuchDate)
         }
         self.year = year
         self.month = month
@@ -51,7 +51,7 @@ public struct CalendarDate: Comparable, Hashable, CustomStringConvertible {
     public init(iso: String) throws {
         let parts = iso.split(separator: "-", omittingEmptySubsequences: false)
         guard parts.count == 3, let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]) else {
-            throw HikariKitDateError(.parse, "日付として読めません: \(iso)")
+            throw HikariKitDateError(.parse, "日付として読めません")
         }
         try self.init(year: y, month: m, day: d)
     }
@@ -143,4 +143,14 @@ func pad(_ v: Int, _ width: Int) -> String {
     let s = String(v < 0 ? -v : v)
     let z = s.count >= width ? s : String(repeating: "0", count: width - s.count) + s
     return v < 0 ? "-" + z : z
+}
+
+// エラーの文に「見る引数」を足す（ComErrorDetail.swift）
+extension HikariKitDateError: LookError {
+    var lookText: String { message }
+    func lookRewritten(_ text: String) -> Error {
+        var c = self
+        c.message = text
+        return c
+    }
 }

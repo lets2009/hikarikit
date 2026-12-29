@@ -34,19 +34,27 @@ Namespace MileageTechno.HikariKit.Text
 
         ''' <summary>全銀フォーマット用の半角カナにする</summary>
         Public Shared Function ToZengin(s As String, ext As Boolean) As String
-            If s Is Nothing Then Throw New ArgumentNullException(NameOf(s))
-            Return ConvertText(s, ext, 0)
+            Try
+                If s Is Nothing Then Throw New ArgumentNullException(NameOf(s))
+                Return ConvertText(s, ext, 0)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextErrorCodes.LookZenginToZengin, New Object() {s, ext})
+                Throw
+            End Try
         End Function
 
         ''' <summary>全銀フォーマット用の半角カナにし、JIS X 0201（Shift_JIS の 1 バイト文字）のバイト列で返す</summary>
         Public Shared Function ToZenginBytes(s As String, ext As Boolean) As Byte()
-            Dim z As String = ToZengin(s, ext)
-            Dim b(z.Length - 1) As Byte
-            For i As Integer = 0 To z.Length - 1
-                Dim c As Integer = AscW(z(i))
-                b(i) = CByte(If(c < &H80, c, c - &HFF61 + &HA1))
-            Next
-            Return b
+            Try
+                Dim z As String = ToZengin(s, ext)
+                Dim b(z.Length - 1) As Byte
+                For i As Integer = 0 To z.Length - 1
+                    Dim c As Integer = AscW(z(i))
+                    b(i) = CByte(If(c < &H80, c, c - &HFF61 + &HA1))
+                Next
+                Return b
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextErrorCodes.LookZenginToZenginBytes, New Object() {s, ext})
+                Throw
+            End Try
         End Function
 
         Private Shared Function IsDash(c As Integer) As Boolean
@@ -262,55 +270,59 @@ Namespace MileageTechno.HikariKit.Text
         ''' 漢字の名称（商事 など）が残っていても <see cref="HikariKitTextException"/>（名称部分はカナで渡す）。
         ''' </summary>
         Public Shared Function AccountName(s As String, ext As Boolean) As String
-            If s Is Nothing Then Throw New ArgumentNullException(NameOf(s))
-            Dim cps As Integer() = CodePoints.ToArray(s)
-            Dim startPos As Integer = 0
-            Dim endPos As Integer = cps.Length
-            While startPos < endPos AndAlso IsSpace(cps(startPos))
-                startPos += 1
-            End While
-            While endPos > startPos AndAlso IsSpace(cps(endPos - 1))
-                endPos -= 1
-            End While
-            Dim output As New StringBuilder()
-            Dim used As New HashSet(Of Category)()
-            Dim bufStart As Integer = startPos
-            Dim afterAbbrev As Boolean = False
-            Dim i As Integer = startPos
-            While i < endPos
-                Dim hit As Abbreviation = Nothing
-                For Each a As Abbreviation In ByLength
-                    If Matches(cps, i, endPos, a.Name) Then
-                        hit = a
-                        Exit For
+            Try
+                If s Is Nothing Then Throw New ArgumentNullException(NameOf(s))
+                Dim cps As Integer() = CodePoints.ToArray(s)
+                Dim startPos As Integer = 0
+                Dim endPos As Integer = cps.Length
+                While startPos < endPos AndAlso IsSpace(cps(startPos))
+                    startPos += 1
+                End While
+                While endPos > startPos AndAlso IsSpace(cps(endPos - 1))
+                    endPos -= 1
+                End While
+                Dim output As New StringBuilder()
+                Dim used As New HashSet(Of Category)()
+                Dim bufStart As Integer = startPos
+                Dim afterAbbrev As Boolean = False
+                Dim i As Integer = startPos
+                While i < endPos
+                    Dim hit As Abbreviation = Nothing
+                    For Each a As Abbreviation In ByLength
+                        If Matches(cps, i, endPos, a.Name) Then
+                            hit = a
+                            Exit For
+                        End If
+                    Next
+                    If hit Is Nothing Then
+                        i += 1
+                        Continue While
                     End If
-                Next
-                If hit Is Nothing Then
-                    i += 1
-                    Continue While
-                End If
-                If Not used.Add(hit.Category) Then
-                    Throw New HikariKitTextException(i, "同じ種類の略語が 2 回あります: 位置 " & i & " 「" & hit.Name & "」", TextErrorCodes.DuplicateAbbreviation)
-                End If
-                AppendText(output, cps, bufStart, i, afterAbbrev, True, ext)
-                Dim len As Integer = CodePoints.ToArray(hit.Name).Length
-                Dim isHead As Boolean = (i = startPos)
-                Dim isTail As Boolean = (i + len = endPos)
-                If hit.Category = Category.Business Then
-                    output.Append(hit.Kana)
-                ElseIf isHead Then
-                    output.Append(hit.Kana).Append(")"c)
-                ElseIf isTail Then
-                    output.Append("("c).Append(hit.Kana)
-                Else
-                    output.Append("("c).Append(hit.Kana).Append(")"c)
-                End If
-                i += len
-                bufStart = i
-                afterAbbrev = True
-            End While
-            AppendText(output, cps, bufStart, endPos, afterAbbrev, False, ext)
-            Return output.ToString()
+                    If Not used.Add(hit.Category) Then
+                        Throw New HikariKitTextException(i, "同じ種類の略語が 2 回あります: 位置 " & i & " 「" & hit.Name & "」", TextErrorCodes.DuplicateAbbreviation)
+                    End If
+                    AppendText(output, cps, bufStart, i, afterAbbrev, True, ext)
+                    Dim len As Integer = CodePoints.ToArray(hit.Name).Length
+                    Dim isHead As Boolean = (i = startPos)
+                    Dim isTail As Boolean = (i + len = endPos)
+                    If hit.Category = Category.Business Then
+                        output.Append(hit.Kana)
+                    ElseIf isHead Then
+                        output.Append(hit.Kana).Append(")"c)
+                    ElseIf isTail Then
+                        output.Append("("c).Append(hit.Kana)
+                    Else
+                        output.Append("("c).Append(hit.Kana).Append(")"c)
+                    End If
+                    i += len
+                    bufStart = i
+                    afterAbbrev = True
+                End While
+                AppendText(output, cps, bufStart, endPos, afterAbbrev, False, ext)
+                Return output.ToString()
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextErrorCodes.LookZenginAccountName, New Object() {s, ext})
+                Throw
+            End Try
         End Function
 
         Private Shared Function Matches(cps As Integer(), at As Integer, endPos As Integer, word As String) As Boolean

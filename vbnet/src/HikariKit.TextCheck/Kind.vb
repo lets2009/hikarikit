@@ -119,62 +119,82 @@ Namespace MileageTechno.HikariKit.TextCheck
 
         ''' <summary>全部が全角カタカナ（ァ〜ヺ・ー・ヽ・ヾ）。flags 1 空白（全角・半角）も許す・2 中黒（・）も許す</summary>
         Public Shared Function IsZenkakuKana(s As String, flags As Integer) As Boolean
-            FlagsOk(flags, 3)
-            If s.Length = 0 Then Return False
-            For Each o As Integer In CodePoints.ToArray(s)
-                If ZKana(o) Then Continue For
-                If (flags And 1) <> 0 AndAlso (o = SpaceFull OrElse o = SpaceHalf) Then Continue For
-                If (flags And 2) <> 0 AndAlso o = &H30FB Then Continue For
-                Return False
-            Next
-            Return True
+            Try
+                FlagsOk(flags, 3)
+                If s.Length = 0 Then Return False
+                For Each o As Integer In CodePoints.ToArray(s)
+                    If ZKana(o) Then Continue For
+                    If (flags And 1) <> 0 AndAlso (o = SpaceFull OrElse o = SpaceHalf) Then Continue For
+                    If (flags And 2) <> 0 AndAlso o = &H30FB Then Continue For
+                    Return False
+                Next
+                Return True
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsZenkakuKana, New Object() {s, flags})
+                Throw
+            End Try
         End Function
 
         ''' <summary>全部が半角カタカナ（ｦ〜ﾟ）。flags 1 半角空白・2 ･・4 ｡ ｢ ｣ ､（0〜7）</summary>
         Public Shared Function IsHankakuKana(s As String, flags As Integer) As Boolean
-            FlagsOk(flags, 7)
-            If s.Length = 0 Then Return False
-            For Each o As Integer In CodePoints.ToArray(s)
-                If HKana(o) Then Continue For
-                If (flags And 1) <> 0 AndAlso o = SpaceHalf Then Continue For
-                If (flags And 2) <> 0 AndAlso o = &HFF65 Then Continue For
-                If (flags And 4) <> 0 AndAlso o >= &HFF61 AndAlso o <= &HFF64 Then Continue For
-                Return False
-            Next
-            Return True
+            Try
+                FlagsOk(flags, 7)
+                If s.Length = 0 Then Return False
+                For Each o As Integer In CodePoints.ToArray(s)
+                    If HKana(o) Then Continue For
+                    If (flags And 1) <> 0 AndAlso o = SpaceHalf Then Continue For
+                    If (flags And 2) <> 0 AndAlso o = &HFF65 Then Continue For
+                    If (flags And 4) <> 0 AndAlso o >= &HFF61 AndAlso o <= &HFF64 Then Continue For
+                    Return False
+                Next
+                Return True
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsHankakuKana, New Object() {s, flags})
+                Throw
+            End Try
         End Function
 
         ''' <summary>全部がひらがな（ぁ〜ゖ・ゝ・ゞ・ー）。flags 1 空白・2 中黒（・）</summary>
         Public Shared Function IsHiragana(s As String, flags As Integer) As Boolean
-            FlagsOk(flags, 3)
-            If s.Length = 0 Then Return False
-            For Each o As Integer In CodePoints.ToArray(s)
-                If Hira(o) Then Continue For
-                If (flags And 1) <> 0 AndAlso (o = SpaceFull OrElse o = SpaceHalf) Then Continue For
-                If (flags And 2) <> 0 AndAlso o = &H30FB Then Continue For
-                Return False
-            Next
-            Return True
+            Try
+                FlagsOk(flags, 3)
+                If s.Length = 0 Then Return False
+                For Each o As Integer In CodePoints.ToArray(s)
+                    If Hira(o) Then Continue For
+                    If (flags And 1) <> 0 AndAlso (o = SpaceFull OrElse o = SpaceHalf) Then Continue For
+                    If (flags And 2) <> 0 AndAlso o = &H30FB Then Continue For
+                    Return False
+                Next
+                Return True
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsHiragana, New Object() {s, flags})
+                Throw
+            End Try
         End Function
 
         ''' <summary>英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも</summary>
         Public Shared Function IsAlnum(s As String, width As Integer) As Boolean
-            If width < 0 OrElse width > 2 Then Throw Fail.Invalid(Nothing, "幅の番号が不正です", ComErrorCodes.BadEnum)
-            If s.Length = 0 Then Return False
-            For Each o As Integer In CodePoints.ToArray(s)
-                If Not AlnumCh(o, width, True) Then Return False
-            Next
-            Return True
+            Try
+                If width < 0 OrElse width > 2 Then Throw Fail.Invalid(Nothing, "幅の番号が不正です", ComErrorCodes.BadEnum)
+                If s.Length = 0 Then Return False
+                For Each o As Integer In CodePoints.ToArray(s)
+                    If Not AlnumCh(o, width, True) Then Return False
+                Next
+                Return True
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsAlnum, New Object() {s, width})
+                Throw
+            End Try
         End Function
 
         ''' <summary>数字だけ。width は <see cref="IsAlnum"/> と同じ</summary>
         Public Shared Function IsDigits(s As String, width As Integer) As Boolean
-            If width < 0 OrElse width > 2 Then Throw Fail.Invalid(Nothing, "幅の番号が不正です", ComErrorCodes.BadEnum)
-            If s.Length = 0 Then Return False
-            For Each o As Integer In CodePoints.ToArray(s)
-                If Not AlnumCh(o, width, False) Then Return False
-            Next
-            Return True
+            Try
+                If width < 0 OrElse width > 2 Then Throw Fail.Invalid(Nothing, "幅の番号が不正です", ComErrorCodes.BadEnum)
+                If s.Length = 0 Then Return False
+                For Each o As Integer In CodePoints.ToArray(s)
+                    If Not AlnumCh(o, width, False) Then Return False
+                Next
+                Return True
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsDigits, New Object() {s, width})
+                Throw
+            End Try
         End Function
 
         ''' <summary>機種依存文字（CP932 に直すと 87 区・FA〜FC になる字）の最初の位置。無ければ −1</summary>
@@ -192,28 +212,36 @@ Namespace MileageTechno.HikariKit.TextCheck
 
         ''' <summary>1 文字の水準。0 1 バイト文字・1 JIS X 0208 の非漢字・2 第 1 水準・3 第 2 水準・4 JIS X 0208 の外の CP932 の字・−1 CP932 に無い。1 文字でなければ !INVALID</summary>
         Public Shared Function JisLevel(ch As String) As Integer
-            Dim cps As Integer() = CodePoints.ToArray(ch)
-            If cps.Length <> 1 Then Throw Fail.Invalid(Nothing, "1 文字ではありません", TextCheckErrorCodes.NotOneChar)
-            Return Level(cps(0))
+            Try
+                Dim cps As Integer() = CodePoints.ToArray(ch)
+                If cps.Length <> 1 Then Throw Fail.Invalid(Nothing, "1 文字ではありません", TextCheckErrorCodes.NotOneChar)
+                Return Level(cps(0))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindJisLevel, New Object() {ch})
+                Throw
+            End Try
         End Function
 
         ''' <summary>全部が JIS X 0208 の字。maxLevel 1 は第 1 水準まで・2 は第 2 水準まで（ほかは !INVALID）。singleByte が true なら半角（ASCII・半角カナ）も許す</summary>
         Public Shared Function IsJisX0208(s As String, maxLevel As Integer, singleByte As Boolean) As Boolean
-            If maxLevel <> 1 AndAlso maxLevel <> 2 Then Throw Fail.Invalid(Nothing, "水準が不正です", TextCheckErrorCodes.BadLevel)
-            If s.Length = 0 Then Return False
-            For Each c As Integer In CodePoints.ToArray(s)
-                Dim lv As Integer = Level(c)
-                If lv = 0 Then
-                    If Not singleByte Then Return False
-                ElseIf lv = 1 OrElse lv = 2 Then
-                    ' 許す
-                ElseIf lv = 3 Then
-                    If maxLevel < 2 Then Return False
-                Else
-                    Return False
-                End If
-            Next
-            Return True
+            Try
+                If maxLevel <> 1 AndAlso maxLevel <> 2 Then Throw Fail.Invalid(Nothing, "水準が不正です", TextCheckErrorCodes.BadLevel)
+                If s.Length = 0 Then Return False
+                For Each c As Integer In CodePoints.ToArray(s)
+                    Dim lv As Integer = Level(c)
+                    If lv = 0 Then
+                        If Not singleByte Then Return False
+                    ElseIf lv = 1 OrElse lv = 2 Then
+                        ' 許す
+                    ElseIf lv = 3 Then
+                        If maxLevel < 2 Then Return False
+                    Else
+                        Return False
+                    End If
+                Next
+                Return True
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsJisX0208, New Object() {s, maxLevel, singleByte})
+                Throw
+            End Try
         End Function
 
         ''' <summary>U+10000 以上の字（UTF-16 でサロゲートペアになる字）の最初の位置。無ければ −1</summary>
@@ -236,24 +264,36 @@ Namespace MileageTechno.HikariKit.TextCheck
 
         ''' <summary>flags の種類の文字の最初の位置。1 制御文字・2 タブ・改行・4 ゼロ幅・向きの制御・BOM・8 私用領域（0〜15）。無ければ −1</summary>
         Public Shared Function FindControl(s As String, flags As Integer) As Long
-            FlagsOk(flags, 15)
-            Dim cps As Integer() = CodePoints.ToArray(s)
-            For i As Integer = 0 To cps.Length - 1
-                If IsCtl(cps(i), flags) Then Return i
-            Next
-            Return -1
+            Try
+                FlagsOk(flags, 15)
+                Dim cps As Integer() = CodePoints.ToArray(s)
+                For i As Integer = 0 To cps.Length - 1
+                    If IsCtl(cps(i), flags) Then Return i
+                Next
+                Return -1
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindFindControl, New Object() {s, flags})
+                Throw
+            End Try
         End Function
 
         ''' <summary>半角数字 3 桁＋4 桁。style 0 <c>123-4567</c>・1 <c>1234567</c>・2 どちらでも。実在は調べない</summary>
         Public Shared Function IsPostalCode(s As String, style As Integer) As Boolean
-            Return PostalDigits(s, style) IsNot Nothing
+            Try
+                Return PostalDigits(s, style) IsNot Nothing
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsPostalCode, New Object() {s, style})
+                Throw
+            End Try
         End Function
 
         ''' <summary>どちらの形も受けて、hyphen が true なら <c>123-4567</c>、false なら <c>1234567</c>。形が違えば !INVALID</summary>
         Public Shared Function FormatPostalCode(s As String, hyphen As Boolean) As String
-            Dim d As String = PostalDigits(s, 2)
-            If d Is Nothing Then Throw Fail.Invalid(Nothing, "郵便番号の形ではありません", TextCheckErrorCodes.BadPostalFormat)
-            Return If(hyphen, d.Substring(0, 3) & "-" & d.Substring(3), d)
+            Try
+                Dim d As String = PostalDigits(s, 2)
+                If d Is Nothing Then Throw Fail.Invalid(Nothing, "郵便番号の形ではありません", TextCheckErrorCodes.BadPostalFormat)
+                Return If(hyphen, d.Substring(0, 3) & "-" & d.Substring(3), d)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindFormatPostalCode, New Object() {s, hyphen})
+                Throw
+            End Try
         End Function
 
         ''' <summary>実務の簡易なメールアドレスの形（RFC 5322 の全部ではない）。legacy が true のときだけ先頭・末尾のドットと連続ドットを許す</summary>
@@ -317,16 +357,20 @@ Namespace MileageTechno.HikariKit.TextCheck
 
         ''' <summary>カナ（ひらがな）の氏名。kind 0 全角カナ・1 半角カナ・2 ひらがな。sep 0 空白 1 つで姓と名を区切る・1 区切りなし・2 どちらでも</summary>
         Public Shared Function IsKanaName(s As String, kind As Integer, sep As Integer) As Boolean
-            If kind < 0 OrElse kind > 2 OrElse sep < 0 OrElse sep > 2 Then Throw Fail.Invalid(Nothing, "種類・区切りの番号が不正です", ComErrorCodes.BadEnum)
-            Dim cps As Integer() = CodePoints.ToArray(s)
-            Dim spaces As New List(Of Integer)()
-            For i As Integer = 0 To cps.Length - 1
-                If cps(i) = SpaceHalf OrElse cps(i) = SpaceFull Then spaces.Add(i)
-            Next
-            If spaces.Count = 0 Then Return (sep = 1 OrElse sep = 2) AndAlso Part(cps, 0, cps.Length, kind)
-            If spaces.Count <> 1 OrElse sep = 1 Then Return False
-            Dim p As Integer = spaces(0)
-            Return Part(cps, 0, p, kind) AndAlso Part(cps, p + 1, cps.Length, kind)
+            Try
+                If kind < 0 OrElse kind > 2 OrElse sep < 0 OrElse sep > 2 Then Throw Fail.Invalid(Nothing, "種類・区切りの番号が不正です", ComErrorCodes.BadEnum)
+                Dim cps As Integer() = CodePoints.ToArray(s)
+                Dim spaces As New List(Of Integer)()
+                For i As Integer = 0 To cps.Length - 1
+                    If cps(i) = SpaceHalf OrElse cps(i) = SpaceFull Then spaces.Add(i)
+                Next
+                If spaces.Count = 0 Then Return (sep = 1 OrElse sep = 2) AndAlso Part(cps, 0, cps.Length, kind)
+                If spaces.Count <> 1 OrElse sep = 1 Then Return False
+                Dim p As Integer = spaces(0)
+                Return Part(cps, 0, p, kind) AndAlso Part(cps, p + 1, cps.Length, kind)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsKanaName, New Object() {s, kind, sep})
+                Throw
+            End Try
         End Function
     End Class
 

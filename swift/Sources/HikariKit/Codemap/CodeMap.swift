@@ -158,19 +158,25 @@ public enum CodeMap {
         return (comp, sizes, order)
     }
 
-    public static func normalizeKey(_ code: String, _ fold: Int) throws -> String {
+    public static func normalizeKey(_ code: String, _ fold: Int) throws -> String { do {
         if fold < 0 || fold > 7 { throw BizError.invalid("不正な値です", errorCode: ComErrorCodes.badEnum) }
         return M.foldKey(code, fold)
+        } catch let lookError {
+            throw lookAt(lookError, CodemapErrorCodes.LOOK_MAP_NORMALIZE_KEY, [code, fold])
+        }
     }
 
     private static let applyAllowed = ["missing", "default", "dup", "fold", "header", "blank"]
 
-    public static func apply(_ code: String, _ mp: [[String]], _ options: String) throws -> String {
+    public static func apply(_ code: String, _ mp: [[String]], _ options: String) throws -> String { do {
         let o = try mapOpts(options, applyAllowed)
         return try lookup(code, index(try loadMap(mp, o.header, "map"), o.fold), o)
+        } catch let lookError {
+            throw lookAt(lookError, CodemapErrorCodes.LOOK_MAP_APPLY, [code, mp, options])
+        }
     }
 
-    public static func applyAll(_ codes: [String], _ mp: [[String]], _ options: String) throws -> [String] {
+    public static func applyAll(_ codes: [String], _ mp: [[String]], _ options: String) throws -> [String] { do {
         let o = try mapOpts(options, applyAllowed)
         if codes.count > M.maxList { throw BizError.range(errorCode: CodemapErrorCodes.listTooLong) }
         let idx = index(try loadMap(mp, o.header, "map"), o.fold)
@@ -179,9 +185,12 @@ public enum CodeMap {
             do { out.append(try lookup(c, idx, o)) } catch { throw M.at(error, String(i + 1)) }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, CodemapErrorCodes.LOOK_MAP_APPLY_ALL, [codes, mp, options])
+        }
     }
 
-    public static func applyColumn(_ table: [[String]], _ col: Int, _ mp: [[String]], _ options: String) throws -> [[String]] {
+    public static func applyColumn(_ table: [[String]], _ col: Int, _ mp: [[String]], _ options: String) throws -> [[String]] { do {
         let o = try mapOpts(options, applyAllowed)
         _ = try M.needCol(col)
         let idx = index(try loadMap(mp, 0, "map"), o.fold)
@@ -199,6 +208,9 @@ public enum CodeMap {
             out.append(row)
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, CodemapErrorCodes.LOOK_MAP_APPLY_COLUMN, [table, col, mp, options])
+        }
     }
 
     private struct Problem {
@@ -213,7 +225,7 @@ public enum CodeMap {
         var b: Key
     }
 
-    public static func check(_ mp: [[String]], _ options: String) throws -> [[String]] {
+    public static func check(_ mp: [[String]], _ options: String) throws -> [[String]] { do {
         let o = try mapOpts(options, ["fold", "header"])
         let ent = try loadMap(mp, o.header, "map")
         let fold = o.fold
@@ -248,9 +260,12 @@ public enum CodeMap {
             (a.element.i, a.element.c, a.offset) < (b.element.i, b.element.c, b.offset)
         }.map { $0.element }
         return problems.map { [String($0.i), $0.old, $0.new, String($0.c), reason($0.c)] }
+        } catch let lookError {
+            throw lookAt(lookError, CodemapErrorCodes.LOOK_MAP_CHECK, [mp, options])
+        }
     }
 
-    public static func findCycles(_ mp: [[String]], _ options: String) throws -> [[String]] {
+    public static func findCycles(_ mp: [[String]], _ options: String) throws -> [[String]] { do {
         let o = try mapOpts(options, ["fold", "header"])
         let edges = graph(try loadMap(mp, o.header, "map"), o.fold)
         let (comp, sizes, order) = scc(edges)
@@ -267,9 +282,12 @@ public enum CodeMap {
             for x in mem { out.append([String(n + 1), keyStr(x)]) }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, CodemapErrorCodes.LOOK_MAP_FIND_CYCLES, [mp, options])
+        }
     }
 
-    public static func manyToOne(_ mp: [[String]], _ options: String) throws -> [[String]] {
+    public static func manyToOne(_ mp: [[String]], _ options: String) throws -> [[String]] { do {
         let o = try mapOpts(options, ["fold", "header"])
         var byNew: [Key: Set<Key>] = [:]
         for e in try loadMap(mp, o.header, "map") { byNew[key(e.new), default: []].insert(fk(e.old, o.fold)) }
@@ -279,9 +297,12 @@ public enum CodeMap {
             if olds.count >= 2 { for old in olds.sorted(by: keyLess) { out.append([keyStr(n), keyStr(old)]) } }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, CodemapErrorCodes.LOOK_MAP_MANY_TO_ONE, [mp, options])
+        }
     }
 
-    public static func oneToMany(_ mp: [[String]], _ options: String) throws -> [[String]] {
+    public static func oneToMany(_ mp: [[String]], _ options: String) throws -> [[String]] { do {
         let o = try mapOpts(options, ["fold", "header"])
         var byOld: [Key: Set<Key>] = [:]
         for e in try loadMap(mp, o.header, "map") { byOld[fk(e.old, o.fold), default: []].insert(key(e.new)) }
@@ -291,9 +312,12 @@ public enum CodeMap {
             if news.count >= 2 { for n in news.sorted(by: keyLess) { out.append([keyStr(k), keyStr(n)]) } }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, CodemapErrorCodes.LOOK_MAP_ONE_TO_MANY, [mp, options])
+        }
     }
 
-    public static func invert(_ mp: [[String]], _ options: String) throws -> [[String]] {
+    public static func invert(_ mp: [[String]], _ options: String) throws -> [[String]] { do {
         let o = try mapOpts(options, ["dup", "header"])
         var order: [String] = []
         var olds: [Key: [String]] = [:]
@@ -315,9 +339,12 @@ public enum CodeMap {
             out.append([n, o.dup == 2 ? l[l.count - 1] : l[0]])
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, CodemapErrorCodes.LOOK_MAP_INVERT, [mp, options])
+        }
     }
 
-    public static func unmapped(_ codes: [String], _ mp: [[String]], _ options: String) throws -> [String] {
+    public static func unmapped(_ codes: [String], _ mp: [[String]], _ options: String) throws -> [String] { do {
         let o = try mapOpts(options, ["fold", "header"])
         if codes.count > M.maxList { throw BizError.range(errorCode: CodemapErrorCodes.listTooLong) }
         let keys = Set(try loadMap(mp, o.header, "map").map { fk($0.old, o.fold) })
@@ -328,9 +355,12 @@ public enum CodeMap {
             if !keys.contains(k) && seen.insert(k).inserted { out.append(keyStr(k)) }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, CodemapErrorCodes.LOOK_MAP_UNMAPPED, [codes, mp, options])
+        }
     }
 
-    public static func unused(_ codes: [String], _ mp: [[String]], _ options: String) throws -> [String] {
+    public static func unused(_ codes: [String], _ mp: [[String]], _ options: String) throws -> [String] { do {
         let o = try mapOpts(options, ["fold", "header"])
         if codes.count > M.maxList { throw BizError.range(errorCode: CodemapErrorCodes.listTooLong) }
         let used = Set(codes.map { fk($0, o.fold) })
@@ -341,9 +371,12 @@ public enum CodeMap {
             if !used.contains(k) && seen.insert(k).inserted { out.append(keyStr(k)) }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, CodemapErrorCodes.LOOK_MAP_UNUSED, [codes, mp, options])
+        }
     }
 
-    public static func compose(_ a: [[String]], _ b: [[String]], _ options: String) throws -> [[String]] {
+    public static func compose(_ a: [[String]], _ b: [[String]], _ options: String) throws -> [[String]] { do {
         let o = try mapOpts(options, ["unmatched", "dup", "fold"])
         let idx = index(try loadMap(b, 0, "b"), o.fold)
         var out: [[String]] = []
@@ -364,5 +397,8 @@ public enum CodeMap {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, CodemapErrorCodes.LOOK_MAP_COMPOSE, [a, b, options])
+        }
     }
 }

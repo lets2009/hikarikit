@@ -109,50 +109,62 @@ Namespace MileageTechno.HikariKit.DecimalFormat
 
         ''' <summary>値をパック 10 進にする。positiveSign: 0 は C・1 は F。overflow: 0 は入らなければ !RANGE・1 は桁数で上位を切り捨てる。符号なしは符号の半バイトが F</summary>
         Public Shared Function Encode(value As Long, digits As Integer, signed As Boolean, positiveSign As Integer, overflow As Integer) As Byte()
-            DfCore.CheckEnum(positiveSign, 2)
-            DfCore.CheckEnum(overflow, 2)
-            Num.CheckLongArg(value)
-            DfCore.CheckDigits(digits)
-            Dim neg As Boolean
-            Dim a As Long = DfCore.StoreMagnitude(value, digits, signed, overflow, neg)
-            Dim sg As Integer
-            If Not signed Then
-                sg = &HF
-            ElseIf neg Then
-                sg = &HD
-            Else
-                sg = If(positiveSign = 0, &HC, &HF)
-            End If
-            Dim nibbles As String = Num.Str(a).PadLeft(digits, "0"c)
-            If digits Mod 2 = 0 Then nibbles = "0" & nibbles
-            nibbles &= HexDigits(sg)
-            Dim res As Byte() = New Byte(nibbles.Length \ 2 - 1) {}
-            For i As Integer = 0 To res.Length - 1
-                res(i) = CByte(DfCore.HexVal(nibbles(2 * i)) * 16 + DfCore.HexVal(nibbles(2 * i + 1)))
-            Next
-            Return res
+            Try
+                DfCore.CheckEnum(positiveSign, 2)
+                DfCore.CheckEnum(overflow, 2)
+                Num.CheckLongArg(value)
+                DfCore.CheckDigits(digits)
+                Dim neg As Boolean
+                Dim a As Long = DfCore.StoreMagnitude(value, digits, signed, overflow, neg)
+                Dim sg As Integer
+                If Not signed Then
+                    sg = &HF
+                ElseIf neg Then
+                    sg = &HD
+                Else
+                    sg = If(positiveSign = 0, &HC, &HF)
+                End If
+                Dim nibbles As String = Num.Str(a).PadLeft(digits, "0"c)
+                If digits Mod 2 = 0 Then nibbles = "0" & nibbles
+                nibbles &= HexDigits(sg)
+                Dim res As Byte() = New Byte(nibbles.Length \ 2 - 1) {}
+                For i As Integer = 0 To res.Length - 1
+                    res(i) = CByte(DfCore.HexVal(nibbles(2 * i)) * 16 + DfCore.HexVal(nibbles(2 * i + 1)))
+                Next
+                Return res
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookPackedEncode, New Object() {value, digits, signed, positiveSign, overflow})
+                Throw
+            End Try
         End Function
 
         ''' <summary>パック 10 進を読む。style: 0 IBM（C・D・F）・1 IBM 拡張（A〜F）・2 GnuCOBOL（D だけ負）。読めなければ !PARSE。16 バイトを超える・18 桁を超える値は !RANGE</summary>
         Public Shared Function Decode(data As Byte(), style As Integer, signed As Boolean) As Long
-            DfCore.CheckEnum(style, 3)
-            Dim h As String = DfCore.Hex(data)
-            Dim neg As Boolean
-            Dim digits As String = Read(h, style, signed, neg)
-            If h.Length \ 2 > DfCore.MaxPackedBytes Then Throw Fail.Range("バイト数が多すぎます", DecimalFormatErrorCodes.TooManyBytes)
-            Return DfCore.Finish(digits, neg)
+            Try
+                DfCore.CheckEnum(style, 3)
+                Dim h As String = DfCore.Hex(data)
+                Dim neg As Boolean
+                Dim digits As String = Read(h, style, signed, neg)
+                If h.Length \ 2 > DfCore.MaxPackedBytes Then Throw Fail.Range("バイト数が多すぎます", DecimalFormatErrorCodes.TooManyBytes)
+                Return DfCore.Finish(digits, neg)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookPackedDecode, New Object() {data, style, signed})
+                Throw
+            End Try
         End Function
 
         ''' <summary>パック 10 進として正しいか（数値クラステスト）。形が読めなければ偽。style の番号の誤りは !INVALID</summary>
         Public Shared Function IsValid(data As Byte(), style As Integer, signed As Boolean) As Boolean
-            DfCore.CheckEnum(style, 3)
             Try
-                Dim neg As Boolean
-                Read(DfCore.Hex(data), style, signed, neg)
-            Catch generatedException As HikariKitException   ' Read が投げるのは形の誤り（Parse）だけ
-                Return False
+                DfCore.CheckEnum(style, 3)
+                Try
+                    Dim neg As Boolean
+                    Read(DfCore.Hex(data), style, signed, neg)
+                Catch generatedException As HikariKitException   ' Read が投げるのは形の誤り（Parse）だけ
+                    Return False
+                End Try
+                Return True
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookPackedIsValid, New Object() {data, style, signed})
+                Throw
             End Try
-            Return True
         End Function
     End Class
 
@@ -227,53 +239,65 @@ Namespace MileageTechno.HikariKit.DecimalFormat
 
         ''' <summary>値をゾーン 10 進にする。style: 0 EBCDIC・1 EBCDIC 拡張・2 ASCII（負は 0x70〜0x79）・3 ASCII の文字の符号（正 { A〜I・負 } J〜R）。positiveSign は EBCDIC だけ（0 C・1 F）</summary>
         Public Shared Function Encode(value As Long, digits As Integer, signed As Boolean, style As Integer, positiveSign As Integer, overflow As Integer) As Byte()
-            DfCore.CheckEnum(style, 4)
-            DfCore.CheckEnum(positiveSign, 2)
-            DfCore.CheckEnum(overflow, 2)
-            Num.CheckLongArg(value)
-            DfCore.CheckDigits(digits)
-            Dim neg As Boolean
-            Dim a As Long = DfCore.StoreMagnitude(value, digits, signed, overflow, neg)
-            Dim ds As String = Num.Str(a).PadLeft(digits, "0"c)
-            Dim res As Byte() = New Byte(digits - 1) {}
-            Dim ebcdic As Boolean = style = 0 OrElse style = 1
-            For i As Integer = 0 To digits - 1
-                Dim d As Integer = AscW(ds(i)) - AscW("0"c)
-                Dim last As Boolean = i = digits - 1
-                If ebcdic Then
-                    Dim zone As Integer = &HF
-                    If last AndAlso signed Then zone = If(neg, &HD, If(positiveSign = 0, &HC, &HF))
-                    res(i) = CByte(zone * 16 + d)
-                ElseIf style = 2 Then
-                    res(i) = CByte(If(last AndAlso signed AndAlso neg, &H70, &H30) + d)
-                ElseIf last AndAlso signed Then
-                    res(i) = CByte(AscW(If(neg, NegLetters(d), PosLetters(d))))
-                Else
-                    res(i) = CByte(&H30 + d)
-                End If
-            Next
-            Return res
+            Try
+                DfCore.CheckEnum(style, 4)
+                DfCore.CheckEnum(positiveSign, 2)
+                DfCore.CheckEnum(overflow, 2)
+                Num.CheckLongArg(value)
+                DfCore.CheckDigits(digits)
+                Dim neg As Boolean
+                Dim a As Long = DfCore.StoreMagnitude(value, digits, signed, overflow, neg)
+                Dim ds As String = Num.Str(a).PadLeft(digits, "0"c)
+                Dim res As Byte() = New Byte(digits - 1) {}
+                Dim ebcdic As Boolean = style = 0 OrElse style = 1
+                For i As Integer = 0 To digits - 1
+                    Dim d As Integer = AscW(ds(i)) - AscW("0"c)
+                    Dim last As Boolean = i = digits - 1
+                    If ebcdic Then
+                        Dim zone As Integer = &HF
+                        If last AndAlso signed Then zone = If(neg, &HD, If(positiveSign = 0, &HC, &HF))
+                        res(i) = CByte(zone * 16 + d)
+                    ElseIf style = 2 Then
+                        res(i) = CByte(If(last AndAlso signed AndAlso neg, &H70, &H30) + d)
+                    ElseIf last AndAlso signed Then
+                        res(i) = CByte(AscW(If(neg, NegLetters(d), PosLetters(d))))
+                    Else
+                        res(i) = CByte(&H30 + d)
+                    End If
+                Next
+                Return res
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookZonedEncode, New Object() {value, digits, signed, style, positiveSign, overflow})
+                Throw
+            End Try
         End Function
 
         ''' <summary>ゾーン 10 進を読む。読めなければ !PARSE。31 バイトを超える・18 桁を超える値は !RANGE</summary>
         Public Shared Function Decode(data As Byte(), style As Integer, signed As Boolean) As Long
-            DfCore.CheckEnum(style, 4)
-            Dim neg As Boolean
-            Dim digits As String = Read(data, style, signed, neg)
-            If data.Length > DfCore.MaxZonedBytes Then Throw Fail.Range("バイト数が多すぎます", DecimalFormatErrorCodes.TooManyBytes)
-            Return DfCore.Finish(digits, neg)
+            Try
+                DfCore.CheckEnum(style, 4)
+                Dim neg As Boolean
+                Dim digits As String = Read(data, style, signed, neg)
+                If data.Length > DfCore.MaxZonedBytes Then Throw Fail.Range("バイト数が多すぎます", DecimalFormatErrorCodes.TooManyBytes)
+                Return DfCore.Finish(digits, neg)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookZonedDecode, New Object() {data, style, signed})
+                Throw
+            End Try
         End Function
 
         ''' <summary>ゾーン 10 進として正しいか。形が読めなければ偽。style の番号の誤りは !INVALID</summary>
         Public Shared Function IsValid(data As Byte(), style As Integer, signed As Boolean) As Boolean
-            DfCore.CheckEnum(style, 4)
             Try
-                Dim neg As Boolean
-                Read(data, style, signed, neg)
-            Catch generatedException As HikariKitException   ' Read が投げるのは形の誤り（Parse）だけ
-                Return False
+                DfCore.CheckEnum(style, 4)
+                Try
+                    Dim neg As Boolean
+                    Read(data, style, signed, neg)
+                Catch generatedException As HikariKitException   ' Read が投げるのは形の誤り（Parse）だけ
+                    Return False
+                End Try
+                Return True
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookZonedIsValid, New Object() {data, style, signed})
+                Throw
             End Try
-            Return True
         End Function
     End Class
 
@@ -290,52 +314,64 @@ Namespace MileageTechno.HikariKit.DecimalFormat
 
         ''' <summary>桁数 → バイト数</summary>
         Public Shared Function Size(digits As Integer, table As Integer) As Integer
-            DfCore.CheckEnum(table, 2)
-            DfCore.CheckDigits(digits)
-            Return BinSize(digits, table)
+            Try
+                DfCore.CheckEnum(table, 2)
+                DfCore.CheckDigits(digits)
+                Return BinSize(digits, table)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookBinarySize, New Object() {digits, table})
+                Throw
+            End Try
         End Function
 
         ''' <summary>値をバイナリにする。endian: 0 ビッグ・1 リトル。overflow: 0 入らなければ !RANGE・1 桁数で上位を切り捨てる・2 TRUNC(BIN)（バイト数の境界で切る・2 の補数）</summary>
         Public Shared Function Encode(value As Long, digits As Integer, signed As Boolean, endian As Integer, table As Integer, overflow As Integer) As Byte()
-            DfCore.CheckEnum(endian, 2)
-            DfCore.CheckEnum(table, 2)
-            DfCore.CheckEnum(overflow, 3)
-            Num.CheckLongArg(value)
-            DfCore.CheckDigits(digits)
-            Dim sz As Integer = BinSize(digits, table)
-            Dim modv As BigInteger = BigInteger.One << (sz * 8)
-            Dim v As BigInteger
-            If overflow = 2 Then
-                v = Num.FloorMod(value, modv)
-            Else
-                Dim neg As Boolean
-                Dim a As Long = DfCore.StoreMagnitude(value, digits, signed, overflow, neg)
-                v = Num.FloorMod(If(neg, -a, a), modv)
-            End If
-            Dim res As Byte() = New Byte(sz - 1) {}
-            For i As Integer = 0 To sz - 1
-                Dim b As Integer = CInt(v And New BigInteger(255))
-                v >>= 8
-                res(If(endian = 0, sz - 1 - i, i)) = CByte(b)
-            Next
-            Return res
+            Try
+                DfCore.CheckEnum(endian, 2)
+                DfCore.CheckEnum(table, 2)
+                DfCore.CheckEnum(overflow, 3)
+                Num.CheckLongArg(value)
+                DfCore.CheckDigits(digits)
+                Dim sz As Integer = BinSize(digits, table)
+                Dim modv As BigInteger = BigInteger.One << (sz * 8)
+                Dim v As BigInteger
+                If overflow = 2 Then
+                    v = Num.FloorMod(value, modv)
+                Else
+                    Dim neg As Boolean
+                    Dim a As Long = DfCore.StoreMagnitude(value, digits, signed, overflow, neg)
+                    v = Num.FloorMod(If(neg, -a, a), modv)
+                End If
+                Dim res As Byte() = New Byte(sz - 1) {}
+                For i As Integer = 0 To sz - 1
+                    Dim b As Integer = CInt(v And New BigInteger(255))
+                    v >>= 8
+                    res(If(endian = 0, sz - 1 - i, i)) = CByte(b)
+                Next
+                Return res
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookBinaryEncode, New Object() {value, digits, signed, endian, table, overflow})
+                Throw
+            End Try
         End Function
 
         ''' <summary>バイナリを読む。長さが合わなければ !PARSE。check なら PICTURE の桁数に収まらない値は !RANGE</summary>
         Public Shared Function Decode(data As Byte(), digits As Integer, signed As Boolean, endian As Integer, table As Integer, check As Boolean) As Long
-            DfCore.CheckEnum(endian, 2)
-            DfCore.CheckEnum(table, 2)
-            DfCore.CheckDigits(digits)
-            Dim sz As Integer = BinSize(digits, table)
-            If data.Length <> sz Then Throw Fail.Parse("バイト数が合いません", Nothing, DecimalFormatErrorCodes.ByteLengthMismatch)
-            Dim v As BigInteger = BigInteger.Zero
-            For i As Integer = 0 To sz - 1
-                v = (v << 8) + data(If(endian = 0, i, sz - 1 - i))
-            Next
-            If signed AndAlso v >= (BigInteger.One << (sz * 8 - 1)) Then v -= BigInteger.One << (sz * 8)
-            If BigInteger.Abs(v) > Long.MaxValue Then Throw Fail.Range("64 ビットに入りません", BizcoreErrorCodes.Int64Overflow)
-            If check AndAlso BigInteger.Abs(v) >= Num.Pow10(digits) Then Throw Fail.Range("PICTURE の桁数に収まりません", DecimalFormatErrorCodes.PictureOverflow)
-            Return CLng(v)
+            Try
+                DfCore.CheckEnum(endian, 2)
+                DfCore.CheckEnum(table, 2)
+                DfCore.CheckDigits(digits)
+                Dim sz As Integer = BinSize(digits, table)
+                If data.Length <> sz Then Throw Fail.Parse("バイト数が合いません", Nothing, DecimalFormatErrorCodes.ByteLengthMismatch)
+                Dim v As BigInteger = BigInteger.Zero
+                For i As Integer = 0 To sz - 1
+                    v = (v << 8) + data(If(endian = 0, i, sz - 1 - i))
+                Next
+                If signed AndAlso v >= (BigInteger.One << (sz * 8 - 1)) Then v -= BigInteger.One << (sz * 8)
+                If BigInteger.Abs(v) > Long.MaxValue Then Throw Fail.Range("64 ビットに入りません", BizcoreErrorCodes.Int64Overflow)
+                If check AndAlso BigInteger.Abs(v) >= Num.Pow10(digits) Then Throw Fail.Range("PICTURE の桁数に収まりません", DecimalFormatErrorCodes.PictureOverflow)
+                Return CLng(v)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DecimalFormatErrorCodes.LookBinaryDecode, New Object() {data, digits, signed, endian, table, check})
+                Throw
+            End Try
         End Function
     End Class
 

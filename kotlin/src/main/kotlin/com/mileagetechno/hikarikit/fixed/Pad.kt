@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.fixed
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.encoding.Cp932
@@ -35,17 +36,37 @@ object Pad {
 
     /** 左に寄せて右を fill で埋める（幅は CP932 のバイト）。全角の fill で 1 バイト余れば、末尾に半角空白を足す。 */
     @JvmStatic
-    fun ljust(s: String, width: Long, fill: String, overflow: Int, other: Int): String =
+    fun ljust(s: String, width: Long, fill: String, overflow: Int, other: Int): String = try {
+        ljustImpl(s, width, fill, overflow, other)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_PAD_LJUST, arrayOf<Any?>(s, width, fill, overflow, other))
+    }
+
+    private fun ljustImpl(s: String, width: Long, fill: String, overflow: Int, other: Int): String =
         pad(s, width, fill, overflow, other, false)
 
     /** 右に寄せて左を fill で埋める。全角の fill で 1 バイト余れば、先頭に半角空白を足す。 */
     @JvmStatic
-    fun rjust(s: String, width: Long, fill: String, overflow: Int, other: Int): String =
+    fun rjust(s: String, width: Long, fill: String, overflow: Int, other: Int): String = try {
+        rjustImpl(s, width, fill, overflow, other)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_PAD_RJUST, arrayOf<Any?>(s, width, fill, overflow, other))
+    }
+
+    private fun rjustImpl(s: String, width: Long, fill: String, overflow: Int, other: Int): String =
         pad(s, width, fill, overflow, other, true)
 
     /** 数を width 桁に 0 埋め。sign 0 負の数は !INVALID・1 先頭に - を付ける（- も 1 桁に数える）。width が 1 未満は !INVALID。 */
     @JvmStatic
     fun zeroPad(n: Long, width: Long, sign: Int): String {
+        try {
+            return zeroPadImpl(n, width, sign)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_PAD_ZERO_PAD, arrayOf<Any?>(n, width, sign))
+        }
+    }
+
+    private fun zeroPadImpl(n: Long, width: Long, sign: Int): String {
         Width.widthArg(width)
         if (sign != 0 && sign != 1) throw HikariKitError.invalidMsg("符号の扱いが不正です", ComErrorCodes.BAD_ENUM)
         if (width < 1) throw HikariKitError.invalidMsg("幅は 1 以上です", FixedErrorCodes.BAD_WIDTH)

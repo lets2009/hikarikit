@@ -59,6 +59,12 @@ pub fn parse_decimal(s: &str, scale: usize, allow_neg: bool, location: Option<&s
     v.to_i64().ok_or_else(|| invalid_at(location, "桁が多すぎます").with_code(ec::TOO_MANY_INT_DIGITS))
 }
 
+/// すぐあとで上限と比べる値の読み取り。負は受けない。i64 に入らない値は i64 の最大値にして返す
+/// （「桁が多すぎます」ではなく、呼ぶ側の範囲の外のエラーにするため。上限はどれも i64 の最大値より小さいこと）
+pub fn parse_decimal_sat(s: &str, scale: usize, location: Option<&str>) -> Res<i64> {
+    Ok(parse_decimal_big(s, scale, false, location, 0)?.to_i64().unwrap_or(i64::MAX))
+}
+
 /// 10^scale 倍の整数 v を小数の文字列にする（`format_decimal(-150, 2, false)` → `-1.50`）。
 /// trim なら小数点以下の末尾の 0（と小数点）を省く。0 は符号を付けない
 pub fn format_decimal(v: i64, scale: usize, trim: bool) -> String {

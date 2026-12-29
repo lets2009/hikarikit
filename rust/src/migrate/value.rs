@@ -1,5 +1,6 @@
 //! 値の変換（`migrate.value.*`）。
 
+use crate::com_error_detail::Look;
 use super::*;
 use crate::com_error_codes as com;
 use crate::migrate::error_codes as ec;
@@ -24,6 +25,11 @@ pub fn parse_bool_value(t: &str) -> Res<Option<bool>> {
 
 /// 数のゆれ（1,234・△5・(5)・¥1,234円・全角）を数にする。mode 0 そのまま・1 整数だけ・2 小数点以下の末尾の 0 を落とす
 pub fn parse_number(t: &str, mode: i64) -> Res<String> {
+    parse_number_body(t, mode).map_err(|e| e.look(crate::migrate::error_codes::LOOK_VALUE_PARSE_NUMBER, &[&t, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn parse_number_body(t: &str, mode: i64) -> Res<String> {
     if !(0..=2).contains(&mode) {
         return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
@@ -33,6 +39,12 @@ pub fn parse_number(t: &str, mode: i64) -> Res<String> {
 
 /// 小数点以下の桁数をそろえる（端数処理を選ぶ）
 pub fn set_scale(t: &str, scale: i64, mode: i64) -> Res<String> {
+    set_scale_body(t, scale, mode)
+        .map_err(|e| e.look(crate::migrate::error_codes::LOOK_VALUE_SET_SCALE, &[&t, &scale, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn set_scale_body(t: &str, scale: i64, mode: i64) -> Res<String> {
     set_scale_inner(t, scale, mode)
 }
 
@@ -51,6 +63,12 @@ pub(super) fn set_scale_inner(t: &str, scale: i64, mode: i64) -> Res<String> {
 
 /// DECIMAL(全体の桁数, 小数点以下)に収める（整数部が溢れたら誤り）
 pub fn fit_decimal(t: &str, prec: i64, scale: i64, mode: i64) -> Res<String> {
+    fit_decimal_body(t, prec, scale, mode)
+        .map_err(|e| e.look(crate::migrate::error_codes::LOOK_VALUE_FIT_DECIMAL, &[&t, &prec, &scale, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn fit_decimal_body(t: &str, prec: i64, scale: i64, mode: i64) -> Res<String> {
     if prec < 1 || prec > MAX_DIGITS as i64 || scale < 0 || scale > prec {
         return Err(invalid("不正な値です").with_code(ec::BAD_ARGUMENT));
     }
@@ -67,6 +85,12 @@ pub fn fit_decimal(t: &str, prec: i64, scale: i64, mode: i64) -> Res<String> {
 
 /// 整数の型（8・16・32・64 ビット）に収まるか確かめる
 pub fn fit_int(t: &str, bits: i64, signed: bool) -> Res<String> {
+    fit_int_body(t, bits, signed)
+        .map_err(|e| e.look(crate::migrate::error_codes::LOOK_VALUE_FIT_INT, &[&t, &bits, &signed]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn fit_int_body(t: &str, bits: i64, signed: bool) -> Res<String> {
     if bits != 8 && bits != 16 && bits != 32 && bits != 64 {
         return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
@@ -85,6 +109,11 @@ pub fn fit_int(t: &str, bits: i64, signed: bool) -> Res<String> {
 
 /// 文字列の長さを数える（unit 0 文字数・1 CP932 のバイト数・2 UTF-8 のバイト数）
 pub fn length(t: &str, unit: i64) -> Res<i64> {
+    length_body(t, unit).map_err(|e| e.look(crate::migrate::error_codes::LOOK_VALUE_LENGTH, &[&t, &unit]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn length_body(t: &str, unit: i64) -> Res<i64> {
     if !(0..=2).contains(&unit) {
         return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
@@ -94,6 +123,12 @@ pub fn length(t: &str, unit: i64) -> Res<i64> {
 
 /// 文字列を上限の長さに切る／誤りにする。mode 0 切る・1 誤り
 pub fn fit_text(t: &str, mx: i64, unit: i64, mode: i64) -> Res<String> {
+    fit_text_body(t, mx, unit, mode)
+        .map_err(|e| e.look(crate::migrate::error_codes::LOOK_VALUE_FIT_TEXT, &[&t, &mx, &unit, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn fit_text_body(t: &str, mx: i64, unit: i64, mode: i64) -> Res<String> {
     if mx < 1 {
         return Err(invalid("不正な値です").with_code(ec::BAD_ARGUMENT));
     }
@@ -120,6 +155,12 @@ pub fn fit_text(t: &str, mx: i64, unit: i64, mode: i64) -> Res<String> {
 
 /// 決まった幅まで詰める（ゼロ埋めなど）。side 0 左に詰める・1 右に詰める
 pub fn pad(t: &str, w: i64, fill: &str, side: i64) -> Res<String> {
+    pad_body(t, w, fill, side)
+        .map_err(|e| e.look(crate::migrate::error_codes::LOOK_VALUE_PAD, &[&t, &w, &fill, &side]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn pad_body(t: &str, w: i64, fill: &str, side: i64) -> Res<String> {
     pad_inner(t, w, fill, side)
 }
 
@@ -143,6 +184,11 @@ pub(super) fn pad_inner(t: &str, w: i64, fill: &str, side: i64) -> Res<String> {
 
 /// 文字列を切り出す（1 始まり・文字単位）
 pub fn substr(t: &str, start: i64, ln: i64) -> Res<String> {
+    substr_body(t, start, ln).map_err(|e| e.look(crate::migrate::error_codes::LOOK_VALUE_SUBSTR, &[&t, &start, &ln]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn substr_body(t: &str, start: i64, ln: i64) -> Res<String> {
     substr_inner(t, start, ln)
 }
 
@@ -161,6 +207,12 @@ pub(super) fn substr_inner(t: &str, start: i64, ln: i64) -> Res<String> {
 
 /// 区切り文字で分けて n 番目を取る（1 始まり。無ければ空）
 pub fn split_part(t: &str, delim: &str, idx: i64) -> Res<String> {
+    split_part_body(t, delim, idx)
+        .map_err(|e| e.look(crate::migrate::error_codes::LOOK_VALUE_SPLIT_PART, &[&t, &delim, &idx]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn split_part_body(t: &str, delim: &str, idx: i64) -> Res<String> {
     split_part_inner(t, delim, idx)
 }
 

@@ -15,3 +15,16 @@ const (
 	// CodeCannotFormatPostal は「郵便番号として整形できません」。
 	CodeCannotFormatPostal = "HK-NUM-0005"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookCheckDigitsMyNumberCheckDigit            = "body|HK-NUM-0001=0"
+	lookCheckDigitsCorporateNumberCheckDigit     = "body|HK-NUM-0001=0"
+	lookCheckDigitsGtinCheckDigit                = "body|HK-NUM-0001=0 HK-NUM-0002=0"
+	lookCheckDigitsLuhnCheckDigit                = "body|HK-NUM-0001=0"
+	lookPhoneNumbersFormatPhone                  = "input|HK-NUM-0004=0"
+	lookPhoneNumbersFormatPostalCode             = "input|HK-NUM-0005=0"
+	lookPublicCodesLocalGovernmentCodeCheckDigit = "body|HK-NUM-0003=0"
+	lookPublicCodesSchoolCodeCheckDigit          = "body|HK-NUM-0003=0"
+	lookPublicCodesInsurerNumberCheckDigit       = "body|HK-NUM-0003=0"
+)

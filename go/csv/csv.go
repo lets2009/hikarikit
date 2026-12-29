@@ -152,6 +152,15 @@ func quoteRow(row []string, d rune, mode int) string {
 // LineQuoteField は項目を書く（区切り・"・CR・LF を含むときは " で囲み、中の " は 2 つにする）。
 // mode: 0 必要なときだけ囲む（Excel と同じ）・1 すべて囲む・2 数字だけと空の項目以外を囲む。
 func LineQuoteField(s string, delim, mode int) (r string, err error) {
+	r, err = lineQuoteFieldRaw(s, delim, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookLineQuoteField, s, delim, mode)
+	}
+	return
+}
+
+// lineQuoteFieldRaw は LineQuoteField の本体（エラーの文に「見る引数」を付ける前）。
+func lineQuoteFieldRaw(s string, delim, mode int) (r string, err error) {
 	defer bz.Catch(&err)
 	return quote(s, delimOf(delim), mode), nil
 }
@@ -170,6 +179,15 @@ func LineNeutralizeFormula(s string, allowNumbers bool) (r string, err error) {
 
 // LineParseRecord は 1 件の CSV 文字列 → 1 行だけの表。ちょうど 1 件でなければ !PARSE。
 func LineParseRecord(text string, delim int) (r [][]string, err error) {
+	r, err = lineParseRecordRaw(text, delim)
+	if err != nil {
+		err = comcodes.Look(err, lookLineParseRecord, text, delim)
+	}
+	return
+}
+
+// lineParseRecordRaw は LineParseRecord の本体（エラーの文に「見る引数」を付ける前）。
+func lineParseRecordRaw(text string, delim int) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	d := delimOf(delim)
 	recs := parseRecords([]rune(text), d)
@@ -181,6 +199,15 @@ func LineParseRecord(text string, delim int) (r [][]string, err error) {
 
 // LineFormatRecord は 1 行だけの表 → 1 件の CSV 文字列（行が 1 つでなければ !INVALID）。
 func LineFormatRecord(table [][]string, delim, mode int) (r string, err error) {
+	r, err = lineFormatRecordRaw(table, delim, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookLineFormatRecord, table, delim, mode)
+	}
+	return
+}
+
+// lineFormatRecordRaw は LineFormatRecord の本体（エラーの文に「見る引数」を付ける前）。
+func lineFormatRecordRaw(table [][]string, delim, mode int) (r string, err error) {
 	defer bz.Catch(&err)
 	d := delimOf(delim)
 	if len(table) != 1 {
@@ -191,12 +218,30 @@ func LineFormatRecord(table [][]string, delim, mode int) (r string, err error) {
 
 // SheetParse は CSV 全体 → 表。bom が true なら先頭の BOM を読み飛ばす。閉じていない引用符などは !PARSE。
 func SheetParse(text string, delim int, dropBom bool) (r [][]string, err error) {
+	r, err = sheetParseRaw(text, delim, dropBom)
+	if err != nil {
+		err = comcodes.Look(err, lookSheetParse, text, delim, dropBom)
+	}
+	return
+}
+
+// sheetParseRaw は SheetParse の本体（エラーの文に「見る引数」を付ける前）。
+func sheetParseRaw(text string, delim int, dropBom bool) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	return sheetParse(text, delim, dropBom), nil
 }
 
 // SheetFormat は表 → CSV 全体。newline 0 CRLF・1 LF・2 CR。flags 1 先頭に BOM・2 最後の行にも改行（0〜3）。
 func SheetFormat(table [][]string, delim, newline, mode, flags int) (r string, err error) {
+	r, err = sheetFormatRaw(table, delim, newline, mode, flags)
+	if err != nil {
+		err = comcodes.Look(err, lookSheetFormat, table, delim, newline, mode, flags)
+	}
+	return
+}
+
+// sheetFormatRaw は SheetFormat の本体（エラーの文に「見る引数」を付ける前）。
+func sheetFormatRaw(table [][]string, delim, newline, mode, flags int) (r string, err error) {
 	defer bz.Catch(&err)
 	d := delimOf(delim)
 	if newline < 0 || newline > 2 {
@@ -263,6 +308,15 @@ func SheetDetectDelimiter(text string) (r int, err error) {
 
 // SheetRecordCount は件数（BOM は読み飛ばす）。
 func SheetRecordCount(text string, delim int) (r int64, err error) {
+	r, err = sheetRecordCountRaw(text, delim)
+	if err != nil {
+		err = comcodes.Look(err, lookSheetRecordCount, text, delim)
+	}
+	return
+}
+
+// sheetRecordCountRaw は SheetRecordCount の本体（エラーの文に「見る引数」を付ける前）。
+func sheetRecordCountRaw(text string, delim int) (r int64, err error) {
 	defer bz.Catch(&err)
 	return int64(len(sheetParse(text, delim, true))), nil
 }
@@ -278,12 +332,30 @@ func columnCounts(text string, delim int) []int {
 
 // SheetColumnCounts は各行の項目の数。
 func SheetColumnCounts(text string, delim int) (r []int, err error) {
+	r, err = sheetColumnCountsRaw(text, delim)
+	if err != nil {
+		err = comcodes.Look(err, lookSheetColumnCounts, text, delim)
+	}
+	return
+}
+
+// sheetColumnCountsRaw は SheetColumnCounts の本体（エラーの文に「見る引数」を付ける前）。
+func sheetColumnCountsRaw(text string, delim int) (r []int, err error) {
 	defer bz.Catch(&err)
 	return columnCounts(text, delim), nil
 }
 
 // SheetCheckColumns は項目の数が違う最初の行（1 始まり）。全部同じなら 0。expected 0 は 1 行目に合わせる。負は !INVALID。
 func SheetCheckColumns(text string, delim int, expected int64) (r int64, err error) {
+	r, err = sheetCheckColumnsRaw(text, delim, expected)
+	if err != nil {
+		err = comcodes.Look(err, lookSheetCheckColumns, text, delim, expected)
+	}
+	return
+}
+
+// sheetCheckColumnsRaw は SheetCheckColumns の本体（エラーの文に「見る引数」を付ける前）。
+func sheetCheckColumnsRaw(text string, delim int, expected int64) (r int64, err error) {
 	defer bz.Catch(&err)
 	if expected < 0 {
 		panic(bz.Invalid("項目の数が負です", CodeNegativeColumnCount))
@@ -306,6 +378,15 @@ func SheetCheckColumns(text string, delim int, expected int64) (r int64, err err
 
 // SheetGetCell は row 行目（1 始まり）・col 列目の項目。範囲の外は nil（ok=false）。row・col が 1 未満は !INVALID。
 func SheetGetCell(text string, delim int, row, col int64) (r string, ok bool, err error) {
+	r, ok, err = sheetGetCellRaw(text, delim, row, col)
+	if err != nil {
+		err = comcodes.Look(err, lookSheetGetCell, text, delim, row, col)
+	}
+	return
+}
+
+// sheetGetCellRaw は SheetGetCell の本体（エラーの文に「見る引数」を付ける前）。
+func sheetGetCellRaw(text string, delim int, row, col int64) (r string, ok bool, err error) {
 	defer bz.Catch(&err)
 	if row < 1 || col < 1 {
 		panic(bz.Invalid("行・列は 1 以上です", CodeRowColTooSmall))
@@ -395,6 +476,15 @@ func parseRef(s string) (int, int) {
 
 // CellColumnToNumber は列名 → 列番号（A=1・XFD=16384。大文字小文字は区別しない）。英字以外は !INVALID・XFD を超えると !RANGE。
 func CellColumnToNumber(letters string) (r int, err error) {
+	r, err = cellColumnToNumberRaw(letters)
+	if err != nil {
+		err = comcodes.Look(err, lookCellColumnToNumber, letters)
+	}
+	return
+}
+
+// cellColumnToNumberRaw は CellColumnToNumber の本体（エラーの文に「見る引数」を付ける前）。
+func cellColumnToNumberRaw(letters string) (r int, err error) {
 	defer bz.Catch(&err)
 	if !isLetters(letters) {
 		panic(bz.Invalid("列名ではありません", CodeBadColumnName))
@@ -404,12 +494,30 @@ func CellColumnToNumber(letters string) (r int, err error) {
 
 // CellNumberToColumn は列番号 → 列名。1 未満は !INVALID・16384 超は !RANGE。
 func CellNumberToColumn(n int64) (r string, err error) {
+	r, err = cellNumberToColumnRaw(n)
+	if err != nil {
+		err = comcodes.Look(err, lookCellNumberToColumn, n)
+	}
+	return
+}
+
+// cellNumberToColumnRaw は CellNumberToColumn の本体（エラーの文に「見る引数」を付ける前）。
+func cellNumberToColumnRaw(n int64) (r string, err error) {
 	defer bz.Catch(&err)
 	return colName(n), nil
 }
 
 // CellParseRef はセル番地（B2・$B$2・$B2・B$2）→ [列番号, 行番号]。
 func CellParseRef(ref string) (r []int, err error) {
+	r, err = cellParseRefRaw(ref)
+	if err != nil {
+		err = comcodes.Look(err, lookCellParseRef, ref)
+	}
+	return
+}
+
+// cellParseRefRaw は CellParseRef の本体（エラーの文に「見る引数」を付ける前）。
+func cellParseRefRaw(ref string) (r []int, err error) {
 	defer bz.Catch(&err)
 	c, rw := parseRef(ref)
 	return []int{c, rw}, nil
@@ -417,6 +525,15 @@ func CellParseRef(ref string) (r []int, err error) {
 
 // CellFormatRef は列番号・行番号 → セル番地。absolute 0 B2・1 $B$2・2 $B2・3 B$2。
 func CellFormatRef(col, row int64, absolute int) (r string, err error) {
+	r, err = cellFormatRefRaw(col, row, absolute)
+	if err != nil {
+		err = comcodes.Look(err, lookCellFormatRef, col, row, absolute)
+	}
+	return
+}
+
+// cellFormatRefRaw は CellFormatRef の本体（エラーの文に「見る引数」を付ける前）。
+func cellFormatRefRaw(col, row int64, absolute int) (r string, err error) {
 	defer bz.Catch(&err)
 	if absolute < 0 || absolute > 3 {
 		panic(bz.Invalid("絶対参照の番号が不正です", comcodes.CodeBadEnum))
@@ -440,6 +557,15 @@ func CellFormatRef(col, row int64, absolute int) (r string, err error) {
 
 // CellParseRange は範囲（A1:C3・1 つのセルも可）→ [左の列, 上の行, 右の列, 下の行]。
 func CellParseRange(ref string) (r []int, err error) {
+	r, err = cellParseRangeRaw(ref)
+	if err != nil {
+		err = comcodes.Look(err, lookCellParseRange, ref)
+	}
+	return
+}
+
+// cellParseRangeRaw は CellParseRange の本体（エラーの文に「見る引数」を付ける前）。
+func cellParseRangeRaw(ref string) (r []int, err error) {
 	defer bz.Catch(&err)
 	if strings.Count(ref, ":") > 1 {
 		panic(bz.Invalid("範囲の書き方が不正です", CodeBadRange))

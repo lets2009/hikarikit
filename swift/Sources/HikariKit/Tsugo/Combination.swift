@@ -14,7 +14,7 @@ public enum Combination {
 
     /// amounts（金額の並び）から、合計が target（± tol）になる組み合わせを 1 つ探し、件番号（1 始まり・昇順）を返す。
     /// 見つからなければ空。spec が不正、金額が 0〜10^15 の外のときは HikariKitTsugoError。
-    public static func find(_ amounts: [Int], _ target: Int, _ spec: String = "") throws -> [Int] {
+    public static func find(_ amounts: [Int], _ target: Int, _ spec: String = "") throws -> [Int] { do {
         var mx = 5
         var tol = 0
         var limit = 1_000_000
@@ -72,5 +72,8 @@ public enum Combination {
             }
         }
         return []
+        } catch let lookError {
+            throw lookAt(lookError, TsugoErrorCodes.LOOK_COMBINATION_FIND, [amounts, target, spec])
+        }
     }
 }

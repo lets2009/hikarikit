@@ -7,6 +7,8 @@
 #include "uf_tree_load.h"
 #include "uf_com_errors.h"
 #include "uf_tree_errors.h"
+#include "uf_look.h"
+#include "uf_tree_look.h"
 
 #define OUTLINE_CHARS 10000000L   /* dfs_order の番号の長さの合計の上限 */
 
@@ -146,7 +148,7 @@ static void emit(uf_ctx *c, const uf_tree_t *t, const size_t *idx, size_t n, uf_
 static void list_init(uf_row *out) { out->cells = NULL; out->n = 0; }
 static void rows_init(uf_rows *out) { out->rows = NULL; out->n = 0; }
 
-int uf_tree_check(uf_err *err, const uf_rows *table, uf_rows *out)
+static int uf_tree_check_body(uf_err *err, const uf_rows *table, uf_rows *out)
 {
     uf_tb tb;
     size_t k;
@@ -167,7 +169,14 @@ int uf_tree_check(uf_err *err, const uf_rows *table, uf_rows *out)
     return UF_END(cx, err);
 }
 
-int uf_tree_has_cycle(uf_err *err, const uf_rows *table, int *out)
+int uf_tree_check(uf_err *err, const uf_rows *table, uf_rows *out)
+{
+    int rc = uf_tree_check_body(err, table, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_CHECK, "n", (table ? table->n : (size_t)0));
+    return rc;
+}
+
+static int uf_tree_has_cycle_body(uf_err *err, const uf_rows *table, int *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -176,7 +185,14 @@ int uf_tree_has_cycle(uf_err *err, const uf_rows *table, int *out)
     return UF_END(cx, err);
 }
 
-int uf_tree_cycle_members(uf_err *err, const uf_rows *table, uf_row *out)
+int uf_tree_has_cycle(uf_err *err, const uf_rows *table, int *out)
+{
+    int rc = uf_tree_has_cycle_body(err, table, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_HAS_CYCLE, "n", (table ? table->n : (size_t)0));
+    return rc;
+}
+
+static int uf_tree_cycle_members_body(uf_err *err, const uf_rows *table, uf_row *out)
 {
     size_t k, m = 0;
     UF_BEGIN(cx, err);
@@ -192,7 +208,14 @@ int uf_tree_cycle_members(uf_err *err, const uf_rows *table, uf_row *out)
     return UF_END(cx, err);
 }
 
-int uf_tree_roots(uf_err *err, const uf_rows *table, uf_row *out)
+int uf_tree_cycle_members(uf_err *err, const uf_rows *table, uf_row *out)
+{
+    int rc = uf_tree_cycle_members_body(err, table, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_CYCLE_MEMBERS, "n", (table ? table->n : (size_t)0));
+    return rc;
+}
+
+static int uf_tree_roots_body(uf_err *err, const uf_rows *table, uf_row *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -203,7 +226,14 @@ int uf_tree_roots(uf_err *err, const uf_rows *table, uf_row *out)
     return UF_END(cx, err);
 }
 
-int uf_tree_orphans(uf_err *err, const uf_rows *table, uf_row *out)
+int uf_tree_roots(uf_err *err, const uf_rows *table, uf_row *out)
+{
+    int rc = uf_tree_roots_body(err, table, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_ROOTS, "n", (table ? table->n : (size_t)0));
+    return rc;
+}
+
+static int uf_tree_orphans_body(uf_err *err, const uf_rows *table, uf_row *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -214,7 +244,14 @@ int uf_tree_orphans(uf_err *err, const uf_rows *table, uf_row *out)
     return UF_END(cx, err);
 }
 
-int uf_tree_children(uf_err *err, const uf_rows *table, const char *id, uf_row *out)
+int uf_tree_orphans(uf_err *err, const uf_rows *table, uf_row *out)
+{
+    int rc = uf_tree_orphans_body(err, table, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_ORPHANS, "n", (table ? table->n : (size_t)0));
+    return rc;
+}
+
+static int uf_tree_children_body(uf_err *err, const uf_rows *table, const char *id, uf_row *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -227,7 +264,14 @@ int uf_tree_children(uf_err *err, const uf_rows *table, const char *id, uf_row *
     return UF_END(cx, err);
 }
 
-int uf_tree_descendants(uf_err *err, const uf_rows *table, const char *id, int include_self, uf_row *out)
+int uf_tree_children(uf_err *err, const uf_rows *table, const char *id, uf_row *out)
+{
+    int rc = uf_tree_children_body(err, table, id, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_CHILDREN, "ns", (table ? table->n : (size_t)0), id);
+    return rc;
+}
+
+static int uf_tree_descendants_body(uf_err *err, const uf_rows *table, const char *id, int include_self, uf_row *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -244,7 +288,14 @@ int uf_tree_descendants(uf_err *err, const uf_rows *table, const char *id, int i
     return UF_END(cx, err);
 }
 
-int uf_tree_ancestors(uf_err *err, const uf_rows *table, const char *id, uf_row *out)
+int uf_tree_descendants(uf_err *err, const uf_rows *table, const char *id, int include_self, uf_row *out)
+{
+    int rc = uf_tree_descendants_body(err, table, id, include_self, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_DESCENDANTS, "nsB", (table ? table->n : (size_t)0), id, (int)include_self);
+    return rc;
+}
+
+static int uf_tree_ancestors_body(uf_err *err, const uf_rows *table, const char *id, uf_row *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -258,7 +309,14 @@ int uf_tree_ancestors(uf_err *err, const uf_rows *table, const char *id, uf_row 
     return UF_END(cx, err);
 }
 
-int uf_tree_path(uf_err *err, const uf_rows *table, const char *id, const char *sep, char **out)
+int uf_tree_ancestors(uf_err *err, const uf_rows *table, const char *id, uf_row *out)
+{
+    int rc = uf_tree_ancestors_body(err, table, id, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_ANCESTORS, "ns", (table ? table->n : (size_t)0), id);
+    return rc;
+}
+
+static int uf_tree_path_body(uf_err *err, const uf_rows *table, const char *id, const char *sep, char **out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -280,7 +338,14 @@ int uf_tree_path(uf_err *err, const uf_rows *table, const char *id, const char *
     return UF_END(cx, err);
 }
 
-int uf_tree_depth(uf_err *err, const uf_rows *table, const char *id, long long base, long long *out)
+int uf_tree_path(uf_err *err, const uf_rows *table, const char *id, const char *sep, char **out)
+{
+    int rc = uf_tree_path_body(err, table, id, sep, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_PATH, "nss", (table ? table->n : (size_t)0), id, sep);
+    return rc;
+}
+
+static int uf_tree_depth_body(uf_err *err, const uf_rows *table, const char *id, long long base, long long *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -294,7 +359,14 @@ int uf_tree_depth(uf_err *err, const uf_rows *table, const char *id, long long b
     return UF_END(cx, err);
 }
 
-int uf_tree_is_leaf(uf_err *err, const uf_rows *table, const char *id, int *out)
+int uf_tree_depth(uf_err *err, const uf_rows *table, const char *id, long long base, long long *out)
+{
+    int rc = uf_tree_depth_body(err, table, id, base, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_DEPTH, "nsl", (table ? table->n : (size_t)0), id, (long long)base);
+    return rc;
+}
+
+static int uf_tree_is_leaf_body(uf_err *err, const uf_rows *table, const char *id, int *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -306,7 +378,14 @@ int uf_tree_is_leaf(uf_err *err, const uf_rows *table, const char *id, int *out)
     return UF_END(cx, err);
 }
 
-int uf_tree_leaves(uf_err *err, const uf_rows *table, uf_row *out)
+int uf_tree_is_leaf(uf_err *err, const uf_rows *table, const char *id, int *out)
+{
+    int rc = uf_tree_is_leaf_body(err, table, id, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_IS_LEAF, "ns", (table ? table->n : (size_t)0), id);
+    return rc;
+}
+
+static int uf_tree_leaves_body(uf_err *err, const uf_rows *table, uf_row *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -322,7 +401,14 @@ int uf_tree_leaves(uf_err *err, const uf_rows *table, uf_row *out)
     return UF_END(cx, err);
 }
 
-int uf_tree_subtree_size(uf_err *err, const uf_rows *table, const char *id, long long *out)
+int uf_tree_leaves(uf_err *err, const uf_rows *table, uf_row *out)
+{
+    int rc = uf_tree_leaves_body(err, table, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_LEAVES, "n", (table ? table->n : (size_t)0));
+    return rc;
+}
+
+static int uf_tree_subtree_size_body(uf_err *err, const uf_rows *table, const char *id, long long *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -335,6 +421,13 @@ int uf_tree_subtree_size(uf_err *err, const uf_rows *table, const char *id, long
     return UF_END(cx, err);
 }
 
+int uf_tree_subtree_size(uf_err *err, const uf_rows *table, const char *id, long long *out)
+{
+    int rc = uf_tree_subtree_size_body(err, table, id, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_SUBTREE_SIZE, "ns", (table ? table->n : (size_t)0), id);
+    return rc;
+}
+
 static int in_up(uf_ctx *c, const uf_tree_t *t, size_t k, size_t target)
 {
     size_t n, i, *u = up(c, t, k, &n);
@@ -342,7 +435,7 @@ static int in_up(uf_ctx *c, const uf_tree_t *t, size_t k, size_t target)
     return 0;
 }
 
-int uf_tree_is_descendant(uf_err *err, const uf_rows *table, const char *id, const char *ancestor, int *out)
+static int uf_tree_is_descendant_body(uf_err *err, const uf_rows *table, const char *id, const char *ancestor, int *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -355,7 +448,14 @@ int uf_tree_is_descendant(uf_err *err, const uf_rows *table, const char *id, con
     return UF_END(cx, err);
 }
 
-int uf_tree_lowest_common_ancestor(uf_err *err, const uf_rows *table, const char *a, const char *b, char **out)
+int uf_tree_is_descendant(uf_err *err, const uf_rows *table, const char *id, const char *ancestor, int *out)
+{
+    int rc = uf_tree_is_descendant_body(err, table, id, ancestor, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_IS_DESCENDANT, "nss", (table ? table->n : (size_t)0), id, ancestor);
+    return rc;
+}
+
+static int uf_tree_lowest_common_ancestor_body(uf_err *err, const uf_rows *table, const char *a, const char *b, char **out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -380,7 +480,14 @@ int uf_tree_lowest_common_ancestor(uf_err *err, const uf_rows *table, const char
     return UF_END(cx, err);
 }
 
-int uf_tree_would_cycle(uf_err *err, const uf_rows *table, const char *id, const char *new_parent, int *out)
+int uf_tree_lowest_common_ancestor(uf_err *err, const uf_rows *table, const char *a, const char *b, char **out)
+{
+    int rc = uf_tree_lowest_common_ancestor_body(err, table, a, b, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_LOWEST_COMMON_ANCESTOR, "nss", (table ? table->n : (size_t)0), a, b);
+    return rc;
+}
+
+static int uf_tree_would_cycle_body(uf_err *err, const uf_rows *table, const char *id, const char *new_parent, int *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -396,7 +503,14 @@ int uf_tree_would_cycle(uf_err *err, const uf_rows *table, const char *id, const
     return UF_END(cx, err);
 }
 
-int uf_tree_dfs_order(uf_err *err, const uf_rows *table, long long sort, uf_rows *out)
+int uf_tree_would_cycle(uf_err *err, const uf_rows *table, const char *id, const char *new_parent, int *out)
+{
+    int rc = uf_tree_would_cycle_body(err, table, id, new_parent, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_WOULD_CYCLE, "nss", (table ? table->n : (size_t)0), id, new_parent);
+    return rc;
+}
+
+static int uf_tree_dfs_order_body(uf_err *err, const uf_rows *table, long long sort, uf_rows *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -415,7 +529,14 @@ int uf_tree_dfs_order(uf_err *err, const uf_rows *table, long long sort, uf_rows
     return UF_END(cx, err);
 }
 
-int uf_tree_rollup(uf_err *err, const uf_rows *table, long long agg, uf_rows *out)
+int uf_tree_dfs_order(uf_err *err, const uf_rows *table, long long sort, uf_rows *out)
+{
+    int rc = uf_tree_dfs_order_body(err, table, sort, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_DFS_ORDER, "nl", (table ? table->n : (size_t)0), (long long)sort);
+    return rc;
+}
+
+static int uf_tree_rollup_body(uf_err *err, const uf_rows *table, long long agg, uf_rows *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -479,4 +600,11 @@ int uf_tree_rollup(uf_err *err, const uf_rows *table, long long agg, uf_rows *ou
     }
     uf_rows_out(c, &tb, out);
     return UF_END(cx, err);
+}
+
+int uf_tree_rollup(uf_err *err, const uf_rows *table, long long agg, uf_rows *out)
+{
+    int rc = uf_tree_rollup_body(err, table, agg, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TREE_LOOK_TREE_ROLLUP, "nl", (table ? table->n : (size_t)0), (long long)agg);
+    return rc;
 }

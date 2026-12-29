@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datescalc
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.date.DateErrorCodes
 import com.mileagetechno.hikarikit.date.HikariKitDateException
@@ -125,6 +126,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun weekday(date: LocalDate, style: Int = 0): Int {
+        try {
+            return weekdayImpl(date, style)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_WEEKDAY, arrayOf<Any?>(date, style))
+        }
+    }
+
+    private fun weekdayImpl(date: LocalDate, style: Int): Int {
         val w = isoWd(ordOf(date))
         if (style == 0) return w
         if (style == 1) return w % 7
@@ -135,6 +144,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun weekdayName(date: LocalDate, style: Int = 0): String {
+        try {
+            return weekdayNameImpl(date, style)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_WEEKDAY_NAME, arrayOf<Any?>(date, style))
+        }
+    }
+
+    private fun weekdayNameImpl(date: LocalDate, style: Int): String {
         val w = isoWd(ordOf(date)) - 1
         return when (style) {
             0 -> DateCore.WD_KANJI.substring(w, w + 1)
@@ -147,12 +164,26 @@ object DateCalc {
 
     /** 土曜か日曜か。 */
     @JvmStatic
-    fun isWeekend(date: LocalDate): Boolean = isoWd(ordOf(date)) >= 6
+    fun isWeekend(date: LocalDate): Boolean = try {
+        isWeekendImpl(date)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_IS_WEEKEND, arrayOf<Any?>(date))
+    }
+
+    private fun isWeekendImpl(date: LocalDate): Boolean = isoWd(ordOf(date)) >= 6
 
     /** その日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める。 */
     @JvmStatic
     @JvmOverloads
     fun nextWeekday(date: LocalDate, weekday: Int, include: Boolean = false): LocalDate {
+        try {
+            return nextWeekdayImpl(date, weekday, include)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_NEXT_WEEKDAY, arrayOf<Any?>(date, weekday, include))
+        }
+    }
+
+    private fun nextWeekdayImpl(date: LocalDate, weekday: Int, include: Boolean): LocalDate {
         val n = ordOf(date)
         if (weekday < 1 || weekday > 7) throw invalid("曜日は 1〜7 です", ComErrorCodes.BAD_ENUM)
         var delta = Math.floorMod(weekday - isoWd(n), 7)
@@ -164,6 +195,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun prevWeekday(date: LocalDate, weekday: Int, include: Boolean = false): LocalDate {
+        try {
+            return prevWeekdayImpl(date, weekday, include)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_PREV_WEEKDAY, arrayOf<Any?>(date, weekday, include))
+        }
+    }
+
+    private fun prevWeekdayImpl(date: LocalDate, weekday: Int, include: Boolean): LocalDate {
         val n = ordOf(date)
         if (weekday < 1 || weekday > 7) throw invalid("曜日は 1〜7 です", ComErrorCodes.BAD_ENUM)
         var delta = Math.floorMod(isoWd(n) - weekday, 7)
@@ -174,6 +213,14 @@ object DateCalc {
     /** 第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ INVALID。 */
     @JvmStatic
     fun nthWeekday(year: Int, month: Int, n: Int, weekday: Int): LocalDate {
+        try {
+            return nthWeekdayImpl(year, month, n, weekday)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_NTH_WEEKDAY, arrayOf<Any?>(year, month, n, weekday))
+        }
+    }
+
+    private fun nthWeekdayImpl(year: Int, month: Int, n: Int, weekday: Int): LocalDate {
         needMonth(month)
         if (weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5) throw invalid("n か曜日が範囲外です", DatesCalcErrorCodes.BAD_NTH_OR_WEEKDAY)
         needYear(year.toLong())
@@ -191,21 +238,47 @@ object DateCalc {
     // ---------------------------------------------------------------- 足し引き
     /** n 日後（負なら前）。 */
     @JvmStatic
-    fun addDays(date: LocalDate, n: Int): LocalDate = dateOf(ordOf(date).toLong() + n)
+    fun addDays(date: LocalDate, n: Int): LocalDate = try {
+        addDaysImpl(date, n)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ADD_DAYS, arrayOf<Any?>(date, n))
+    }
+
+    private fun addDaysImpl(date: LocalDate, n: Int): LocalDate = dateOf(ordOf(date).toLong() + n)
 
     /** n 週間後。 */
     @JvmStatic
-    fun addWeeks(date: LocalDate, n: Int): LocalDate = dateOf(ordOf(date).toLong() + 7L * n)
+    fun addWeeks(date: LocalDate, n: Int): LocalDate = try {
+        addWeeksImpl(date, n)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ADD_WEEKS, arrayOf<Any?>(date, n))
+    }
+
+    private fun addWeeksImpl(date: LocalDate, n: Int): LocalDate = dateOf(ordOf(date).toLong() + 7L * n)
 
     /** n か月後（endMode: 0 丸める・1 あふれる・2 月末を保つ）。 */
     @JvmStatic
     @JvmOverloads
-    fun addMonths(date: LocalDate, n: Int, endMode: Int = END_CLAMP): LocalDate = dateOf(addMonthsOrd(ordOf(date), n.toLong(), endMode))
+    fun addMonths(date: LocalDate, n: Int, endMode: Int = END_CLAMP): LocalDate = try {
+        addMonthsImpl(date, n, endMode)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ADD_MONTHS, arrayOf<Any?>(date, n, endMode))
+    }
+
+    private fun addMonthsImpl(date: LocalDate, n: Int, endMode: Int): LocalDate = dateOf(addMonthsOrd(ordOf(date), n.toLong(), endMode))
 
     /** 年を足す。2/29 だけ leapMode（0: 2/28、1: 3/1）で扱う。 */
     @JvmStatic
     @JvmOverloads
     fun addYears(date: LocalDate, n: Int, leapMode: Int = LEAP_FEB28): LocalDate {
+        try {
+            return addYearsImpl(date, n, leapMode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ADD_YEARS, arrayOf<Any?>(date, n, leapMode))
+        }
+    }
+
+    private fun addYearsImpl(date: LocalDate, n: Int, leapMode: Int): LocalDate {
         if (leapMode != 0 && leapMode != 1) throw invalid("leap_mode は 0 か 1 です", ComErrorCodes.BAD_ENUM)
         val v = fromOrd(ordOf(date))
         val y2 = v[0].toLong() + n
@@ -221,6 +294,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun addYmd(date: LocalDate, years: Int, months: Int, days: Int, endMode: Int = END_CLAMP): LocalDate {
+        try {
+            return addYmdImpl(date, years, months, days, endMode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ADD_YMD, arrayOf<Any?>(date, years, months, days, endMode))
+        }
+    }
+
+    private fun addYmdImpl(date: LocalDate, years: Int, months: Int, days: Int, endMode: Int): LocalDate {
         val r = addMonthsOrd(ordOf(date), years.toLong() * 12 + months, endMode)
         return dateOf(r + days)
     }
@@ -229,6 +310,14 @@ object DateCalc {
     /** 日数の差（to - from）。 */
     @JvmStatic
     fun diffDays(from: LocalDate, to: LocalDate): Int {
+        try {
+            return diffDaysImpl(from, to)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DIFF_DAYS, arrayOf<Any?>(from, to))
+        }
+    }
+
+    private fun diffDaysImpl(from: LocalDate, to: LocalDate): Int {
         val b = ordOf(to)
         val a = ordOf(from)
         return b - a
@@ -237,6 +326,14 @@ object DateCalc {
     /** 週数の差（0 の方へ切り捨て）。 */
     @JvmStatic
     fun diffWeeks(from: LocalDate, to: LocalDate): Int {
+        try {
+            return diffWeeksImpl(from, to)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DIFF_WEEKS, arrayOf<Any?>(from, to))
+        }
+    }
+
+    private fun diffWeeksImpl(from: LocalDate, to: LocalDate): Int {
         val b = ordOf(to)
         val a = ordOf(from)
         return (b - a) / 7
@@ -245,6 +342,14 @@ object DateCalc {
     /** 満の月数（addMonths(from, m, 丸める) が to 以下となる最大の m。to が前なら符号を逆にする）。 */
     @JvmStatic
     fun diffMonths(from: LocalDate, to: LocalDate): Int {
+        try {
+            return diffMonthsImpl(from, to)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DIFF_MONTHS, arrayOf<Any?>(from, to))
+        }
+    }
+
+    private fun diffMonthsImpl(from: LocalDate, to: LocalDate): Int {
         val b = ordOf(to)
         val a = ordOf(from)
         return diffMonthsOrd(a, b)
@@ -253,6 +358,14 @@ object DateCalc {
     /** 満の年数（満の月数を 12 で 0 の方へ切り捨て）。 */
     @JvmStatic
     fun diffYears(from: LocalDate, to: LocalDate): Int {
+        try {
+            return diffYearsImpl(from, to)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DIFF_YEARS, arrayOf<Any?>(from, to))
+        }
+    }
+
+    private fun diffYearsImpl(from: LocalDate, to: LocalDate): Int {
         val b = ordOf(to)
         val a = ordOf(from)
         return diffMonthsOrd(a, b) / 12
@@ -261,6 +374,14 @@ object DateCalc {
     /** (年, 月, 日) の差。to が from より前なら INVALID。 */
     @JvmStatic
     fun diffYmd(from: LocalDate, to: LocalDate): List<Int> {
+        try {
+            return diffYmdImpl(from, to)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DIFF_YMD, arrayOf<Any?>(from, to))
+        }
+    }
+
+    private fun diffYmdImpl(from: LocalDate, to: LocalDate): List<Int> {
         val a = ordOf(from)
         val b = ordOf(to)
         if (b < a) throw invalid("終了日が開始日より前です", DatesCalcErrorCodes.END_BEFORE_START)
@@ -273,6 +394,14 @@ object DateCalc {
     /** 月の 1 日。 */
     @JvmStatic
     fun firstOfMonth(date: LocalDate): LocalDate {
+        try {
+            return firstOfMonthImpl(date)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_FIRST_OF_MONTH, arrayOf<Any?>(date))
+        }
+    }
+
+    private fun firstOfMonthImpl(date: LocalDate): LocalDate {
         val v = fromOrd(ordOf(date))
         return dateOf(toOrd(v[0], v[1], 1).toLong())
     }
@@ -280,6 +409,14 @@ object DateCalc {
     /** 月末日。 */
     @JvmStatic
     fun endOfMonth(date: LocalDate): LocalDate {
+        try {
+            return endOfMonthImpl(date)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_END_OF_MONTH, arrayOf<Any?>(date))
+        }
+    }
+
+    private fun endOfMonthImpl(date: LocalDate): LocalDate {
         val v = fromOrd(ordOf(date))
         return dateOf(toOrd(v[0], v[1], dim(v[0], v[1])).toLong())
     }
@@ -287,6 +424,14 @@ object DateCalc {
     /** 月の日数。 */
     @JvmStatic
     fun daysInMonth(year: Int, month: Int): Int {
+        try {
+            return daysInMonthImpl(year, month)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DAYS_IN_MONTH, arrayOf<Any?>(year, month))
+        }
+    }
+
+    private fun daysInMonthImpl(year: Int, month: Int): Int {
         needMonth(month)
         needYear(year.toLong())
         return dim(year, month)
@@ -295,6 +440,14 @@ object DateCalc {
     /** うるう年か。 */
     @JvmStatic
     fun isLeapYear(year: Int): Boolean {
+        try {
+            return isLeapYearImpl(year)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_IS_LEAP_YEAR, arrayOf<Any?>(year))
+        }
+    }
+
+    private fun isLeapYearImpl(year: Int): Boolean {
         needYear(year.toLong())
         return isLeap(year.toLong())
     }
@@ -302,6 +455,14 @@ object DateCalc {
     /** 年の何日目か（1〜366）。 */
     @JvmStatic
     fun dayOfYear(date: LocalDate): Int {
+        try {
+            return dayOfYearImpl(date)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DAY_OF_YEAR, arrayOf<Any?>(date))
+        }
+    }
+
+    private fun dayOfYearImpl(date: LocalDate): Int {
         val n = ordOf(date)
         val y = fromOrd(n)[0]
         return n - toOrd(y, 1, 1) + 1
@@ -310,6 +471,14 @@ object DateCalc {
     /** 年月（YYYY-MM）に n か月を足す。 */
     @JvmStatic
     fun addYearMonth(ym: String, n: Int): String {
+        try {
+            return addYearMonthImpl(ym, n)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ADD_YEAR_MONTH, arrayOf<Any?>(ym, n))
+        }
+    }
+
+    private fun addYearMonthImpl(ym: String, n: Int): String {
         val v = DateCore.parseYm(ym)
         val r = ymAdd(v[0], v[1], n.toLong())
         return DateCore.fmtYm(r[0], r[1])
@@ -318,6 +487,14 @@ object DateCalc {
     /** 年月（YYYY-MM）の月数の差（to - from）。 */
     @JvmStatic
     fun diffYearMonth(fromYm: String, toYm: String): Int {
+        try {
+            return diffYearMonthImpl(fromYm, toYm)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_DIFF_YEAR_MONTH, arrayOf<Any?>(fromYm, toYm))
+        }
+    }
+
+    private fun diffYearMonthImpl(fromYm: String, toYm: String): Int {
         val f = DateCore.parseYm(fromYm)
         val t = DateCore.parseYm(toYm)
         return (t[0] * 12 + t[1]) - (f[0] * 12 + f[1])
@@ -326,6 +503,14 @@ object DateCalc {
     /** 両端を含む年月（YYYY-MM）の一覧。from が後なら空。3,700 個を超えると RANGE。 */
     @JvmStatic
     fun listYearMonths(fromYm: String, toYm: String): List<String> {
+        try {
+            return listYearMonthsImpl(fromYm, toYm)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_LIST_YEAR_MONTHS, arrayOf<Any?>(fromYm, toYm))
+        }
+    }
+
+    private fun listYearMonthsImpl(fromYm: String, toYm: String): List<String> {
         val f = DateCore.parseYm(fromYm)
         val t = DateCore.parseYm(toYm)
         val cnt = (t[0] * 12 + t[1]) - (f[0] * 12 + f[1]) + 1
@@ -344,6 +529,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun weekStart(date: LocalDate, start: Int = WEEK_MON): LocalDate {
+        try {
+            return weekStartImpl(date, start)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_WEEK_START, arrayOf<Any?>(date, start))
+        }
+    }
+
+    private fun weekStartImpl(date: LocalDate, start: Int): LocalDate {
         val n = ordOf(date)
         return dateOf(n.toLong() - weekOffset(n, start))
     }
@@ -352,6 +545,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun weekEnd(date: LocalDate, start: Int = WEEK_MON): LocalDate {
+        try {
+            return weekEndImpl(date, start)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_WEEK_END, arrayOf<Any?>(date, start))
+        }
+    }
+
+    private fun weekEndImpl(date: LocalDate, start: Int): LocalDate {
         val n = ordOf(date)
         return dateOf(n.toLong() - weekOffset(n, start) + 6)
     }
@@ -359,6 +560,14 @@ object DateCalc {
     /** ISO 週番号（1〜53）。 */
     @JvmStatic
     fun isoWeek(date: LocalDate): Int {
+        try {
+            return isoWeekImpl(date)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ISO_WEEK, arrayOf<Any?>(date))
+        }
+    }
+
+    private fun isoWeekImpl(date: LocalDate): Int {
         val n = ordOf(date)
         val th = n - isoWd(n) + 4 // その週の木曜日
         val y = fromOrd(th)[0]
@@ -368,6 +577,14 @@ object DateCalc {
     /** ISO 週番号の年。 */
     @JvmStatic
     fun isoWeekYear(date: LocalDate): Int {
+        try {
+            return isoWeekYearImpl(date)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ISO_WEEK_YEAR, arrayOf<Any?>(date))
+        }
+    }
+
+    private fun isoWeekYearImpl(date: LocalDate): Int {
         val n = ordOf(date)
         val th = n - isoWd(n) + 4
         return fromOrd(th)[0]
@@ -377,6 +594,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun weekOfMonth(date: LocalDate, start: Int = WEEK_MON): Int {
+        try {
+            return weekOfMonthImpl(date, start)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_WEEK_OF_MONTH, arrayOf<Any?>(date, start))
+        }
+    }
+
+    private fun weekOfMonthImpl(date: LocalDate, start: Int): Int {
         val v = fromOrd(ordOf(date))
         val off = weekOffset(toOrd(v[0], v[1], 1), start)
         return (off + v[2] - 1) / 7 + 1
@@ -387,6 +612,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun fiscalYear(date: LocalDate, startMonth: Int = 4): Int {
+        try {
+            return fiscalYearImpl(date, startMonth)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_FISCAL_YEAR, arrayOf<Any?>(date, startMonth))
+        }
+    }
+
+    private fun fiscalYearImpl(date: LocalDate, startMonth: Int): Int {
         needStart(startMonth)
         val v = fromOrd(ordOf(date))
         return if (v[1] >= startMonth) v[0] else v[0] - 1
@@ -396,6 +629,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun fiscalYearStart(fiscalYear: Int, startMonth: Int = 4): LocalDate {
+        try {
+            return fiscalYearStartImpl(fiscalYear, startMonth)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_FISCAL_YEAR_START, arrayOf<Any?>(fiscalYear, startMonth))
+        }
+    }
+
+    private fun fiscalYearStartImpl(fiscalYear: Int, startMonth: Int): LocalDate {
         needStart(startMonth)
         needYear(fiscalYear.toLong())
         return dateOf(toOrd(fiscalYear, startMonth, 1).toLong())
@@ -405,6 +646,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun fiscalYearEnd(fiscalYear: Int, startMonth: Int = 4): LocalDate {
+        try {
+            return fiscalYearEndImpl(fiscalYear, startMonth)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_FISCAL_YEAR_END, arrayOf<Any?>(fiscalYear, startMonth))
+        }
+    }
+
+    private fun fiscalYearEndImpl(fiscalYear: Int, startMonth: Int): LocalDate {
         needStart(startMonth)
         needYear(fiscalYear.toLong())
         if (startMonth == 1) return dateOf(toOrd(fiscalYear, 12, 31).toLong())
@@ -416,6 +665,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun fiscalQuarter(date: LocalDate, startMonth: Int = 4): Int {
+        try {
+            return fiscalQuarterImpl(date, startMonth)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_FISCAL_QUARTER, arrayOf<Any?>(date, startMonth))
+        }
+    }
+
+    private fun fiscalQuarterImpl(date: LocalDate, startMonth: Int): Int {
         needStart(startMonth)
         return fiscalK(ordOf(date), startMonth)[2] / 3 + 1
     }
@@ -424,6 +681,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun quarterStart(date: LocalDate, startMonth: Int = 4): LocalDate {
+        try {
+            return quarterStartImpl(date, startMonth)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_QUARTER_START, arrayOf<Any?>(date, startMonth))
+        }
+    }
+
+    private fun quarterStartImpl(date: LocalDate, startMonth: Int): LocalDate {
         needStart(startMonth)
         val k = fiscalK(ordOf(date), startMonth)
         val r = ymAdd(k[0], k[1], -(k[2] % 3).toLong())
@@ -434,6 +699,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun quarterEnd(date: LocalDate, startMonth: Int = 4): LocalDate {
+        try {
+            return quarterEndImpl(date, startMonth)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_QUARTER_END, arrayOf<Any?>(date, startMonth))
+        }
+    }
+
+    private fun quarterEndImpl(date: LocalDate, startMonth: Int): LocalDate {
         needStart(startMonth)
         val k = fiscalK(ordOf(date), startMonth)
         val r = ymAdd(k[0], k[1], (3 - (k[2] % 3)).toLong()) // 次の四半期の最初の月
@@ -444,6 +717,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun fiscalHalf(date: LocalDate, startMonth: Int = 4): Int {
+        try {
+            return fiscalHalfImpl(date, startMonth)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_FISCAL_HALF, arrayOf<Any?>(date, startMonth))
+        }
+    }
+
+    private fun fiscalHalfImpl(date: LocalDate, startMonth: Int): Int {
         needStart(startMonth)
         return if (fiscalK(ordOf(date), startMonth)[2] < 6) 1 else 2
     }
@@ -452,6 +733,14 @@ object DateCalc {
     /** 2 つの期間（両端を含む）が重なるか。始めが終わりより後なら INVALID。 */
     @JvmStatic
     fun overlaps(aFrom: LocalDate, aTo: LocalDate, bFrom: LocalDate, bTo: LocalDate): Boolean {
+        try {
+            return overlapsImpl(aFrom, aTo, bFrom, bTo)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_OVERLAPS, arrayOf<Any?>(aFrom, aTo, bFrom, bTo))
+        }
+    }
+
+    private fun overlapsImpl(aFrom: LocalDate, aTo: LocalDate, bFrom: LocalDate, bTo: LocalDate): Boolean {
         val af = ordOf(aFrom)
         val at = ordOf(aTo)
         val bf = ordOf(bFrom)
@@ -463,6 +752,14 @@ object DateCalc {
     /** 2 つの期間が重なる日数。 */
     @JvmStatic
     fun overlapDays(aFrom: LocalDate, aTo: LocalDate, bFrom: LocalDate, bTo: LocalDate): Int {
+        try {
+            return overlapDaysImpl(aFrom, aTo, bFrom, bTo)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_OVERLAP_DAYS, arrayOf<Any?>(aFrom, aTo, bFrom, bTo))
+        }
+    }
+
+    private fun overlapDaysImpl(aFrom: LocalDate, aTo: LocalDate, bFrom: LocalDate, bTo: LocalDate): Int {
         val af = ordOf(aFrom)
         val at = ordOf(aTo)
         val bf = ordOf(bFrom)
@@ -475,6 +772,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun listDays(from: LocalDate, to: LocalDate, weekdays: Int = 127): List<LocalDate> {
+        try {
+            return listDaysImpl(from, to, weekdays)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_LIST_DAYS, arrayOf<Any?>(from, to, weekdays))
+        }
+    }
+
+    private fun listDaysImpl(from: LocalDate, to: LocalDate, weekdays: Int): List<LocalDate> {
         val f = ordOf(from)
         val t = ordOf(to)
         if (weekdays < 1 || weekdays > 127) throw invalid("weekdays は 1〜127 です", DatesCalcErrorCodes.BAD_WEEKDAY_MASK)
@@ -500,11 +805,25 @@ object DateCalc {
     // ---------------------------------------------------------------- 暦の周辺
     /** 元号（令和 など）。1873-01-01〜2099-12-31 の外は RANGE。 */
     @JvmStatic
-    fun eraOf(date: LocalDate): String = DateCore.eraOfOrd(ordOf(date)).name
+    fun eraOf(date: LocalDate): String = try {
+        eraOfImpl(date)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_ERA_OF, arrayOf<Any?>(date))
+    }
+
+    private fun eraOfImpl(date: LocalDate): String = DateCore.eraOfOrd(ordOf(date)).name
 
     /** 元号の年（元年は 1）。 */
     @JvmStatic
     fun eraYear(date: LocalDate): Int {
+        try {
+            return eraYearImpl(date)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_ERA_YEAR, arrayOf<Any?>(date))
+        }
+    }
+
+    private fun eraYearImpl(date: LocalDate): Int {
         val n = ordOf(date)
         return DateCore.eraYear(n, DateCore.eraOfOrd(n))
     }
@@ -517,6 +836,14 @@ object DateCalc {
     /** 元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE。 */
     @JvmStatic
     fun toSeireki(era: String, year: Int): Int {
+        try {
+            return toSeirekiImpl(era, year)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_TO_SEIREKI, arrayOf<Any?>(era, year))
+        }
+    }
+
+    private fun toSeirekiImpl(era: String, year: Int): Int {
         val e = eraByName(era)
         if (e == null || year < 1) throw invalid("元号か年が不正です", DatesCalcErrorCodes.BAD_ERA_NAME_OR_YEAR)
         val gy = fromOrd(e.first)[0].toLong() + year - 1
@@ -594,6 +921,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun yearFromCode(text: String, rule: Int = ERA_RULE_LAW): Int {
+        try {
+            return yearFromCodeImpl(text, rule)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_YEAR_FROM_CODE, arrayOf<Any?>(text, rule))
+        }
+    }
+
+    private fun yearFromCodeImpl(text: String, rule: Int): Int {
         val gy = splitCode(text, 3)
         return codeYear(gy[0], gy[1], needRule(rule))
     }
@@ -606,6 +941,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun fromCode(text: String, rule: Int = ERA_RULE_LAW): LocalDate {
+        try {
+            return fromCodeImpl(text, rule)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_FROM_CODE, arrayOf<Any?>(text, rule))
+        }
+    }
+
+    private fun fromCodeImpl(text: String, rule: Int): LocalDate {
         val gy = splitCode(text, 7)
         val r = needRule(rule)
         val y = codeYear(gy[0], gy[1], r)
@@ -621,6 +964,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun toCode(date: LocalDate, rule: Int = ERA_RULE_LAW): String {
+        try {
+            return toCodeImpl(date, rule)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_TO_CODE, arrayOf<Any?>(date, rule))
+        }
+    }
+
+    private fun toCodeImpl(date: LocalDate, rule: Int): String {
         val n = ordOf(date)
         DateCore.eraOfOrd(n) // 1873〜2099 年の外は RANGE（rule より先）
         val r = needRule(rule)
@@ -633,6 +984,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun codeToYmd(text: String, rule: Int = ERA_RULE_LAW): String {
+        try {
+            return codeToYmdImpl(text, rule)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_CODE_TO_YMD, arrayOf<Any?>(text, rule))
+        }
+    }
+
+    private fun codeToYmdImpl(text: String, rule: Int): String {
         val v = fromOrd(ordOf(fromCode(text, rule)))
         return DateCore.zpad(v[0].toLong(), 4) + DateCore.zpad(v[1].toLong(), 2) + DateCore.zpad(v[2].toLong(), 2)
     }
@@ -644,6 +1003,14 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun ymdToCode(text: String, rule: Int = ERA_RULE_LAW): String {
+        try {
+            return ymdToCodeImpl(text, rule)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_YMD_TO_CODE, arrayOf<Any?>(text, rule))
+        }
+    }
+
+    private fun ymdToCodeImpl(text: String, rule: Int): String {
         if (text.length != 8 || !isDig(text)) throw parseError("半角数字 8 けたで書いてください", DatesCalcErrorCodes.CODE_DIGITS)
         val y = text.substring(0, 4).toInt()
         val m = text.substring(4, 6).toInt()
@@ -659,6 +1026,14 @@ object DateCalc {
      */
     @JvmStatic
     fun formatWithRule(date: LocalDate, style: Int, rule: Int): String {
+        try {
+            return formatWithRuleImpl(date, style, rule)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_WAREKI_FORMAT_WITH_RULE, arrayOf<Any?>(date, style, rule))
+        }
+    }
+
+    private fun formatWithRuleImpl(date: LocalDate, style: Int, rule: Int): String {
         val n = ordOf(date)
         DateCore.eraOfOrd(n) // 1873〜2099 年の外は RANGE（style・rule より先）
         if (style < 0 || style > 3) throw invalid("style は 0〜3 です", ComErrorCodes.BAD_ENUM)
@@ -678,6 +1053,14 @@ object DateCalc {
     /** 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）。 */
     @JvmStatic
     fun etoOfYear(year: Int): String {
+        try {
+            return etoOfYearImpl(year)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ETO_OF_YEAR, arrayOf<Any?>(year))
+        }
+    }
+
+    private fun etoOfYearImpl(year: Int): String {
         needYear(year.toLong())
         val i = Math.floorMod(year - 4, 60) // 4 年が甲子
         return STEMS.substring(i % 10, i % 10 + 1) + BRANCHES.substring(i % 12, i % 12 + 1)
@@ -686,6 +1069,14 @@ object DateCalc {
     /** 日の干支（60 日の周期。2000-01-01 は戊午）。 */
     @JvmStatic
     fun etoOfDay(date: LocalDate): String {
+        try {
+            return etoOfDayImpl(date)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_CALC_ETO_OF_DAY, arrayOf<Any?>(date))
+        }
+    }
+
+    private fun etoOfDayImpl(date: LocalDate): String {
         val n = ordOf(date)
         val i = (n + 1721425 + 49) % 60 // 通日 + 1721425 = ユリウス通日。(JDN + 49) mod 60 が 0 なら甲子
         return STEMS.substring(i % 10, i % 10 + 1) + BRANCHES.substring(i % 12, i % 12 + 1)
@@ -694,6 +1085,14 @@ object DateCalc {
     /** 基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる）。 */
     @JvmStatic
     fun schoolGrade(birth: LocalDate, on: LocalDate): Int {
+        try {
+            return schoolGradeImpl(birth, on)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesCalcErrorCodes.LOOK_AGES_SCHOOL_GRADE, arrayOf<Any?>(birth, on))
+        }
+    }
+
+    private fun schoolGradeImpl(birth: LocalDate, on: LocalDate): Int {
         val b = ordOf(birth)
         val o = ordOf(on)
         if (o < b) throw invalid("基準日が生年月日より前です", DateErrorCodes.BASE_BEFORE_BIRTH)

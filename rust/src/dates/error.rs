@@ -77,6 +77,8 @@ impl DateError {
     }
 }
 
+crate::com_error_detail::impl_look!(DateError);
+
 impl fmt::Display for DateError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}: {}", self.kind.name(), self.message)

@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\Tsugo;
 
 use MileageTechno\HikariKit\Nayose\Nayose;
 use MileageTechno\HikariKit\Tsugo\ErrorCodes as TsugoErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Tsugo\ErrorCodes as LookCodes;
 
 /**
  * 2 つの表の突合。仕様は docs/tsugo.md。浮動小数点は使わない。
@@ -201,109 +203,115 @@ final class Matcher
      */
     public static function reconcile(array $left, array $right, string $spec): array
     {
-        $sp = self::parseSpec($spec);
-        $left = array_values($left);
-        $right = array_values($right);
-        foreach ([0 => $left, 1 => $right] as $side => $tbl) {
-            if (!$tbl) {
-                continue;
-            }
-            $width = 0;
-            foreach ($tbl as $r) {
-                $width = max($width, count($r));
-            }
-            foreach ($sp['keys'] as $k) {
-                if ($k[$side] > $width) {
-                    throw new HikariKitTsugoException('列の番号が表の幅を超えています', TsugoErrorCodes::COLUMN_BEYOND_WIDTH);
+        $lookLeft = $left;
+        $lookRight = $right;
+        try {
+            $sp = self::parseSpec($spec);
+            $left = array_values($left);
+            $right = array_values($right);
+            foreach ([0 => $left, 1 => $right] as $side => $tbl) {
+                if (!$tbl) {
+                    continue;
                 }
-            }
-            foreach ($sp['cmps'] as $c) {
-                if ($c[$side] > $width) {
-                    throw new HikariKitTsugoException('列の番号が表の幅を超えています', TsugoErrorCodes::COLUMN_BEYOND_WIDTH);
+                $width = 0;
+                foreach ($tbl as $r) {
+                    $width = max($width, count($r));
                 }
-            }
-        }
-        $lkeys = [];
-        $rkeys = [];
-        $lby = [];
-        $rby = [];
-        foreach ($left as $i => $row) {
-            $k = self::keyOf($row, $sp, 0);
-            $lkeys[$i] = $k;
-            if ($k !== null) {
-                $lby[$k][] = $i + 1;
-            }
-        }
-        foreach ($right as $j => $row) {
-            $k = self::keyOf($row, $sp, 1);
-            $rkeys[$j] = $k;
-            if ($k !== null) {
-                $rby[$k][] = $j + 1;
-            }
-        }
-        $pairs = [];
-        $usedRight = [];
-        foreach ($lby as $key => $ls) {
-            if (!isset($rby[$key])) {
-                continue;
-            }
-            $rs = $rby[$key];
-            $chosen = [];
-            if (!$sp['best']) {
-                $m = min(count($ls), count($rs));
-                for ($t = 0; $t < $m; $t++) {
-                    $chosen[] = self::evaluate($left[$ls[$t] - 1], $right[$rs[$t] - 1], $sp, $ls[$t], $rs[$t]);
-                }
-            } else {
-                $all = [];
-                foreach ($ls as $l) {
-                    foreach ($rs as $r) {
-                        $all[] = self::evaluate($left[$l - 1], $right[$r - 1], $sp, $l, $r);
+                foreach ($sp['keys'] as $k) {
+                    if ($k[$side] > $width) {
+                        throw new HikariKitTsugoException('列の番号が表の幅を超えています', TsugoErrorCodes::COLUMN_BEYOND_WIDTH);
                     }
                 }
-                usort($all, function ($a, $b) {
-                    if ($a['cost'] !== $b['cost']) {
-                        return $a['cost'] < $b['cost'] ? -1 : 1;
-                    }
-                    if ($a['left'] !== $b['left']) {
-                        return $a['left'] < $b['left'] ? -1 : 1;
-                    }
-                    return $a['right'] <=> $b['right'];
-                });
-                $ul = [];
-                $ur = [];
-                foreach ($all as $ev) {
-                    if (!isset($ul[$ev['left']]) && !isset($ur[$ev['right']])) {
-                        $ul[$ev['left']] = true;
-                        $ur[$ev['right']] = true;
-                        $chosen[] = $ev;
+                foreach ($sp['cmps'] as $c) {
+                    if ($c[$side] > $width) {
+                        throw new HikariKitTsugoException('列の番号が表の幅を超えています', TsugoErrorCodes::COLUMN_BEYOND_WIDTH);
                     }
                 }
             }
-            foreach ($chosen as $ev) {
-                $pairs[$ev['left']] = $ev;
-                $usedRight[$ev['right']] = true;
+            $lkeys = [];
+            $rkeys = [];
+            $lby = [];
+            $rby = [];
+            foreach ($left as $i => $row) {
+                $k = self::keyOf($row, $sp, 0);
+                $lkeys[$i] = $k;
+                if ($k !== null) {
+                    $lby[$k][] = $i + 1;
+                }
             }
-        }
-        $out = [];
-        for ($i = 1; $i <= count($left); $i++) {
-            if ($lkeys[$i - 1] === null) {
-                $out[] = new MatchRow('BAD', $i, 0, '');
-            } elseif (isset($pairs[$i])) {
-                $ev = $pairs[$i];
-                $out[] = new MatchRow($ev['status'], $i, $ev['right'], implode(',', $ev['cols']));
-            } else {
-                $out[] = new MatchRow('LEFT', $i, 0, '');
+            foreach ($right as $j => $row) {
+                $k = self::keyOf($row, $sp, 1);
+                $rkeys[$j] = $k;
+                if ($k !== null) {
+                    $rby[$k][] = $j + 1;
+                }
             }
-        }
-        for ($j = 1; $j <= count($right); $j++) {
-            if ($rkeys[$j - 1] === null) {
-                $out[] = new MatchRow('BAD', 0, $j, '');
-            } elseif (!isset($usedRight[$j])) {
-                $out[] = new MatchRow('RIGHT', 0, $j, '');
+            $pairs = [];
+            $usedRight = [];
+            foreach ($lby as $key => $ls) {
+                if (!isset($rby[$key])) {
+                    continue;
+                }
+                $rs = $rby[$key];
+                $chosen = [];
+                if (!$sp['best']) {
+                    $m = min(count($ls), count($rs));
+                    for ($t = 0; $t < $m; $t++) {
+                        $chosen[] = self::evaluate($left[$ls[$t] - 1], $right[$rs[$t] - 1], $sp, $ls[$t], $rs[$t]);
+                    }
+                } else {
+                    $all = [];
+                    foreach ($ls as $l) {
+                        foreach ($rs as $r) {
+                            $all[] = self::evaluate($left[$l - 1], $right[$r - 1], $sp, $l, $r);
+                        }
+                    }
+                    usort($all, function ($a, $b) {
+                        if ($a['cost'] !== $b['cost']) {
+                            return $a['cost'] < $b['cost'] ? -1 : 1;
+                        }
+                        if ($a['left'] !== $b['left']) {
+                            return $a['left'] < $b['left'] ? -1 : 1;
+                        }
+                        return $a['right'] <=> $b['right'];
+                    });
+                    $ul = [];
+                    $ur = [];
+                    foreach ($all as $ev) {
+                        if (!isset($ul[$ev['left']]) && !isset($ur[$ev['right']])) {
+                            $ul[$ev['left']] = true;
+                            $ur[$ev['right']] = true;
+                            $chosen[] = $ev;
+                        }
+                    }
+                }
+                foreach ($chosen as $ev) {
+                    $pairs[$ev['left']] = $ev;
+                    $usedRight[$ev['right']] = true;
+                }
             }
+            $out = [];
+            for ($i = 1; $i <= count($left); $i++) {
+                if ($lkeys[$i - 1] === null) {
+                    $out[] = new MatchRow('BAD', $i, 0, '');
+                } elseif (isset($pairs[$i])) {
+                    $ev = $pairs[$i];
+                    $out[] = new MatchRow($ev['status'], $i, $ev['right'], implode(',', $ev['cols']));
+                } else {
+                    $out[] = new MatchRow('LEFT', $i, 0, '');
+                }
+            }
+            for ($j = 1; $j <= count($right); $j++) {
+                if ($rkeys[$j - 1] === null) {
+                    $out[] = new MatchRow('BAD', 0, $j, '');
+                } elseif (!isset($usedRight[$j])) {
+                    $out[] = new MatchRow('RIGHT', 0, $j, '');
+                }
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_MATCH_RECONCILE, [$lookLeft, $lookRight, $spec]);
         }
-        return $out;
     }
 
     /**
@@ -314,18 +322,22 @@ final class Matcher
      */
     public static function summary(array $result): string
     {
-        $counts = array_fill(0, count(self::STATUSES), 0);
-        foreach ($result as $r) {
-            $i = array_search($r->getStatus(), self::STATUSES, true);
-            if ($i === false) {
-                throw new HikariKitTsugoException('状態が不正です: ' . $r->getStatus(), TsugoErrorCodes::BAD_STATUS);
+        try {
+            $counts = array_fill(0, count(self::STATUSES), 0);
+            foreach ($result as $r) {
+                $i = array_search($r->getStatus(), self::STATUSES, true);
+                if ($i === false) {
+                    throw new HikariKitTsugoException('状態が不正です: ' . $r->getStatus(), TsugoErrorCodes::BAD_STATUS);
+                }
+                $counts[$i]++;
             }
-            $counts[$i]++;
+            $parts = [];
+            foreach (self::STATUSES as $i => $s) {
+                $parts[] = $s . ' ' . $counts[$i];
+            }
+            return implode('|', $parts);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_MATCH_SUMMARY, [$result]);
         }
-        $parts = [];
-        foreach (self::STATUSES as $i => $s) {
-            $parts[] = $s . ' ' . $counts[$i];
-        }
-        return implode('|', $parts);
     }
 }

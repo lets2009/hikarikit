@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.textcheck;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.encoding.Cp932;
@@ -143,6 +144,14 @@ public final class Kind {
     // ---------------------------------------------------------------- 文字の種類
     /** 全部が全角カタカナ（ァ〜ヺ・ー・ヽ・ヾ）。flags 1 空白（全角・半角）も許す・2 中黒（・）も許す。 */
     public static boolean isZenkakuKana(String s, int flags) {
+        try {
+            return implIsZenkakuKana(s, flags);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_ZENKAKU_KANA, new Object[] {s, flags});
+        }
+    }
+
+    private static boolean implIsZenkakuKana(String s, int flags) {
         flagsOk(flags, 3);
         if (s.isEmpty()) {
             return false;
@@ -164,6 +173,14 @@ public final class Kind {
 
     /** 全部が半角カタカナ（ｦ〜ﾟ）。flags 1 半角空白・2 ･・4 ｡ ｢ ｣ ､（0〜7）。 */
     public static boolean isHankakuKana(String s, int flags) {
+        try {
+            return implIsHankakuKana(s, flags);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_HANKAKU_KANA, new Object[] {s, flags});
+        }
+    }
+
+    private static boolean implIsHankakuKana(String s, int flags) {
         flagsOk(flags, 7);
         if (s.isEmpty()) {
             return false;
@@ -188,6 +205,14 @@ public final class Kind {
 
     /** 全部がひらがな（ぁ〜ゖ・ゝ・ゞ・ー）。flags 1 空白・2 中黒（・）。 */
     public static boolean isHiragana(String s, int flags) {
+        try {
+            return implIsHiragana(s, flags);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_HIRAGANA, new Object[] {s, flags});
+        }
+    }
+
+    private static boolean implIsHiragana(String s, int flags) {
         flagsOk(flags, 3);
         if (s.isEmpty()) {
             return false;
@@ -224,11 +249,27 @@ public final class Kind {
 
     /** 英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも。 */
     public static boolean isAlnum(String s, int width) {
+        try {
+            return implIsAlnum(s, width);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_ALNUM, new Object[] {s, width});
+        }
+    }
+
+    private static boolean implIsAlnum(String s, int width) {
         return allWidth(s, width, true);
     }
 
     /** 数字だけ。width は {@link #isAlnum} と同じ。 */
     public static boolean isDigits(String s, int width) {
+        try {
+            return implIsDigits(s, width);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_DIGITS, new Object[] {s, width});
+        }
+    }
+
+    private static boolean implIsDigits(String s, int width) {
         return allWidth(s, width, false);
     }
 
@@ -252,6 +293,14 @@ public final class Kind {
      * -1 CP932 に無い。1 文字でなければ !INVALID。
      */
     public static int jisLevel(String ch) {
+        try {
+            return implJisLevel(ch);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_JIS_LEVEL, new Object[] {ch});
+        }
+    }
+
+    private static int implJisLevel(String ch) {
         if (ch.codePointCount(0, ch.length()) != 1) {
             throw HikariKitError.invalidMsg("1 文字ではありません", TextCheckErrorCodes.NOT_ONE_CHAR);
         }
@@ -263,6 +312,14 @@ public final class Kind {
      * singleByte が true なら半角（ASCII・半角カナ）も許す。
      */
     public static boolean isJisX0208(String s, int maxLevel, boolean singleByte) {
+        try {
+            return implIsJisX0208(s, maxLevel, singleByte);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_JIS_X0208, new Object[] {s, maxLevel, singleByte});
+        }
+    }
+
+    private static boolean implIsJisX0208(String s, int maxLevel, boolean singleByte) {
         if (maxLevel != 1 && maxLevel != 2) {
             throw HikariKitError.invalidMsg("水準が不正です", TextCheckErrorCodes.BAD_LEVEL);
         }
@@ -312,6 +369,14 @@ public final class Kind {
 
     /** flags の種類の文字の最初の位置。1 制御文字・2 タブ・改行・4 ゼロ幅・向きの制御・BOM・8 私用領域（0〜15）。無ければ -1。 */
     public static long findControl(String s, int flags) {
+        try {
+            return implFindControl(s, flags);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_FIND_CONTROL, new Object[] {s, flags});
+        }
+    }
+
+    private static long implFindControl(String s, int flags) {
         flagsOk(flags, 15);
         int[] c = cps(s);
         for (int i = 0; i < c.length; i++) {
@@ -324,11 +389,27 @@ public final class Kind {
 
     /** 半角数字 3 桁＋4 桁。style 0 {@code 123-4567}・1 {@code 1234567}・2 どちらでも。実在は調べない。 */
     public static boolean isPostalCode(String s, int style) {
+        try {
+            return implIsPostalCode(s, style);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_POSTAL_CODE, new Object[] {s, style});
+        }
+    }
+
+    private static boolean implIsPostalCode(String s, int style) {
         return postalDigits(s, style) != null;
     }
 
     /** どちらの形も受けて、hyphen が true なら {@code 123-4567}、false なら {@code 1234567}。形が違えば !INVALID。 */
     public static String formatPostalCode(String s, boolean hyphen) {
+        try {
+            return implFormatPostalCode(s, hyphen);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_FORMAT_POSTAL_CODE, new Object[] {s, hyphen});
+        }
+    }
+
+    private static String implFormatPostalCode(String s, boolean hyphen) {
         String d = postalDigits(s, 2);
         if (d == null) {
             throw HikariKitError.invalidMsg("郵便番号の形ではありません", TextCheckErrorCodes.BAD_POSTAL_FORMAT);
@@ -400,6 +481,14 @@ public final class Kind {
      * 2 どちらでも。
      */
     public static boolean isKanaName(String s, int kind, int sep) {
+        try {
+            return implIsKanaName(s, kind, sep);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextCheckErrorCodes.LOOK_KIND_IS_KANA_NAME, new Object[] {s, kind, sep});
+        }
+    }
+
+    private static boolean implIsKanaName(String s, int kind, int sep) {
         if (kind < 0 || kind > 2 || sep < 0 || sep > 2) {
             throw HikariKitError.invalidMsg("種類・区切りの番号が不正です", ComErrorCodes.BAD_ENUM);
         }

@@ -13,6 +13,11 @@ Namespace MileageTechno.HikariKit.Text
         ''' <summary>同じ種類の略語が 2 回あります</summary>
         Public Const DuplicateAbbreviation As String = "HK-TEXT-0002"
 
+        ' エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        Friend Const LookZenginToZengin As String = "input,ext=|HK-TEXT-0001=0"
+        Friend Const LookZenginToZenginBytes As String = "input,ext=|HK-TEXT-0001=0"
+        Friend Const LookZenginAccountName As String = "input,ext=|HK-TEXT-0001=0 HK-TEXT-0002=0"
+
     End Module
 
 End Namespace

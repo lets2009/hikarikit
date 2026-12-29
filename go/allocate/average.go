@@ -4,6 +4,7 @@ import (
 	"math/big"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const qtyScale = 3 // 在庫の数量は小数点以下 3 桁まで
@@ -79,6 +80,15 @@ func payOut(qOut, qAll, aAll, price *big.Int, ps, mode int) *big.Int {
 // AverageWeighted は Σ(単価×数量) ÷ Σ数量。単価・数量は小数の文字列の一覧（全体 12 桁・小数点以下 6 桁まで）で同じ件数・0 以上。
 // 件数 0・不一致・scale が 0〜6 の外・数量の合計 0 は !INVALID。結果は小数点以下 scale 桁の文字列（10^18 以上は !RANGE）。
 func AverageWeighted(prices, quantities []string, scale, rounding int) (r string, err error) {
+	r, err = averageWeightedRaw(prices, quantities, scale, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookAverageWeighted, prices, quantities, scale, rounding)
+	}
+	return
+}
+
+// averageWeightedRaw は AverageWeighted の本体（エラーの文に「見る引数」を付ける前）。
+func averageWeightedRaw(prices, quantities []string, scale, rounding int) (r string, err error) {
 	defer bz.Catch(&err)
 	checkEnum(rounding, 4)
 	pr := parseDecList(prices, 12, 6)
@@ -123,6 +133,15 @@ func AverageWeighted(prices, quantities []string, scale, rounding int) (r string
 // AverageMoving は移動平均法の在庫の推移。rows は ["I", 数量, 受入金額]（受入）と ["O", 数量]（払出）の表。
 // 結果の各行は [在庫数量, 在庫金額, 平均単価, 払出金額]（文字列）。在庫数量・在庫金額が 10^15 以上は !RANGE。
 func AverageMoving(rows [][]string, priceScale, rounding int) (r [][]string, err error) {
+	r, err = averageMovingRaw(rows, priceScale, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookAverageMoving, rows, priceScale, rounding)
+	}
+	return
+}
+
+// averageMovingRaw は AverageMoving の本体（エラーの文に「見る引数」を付ける前）。
+func averageMovingRaw(rows [][]string, priceScale, rounding int) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	checkEnum(rounding, 4)
 	needItems(len(rows))
@@ -160,6 +179,15 @@ func AverageMoving(rows [][]string, priceScale, rounding int) (r [][]string, err
 
 // AverageTotal は総平均法。rows は ["I", 数量, 金額] の表（期首の繰越も I）。結果は [平均単価, 払出金額, 期末数量, 期末金額]（文字列）。
 func AverageTotal(rows [][]string, issueQty string, priceScale, rounding int) (r []string, err error) {
+	r, err = averageTotalRaw(rows, issueQty, priceScale, rounding)
+	if err != nil {
+		err = comcodes.Look(err, lookAverageTotal, rows, issueQty, priceScale, rounding)
+	}
+	return
+}
+
+// averageTotalRaw は AverageTotal の本体（エラーの文に「見る引数」を付ける前）。
+func averageTotalRaw(rows [][]string, issueQty string, priceScale, rounding int) (r []string, err error) {
 	defer bz.Catch(&err)
 	checkEnum(rounding, 4)
 	needItems(len(rows))

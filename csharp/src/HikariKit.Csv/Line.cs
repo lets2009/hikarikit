@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using MileageTechno.HikariKit.Bizcore;
@@ -10,7 +11,14 @@ namespace MileageTechno.HikariKit.Csv
         /// <summary>項目を書く（区切り・<c>"</c>・CR・LF を含むときは <c>"</c> で囲み、中の <c>"</c> は 2 つにする）</summary>
         public static string QuoteField(string s, int delim, int mode)
         {
-            return Core.Quote(s, Core.Delim(delim), mode);
+            try
+            {
+                return Core.Quote(s, Core.Delim(delim), mode);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, CsvErrorCodes.LookLineQuoteField, new object[] { s, delim, mode }))
+            {
+                throw;
+            }
         }
 
         /// <summary>表計算で式として実行されうる先頭（<c>= + - @</c> タブ CR）の前に <c>'</c> を付ける。allowNumbers なら <c>-12.5</c> のような数はそのまま</summary>
@@ -27,25 +35,39 @@ namespace MileageTechno.HikariKit.Csv
         /// <summary>1 件の CSV 文字列 → 1 行だけの表。ちょうど 1 件でなければ !PARSE</summary>
         public static List<string[]> ParseRecord(string text, int delim)
         {
-            char d = Core.Delim(delim);
-            List<string[]> recs = Core.ParseRecords(text, d);
-            if (recs.Count != 1) throw Fail.Parse("1 件ではありません", null, CsvErrorCodes.NotOneRecord);
-            return recs;
+            try
+            {
+                char d = Core.Delim(delim);
+                List<string[]> recs = Core.ParseRecords(text, d);
+                if (recs.Count != 1) throw Fail.Parse("1 件ではありません", null, CsvErrorCodes.NotOneRecord);
+                return recs;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, CsvErrorCodes.LookLineParseRecord, new object[] { text, delim }))
+            {
+                throw;
+            }
         }
 
         /// <summary>1 行だけの表 → 1 件の CSV 文字列（行が 1 つでなければ !INVALID）</summary>
         public static string FormatRecord(IList<string[]> table, int delim, int mode)
         {
-            char d = Core.Delim(delim);
-            if (table.Count != 1) throw Fail.Invalid(null, "1 行ではありません", CsvErrorCodes.NotOneRow);
-            var sb = new StringBuilder();
-            string[] row = table[0];
-            for (int i = 0; i < row.Length; i++)
+            try
             {
-                if (i > 0) sb.Append(d);
-                sb.Append(Core.Quote(row[i], d, mode));
+                char d = Core.Delim(delim);
+                if (table.Count != 1) throw Fail.Invalid(null, "1 行ではありません", CsvErrorCodes.NotOneRow);
+                var sb = new StringBuilder();
+                string[] row = table[0];
+                for (int i = 0; i < row.Length; i++)
+                {
+                    if (i > 0) sb.Append(d);
+                    sb.Append(Core.Quote(row[i], d, mode));
+                }
+                return sb.ToString();
             }
-            return sb.ToString();
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, CsvErrorCodes.LookLineFormatRecord, new object[] { table, delim, mode }))
+            {
+                throw;
+            }
         }
     }
 }

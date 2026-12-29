@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 
 namespace MileageTechno.HikariKit.Number
@@ -18,16 +19,23 @@ namespace MileageTechno.HikariKit.Number
         /// <param name="body">先頭 11 桁</param>
         public static int MyNumberCheckDigit(string body)
         {
-            RequireDigits(body, 11, "個人番号の先頭 11 桁");
-            int sum = 0;
-            for (int n = 1; n <= 11; n++)
+            try
             {
-                int p = body[11 - n] - '0';
-                int q = n <= 6 ? n + 1 : n - 5;
-                sum += p * q;
+                RequireDigits(body, 11, "個人番号の先頭 11 桁");
+                int sum = 0;
+                for (int n = 1; n <= 11; n++)
+                {
+                    int p = body[11 - n] - '0';
+                    int q = n <= 6 ? n + 1 : n - 5;
+                    sum += p * q;
+                }
+                int r = sum % 11;
+                return r <= 1 ? 0 : 11 - r;
             }
-            int r = sum % 11;
-            return r <= 1 ? 0 : 11 - r;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumberErrorCodes.LookCheckDigitsMyNumberCheckDigit, new object[] { body }))
+            {
+                throw;
+            }
         }
 
         /// <summary>個人番号（12 桁）として正しいか</summary>
@@ -42,14 +50,21 @@ namespace MileageTechno.HikariKit.Number
         /// <param name="body">基礎番号 12 桁</param>
         public static int CorporateNumberCheckDigit(string body)
         {
-            RequireDigits(body, 12, "法人番号の基礎番号 12 桁");
-            int sum = 0;
-            for (int n = 1; n <= 12; n++)
+            try
             {
-                int p = body[12 - n] - '0';
-                sum += p * (n % 2 == 1 ? 1 : 2);
+                RequireDigits(body, 12, "法人番号の基礎番号 12 桁");
+                int sum = 0;
+                for (int n = 1; n <= 12; n++)
+                {
+                    int p = body[12 - n] - '0';
+                    sum += p * (n % 2 == 1 ? 1 : 2);
+                }
+                return 9 - sum % 9;
             }
-            return 9 - sum % 9;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumberErrorCodes.LookCheckDigitsCorporateNumberCheckDigit, new object[] { body }))
+            {
+                throw;
+            }
         }
 
         /// <summary>法人番号（13 桁）として正しいか</summary>
@@ -70,19 +85,26 @@ namespace MileageTechno.HikariKit.Number
         /// <param name="body">検査用数字を除いた 7・11・12・13 桁</param>
         public static int GtinCheckDigit(string body)
         {
-            RequireDigits(body, -1, "GTIN");
-            int len = body.Length;
-            if (len != 7 && len != 11 && len != 12 && len != 13)
+            try
             {
-                throw new HikariKitNumberException("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: " + len, NumberErrorCodes.BadGtinLength);
+                RequireDigits(body, -1, "GTIN");
+                int len = body.Length;
+                if (len != 7 && len != 11 && len != 12 && len != 13)
+                {
+                    throw new HikariKitNumberException("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）", NumberErrorCodes.BadGtinLength);
+                }
+                int sum = 0;
+                for (int n = 1; n <= len; n++)
+                {
+                    int p = body[len - n] - '0';
+                    sum += p * (n % 2 == 1 ? 3 : 1);
+                }
+                return (10 - sum % 10) % 10;
             }
-            int sum = 0;
-            for (int n = 1; n <= len; n++)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumberErrorCodes.LookCheckDigitsGtinCheckDigit, new object[] { body }))
             {
-                int p = body[len - n] - '0';
-                sum += p * (n % 2 == 1 ? 3 : 1);
+                throw;
             }
-            return (10 - sum % 10) % 10;
         }
 
         /// <summary>GTIN（8・12・13・14 桁）として正しいか</summary>
@@ -105,23 +127,30 @@ namespace MileageTechno.HikariKit.Number
         /// <summary>Luhn（クレジットカード番号など）の検査用数字。body は 1 桁以上</summary>
         public static int LuhnCheckDigit(string body)
         {
-            RequireDigits(body, -1, "Luhn");
-            int len = body.Length;
-            int sum = 0;
-            for (int n = 1; n <= len; n++)
+            try
             {
-                int x = body[len - n] - '0';
-                if (n % 2 == 1)
+                RequireDigits(body, -1, "Luhn");
+                int len = body.Length;
+                int sum = 0;
+                for (int n = 1; n <= len; n++)
                 {
-                    x *= 2;
-                    if (x > 9)
+                    int x = body[len - n] - '0';
+                    if (n % 2 == 1)
                     {
-                        x -= 9;
+                        x *= 2;
+                        if (x > 9)
+                        {
+                            x -= 9;
+                        }
                     }
+                    sum += x;
                 }
-                sum += x;
+                return (10 - sum % 10) % 10;
             }
-            return (10 - sum % 10) % 10;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumberErrorCodes.LookCheckDigitsLuhnCheckDigit, new object[] { body }))
+            {
+                throw;
+            }
         }
 
         /// <summary>Luhn で正しいか（2 桁以上）</summary>
@@ -193,7 +222,7 @@ namespace MileageTechno.HikariKit.Number
         {
             if (!IsDigits(s, len))
             {
-                throw new HikariKitNumberException(what + "は半角数字" + (len >= 0 ? len + " 桁" : "") + "で指定してください: " + s, NumberErrorCodes.BadDigits);
+                throw new HikariKitNumberException(what + "は半角数字" + (len >= 0 ? len + " 桁" : "") + "で指定してください", NumberErrorCodes.BadDigits);
             }
         }
     }

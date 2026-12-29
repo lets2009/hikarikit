@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.aggregate;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.aggregate.AggUtil.pdate;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.needList;
 
@@ -43,6 +44,14 @@ public final class Age {
 
     /** 年齢の階級名（幅 width ごと「35-39」、openFrom 以上は「65+」。openFrom 0 はまとめない）。 */
     public static String ageBand(int age, int width, int openFrom) {
+        try {
+            return implAgeBand(age, width, openFrom);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_AGE_AGE_BAND, new Object[] {age, width, openFrom});
+        }
+    }
+
+    private static String implAgeBand(int age, int width, int openFrom) {
         if (age < 0) {
             throw HikariKitError.invalidMsg("年齢が負です", AggregateErrorCodes.AGE_NEGATIVE);
         }
@@ -59,6 +68,14 @@ public final class Age {
 
     /** 生年月日の一覧を基準日 asof の年齢で階級に分けて [階級, 人数] を返す（空の階級も補う）。 */
     public static List<List<String>> byAgeBand(List<String> births, String asof, int width, int openFrom) {
+        try {
+            return implByAgeBand(births, asof, width, openFrom);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_AGE_BY_AGE_BAND, new Object[] {births, asof, width, openFrom});
+        }
+    }
+
+    private static List<List<String>> implByAgeBand(List<String> births, String asof, int width, int openFrom) {
         List<String> bs = needList(births);
         int on = pdate(asof);
         needBand(width, openFrom);

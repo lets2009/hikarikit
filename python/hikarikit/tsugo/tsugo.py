@@ -5,6 +5,8 @@ import re
 from ..nayose import Nayose
 from . import error_codes as ec
 from .errors import HikariKitTsugoError
+from . import error_codes as ek
+from ..com_error_detail import look
 
 _KINDS = ("text", "amount", "date", "number")
 _STATUSES = ("MATCH", "DIFF", "LEFT", "RIGHT", "BAD")
@@ -135,6 +137,7 @@ class Match:
     """2 つの表の突合。"""
 
     @staticmethod
+    @look(ek.LOOK_MATCH_RECONCILE)
     def reconcile(left, right, spec):
         """left・right（文字列の表）を spec に従って突き合わせ、:class:`MatchRow` の並びを返す。"""
         keys, cmps, norm, mode = _parse_spec(spec)
@@ -222,12 +225,13 @@ class Match:
         return out
 
     @staticmethod
+    @look(ek.LOOK_MATCH_SUMMARY)
     def summary(result):
         """結果（:class:`MatchRow` の並び）を数えて ``MATCH 件数|DIFF 件数|LEFT 件数|RIGHT 件数|BAD 件数`` にする。"""
         counts = dict.fromkeys(_STATUSES, 0)
         for r in result:
             if r.status not in counts:
-                raise _bad("状態が不正です: " + str(r.status), ec.BAD_STATUS)
+                raise _bad("状態が不正です", ec.BAD_STATUS)
             counts[r.status] += 1
         return "|".join("%s %d" % (s, counts[s]) for s in _STATUSES)
 
@@ -236,6 +240,7 @@ class Combination:
     """合算が合う組み合わせ。"""
 
     @staticmethod
+    @look(ek.LOOK_COMBINATION_FIND)
     def find(amounts, target, spec=""):
         """amounts（金額の並び）から、合計が target（± tol）になる組み合わせを 1 つ探し、件番号（1 始まり・昇順）の並びを返す。
         見つからなければ空の並び。"""

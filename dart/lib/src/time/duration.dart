@@ -5,6 +5,7 @@ import 'time_text.dart';
 import '../bizcore/error_codes.dart';
 import '../com_error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 時間の上限（99999 時間 59 分）
 const int durMax = 5999999;
@@ -61,6 +62,15 @@ abstract final class TimeDuration {
   /// 時間の書き方（7:30・7時間30分・7時間半・7.75時間・450分。全角数字も読む）を分にする。
   /// 読めない形は !PARSE、小数が分で割り切れないものは !INVALID、99999 時間 59 分の外は !RANGE。
   static int parse(String text) {
+    try {
+      return _origParse(text);
+    } catch (lookErr) {
+      lookAt(lookErr, TimeErrorLook.durationParse, [text]);
+      rethrow;
+    }
+  }
+
+  static int _origParse(String text) {
     final v = durationMinutes(text);
     if (v > durMax) throw rangeError('時間が大きすぎます', TimeErrorCodes.durationOutOfRange);
     return v;
@@ -68,6 +78,15 @@ abstract final class TimeDuration {
 
   /// 分を時間の書き方にする。style: 0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く。0〜5,999,999 分。
   static String format(int minutes, int style) {
+    try {
+      return _origFormat(minutes, style);
+    } catch (lookErr) {
+      lookAt(lookErr, TimeErrorLook.durationFormat, [minutes, style]);
+      rethrow;
+    }
+  }
+
+  static String _origFormat(int minutes, int style) {
     if (style < 0 || style > 3) throw invalid(null, '書き方の番号が不正です', ComErrorCodes.badEnum);
     if (minutes < 0 || minutes > durMax) throw rangeError('分は 0〜5999999 です', TimeErrorCodes.durationOutOfRange);
     final h = minutes ~/ 60, m = minutes % 60;
@@ -85,6 +104,15 @@ abstract final class TimeDuration {
 
   /// 分を小数の時間にする（例: 465 分 → `7.75`）。[digits] は小数点以下の桁数（0〜4）、[mode] は端数処理（0〜3）。
   static String toDecimal(int minutes, int digits, int mode) {
+    try {
+      return _origToDecimal(minutes, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, TimeErrorLook.durationToDecimal, [minutes, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String _origToDecimal(int minutes, int digits, int mode) {
     checkRoundMode(mode);
     if (digits < 0 || digits > 4) throw invalid(null, '桁数は 0〜4 です', TimeErrorCodes.badDecimalDigits);
     if (minutes < 0 || minutes > durMax) throw rangeError('分は 0〜5999999 です', TimeErrorCodes.durationOutOfRange);
@@ -96,6 +124,15 @@ abstract final class TimeDuration {
 
   /// 小数の時間（`7.75`。全角数字も読む）を分にする。小数点以下は 4 桁まで。
   static int fromDecimal(String text, int mode) {
+    try {
+      return _origFromDecimal(text, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, TimeErrorLook.durationFromDecimal, [text, mode]);
+      rethrow;
+    }
+  }
+
+  static int _origFromDecimal(String text, int mode) {
     checkRoundMode(mode);
     final s = readText(text);
     final di = s.indexOf('.');
@@ -111,6 +148,15 @@ abstract final class TimeDuration {
 
   /// `H:MM:SS` を秒にする（全角数字も読む）。読めない形は !PARSE、分・秒が 60 以上は !INVALID。
   static int hmsToSeconds(String text) {
+    try {
+      return _origHmsToSeconds(text);
+    } catch (lookErr) {
+      lookAt(lookErr, TimeErrorLook.durationHmsToSeconds, [text]);
+      rethrow;
+    }
+  }
+
+  static int _origHmsToSeconds(String text) {
     final s = readText(text);
     final parts = s.split(':');
     if (parts.length != 3) throw parseError('読み取れません', null, TimeErrorCodes.unreadable);
@@ -124,12 +170,30 @@ abstract final class TimeDuration {
 
   /// 秒を `H:MM:SS` にする。0〜359,999,999 秒の外は !RANGE。
   static String secondsToHms(int seconds) {
+    try {
+      return _origSecondsToHms(seconds);
+    } catch (lookErr) {
+      lookAt(lookErr, TimeErrorLook.durationSecondsToHms, [seconds]);
+      rethrow;
+    }
+  }
+
+  static String _origSecondsToHms(int seconds) {
     if (seconds < 0 || seconds > secMax) throw rangeError('秒は 0〜359999999 です', TimeErrorCodes.durationOutOfRange);
     return '${seconds ~/ 3600}:${z2(seconds ~/ 60 % 60)}:${z2(seconds % 60)}';
   }
 
   /// 分を [unit] 分（1〜1440）の単位に丸める（例: 62 分を 15 分単位で切り上げ → 75）。
   static int roundMinutes(int minutes, int unit, int mode) {
+    try {
+      return _origRoundMinutes(minutes, unit, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, TimeErrorLook.durationRoundMinutes, [minutes, unit, mode]);
+      rethrow;
+    }
+  }
+
+  static int _origRoundMinutes(int minutes, int unit, int mode) {
     checkRoundMode(mode);
     if (unit < 1 || unit > 1440) throw invalid(null, '単位は 1〜1440 分です', TimeErrorCodes.badRoundUnit);
     if (minutes < 0 || minutes > durMax) throw rangeError('分は 0〜5999999 です', TimeErrorCodes.durationOutOfRange);

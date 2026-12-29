@@ -36,4 +36,29 @@ use constant BAD_BASE_POSITION => 'HK-RATIO-0010';
 # 0000 年は扱えません
 use constant YEAR_ZERO => 'HK-RATIO-0011';
 
+
+# エラーの文に足す引数の指定（内部用。HikariKit::ComErrorDetail に渡す）
+use constant LOOK_RATE_PERCENT => 'numer,denom,unit=,digits=,mode=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-BIZ-0016=3 HK-COM-0001=2.4';
+use constant LOOK_RATE_PERCENT_T => 'ssiii';
+use constant LOOK_RATE_SHARE => 'values,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2';
+use constant LOOK_RATE_SHARE_T => 'aii';
+use constant LOOK_RATE_SHARE_FIT => 'values,digits=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-RATIO-0001=0';
+use constant LOOK_RATE_SHARE_FIT_T => 'ai';
+use constant LOOK_RATE_GROWTH => 'current,previous,digits=,mode=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-BIZ-0016=2 HK-COM-0001=3';
+use constant LOOK_RATE_GROWTH_T => 'ssii';
+use constant LOOK_RATE_ACHIEVEMENT => 'actual,target,cap,digits=,mode=|HK-BIZ-0008=0.1.2 HK-BIZ-0011=0.1.2 HK-BIZ-0016=3 HK-COM-0001=4 HK-RATIO-0001=0.1.2';
+use constant LOOK_RATE_ACHIEVEMENT_T => 'sssii';
+use constant LOOK_RATE_CONTRIBUTION => 'current,previous,kind=,digits=,mode=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-BIZ-0016=3 HK-COM-0001=2.4 HK-RATIO-0002=0.1';
+use constant LOOK_RATE_CONTRIBUTION_T => 'aaiii';
+use constant LOOK_RATE_SERIES_CHANGE => 'table,lag=,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=2 HK-COM-0001=3 HK-RATIO-0003=0 HK-RATIO-0004=0 HK-RATIO-0007=0 HK-RATIO-0008=1';
+use constant LOOK_RATE_SERIES_CHANGE_T => 'aiii';
+use constant LOOK_SERIES_MOVING_AVERAGE => 'values,window=,partial=,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=3 HK-COM-0001=2.4 HK-RATIO-0009=1';
+use constant LOOK_SERIES_MOVING_AVERAGE_T => 'aiiii';
+use constant LOOK_SERIES_CUMULATIVE => 'values|HK-BIZ-0008=0 HK-BIZ-0011=0';
+use constant LOOK_SERIES_CUMULATIVE_T => 'a';
+use constant LOOK_SERIES_CUMULATIVE_SHARE => 'values,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2';
+use constant LOOK_SERIES_CUMULATIVE_SHARE_T => 'aii';
+use constant LOOK_SERIES_INDEX => 'values,base_pos=,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=2 HK-COM-0001=3 HK-RATIO-0010=0.1';
+use constant LOOK_SERIES_INDEX_T => 'aiii';
+
 1;

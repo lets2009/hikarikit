@@ -17,4 +17,8 @@
   <ItemGroup>
     <ProjectReference Include="../HikariKit.Nayose/HikariKit.Nayose.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- エラーの文に「見る引数」を足す部品（internal）。どの分野の型も参照しない -->
+    <Compile Include="../Common/ErrorLook.cs" Link="ErrorLook.cs" />
+  </ItemGroup>
 </Project>

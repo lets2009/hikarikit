@@ -38,3 +38,19 @@ abstract final class DatesErrorCodes {
   /// その月に、指定した番目の営業日はありません
   static const String notEnoughBusinessDays = 'HK-DATE-0012';
 }
+
+/// エラーの文に足す引数の指定（内部用。公開しない。lib/hikarikit.dart の export で hide する。com_error_detail.dart の lookAt に渡す）
+abstract final class DatesErrorLook {
+  static const String warekiFormat = 'date,style=|HK-COM-0001=1 HK-COM-0002=0 HK-DATE-0003=0';
+  static const String warekiParse = 'text|HK-DATE-0006=0';
+  static const String holidaysNameOf = 'date|HK-COM-0002=0 HK-DATE-0001=0';
+  static const String holidaysIsHoliday = 'date|HK-COM-0002=0 HK-DATE-0001=0';
+  static const String businessCalendarIsBusinessDay = 'date|HK-COM-0002=0 HK-DATE-0001=0';
+  static const String businessCalendarAddBusinessDays = 'date,n=|HK-COM-0002=0 HK-DATE-0001=0.1 HK-DATE-0002=0';
+  static const String businessCalendarAdjust = 'date,mode=|HK-COM-0001=1 HK-COM-0002=0 HK-DATE-0001=0';
+  static const String businessCalendarCountBusinessDays = 'from,to|HK-COM-0002=0.1 HK-DATE-0001=0.1';
+  static const String businessCalendarPaymentDate = 'date,closing_day=,months_after=,pay_day=,mode=|HK-COM-0001=4 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0 HK-DATE-0009=1.2.3';
+  static const String businessCalendarNthBusinessDayOfMonth = 'year=,month=,n=|HK-DATE-0010=1.2 HK-DATE-0011=0 HK-DATE-0012=2';
+  static const String agesAge = 'birth,on|HK-COM-0002=0.1 HK-DATE-0007=0.1';
+  static const String agesSchoolEntryYear = 'birth|HK-COM-0002=0';
+}

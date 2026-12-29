@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.hiercode
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.ErrorKind
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
@@ -219,6 +220,14 @@ object HierCode {
     /** コードが定義に合うか。定義（spec）の誤りは例外、コードの誤りは false。 */
     @JvmStatic
     fun validate(code: String, spec: String): Boolean {
+        try {
+            return validateImpl(code, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_VALIDATE, arrayOf<Any?>(code, spec))
+        }
+    }
+
+    private fun validateImpl(code: String, spec: String): Boolean {
         val c = cfg(spec)
         try {
             parseCode(code, c)
@@ -231,6 +240,14 @@ object HierCode {
     /** 段数。 */
     @JvmStatic
     fun level(code: String, spec: String): Int {
+        try {
+            return levelImpl(code, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_LEVEL, arrayOf<Any?>(code, spec))
+        }
+    }
+
+    private fun levelImpl(code: String, spec: String): Int {
         val c = cfg(spec)
         return parseCode(code, c).size
     }
@@ -238,6 +255,14 @@ object HierCode {
     /** 段ごとの文字列。 */
     @JvmStatic
     fun segments(code: String, spec: String): List<String> {
+        try {
+            return segmentsImpl(code, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_SEGMENTS, arrayOf<Any?>(code, spec))
+        }
+    }
+
+    private fun segmentsImpl(code: String, spec: String): List<String> {
         val c = cfg(spec)
         return parseCode(code, c)
     }
@@ -245,6 +270,14 @@ object HierCode {
     /** 段ごとの文字列からコードを作る。 */
     @JvmStatic
     fun join(segments: List<String>, spec: String): String {
+        try {
+            return joinImpl(segments, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_JOIN, arrayOf<Any?>(segments, spec))
+        }
+    }
+
+    private fun joinImpl(segments: List<String>, spec: String): String {
         val c = cfg(spec)
         val segs = Scaled.needList(segments)
         if (segs.isEmpty() || segs.size > c.k) {
@@ -261,6 +294,14 @@ object HierCode {
     /** 親のコード。1 段なら null。 */
     @JvmStatic
     fun parent(code: String, spec: String): String? {
+        try {
+            return parentImpl(code, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_PARENT, arrayOf<Any?>(code, spec))
+        }
+    }
+
+    private fun parentImpl(code: String, spec: String): String? {
         val c = cfg(spec)
         val segs = parseCode(code, c)
         if (segs.size == 1) {
@@ -272,6 +313,14 @@ object HierCode {
     /** 祖先のコード（親から最上位の順）。 */
     @JvmStatic
     fun ancestors(code: String, spec: String): List<String> {
+        try {
+            return ancestorsImpl(code, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_ANCESTORS, arrayOf<Any?>(code, spec))
+        }
+    }
+
+    private fun ancestorsImpl(code: String, spec: String): List<String> {
         val c = cfg(spec)
         val segs = parseCode(code, c)
         val out = ArrayList<String>()
@@ -284,6 +333,14 @@ object HierCode {
     /** a が b の祖先か（自分自身は false）。 */
     @JvmStatic
     fun isAncestor(a: String, b: String, spec: String): Boolean {
+        try {
+            return isAncestorImpl(a, b, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_IS_ANCESTOR, arrayOf<Any?>(a, b, spec))
+        }
+    }
+
+    private fun isAncestorImpl(a: String, b: String, spec: String): Boolean {
         val c = cfg(spec)
         val sa = parseCode(a, c)
         val sb = parseCode(b, c)
@@ -306,6 +363,14 @@ object HierCode {
     /** 階層の順（親が子より先・同じ段は番号順）に並べる。同じ順のものは元の順。 */
     @JvmStatic
     fun sort(codes: List<String>, spec: String): List<String> {
+        try {
+            return sortImpl(codes, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_SORT, arrayOf<Any?>(codes, spec))
+        }
+    }
+
+    private fun sortImpl(codes: List<String>, spec: String): List<String> {
         val c = cfg(spec)
         val cs = Scaled.needList(codes)
         val keyed = ArrayList<Keyed>()
@@ -326,6 +391,14 @@ object HierCode {
     /** コードの一覧を `[コード, 親のコード（最上位なら空）]` の表にする。 */
     @JvmStatic
     fun toTable(codes: List<String>, spec: String): List<List<String>> {
+        try {
+            return toTableImpl(codes, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_TO_TABLE, arrayOf<Any?>(codes, spec))
+        }
+    }
+
+    private fun toTableImpl(codes: List<String>, spec: String): List<List<String>> {
         val c = cfg(spec)
         val cs = Scaled.needList(codes)
         val out = ArrayList<List<String>>()
@@ -345,6 +418,14 @@ object HierCode {
     /** 親子の表 `子|親|…` に、表の順の番号でコードをふる `[id, コード]`（深さ優先の順）。 */
     @JvmStatic
     fun fromTable(table: List<List<String>>, spec: String): List<List<String>> {
+        try {
+            return fromTableImpl(table, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_FROM_TABLE, arrayOf<Any?>(table, spec))
+        }
+    }
+
+    private fun fromTableImpl(table: List<List<String>>, spec: String): List<List<String>> {
         val c = cfg(spec)
         val t = Load.load(Scaled.needRows(table))
         val out = ArrayList<List<String>>()
@@ -375,6 +456,14 @@ object HierCode {
     /** parent の下の次の兄弟のコード。fill が 0 なら最大の次、1 なら空いている最小の番号。 */
     @JvmStatic
     fun nextSibling(codes: List<String>, parent: String, spec: String, fill: Int): String {
+        try {
+            return nextSiblingImpl(codes, parent, spec, fill)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, HiercodeErrorCodes.LOOK_CODE_NEXT_SIBLING, arrayOf<Any?>(codes, parent, spec, fill))
+        }
+    }
+
+    private fun nextSiblingImpl(codes: List<String>, parent: String, spec: String, fill: Int): String {
         val c = cfg(spec)
         if (fill < 0 || fill > 1) {
             throw bad("fill は 0 か 1 です", ComErrorCodes.BAD_ENUM)

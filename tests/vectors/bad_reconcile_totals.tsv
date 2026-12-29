@@ -1,0 +1,64 @@
+# ありえない値の正解表（reconcile_totals）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+reconcile_totals.total.block_hashes	a|1|z;a||z;c|2.5|z;c|1|z;a|2.5|z;b|1|z;b|1|z;b||z	4	cols=1,					!INVALID@cols
+reconcile_totals.total.block_hashes	b|1|z	0	trim=1					!INVALID
+reconcile_totals.total.block_hashes	b|1|z	2147483647	trim=1					!RANGE
+reconcile_totals.total.block_hashes	b|1|z	3						!INVALID@spec
+reconcile_totals.total.block_hashes	b|1|z	3	 trim=1					!INVALID@ trim
+reconcile_totals.total.block_hashes	b|1|z	3	trim=					!INVALID@trim
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	0	num=1					!INVALID
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1						!INVALID@spec
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	 num=1					!INVALID@ num
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	num=					!INVALID@num
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1000000	num=1					!RANGE
+reconcile_totals.total.column_hash	9999999999999999999999999999999999999999|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	num=1					!RANGE
+reconcile_totals.total.column_hash	漢|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	num=1					!INVALID@1
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	0	num=1					!INVALID
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1						!INVALID@spec
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	 num=1					!INVALID@ num
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	num=					!INVALID@num
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1000000	num=1					!RANGE
+reconcile_totals.total.column_hash_ordered	9999999999999999999999999999999999999999|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	num=1					!RANGE
+reconcile_totals.total.column_hash_ordered	漢|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	num=1					!INVALID@1
+reconcile_totals.total.column_sum	1|a|2.50;1|あ|1;4|a|1;0|a|1,000;0| a|2.50	0						!INVALID
+reconcile_totals.total.column_sum	1|a|2.50;1|あ|1;4|a|1;0|a|1,000;0| a|2.50	1000000						!RANGE
+reconcile_totals.total.column_sum	1|a|2.50;1|あ|1;4|a|1;0|a|1,000;0| a|2.50	3						!INVALID@spec
+reconcile_totals.total.column_sum	1|a|9999999999999999999999999999999999999999;1|あ|1;4|a|1;0|a|1,000;0| a|2.50	3						!RANGE
+reconcile_totals.total.column_sum	1|a|漢;1|あ|1;4|a|1;0|a|1,000;0| a|2.50	3						!INVALID@1
+reconcile_totals.total.column_sum	id|dept|amt;1|B|1,000;2|A|500.50;3|B|;4|A|△100.5	3						!INVALID@1
+reconcile_totals.total.column_sum	id|dept|amt;1|B|1,000;2|A|500.50;3|B|;4|A|△100.5	3	 header=1					!INVALID@ header
+reconcile_totals.total.column_sum	id|dept|amt;1|B|1,000;2|A|500.50;3|B|;4|A|△100.5	3	header=					!INVALID@header
+reconcile_totals.total.compare_totals	10|sum|1;2|sum|1	|sum|x						!INVALID
+reconcile_totals.total.compare_totals	|sum|1;2|sum|1	2|sum|x						!INVALID
+reconcile_totals.total.control_totals	id|amt;1|100;2|50		header=1					!INVALID@spec
+reconcile_totals.total.control_totals	id|amt;1|100;2|50	 cols=2:sum,1:hash	header=1					!INVALID@ cols
+reconcile_totals.total.control_totals	id|amt;1|100;2|50	cols=2:sum,1:has	header=1					!INVALID@cols
+reconcile_totals.total.control_totals	id|amt;1|100;2|50	cols=2:sum,1:hash						!INVALID@1
+reconcile_totals.total.control_totals	id|amt;1|100;2|50	cols=2:sum,1:hash						!INVALID@spec
+reconcile_totals.total.control_totals	id|amt;1|100;2|50	cols=2:sum,1:hash	 header=1					!INVALID@ header
+reconcile_totals.total.control_totals	id|amt;1|100;2|50	cols=2:sum,1:hash	header=					!INVALID@header
+reconcile_totals.total.control_totals	id|amt;id|amt;1|100;2|50	cols=2:sum,1:hash	header=1					!INVALID@2
+reconcile_totals.total.group_totals	a|1; a|2;a|3	0	2	trim=1				!INVALID
+reconcile_totals.total.group_totals	a|1; a|2;a|3	1	0	trim=1				!INVALID
+reconcile_totals.total.group_totals	a|1; a|2;a|3	1	1000000	trim=1				!RANGE
+reconcile_totals.total.group_totals	a|1; a|2;a|3	1	2					!INVALID@spec
+reconcile_totals.total.group_totals	a|1; a|2;a|3	1	2	 trim=1				!INVALID@ trim
+reconcile_totals.total.group_totals	a|1; a|2;a|3	1	2	trim=				!INVALID@trim
+reconcile_totals.total.group_totals	a|1; a|2;a|3	1000000	2	trim=1				!RANGE
+reconcile_totals.total.group_totals	a|9999999999999999999999999999999999999999; a|2;a|3	1	2	trim=1				!RANGE
+reconcile_totals.total.group_totals	a|漢; a|2;a|3	1	2	trim=1				!INVALID@1
+reconcile_totals.total.row_hash	 a 	 trim=1						!INVALID@ trim
+reconcile_totals.total.row_hash	 a 	trim=						!INVALID@trim
+reconcile_totals.total.row_hash	a							!INVALID@spec
+reconcile_totals.total.table_hash	a\tb|c\nd;e|f\r							!INVALID@spec
+reconcile_totals.total.table_hash	a\tb|c\nd;e|f\r	 trim=1						!INVALID@ trim
+reconcile_totals.total.table_hash	a\tb|c\nd;e|f\r	trim=						!INVALID@trim
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||							!INVALID@spec
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	 num=3						!INVALID@ num
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	num=						!INVALID@num
+reconcile_totals.total.table_hash_ordered	1|あ|9999999999999999999999999999999999999999;2|い|1000.0;3|あ| 5 ;||	num=3						!RANGE
+reconcile_totals.total.table_hash_ordered	1|あ|漢;2|い|1000.0;3|あ| 5 ;||	num=3						!INVALID@1:3
+reconcile_totals.total.unmatched_rows	4|a|1;4| a|1;2|a|1,000;3| a|;4|a|1,000	3| a|;9|z|7;4|a|1;4|a|1,000;4| a|1						!INVALID@spec
+reconcile_totals.total.unmatched_rows	id|name|amt;1|a|10;2|b|20;3|c|30;3|c|30;4|d|40	id|name|amt;1|a|10;2|b|20;3|c|30;3|c|30;4|d|40	 header=1					!INVALID@ header
+reconcile_totals.total.unmatched_rows	id|name|amt;1|a|10;2|b|20;3|c|30;3|c|30;4|d|40	id|name|amt;1|a|10;2|b|20;3|c|30;3|c|30;4|d|40	header=					!INVALID@header

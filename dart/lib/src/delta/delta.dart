@@ -2,6 +2,7 @@
 import '../bizcore/errors.dart';
 import '../migrate/migrate_core.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 class _Spec {
   List<int> key = [];
@@ -109,6 +110,15 @@ class _Ev {
 abstract final class DeltaDiff {
   /// 前後の表の差分（追加・変更の列・削除）
   static List<List<String>> diff(List<List<String>> before, List<List<String>> after, String spec) {
+    try {
+      return _origDiff(before, after, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, DeltaErrorLook.diffDiff, [before, after, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origDiff(List<List<String>> before, List<List<String>> after, String spec) {
     final (events, key) = _delta(before, after, spec);
     final out = <List<String>>[];
     for (final e in events) {
@@ -126,19 +136,55 @@ abstract final class DeltaDiff {
   }
 
   /// 追加された行
-  static List<List<String>> added(List<List<String>> before, List<List<String>> after, String spec) =>
+  static List<List<String>> added(List<List<String>> before, List<List<String>> after, String spec) {
+    try {
+      return _origAdded(before, after, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, DeltaErrorLook.diffAdded, [before, after, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origAdded(List<List<String>> before, List<List<String>> after, String spec) =>
       [for (final e in _delta(before, after, spec).$1) if (e.kind == 'A') List<String>.of(e.rb!)];
 
   /// 削除された行
-  static List<List<String>> deleted(List<List<String>> before, List<List<String>> after, String spec) =>
+  static List<List<String>> deleted(List<List<String>> before, List<List<String>> after, String spec) {
+    try {
+      return _origDeleted(before, after, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, DeltaErrorLook.diffDeleted, [before, after, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origDeleted(List<List<String>> before, List<List<String>> after, String spec) =>
       [for (final e in _delta(before, after, spec).$1) if (e.kind == 'D') List<String>.of(e.ra!)];
 
   /// 変更された行（後の姿）
-  static List<List<String>> changedRows(List<List<String>> before, List<List<String>> after, String spec) =>
+  static List<List<String>> changedRows(List<List<String>> before, List<List<String>> after, String spec) {
+    try {
+      return _origChangedRows(before, after, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, DeltaErrorLook.diffChangedRows, [before, after, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origChangedRows(List<List<String>> before, List<List<String>> after, String spec) =>
       [for (final e in _delta(before, after, spec).$1) if (e.kind == 'C') List<String>.of(e.rb!)];
 
   /// 追加・変更・削除・変更なしの件数
   static List<int> summary(List<List<String>> before, List<List<String>> after, String spec) {
+    try {
+      return _origSummary(before, after, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, DeltaErrorLook.diffSummary, [before, after, spec]);
+      rethrow;
+    }
+  }
+
+  static List<int> _origSummary(List<List<String>> before, List<List<String>> after, String spec) {
     final n = {'A': 0, 'C': 0, 'D': 0, 'U': 0};
     for (final e in _delta(before, after, spec).$1) {
       n[e.kind] = n[e.kind]! + 1;
@@ -148,6 +194,15 @@ abstract final class DeltaDiff {
 
   /// 列ごとの変更の件数
   static List<List<String>> changedColumns(List<List<String>> before, List<List<String>> after, String spec) {
+    try {
+      return _origChangedColumns(before, after, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, DeltaErrorLook.diffChangedColumns, [before, after, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origChangedColumns(List<List<String>> before, List<List<String>> after, String spec) {
     final cnt = <int, int>{};
     for (final e in _delta(before, after, spec).$1) {
       for (final c in e.ch) {
@@ -159,6 +214,15 @@ abstract final class DeltaDiff {
   }
 
   /// 前後で差分が無いか
-  static bool isSame(List<List<String>> before, List<List<String>> after, String spec) =>
+  static bool isSame(List<List<String>> before, List<List<String>> after, String spec) {
+    try {
+      return _origIsSame(before, after, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, DeltaErrorLook.diffIsSame, [before, after, spec]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsSame(List<List<String>> before, List<List<String>> after, String spec) =>
       _delta(before, after, spec).$1.every((e) => e.kind == 'U');
 }

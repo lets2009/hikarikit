@@ -5,6 +5,8 @@ from ..dates_calc._core import chk, dim, date_of, from_ord, ord_of, to_ord, ym_a
 from ..dates_calc.calc import add_months_ord
 from . import error_codes as ec
 from ._util import RENEW_LIMIT, TERM_DAYS_MAX, TERM_MONTHS_MAX, adjust_day, digits_at, need_enum, parse_calendar, squash
+from . import error_codes as ek
+from ..com_error_detail import look
 
 _KA = "かヶケカヵ箇"
 
@@ -88,6 +90,7 @@ class Contract:
     first_day（初日の扱い）: 0 開始日を初日に入れる・1 入れない（翌日から数える）。"""
 
     @staticmethod
+    @look(ek.LOOK_TERMS_CONTRACT_END)
     def contract_end(start, term, first_day):
         """開始日 start から期間 term の契約が満了する日。"""
         _need_first_day(first_day)
@@ -95,12 +98,14 @@ class Contract:
         return date_of(period_end(_first_base(ord_of(start), first_day), kind, n))
 
     @staticmethod
+    @look(ek.LOOK_TERMS_WARRANTY_END)
     def warranty_end(delivery, term):
         """引渡日 delivery の翌日から数えた保証期間の満了日。"""
         kind, n = parse_period(term)
         return date_of(period_end(chk(ord_of(delivery) + 1), kind, n))
 
     @staticmethod
+    @look(ek.LOOK_TERMS_RENEWAL_END)
     def renewal_end(start, term, n, first_day):
         """更新ごとの期間 term で n 回更新した後の満了日（n=0 は最初の期間の満了日。10,000 回まで）。"""
         _need_first_day(first_day)
@@ -115,6 +120,7 @@ class Contract:
         return date_of(e)
 
     @staticmethod
+    @look(ek.LOOK_TERMS_CURRENT_TERM)
     def current_term(start, term, on, first_day):
         """日 on を含む期間 [初日, 満了日]（開始日 start から更新を繰り返したもの）。on が start より前なら !INVALID。"""
         _need_first_day(first_day)
@@ -134,6 +140,7 @@ class Contract:
         return [date_of(frm), date_of(e)]
 
     @staticmethod
+    @look(ek.LOOK_TERMS_NOTICE_DEADLINE)
     def notice_deadline(base, notice, end_mode, calendar, adjust):
         """基準の日 base（満了日など）から notice（``60日``・``3か月``）さかのぼった通知の期限。
         end_mode は月の戻し方（0 月末に収める・1 あふれた日数を翌月へ・2 月末は月末へ）、休みの日は adjust で寄せる。"""

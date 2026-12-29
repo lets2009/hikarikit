@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.tsugo;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.nayose.Nayose;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -237,6 +238,14 @@ public final class Match {
      * @throws HikariKitTsugoException spec が不正、列の番号が表の幅を超えるとき
      */
     public static List<MatchRow> reconcile(List<List<String>> left, List<List<String>> right, String spec) {
+        try {
+            return implReconcile(left, right, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TsugoErrorCodes.LOOK_MATCH_RECONCILE, new Object[] {left, right, spec});
+        }
+    }
+
+    private static List<MatchRow> implReconcile(List<List<String>> left, List<List<String>> right, String spec) {
         Spec sp = parseSpec(spec);
         List<List<List<String>>> tables = Arrays.asList(left, right);
         for (int side = 0; side < 2; side++) {
@@ -359,11 +368,19 @@ public final class Match {
      * @throws HikariKitTsugoException 知らない状態があるとき
      */
     public static String summary(List<MatchRow> result) {
+        try {
+            return implSummary(result);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TsugoErrorCodes.LOOK_MATCH_SUMMARY, new Object[] {result});
+        }
+    }
+
+    private static String implSummary(List<MatchRow> result) {
         int[] counts = new int[STATUSES.size()];
         for (MatchRow r : result) {
             int i = STATUSES.indexOf(r.getStatus());
             if (i < 0) {
-                throw bad(TsugoErrorCodes.BAD_STATUS, "状態が不正です: " + r.getStatus());
+                throw bad(TsugoErrorCodes.BAD_STATUS, "状態が不正です");
             }
             counts[i]++;
         }

@@ -425,167 +425,227 @@ Namespace MileageTechno.HikariKit.DatesCalendar
 
         ''' <summary>定義を検査して決まった形に並べ直す。誤りは <see cref="HikariKitCalendarException"/>（Where に場所）</summary>
         Public Shared Function Normalize(calendar As String) As String
-            Return ParseCalendar(calendar).Text
+            Try
+                Return ParseCalendar(calendar).Text
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarNormalize, New Object() {calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>営業日か</summary>
         Public Shared Function IsBusinessDay([date] As DateTime, calendar As String) As Boolean
-            Return IsBd(ParseCalendar(calendar), DateCore.OrdOf([date]))
+            Try
+                Return IsBd(ParseCalendar(calendar), DateCore.OrdOf([date]))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarIsBusinessDay, New Object() {[date], calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>休みの理由（土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日）。営業日なら Nothing</summary>
         Public Shared Function ClosedReason([date] As DateTime, calendar As String) As String
-            Return ClosedReasonOf(ParseCalendar(calendar), DateCore.OrdOf([date]))
+            Try
+                Return ClosedReasonOf(ParseCalendar(calendar), DateCore.OrdOf([date]))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarClosedReason, New Object() {[date], calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>翌営業日（その日は含まない）</summary>
         Public Shared Function NextBusinessDay([date] As DateTime, calendar As String) As DateTime
-            Return DateCore.DateOf([Step](ParseCalendar(calendar), DateCore.OrdOf([date]), 1))
+            Try
+                Return DateCore.DateOf([Step](ParseCalendar(calendar), DateCore.OrdOf([date]), 1))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarNextBusinessDay, New Object() {[date], calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>前営業日（その日は含まない）</summary>
         Public Shared Function PrevBusinessDay([date] As DateTime, calendar As String) As DateTime
-            Return DateCore.DateOf([Step](ParseCalendar(calendar), DateCore.OrdOf([date]), -1))
+            Try
+                Return DateCore.DateOf([Step](ParseCalendar(calendar), DateCore.OrdOf([date]), -1))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarPrevBusinessDay, New Object() {[date], calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>n 営業日後（起点は数えない。n=0 は起点のまま、負なら前）</summary>
         Public Shared Function AddBusinessDays([date] As DateTime, n As Integer, calendar As String) As DateTime
-            Dim day As Long = DateCore.OrdOf([date])
-            Dim cal As Cal = ParseCalendar(calendar)
-            Dim s As Integer = If(n >= 0, 1, -1)
-            Dim count As Long = Math.Abs(CLng(n))
-            For i As Long = 0 To count - 1
-                day = [Step](cal, day, s)
-            Next
-            Return DateCore.DateOf(day)
+            Try
+                Dim day As Long = DateCore.OrdOf([date])
+                Dim cal As Cal = ParseCalendar(calendar)
+                Dim s As Integer = If(n >= 0, 1, -1)
+                Dim count As Long = Math.Abs(CLng(n))
+                For i As Long = 0 To count - 1
+                    day = [Step](cal, day, s)
+                Next
+                Return DateCore.DateOf(day)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarAddBusinessDays, New Object() {[date], n, calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>休みの日を寄せる（mode: 0 そのまま・1 翌営業日・2 前営業日・3 翌営業日（月をまたぐなら前）・4 前営業日（月をまたぐなら翌））</summary>
         Public Shared Function Adjust([date] As DateTime, mode As Integer, calendar As String) As DateTime
-            Return DateCore.DateOf(AdjustOrd(DateCore.OrdOf([date]), mode, calendar))
+            Try
+                Return DateCore.DateOf(AdjustOrd(DateCore.OrdOf([date]), mode, calendar))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarAdjust, New Object() {[date], mode, calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>両端を含む営業日数。from が後なら負</summary>
         Public Shared Function CountBusinessDays(fromDate As DateTime, toDate As DateTime, calendar As String) As Integer
-            Dim a As Integer = DateCore.OrdOf(fromDate)
-            Dim b As Integer = DateCore.OrdOf(toDate)
-            Dim cal As Cal = ParseCalendar(calendar)
-            Dim sign As Integer = 1
-            If a > b Then
-                Dim t As Integer = a
-                a = b
-                b = t
-                sign = -1
-            End If
-            Dim c As Integer = 0
-            For n As Integer = a To b
-                If IsBd(cal, n) Then c += 1
-            Next
-            Return c * sign
+            Try
+                Dim a As Integer = DateCore.OrdOf(fromDate)
+                Dim b As Integer = DateCore.OrdOf(toDate)
+                Dim cal As Cal = ParseCalendar(calendar)
+                Dim sign As Integer = 1
+                If a > b Then
+                    Dim t As Integer = a
+                    a = b
+                    b = t
+                    sign = -1
+                End If
+                Dim c As Integer = 0
+                For n As Integer = a To b
+                    If IsBd(cal, n) Then c += 1
+                Next
+                Return c * sign
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarCountBusinessDays, New Object() {fromDate, toDate, calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>両端を含む営業日の一覧。3,700 個を超えると Range</summary>
         Public Shared Function ListBusinessDays(fromDate As DateTime, toDate As DateTime, calendar As String) As List(Of DateTime)
-            Dim a As Integer = DateCore.OrdOf(fromDate)
-            Dim b As Integer = DateCore.OrdOf(toDate)
-            Dim cal As Cal = ParseCalendar(calendar)
-            Dim res As New List(Of DateTime)()
-            For n As Integer = a To b
-                If IsBd(cal, n) Then
-                    res.Add(DateCore.DateOf(n))
-                    If res.Count > DateCore.ListLimit Then Throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong)
-                End If
-            Next
-            Return res
+            Try
+                Dim a As Integer = DateCore.OrdOf(fromDate)
+                Dim b As Integer = DateCore.OrdOf(toDate)
+                Dim cal As Cal = ParseCalendar(calendar)
+                Dim res As New List(Of DateTime)()
+                For n As Integer = a To b
+                    If IsBd(cal, n) Then
+                        res.Add(DateCore.DateOf(n))
+                        If res.Count > DateCore.ListLimit Then Throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong)
+                    End If
+                Next
+                Return res
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarListBusinessDays, New Object() {fromDate, toDate, calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>休みの日と理由の表 [[YYYY-MM-DD, 理由], ...]。3,700 行を超えると Range</summary>
         Public Shared Function ListClosedDays(fromDate As DateTime, toDate As DateTime, calendar As String) As List(Of String())
-            Dim a As Integer = DateCore.OrdOf(fromDate)
-            Dim b As Integer = DateCore.OrdOf(toDate)
-            Dim cal As Cal = ParseCalendar(calendar)
-            Dim res As New List(Of String())()
-            For n As Integer = a To b
-                Dim r As String = ClosedReasonOf(cal, n)
-                If r IsNot Nothing Then
-                    res.Add(New String() {DateCore.FmtDate(n), r})
-                    If res.Count > DateCore.ListLimit Then Throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong)
-                End If
-            Next
-            Return res
+            Try
+                Dim a As Integer = DateCore.OrdOf(fromDate)
+                Dim b As Integer = DateCore.OrdOf(toDate)
+                Dim cal As Cal = ParseCalendar(calendar)
+                Dim res As New List(Of String())()
+                For n As Integer = a To b
+                    Dim r As String = ClosedReasonOf(cal, n)
+                    If r IsNot Nothing Then
+                        res.Add(New String() {DateCore.FmtDate(n), r})
+                        If res.Count > DateCore.ListLimit Then Throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong)
+                    End If
+                Next
+                Return res
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarListClosedDays, New Object() {fromDate, toDate, calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>月の営業日数</summary>
         Public Shared Function BusinessDaysInMonth(year As Integer, month As Integer, calendar As String) As Integer
-            Dim cal As Cal = ParseCalendar(calendar)
-            Dim c As Integer = 0
-            For Each n As Long In MonthDays(year, month)
-                If IsBd(cal, n) Then c += 1
-            Next
-            Return c
+            Try
+                Dim cal As Cal = ParseCalendar(calendar)
+                Dim c As Integer = 0
+                For Each n As Long In MonthDays(year, month)
+                    If IsBd(cal, n) Then c += 1
+                Next
+                Return c
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarBusinessDaysInMonth, New Object() {year, month, calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>月の n 番目の営業日（1 は月初、-1 は月末）。無ければ Invalid</summary>
         Public Shared Function NthBusinessDay(year As Integer, month As Integer, n As Integer, calendar As String) As DateTime
-            Return DateCore.DateOf(NthBd(ParseCalendar(calendar), year, month, n))
+            Try
+                Return DateCore.DateOf(NthBd(ParseCalendar(calendar), year, month, n))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarNthBusinessDay, New Object() {year, month, n, calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>月の最後の営業日</summary>
         Public Shared Function LastBusinessDay(year As Integer, month As Integer, calendar As String) As DateTime
-            Return DateCore.DateOf(NthBd(ParseCalendar(calendar), year, month, -1))
+            Try
+                Return DateCore.DateOf(NthBd(ParseCalendar(calendar), year, month, -1))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarLastBusinessDay, New Object() {year, month, calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>営業時間だけを数えて minutes 分後の日時（<c>YYYY-MM-DD HH:MM</c>）。hours は <c>09:00-12:00,13:00-18:00</c> の形</summary>
         Public Shared Function AddBusinessMinutes(datetimeText As String, minutes As Integer, hours As String, calendar As String) As String
-            Dim dt As Long() = ParseDt(datetimeText)
-            If minutes < 0 Then Throw InvalidAt(Nothing, "カレンダーの定義が不正です", DatesCalendarErrorCodes.NegativeMinutes)
-            Dim periods As List(Of Integer()) = ParseHours(hours)
-            Dim cal As Cal = ParseCalendar(calendar)
-            Dim day As Long = dt(0)
-            Dim t As Long = dt(1)
-            If Not IsBd(cal, day) Then
-                day = [Step](cal, day, 1)
-                t = 0
-            End If
-            Dim remaining As Long = minutes
-            While True
-                For Each p As Integer() In periods
-                    Dim s As Long = p(0)
-                    Dim e As Long = p(1)
-                    If e <= t Then Continue For                    ' もう終わった時間帯
-                    Dim start As Long = Math.Max(s, t)
-                    If remaining <= e - start Then Return FmtDt(day, start + remaining)
-                    remaining -= e - start
-                Next
-                day = [Step](cal, day, 1)
-                t = 0
-            End While
-            Return Nothing
+            Try
+                Dim dt As Long() = ParseDt(datetimeText)
+                If minutes < 0 Then Throw InvalidAt(Nothing, "カレンダーの定義が不正です", DatesCalendarErrorCodes.NegativeMinutes)
+                Dim periods As List(Of Integer()) = ParseHours(hours)
+                Dim cal As Cal = ParseCalendar(calendar)
+                Dim day As Long = dt(0)
+                Dim t As Long = dt(1)
+                If Not IsBd(cal, day) Then
+                    day = [Step](cal, day, 1)
+                    t = 0
+                End If
+                Dim remaining As Long = minutes
+                While True
+                    For Each p As Integer() In periods
+                        Dim s As Long = p(0)
+                        Dim e As Long = p(1)
+                        If e <= t Then Continue For                    ' もう終わった時間帯
+                        Dim start As Long = Math.Max(s, t)
+                        If remaining <= e - start Then Return FmtDt(day, start + remaining)
+                        remaining -= e - start
+                    Next
+                    day = [Step](cal, day, 1)
+                    t = 0
+                End While
+                Return Nothing
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarAddBusinessMinutes, New Object() {datetimeText, minutes, hours, calendar})
+                Throw
+            End Try
         End Function
 
         ''' <summary>2 つの日時（<c>YYYY-MM-DD HH:MM</c>）の間の営業時間（分）。from が後なら負</summary>
         Public Shared Function BusinessMinutesBetween(fromDatetime As String, toDatetime As String, hours As String, calendar As String) As Long
-            Dim a As Long() = ParseDt(fromDatetime)
-            Dim b As Long() = ParseDt(toDatetime)
-            Dim periods As List(Of Integer()) = ParseHours(hours)
-            Dim cal As Cal = ParseCalendar(calendar)
-            Dim sign As Long = 1
-            If a(0) > b(0) OrElse (a(0) = b(0) AndAlso a(1) > b(1)) Then
-                Dim tmp As Long() = a
-                a = b
-                b = tmp
-                sign = -1
-            End If
-            Dim total As Long = 0
-            For n As Long = a(0) To b(0)
-                If Not IsBd(cal, n) Then Continue For
-                Dim lo As Long = If(n = a(0), a(1), 0L)
-                Dim hi As Long = If(n = b(0), b(1), 1440L)
-                For Each p As Integer() In periods
-                    total += Math.Max(0L, Math.Min(CLng(p(1)), hi) - Math.Max(CLng(p(0)), lo))
+            Try
+                Dim a As Long() = ParseDt(fromDatetime)
+                Dim b As Long() = ParseDt(toDatetime)
+                Dim periods As List(Of Integer()) = ParseHours(hours)
+                Dim cal As Cal = ParseCalendar(calendar)
+                Dim sign As Long = 1
+                If a(0) > b(0) OrElse (a(0) = b(0) AndAlso a(1) > b(1)) Then
+                    Dim tmp As Long() = a
+                    a = b
+                    b = tmp
+                    sign = -1
+                End If
+                Dim total As Long = 0
+                For n As Long = a(0) To b(0)
+                    If Not IsBd(cal, n) Then Continue For
+                    Dim lo As Long = If(n = a(0), a(1), 0L)
+                    Dim hi As Long = If(n = b(0), b(1), 1440L)
+                    For Each p As Integer() In periods
+                        total += Math.Max(0L, Math.Min(CLng(p(1)), hi) - Math.Max(CLng(p(0)), lo))
+                    Next
                 Next
-            Next
-            Return total * sign
+                Return total * sign
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesCalendarErrorCodes.LookCalendarBusinessMinutesBetween, New Object() {fromDatetime, toDatetime, hours, calendar})
+                Throw
+            End Try
         End Function
 
     End Class

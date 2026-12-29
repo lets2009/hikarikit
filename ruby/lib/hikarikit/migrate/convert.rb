@@ -241,6 +241,9 @@ module HikariKit
       # 値を 1 つ、名前で選んだ変換にかける
       def value(text, kind, params)
         convert_value(text, kind, params)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CONVERT_VALUE, [text, kind, params])
+        raise
       end
 
       # 変換の種類の一覧
@@ -253,6 +256,9 @@ module HikariKit
         header, on_error = conv_opts(options)
         rules = prep_defs(defs, K.width(table))
         convert_table(table, rules, header, on_error, nil)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CONVERT_APPLY, [table, defs, options])
+        raise
       end
 
       # 変換の定義の誤りを調べる
@@ -260,6 +266,9 @@ module HikariKit
         raise B.invalid(error_code: ErrorCodes::BAD_ARGUMENT) if ncols.negative?
 
         prep_defs(defs, ncols).length
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CONVERT_CHECK_DEFS, [defs, ncols])
+        raise
       end
 
       # 変換で誤りになったセルの一覧
@@ -269,6 +278,9 @@ module HikariKit
         errs = []
         convert_table(table, rules, header, 1, errs)
         errs
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CONVERT_ERRORS, [table, defs, options])
+        raise
       end
 
       # 表の 1 列だけを変換する
@@ -298,6 +310,9 @@ module HikariKit
           out << row
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CONVERT_APPLY_COLUMN, [table, col, kind, params, options])
+        raise
       end
 
       # 桁あふれ・文字数あふれのセルを探す
@@ -341,6 +356,9 @@ module HikariKit
           end
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CONVERT_FIND_OVERFLOW, [table, limits, options])
+        raise
       end
     end
   end

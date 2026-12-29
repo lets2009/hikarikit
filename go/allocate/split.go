@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 	"mileage-techno.com/hikarikit/money"
 )
 
@@ -101,6 +102,15 @@ func byRatio(total int64, weights []int64, mode int) []int64 {
 // remainder: 0 最大剰余法・1 先頭に寄せる・2 最後に寄せる・3 四捨五入して最後で調整。
 // 重みが空・負・合計 0 は !INVALID。|total| ≥ 10^15・重みの合計 ≥ 10^15・要素 1000 超は !RANGE（3 は調整が負になっても !RANGE）。
 func SplitByRatio(total int64, weights []int64, remainder int) (r []int64, err error) {
+	r, err = splitByRatioRaw(total, weights, remainder)
+	if err != nil {
+		err = comcodes.Look(err, lookSplitByRatio, total, weights, remainder)
+	}
+	return
+}
+
+// splitByRatioRaw は SplitByRatio の本体（エラーの文に「見る引数」を付ける前）。
+func splitByRatioRaw(total int64, weights []int64, remainder int) (r []int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(remainder, remainderModes)
 	checkLongs([]int64{total})
@@ -112,6 +122,15 @@ func SplitByRatio(total int64, weights []int64, remainder int) (r []int64, err e
 // SplitEqual は total を n 等分する。remainder: 0 先頭から 1 円ずつ・1 最後から 1 円ずつ・2 先頭にまとめる・3 最後にまとめる。
 // n < 1 は !INVALID、n > 1000・|total| ≥ 10^15 は !RANGE。負の total は符号を戻す。
 func SplitEqual(total int64, n, remainder int) (r []int64, err error) {
+	r, err = splitEqualRaw(total, n, remainder)
+	if err != nil {
+		err = comcodes.Look(err, lookSplitEqual, total, n, remainder)
+	}
+	return
+}
+
+// splitEqualRaw は SplitEqual の本体（エラーの文に「見る引数」を付ける前）。
+func splitEqualRaw(total int64, n, remainder int) (r []int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(remainder, 4)
 	checkLongs([]int64{total})
@@ -177,6 +196,15 @@ func SplitDiscountShares(amounts []int64, discount int64, remainder int) (r []in
 // 明細が空・負の金額・値引きが負・値引きが合計より大きいは !INVALID。値引き 0 はそのまま返す。
 // 値引き ≥ 10^15・明細の合計 ≥ 10^15・明細 1000 超は !RANGE。
 func SplitDiscount(amounts []int64, discount int64, remainder int) (r []int64, err error) {
+	r, err = splitDiscountRaw(amounts, discount, remainder)
+	if err != nil {
+		err = comcodes.Look(err, lookSplitDiscount, amounts, discount, remainder)
+	}
+	return
+}
+
+// splitDiscountRaw は SplitDiscount の本体（エラーの文に「見る引数」を付ける前）。
+func splitDiscountRaw(amounts []int64, discount int64, remainder int) (r []int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(remainder, remainderModes)
 	checkLongs(amounts)
@@ -210,6 +238,15 @@ func SplitDiscount(amounts []int64, discount int64, remainder int) (r []int64, e
 // SplitTaxToLines は税抜の合計に 1 回だけ消費税を計算し（money の TaxOfNet）、その税を明細の税抜金額の比で配る。
 // 行は [税抜, 消費税, 税込]（文字列）。税率 0〜100 以外・明細が空・負の金額は !INVALID、合計 ≥ 10^15 は !RANGE。合計 0 なら全行 0。
 func SplitTaxToLines(nets []int64, rate, rounding, remainder int) (r [][]string, err error) {
+	r, err = splitTaxToLinesRaw(nets, rate, rounding, remainder)
+	if err != nil {
+		err = comcodes.Look(err, lookSplitTaxToLines, nets, rate, rounding, remainder)
+	}
+	return
+}
+
+// splitTaxToLinesRaw は SplitTaxToLines の本体（エラーの文に「見る引数」を付ける前）。
+func splitTaxToLinesRaw(nets []int64, rate, rounding, remainder int) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	checkEnum(rounding, 4)
 	checkEnum(remainder, remainderModes)

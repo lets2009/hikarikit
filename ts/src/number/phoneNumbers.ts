@@ -9,6 +9,7 @@ import { normalize } from './checkDigits.js';
 import { HikariKitNumberError } from './error.js';
 import { RULES as RULES_TEXT } from './phoneAreaTable.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 const RULES: Map<string, number> = new Map();
 for (const r of RULES_TEXT.split(';')) {
@@ -28,35 +29,39 @@ for (const r of RULES_TEXT.split(';')) {
  * 上のどれにも当たらないものは {@link HikariKitNumberError}。
  */
 export function formatPhone(s: string): string {
-  const d = phoneDigits(s);
-  if (d === null || !d.startsWith('0')) {
-    throw invalid(s, ec.CANNOT_FORMAT_PHONE);
-  }
-  const n = d.length;
-  if (n === 11 && d.startsWith('0800')) {
-    return d.substring(0, 4) + '-' + d.substring(4, 7) + '-' + d.substring(7);
-  }
-  if (n === 11) {
-    const p3 = d.substring(0, 3);
-    if (p3 === '070' || p3 === '080' || p3 === '090' || p3 === '060' || p3 === '050' || p3 === '020') {
-      return p3 + '-' + d.substring(3, 7) + '-' + d.substring(7);
+  try {
+    const d = phoneDigits(s);
+    if (d === null || !d.startsWith('0')) {
+      throw invalid(s, ec.CANNOT_FORMAT_PHONE);
     }
-  }
-  if (n === 10) {
-    const p4 = d.substring(0, 4);
-    if (p4 === '0120' || p4 === '0570' || p4 === '0990' || p4 === '0180') {
-      return p4 + '-' + d.substring(4, 7) + '-' + d.substring(7);
+    const n = d.length;
+    if (n === 11 && d.startsWith('0800')) {
+      return d.substring(0, 4) + '-' + d.substring(4, 7) + '-' + d.substring(7);
     }
-    if (d.charAt(1) !== '0') {
-      for (let k = 6; k >= 2; k--) {
-        const len = RULES.get(d.substring(0, k));
-        if (len !== undefined) {
-          return d.substring(0, len) + '-' + d.substring(len, 6) + '-' + d.substring(6);
+    if (n === 11) {
+      const p3 = d.substring(0, 3);
+      if (p3 === '070' || p3 === '080' || p3 === '090' || p3 === '060' || p3 === '050' || p3 === '020') {
+        return p3 + '-' + d.substring(3, 7) + '-' + d.substring(7);
+      }
+    }
+    if (n === 10) {
+      const p4 = d.substring(0, 4);
+      if (p4 === '0120' || p4 === '0570' || p4 === '0990' || p4 === '0180') {
+        return p4 + '-' + d.substring(4, 7) + '-' + d.substring(7);
+      }
+      if (d.charAt(1) !== '0') {
+        for (let k = 6; k >= 2; k--) {
+          const len = RULES.get(d.substring(0, k));
+          if (len !== undefined) {
+            return d.substring(0, len) + '-' + d.substring(len, 6) + '-' + d.substring(6);
+          }
         }
       }
     }
+    throw invalid(s, ec.CANNOT_FORMAT_PHONE);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_PHONE_NUMBERS_FORMAT_PHONE, [s]);
   }
-  throw invalid(s, ec.CANNOT_FORMAT_PHONE);
 }
 
 /** 電話番号として整形できれば true（null・undefined は false） */
@@ -105,33 +110,37 @@ function phoneDigits(s: unknown): string | null {
  * 7 桁でなければ {@link HikariKitNumberError}（実在するかは確かめない）。
  */
 export function formatPostalCode(s: string): string {
-  if (typeof s !== 'string') {
-    throw invalid(s, ec.CANNOT_FORMAT_POSTAL);
-  }
-  let a = 0;
-  let b = s.length;
-  while (a < b && (s.charAt(a) === ' ' || s.charAt(a) === '　')) {
-    a++;
-  }
-  while (b > a && (s.charAt(b - 1) === ' ' || s.charAt(b - 1) === '　')) {
-    b--;
-  }
-  let t = s.substring(a, b);
-  if (t.startsWith('〒')) {
-    t = t.substring(1);
-  }
-  t = normalize(t);
-  if (t.length !== 7) {
-    throw invalid(s, ec.CANNOT_FORMAT_POSTAL);
-  }
-  for (let i = 0; i < 7; i++) {
-    if (t.charAt(i) < '0' || t.charAt(i) > '9') {
+  try {
+    if (typeof s !== 'string') {
       throw invalid(s, ec.CANNOT_FORMAT_POSTAL);
     }
+    let a = 0;
+    let b = s.length;
+    while (a < b && (s.charAt(a) === ' ' || s.charAt(a) === '　')) {
+      a++;
+    }
+    while (b > a && (s.charAt(b - 1) === ' ' || s.charAt(b - 1) === '　')) {
+      b--;
+    }
+    let t = s.substring(a, b);
+    if (t.startsWith('〒')) {
+      t = t.substring(1);
+    }
+    t = normalize(t);
+    if (t.length !== 7) {
+      throw invalid(s, ec.CANNOT_FORMAT_POSTAL);
+    }
+    for (let i = 0; i < 7; i++) {
+      if (t.charAt(i) < '0' || t.charAt(i) > '9') {
+        throw invalid(s, ec.CANNOT_FORMAT_POSTAL);
+      }
+    }
+    return t.substring(0, 3) + '-' + t.substring(3);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_PHONE_NUMBERS_FORMAT_POSTAL_CODE, [s]);
   }
-  return t.substring(0, 3) + '-' + t.substring(3);
 }
 
 function invalid(s: unknown, errorCode: string | null = null): HikariKitNumberError {
-  return new HikariKitNumberError('整形できない番号です: ' + String(s), errorCode);
+  return new HikariKitNumberError('整形できない番号です', errorCode);
 }

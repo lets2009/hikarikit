@@ -6,6 +6,7 @@ import (
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
 	dc "mileage-techno.com/hikarikit/dates_calc"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // parsePeriod は 90日・90d・3か月・3m・1年・1年6か月・2週間・1週間3日 など → ('m' か 'd', 数)。
@@ -109,6 +110,15 @@ func firstBase(start, firstDay int) int {
 
 // ContractEnd は開始日 start から期間 term の契約が満了する日。firstDay（初日の扱い）: 0 開始日を初日に入れる・1 入れない（翌日から数える）。
 func ContractEnd(start time.Time, term string, firstDay int) (r time.Time, err error) {
+	r, err = contractEndRaw(start, term, firstDay)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsContractEnd, start, term, firstDay)
+	}
+	return
+}
+
+// contractEndRaw は ContractEnd の本体（エラーの文に「見る引数」を付ける前）。
+func contractEndRaw(start time.Time, term string, firstDay int) (r time.Time, err error) {
 	defer bz.Catch(&err)
 	needEnum(firstDay, 0, 1)
 	kind, n := parsePeriod(term)
@@ -117,6 +127,15 @@ func ContractEnd(start time.Time, term string, firstDay int) (r time.Time, err e
 
 // WarrantyEnd は引渡日 delivery の翌日から数えた保証期間の満了日。
 func WarrantyEnd(delivery time.Time, term string) (r time.Time, err error) {
+	r, err = warrantyEndRaw(delivery, term)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsWarrantyEnd, delivery, term)
+	}
+	return
+}
+
+// warrantyEndRaw は WarrantyEnd の本体（エラーの文に「見る引数」を付ける前）。
+func warrantyEndRaw(delivery time.Time, term string) (r time.Time, err error) {
 	defer bz.Catch(&err)
 	kind, n := parsePeriod(term)
 	return dateOf(periodEnd(chk(ordOf(delivery)+1), kind, n)), nil
@@ -124,6 +143,15 @@ func WarrantyEnd(delivery time.Time, term string) (r time.Time, err error) {
 
 // RenewalEnd は更新ごとの期間 term で n 回更新した後の満了日（n=0 は最初の期間の満了日。10,000 回まで）。
 func RenewalEnd(start time.Time, term string, n, firstDay int) (r time.Time, err error) {
+	r, err = renewalEndRaw(start, term, n, firstDay)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsRenewalEnd, start, term, n, firstDay)
+	}
+	return
+}
+
+// renewalEndRaw は RenewalEnd の本体（エラーの文に「見る引数」を付ける前）。
+func renewalEndRaw(start time.Time, term string, n, firstDay int) (r time.Time, err error) {
 	defer bz.Catch(&err)
 	needEnum(firstDay, 0, 1)
 	kind, k := parsePeriod(term)
@@ -142,6 +170,15 @@ func RenewalEnd(start time.Time, term string, n, firstDay int) (r time.Time, err
 
 // CurrentTerm は日 on を含む期間 [初日, 満了日]（開始日 start から更新を繰り返したもの）。on が start より前なら !INVALID。
 func CurrentTerm(start time.Time, term string, on time.Time, firstDay int) (r []time.Time, err error) {
+	r, err = currentTermRaw(start, term, on, firstDay)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsCurrentTerm, start, term, on, firstDay)
+	}
+	return
+}
+
+// currentTermRaw は CurrentTerm の本体（エラーの文に「見る引数」を付ける前）。
+func currentTermRaw(start time.Time, term string, on time.Time, firstDay int) (r []time.Time, err error) {
 	defer bz.Catch(&err)
 	needEnum(firstDay, 0, 1)
 	kind, k := parsePeriod(term)
@@ -166,6 +203,15 @@ func CurrentTerm(start time.Time, term string, on time.Time, firstDay int) (r []
 // NoticeDeadline は基準の日 base（満了日など）から notice（60日・3か月）さかのぼった通知の期限。
 // endMode は月の戻し方（0 月末に収める・1 あふれた日数を翌月へ・2 月末は月末へ）、休みの日は adjust で寄せる。
 func NoticeDeadline(base time.Time, notice string, endMode int, calendar string, adjust int) (r time.Time, err error) {
+	r, err = noticeDeadlineRaw(base, notice, endMode, calendar, adjust)
+	if err != nil {
+		err = comcodes.Look(err, lookTermsNoticeDeadline, base, notice, endMode, calendar, adjust)
+	}
+	return
+}
+
+// noticeDeadlineRaw は NoticeDeadline の本体（エラーの文に「見る引数」を付ける前）。
+func noticeDeadlineRaw(base time.Time, notice string, endMode int, calendar string, adjust int) (r time.Time, err error) {
 	defer bz.Catch(&err)
 	needEnum(endMode, 0, 1, 2)
 	needEnum(adjust, 0, 1, 2, 3, 4)

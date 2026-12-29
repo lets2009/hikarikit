@@ -10,6 +10,8 @@
 #include "uf_bizcore_errors.h"
 #include "uf_com_errors.h"
 #include "uf_time_errors.h"
+#include "uf_look.h"
+#include "uf_time_look.h"
 
 #define CLOCK_MAX 2879
 #define CLOCK_ADD_LIMIT 10000000LL
@@ -67,7 +69,7 @@ static char *format_clock(uf_ctx *c, long long t)
     return uf_sprintf(c, "%02lld:%02lld", t / 60, t % 60);
 }
 
-int uf_time_clock_parse(uf_err *err, const char *text, char **out)
+static int uf_time_clock_parse_body(uf_err *err, const char *text, char **out)
 {
     UF_BEGIN(c, err);
     char *s;
@@ -114,7 +116,14 @@ int uf_time_clock_parse(uf_err *err, const char *text, char **out)
     return UF_END(c, err);
 }
 
-int uf_time_clock_format(uf_err *err, const char *time, int style, char **out)
+int uf_time_clock_parse(uf_err *err, const char *text, char **out)
+{
+    int rc = uf_time_clock_parse_body(err, text, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_CLOCK_PARSE, "s", text);
+    return rc;
+}
+
+static int uf_time_clock_format_body(uf_err *err, const char *time, int style, char **out)
 {
     UF_BEGIN(c, err);
     int t, h, m;
@@ -142,7 +151,14 @@ int uf_time_clock_format(uf_err *err, const char *time, int style, char **out)
     return UF_END(c, err);
 }
 
-int uf_time_clock_to_minutes(uf_err *err, const char *time, int *out)
+int uf_time_clock_format(uf_err *err, const char *time, int style, char **out)
+{
+    int rc = uf_time_clock_format_body(err, time, style, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_CLOCK_FORMAT, "si", time, (int)style);
+    return rc;
+}
+
+static int uf_time_clock_to_minutes_body(uf_err *err, const char *time, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
@@ -150,7 +166,14 @@ int uf_time_clock_to_minutes(uf_err *err, const char *time, int *out)
     return UF_END(c, err);
 }
 
-int uf_time_clock_from_minutes(uf_err *err, long long minutes, char **out)
+int uf_time_clock_to_minutes(uf_err *err, const char *time, int *out)
+{
+    int rc = uf_time_clock_to_minutes_body(err, time, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_CLOCK_TO_MINUTES, "s", time);
+    return rc;
+}
+
+static int uf_time_clock_from_minutes_body(uf_err *err, long long minutes, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -159,7 +182,14 @@ int uf_time_clock_from_minutes(uf_err *err, long long minutes, char **out)
     return UF_END(c, err);
 }
 
-int uf_time_clock_diff_minutes(uf_err *err, const char *from_time, const char *to_time, int overnight, int *out)
+int uf_time_clock_from_minutes(uf_err *err, long long minutes, char **out)
+{
+    int rc = uf_time_clock_from_minutes_body(err, minutes, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_CLOCK_FROM_MINUTES, "l", (long long)minutes);
+    return rc;
+}
+
+static int uf_time_clock_diff_minutes_body(uf_err *err, const char *from_time, const char *to_time, int overnight, int *out)
 {
     UF_BEGIN(c, err);
     int x, y;
@@ -175,7 +205,14 @@ int uf_time_clock_diff_minutes(uf_err *err, const char *from_time, const char *t
     return UF_END(c, err);
 }
 
-int uf_time_clock_add_minutes(uf_err *err, const char *time, long long minutes, char **out)
+int uf_time_clock_diff_minutes(uf_err *err, const char *from_time, const char *to_time, int overnight, int *out)
+{
+    int rc = uf_time_clock_diff_minutes_body(err, from_time, to_time, overnight, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_CLOCK_DIFF_MINUTES, "ssB", from_time, to_time, (int)overnight);
+    return rc;
+}
+
+static int uf_time_clock_add_minutes_body(uf_err *err, const char *time, long long minutes, char **out)
 {
     UF_BEGIN(c, err);
     long long r;
@@ -189,7 +226,14 @@ int uf_time_clock_add_minutes(uf_err *err, const char *time, long long minutes, 
     return UF_END(c, err);
 }
 
-int uf_time_clock_overlap_minutes(uf_err *err, const char *a_from, const char *a_to, const char *b_from, const char *b_to, int *out)
+int uf_time_clock_add_minutes(uf_err *err, const char *time, long long minutes, char **out)
+{
+    int rc = uf_time_clock_add_minutes_body(err, time, minutes, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_CLOCK_ADD_MINUTES, "sl", time, (long long)minutes);
+    return rc;
+}
+
+static int uf_time_clock_overlap_minutes_body(uf_err *err, const char *a_from, const char *a_to, const char *b_from, const char *b_to, int *out)
 {
     UF_BEGIN(c, err);
     int x1, x2, y1, y2, hi, lo;
@@ -203,6 +247,14 @@ int uf_time_clock_overlap_minutes(uf_err *err, const char *a_from, const char *a
     lo = x1 > y1 ? x1 : y1;
     *out = hi - lo > 0 ? hi - lo : 0;
     return UF_END(c, err);
+}
+
+int uf_time_clock_overlap_minutes(uf_err *err, const char *a_from, const char *a_to, const char *b_from,
+                                  const char *b_to, int *out)
+{
+    int rc = uf_time_clock_overlap_minutes_body(err, a_from, a_to, b_from, b_to, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_CLOCK_OVERLAP_MINUTES, "ssss", a_from, a_to, b_from, b_to);
+    return rc;
 }
 
 /* ---- 時間 ---- */
@@ -257,7 +309,7 @@ static long long duration_minutes(uf_ctx *c, const char *text)
     uf_parse_code(c, UF_TIME_E_UNREADABLE, "読み取れません");
 }
 
-int uf_time_duration_parse(uf_err *err, const char *text, int *out)
+static int uf_time_duration_parse_body(uf_err *err, const char *text, int *out)
 {
     UF_BEGIN(c, err);
     long long v;
@@ -268,7 +320,14 @@ int uf_time_duration_parse(uf_err *err, const char *text, int *out)
     return UF_END(c, err);
 }
 
-int uf_time_duration_format(uf_err *err, long long minutes, int style, char **out)
+int uf_time_duration_parse(uf_err *err, const char *text, int *out)
+{
+    int rc = uf_time_duration_parse_body(err, text, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_DURATION_PARSE, "s", text);
+    return rc;
+}
+
+static int uf_time_duration_format_body(uf_err *err, long long minutes, int style, char **out)
 {
     UF_BEGIN(c, err);
     long long h, m;
@@ -288,7 +347,14 @@ int uf_time_duration_format(uf_err *err, long long minutes, int style, char **ou
     return UF_END(c, err);
 }
 
-int uf_time_duration_to_decimal(uf_err *err, long long minutes, int digits, int mode, char **out)
+int uf_time_duration_format(uf_err *err, long long minutes, int style, char **out)
+{
+    int rc = uf_time_duration_format_body(err, minutes, style, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_DURATION_FORMAT, "li", (long long)minutes, (int)style);
+    return rc;
+}
+
+static int uf_time_duration_to_decimal_body(uf_err *err, long long minutes, int digits, int mode, char **out)
 {
     UF_BEGIN(c, err);
     long long d = 1, v;
@@ -306,7 +372,14 @@ int uf_time_duration_to_decimal(uf_err *err, long long minutes, int digits, int 
     return UF_END(c, err);
 }
 
-int uf_time_duration_from_decimal(uf_err *err, const char *text, int mode, int *out)
+int uf_time_duration_to_decimal(uf_err *err, long long minutes, int digits, int mode, char **out)
+{
+    int rc = uf_time_duration_to_decimal_body(err, minutes, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_DURATION_TO_DECIMAL, "lii", (long long)minutes, (int)digits, (int)mode);
+    return rc;
+}
+
+static int uf_time_duration_from_decimal_body(uf_err *err, const char *text, int mode, int *out)
 {
     UF_BEGIN(c, err);
     char *s;
@@ -331,7 +404,14 @@ int uf_time_duration_from_decimal(uf_err *err, const char *text, int mode, int *
     return UF_END(c, err);
 }
 
-int uf_time_duration_hms_to_seconds(uf_err *err, const char *text, int *out)
+int uf_time_duration_from_decimal(uf_err *err, const char *text, int mode, int *out)
+{
+    int rc = uf_time_duration_from_decimal_body(err, text, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_DURATION_FROM_DECIMAL, "si", text, (int)mode);
+    return rc;
+}
+
+static int uf_time_duration_hms_to_seconds_body(uf_err *err, const char *text, int *out)
 {
     UF_BEGIN(c, err);
     char *s;
@@ -350,7 +430,14 @@ int uf_time_duration_hms_to_seconds(uf_err *err, const char *text, int *out)
     return UF_END(c, err);
 }
 
-int uf_time_duration_seconds_to_hms(uf_err *err, long long seconds, char **out)
+int uf_time_duration_hms_to_seconds(uf_err *err, const char *text, int *out)
+{
+    int rc = uf_time_duration_hms_to_seconds_body(err, text, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_DURATION_HMS_TO_SECONDS, "s", text);
+    return rc;
+}
+
+static int uf_time_duration_seconds_to_hms_body(uf_err *err, long long seconds, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -359,7 +446,14 @@ int uf_time_duration_seconds_to_hms(uf_err *err, long long seconds, char **out)
     return UF_END(c, err);
 }
 
-int uf_time_duration_round_minutes(uf_err *err, long long minutes, int unit, int mode, long long *out)
+int uf_time_duration_seconds_to_hms(uf_err *err, long long seconds, char **out)
+{
+    int rc = uf_time_duration_seconds_to_hms_body(err, seconds, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_DURATION_SECONDS_TO_HMS, "l", (long long)seconds);
+    return rc;
+}
+
+static int uf_time_duration_round_minutes_body(uf_err *err, long long minutes, int unit, int mode, long long *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
@@ -368,6 +462,13 @@ int uf_time_duration_round_minutes(uf_err *err, long long minutes, int unit, int
     if (minutes < 0 || minutes > DUR_MAX) uf_range_msg_code(&c, UF_TIME_E_DURATION_OUT_OF_RANGE, "分は 0〜5999999 です");
     *out = uf_bz_round_div(&c, minutes, unit, mode) * unit;
     return UF_END(c, err);
+}
+
+int uf_time_duration_round_minutes(uf_err *err, long long minutes, int unit, int mode, long long *out)
+{
+    int rc = uf_time_duration_round_minutes_body(err, minutes, unit, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_DURATION_ROUND_MINUTES, "lii", (long long)minutes, (int)unit, (int)mode);
+    return rc;
 }
 
 /* ---- 日時 ---- */
@@ -391,7 +492,7 @@ static long long parse_dt(uf_ctx *c, const char *s)
     return (long long)ord * 1440 + h * 60 + m;
 }
 
-int uf_time_datetime_add_minutes(uf_err *err, const char *datetime, long long minutes, char **out)
+static int uf_time_datetime_add_minutes_body(uf_err *err, const char *datetime, long long minutes, char **out)
 {
     UF_BEGIN(c, err);
     long long t, n, hm;
@@ -408,7 +509,14 @@ int uf_time_datetime_add_minutes(uf_err *err, const char *datetime, long long mi
     return UF_END(c, err);
 }
 
-int uf_time_datetime_diff_minutes(uf_err *err, const char *from_datetime, const char *to_datetime, long long *out)
+int uf_time_datetime_add_minutes(uf_err *err, const char *datetime, long long minutes, char **out)
+{
+    int rc = uf_time_datetime_add_minutes_body(err, datetime, minutes, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_DATETIME_ADD_MINUTES, "sl", datetime, (long long)minutes);
+    return rc;
+}
+
+static int uf_time_datetime_diff_minutes_body(uf_err *err, const char *from_datetime, const char *to_datetime, long long *out)
 {
     UF_BEGIN(c, err);
     long long a, b;
@@ -417,4 +525,11 @@ int uf_time_datetime_diff_minutes(uf_err *err, const char *from_datetime, const 
     b = parse_dt(&c, to_datetime);
     *out = b - a;
     return UF_END(c, err);
+}
+
+int uf_time_datetime_diff_minutes(uf_err *err, const char *from_datetime, const char *to_datetime, long long *out)
+{
+    int rc = uf_time_datetime_diff_minutes_body(err, from_datetime, to_datetime, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TIME_LOOK_DATETIME_DIFF_MINUTES, "ss", from_datetime, to_datetime);
+    return rc;
 }

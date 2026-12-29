@@ -4,6 +4,7 @@ library;
 import '../com_error_codes.dart';
 import '../bizcore/bizcore.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 const int _keyMax = 8;
 const int _perPageMax = 1000;
@@ -71,6 +72,15 @@ const List<String> _blankKnown = ['cols', 'mode', 'starts'];
 abstract final class Break {
   /// キーが変わる所に小計・合計の行を入れる（先頭の列は D・Sn・G の種類）
   static List<List<String>> insertTotals(List<List<String>> table, String spec) {
+    try {
+      return _origInsertTotals(table, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, ReportErrorLook.breakInsertTotals, [table, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origInsertTotals(List<List<String>> table, String spec) {
     final rows = needRows(table);
     final sp = parseSpec(spec, _breakKnown);
     final keys = _cols(sp['keys'] ?? '', 'keys');
@@ -160,6 +170,15 @@ abstract final class Break {
 
   /// 各行の切れ目の段
   static List<int> breakLevels(List<List<String>> table, String keys) {
+    try {
+      return _origBreakLevels(table, keys);
+    } catch (lookErr) {
+      lookAt(lookErr, ReportErrorLook.breakBreakLevels, [table, keys]);
+      rethrow;
+    }
+  }
+
+  static List<int> _origBreakLevels(List<List<String>> table, String keys) {
     final rows = needRows(table);
     final ks = _cols(keys, 'keys');
     if (ks.length > _keyMax) throw invalid('keys', 'キーは 8 つまでです', ReportErrorCodes.tooManyKeys);
@@ -170,6 +189,15 @@ abstract final class Break {
 
   /// キーごとの累計
   static List<String> runningTotal(List<List<String>> table, String spec) {
+    try {
+      return _origRunningTotal(table, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, ReportErrorLook.breakRunningTotal, [table, spec]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origRunningTotal(List<List<String>> table, String spec) {
     final rows = needRows(table);
     final sp = parseSpec(spec, _runKnown);
     final keys = _cols(sp['keys'] ?? '', 'keys');
@@ -256,6 +284,15 @@ int _perPage(int v) {
 abstract final class Page {
   /// 各ページの先頭の行（1 始まり）
   static List<int> breaks(List<String> kinds, int perPage, String spec) {
+    try {
+      return _origBreaks(kinds, perPage, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, ReportErrorLook.pageBreaks, [kinds, perPage, spec]);
+      rethrow;
+    }
+  }
+
+  static List<int> _origBreaks(List<String> kinds, int perPage, String spec) {
     final ks = _kinds(needList(kinds));
     final pp = _perPage(perPage);
     final sp = parseSpec(spec, _pageKnown);
@@ -264,6 +301,15 @@ abstract final class Page {
 
   /// 各行のページ番号
   static List<int> numbers(List<String> kinds, int perPage, String spec) {
+    try {
+      return _origNumbers(kinds, perPage, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, ReportErrorLook.pageNumbers, [kinds, perPage, spec]);
+      rethrow;
+    }
+  }
+
+  static List<int> _origNumbers(List<String> kinds, int perPage, String spec) {
     final ks = _kinds(needList(kinds));
     final pp = _perPage(perPage);
     final sp = parseSpec(spec, _pageKnown);
@@ -282,6 +328,15 @@ abstract final class Page {
 
   /// ページごとの繰越（ページ|前頁から|このページ|次頁へ）
   static List<List<String>> carry(List<String> amounts, List<int> pages) {
+    try {
+      return _origCarry(amounts, pages);
+    } catch (lookErr) {
+      lookAt(lookErr, ReportErrorLook.pageCarry, [amounts, pages]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origCarry(List<String> amounts, List<int> pages) {
     final items = needList(amounts);
     final ps = needList(pages);
     if (items.length != ps.length) throw invalid(null, '件数が違います', ReportErrorCodes.countMismatch);
@@ -339,6 +394,15 @@ int _needRange(int v, int lo, int hi, [String code = ComErrorCodes.badEnum]) {
 abstract final class Format {
   /// 同じ値の繰り返しを空にする
   static List<List<String>> blankRepeats(List<List<String>> table, String spec) {
+    try {
+      return _origBlankRepeats(table, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, ReportErrorLook.formatBlankRepeats, [table, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origBlankRepeats(List<List<String>> table, String spec) {
     final rows = needRows(table);
     final sp = parseSpec(spec, _blankKnown);
     final cols = _cols(sp['cols'] ?? '', 'cols');
@@ -370,10 +434,28 @@ abstract final class Format {
   }
 
   /// 表示の幅（半角 1・全角 2）
-  static int displayWidth(String text) => _width(text);
+  static int displayWidth(String text) {
+    try {
+      return _origDisplayWidth(text);
+    } catch (lookErr) {
+      lookAt(lookErr, ReportErrorLook.formatDisplayWidth, [text]);
+      rethrow;
+    }
+  }
+
+  static int _origDisplayWidth(String text) => _width(text);
 
   /// 幅にそろえる（align 0 左・1 右・2 中央。overflow 0 エラー・1 切る）
   static String fit(String text, int width, int align, int overflow) {
+    try {
+      return _origFit(text, width, align, overflow);
+    } catch (lookErr) {
+      lookAt(lookErr, ReportErrorLook.formatFit, [text, width, align, overflow]);
+      rethrow;
+    }
+  }
+
+  static String _origFit(String text, int width, int align, int overflow) {
     final w = _needRange(width, 0, 1000, ReportErrorCodes.badWidth);
     final al = _needRange(align, 0, 2);
     final ov = _needRange(overflow, 0, 1);
@@ -400,6 +482,15 @@ abstract final class Format {
 
   /// 金額の整形
   static String amount(String value, int width, int negStyle, bool comma, bool fullwidth) {
+    try {
+      return _origAmount(value, width, negStyle, comma, fullwidth);
+    } catch (lookErr) {
+      lookAt(lookErr, ReportErrorLook.formatAmount, [value, width, negStyle]);
+      rethrow;
+    }
+  }
+
+  static String _origAmount(String value, int width, int negStyle, bool comma, bool fullwidth) {
     final (m, sc) = parseDec(value);
     final w = _needRange(width, 0, 1000, ReportErrorCodes.badWidth);
     final ns = _needRange(negStyle, 0, 4);

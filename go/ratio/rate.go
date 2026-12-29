@@ -92,6 +92,15 @@ func seriesKey(s string) (int, int64) {
 
 // Percent は割合（unit 0 は百分率・1 は千分率・2 は倍率）。分母が 0 なら (空文字, false, nil)。
 func Percent(numer, denom string, unit, digits, mode int) (res string, ok bool, err error) {
+	res, ok, err = percentRaw(numer, denom, unit, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookRatePercent, numer, denom, unit, digits, mode)
+	}
+	return
+}
+
+// percentRaw は Percent の本体（エラーの文に「見る引数」を付ける前）。
+func percentRaw(numer, denom string, unit, digits, mode int) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	nm, ns := bz.ParseDec(numer)
 	dm, ds := bz.ParseDec(denom)
@@ -107,6 +116,15 @@ func Percent(numer, denom string, unit, digits, mode int) (res string, ok bool, 
 
 // Share は構成比（百分率）の一覧。合計が 0 なら (nil, false, nil)。
 func Share(values []string, digits, mode int) (res []string, ok bool, err error) {
+	res, ok, err = shareRaw(values, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookRateShare, values, digits, mode)
+	}
+	return
+}
+
+// shareRaw は Share の本体（エラーの文に「見る引数」を付ける前）。
+func shareRaw(values []string, digits, mode int) (res []string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	d, m := bz.PDigits(digits), bz.PMode(mode)
@@ -126,6 +144,15 @@ func Share(values []string, digits, mode int) (res []string, ok bool, err error)
 
 // ShareFit は合計がちょうど 100 になる構成比（最大剰余法）。合計が 0 なら (nil, false, nil)。
 func ShareFit(values []string, digits int) (res []string, ok bool, err error) {
+	res, ok, err = shareFitRaw(values, digits)
+	if err != nil {
+		err = comcodes.Look(err, lookRateShareFit, values, digits)
+	}
+	return
+}
+
+// shareFitRaw は ShareFit の本体（エラーの文に「見る引数」を付ける前）。
+func shareFitRaw(values []string, digits int) (res []string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, _ := bz.ParseDList(values, bz.NMax)
 	d := bz.PDigits(digits)
@@ -175,6 +202,15 @@ func absI(x int64) int64 {
 
 // Growth は伸び率（百分率）。前の値が 0 なら (空文字, false, nil)。
 func Growth(current, previous string, digits, mode int) (res string, ok bool, err error) {
+	res, ok, err = growthRaw(current, previous, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookRateGrowth, current, previous, digits, mode)
+	}
+	return
+}
+
+// growthRaw は Growth の本体（エラーの文に「見る引数」を付ける前）。
+func growthRaw(current, previous string, digits, mode int) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	cm, cs := bz.ParseDec(current)
 	pm, ps := bz.ParseDec(previous)
@@ -192,6 +228,15 @@ func Growth(current, previous string, digits, mode int) (res string, ok bool, er
 
 // Achievement は達成率（百分率）。cap が空でなければ上限。目標が 0 なら (空文字, false, nil)。
 func Achievement(actual, target, capStr string, digits, mode int) (res string, ok bool, err error) {
+	res, ok, err = achievementRaw(actual, target, capStr, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookRateAchievement, actual, target, capStr, digits, mode)
+	}
+	return
+}
+
+// achievementRaw は Achievement の本体（エラーの文に「見る引数」を付ける前）。
+func achievementRaw(actual, target, capStr string, digits, mode int) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	am, as := bz.ParseDec(actual)
 	tm, ts := bz.ParseDec(target)
@@ -219,6 +264,15 @@ func Achievement(actual, target, capStr string, digits, mode int) (res string, o
 
 // Contribution は寄与度（kind 0 は前の合計に対する寄与度・1 は増減の合計に対する寄与率）。分母が 0 なら (nil, false, nil)。
 func Contribution(current, previous []string, kind, digits, mode int) (res []string, ok bool, err error) {
+	res, ok, err = contributionRaw(current, previous, kind, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookRateContribution, current, previous, kind, digits, mode)
+	}
+	return
+}
+
+// contributionRaw は Contribution の本体（エラーの文に「見る引数」を付ける前）。
+func contributionRaw(current, previous []string, kind, digits, mode int) (res []string, ok bool, err error) {
 	defer bz.Catch(&err)
 	cs, sc := bz.ParseDList(current, bz.NMax)
 	ps, sp := bz.ParseDList(previous, bz.NMax)
@@ -252,6 +306,15 @@ func Contribution(current, previous []string, kind, digits, mode int) (res []str
 
 // SeriesChange は期の表（期|値）の、lag 期前との比と伸び率。結果は 期|値|lag 期前|比|伸び率 の行。
 func SeriesChange(table [][]string, lag, digits, mode int) (res [][]string, err error) {
+	res, err = seriesChangeRaw(table, lag, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookRateSeriesChange, table, lag, digits, mode)
+	}
+	return
+}
+
+// seriesChangeRaw は SeriesChange の本体（エラーの文に「見る引数」を付ける前）。
+func seriesChangeRaw(table [][]string, lag, digits, mode int) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)
@@ -305,6 +368,15 @@ func SeriesChange(table [][]string, lag, digits, mode int) (res [][]string, err 
 
 // MovingAverage は移動平均（partial 0 は窓がそろわない所を空に・1 は足りる分で平均）。
 func MovingAverage(values []string, window, partial, digits, mode int) (res []string, err error) {
+	res, err = movingAverageRaw(values, window, partial, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookSeriesMovingAverage, values, window, partial, digits, mode)
+	}
+	return
+}
+
+// movingAverageRaw は MovingAverage の本体（エラーの文に「見る引数」を付ける前）。
+func movingAverageRaw(values []string, window, partial, digits, mode int) (res []string, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	if window < 1 || window > bz.NMax {
@@ -335,6 +407,15 @@ func MovingAverage(values []string, window, partial, digits, mode int) (res []st
 
 // Cumulative は累計。
 func Cumulative(values []string) (res []string, err error) {
+	res, err = cumulativeRaw(values)
+	if err != nil {
+		err = comcodes.Look(err, lookSeriesCumulative, values)
+	}
+	return
+}
+
+// cumulativeRaw は Cumulative の本体（エラーの文に「見る引数」を付ける前）。
+func cumulativeRaw(values []string) (res []string, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	out := make([]string, 0, len(xs))
@@ -348,6 +429,15 @@ func Cumulative(values []string) (res []string, err error) {
 
 // CumulativeShare は累計の構成比（百分率）。合計が 0 なら (nil, false, nil)。
 func CumulativeShare(values []string, digits, mode int) (res []string, ok bool, err error) {
+	res, ok, err = cumulativeShareRaw(values, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookSeriesCumulativeShare, values, digits, mode)
+	}
+	return
+}
+
+// cumulativeShareRaw は CumulativeShare の本体（エラーの文に「見る引数」を付ける前）。
+func cumulativeShareRaw(values []string, digits, mode int) (res []string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	d, m := bz.PDigits(digits), bz.PMode(mode)
@@ -369,6 +459,15 @@ func CumulativeShare(values []string, digits, mode int) (res []string, ok bool, 
 
 // Index は指数（基準の位置の値を 100 とする）。基準の値が 0 なら (nil, false, nil)。
 func Index(values []string, basePos, digits, mode int) (res []string, ok bool, err error) {
+	res, ok, err = indexRaw(values, basePos, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookSeriesIndex, values, basePos, digits, mode)
+	}
+	return
+}
+
+// indexRaw は Index の本体（エラーの文に「見る引数」を付ける前）。
+func indexRaw(values []string, basePos, digits, mode int) (res []string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	if basePos < 1 {

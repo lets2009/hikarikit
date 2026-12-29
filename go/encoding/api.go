@@ -73,6 +73,15 @@ func parseMap(m string) map[rune][]rune {
 
 // ConvertApplyReplaceTable は置き換え表（U+301C=U+FF5E を ; でつなぐ。右が空なら削除）を 1 回だけ適用する。誤りは !INVALID@map:何番目。
 func ConvertApplyReplaceTable(s, replaceMap string) (r string, err error) {
+	r, err = convertApplyReplaceTableRaw(s, replaceMap)
+	if err != nil {
+		err = comcodes.Look(err, lookConvertApplyReplaceTable, s, replaceMap)
+	}
+	return
+}
+
+// convertApplyReplaceTableRaw は ConvertApplyReplaceTable の本体（エラーの文に「見る引数」を付ける前）。
+func convertApplyReplaceTableRaw(s, replaceMap string) (r string, err error) {
 	defer bz.Catch(&err)
 	mp := parseMap(replaceMap)
 	var out []rune
@@ -169,6 +178,15 @@ func Utf8Encode(s string) (r []byte, err error) {
 
 // Utf8Decode は UTF-8 のバイト列 → 文字列。最短形でない・サロゲート・U+10FFFF 超は !INVALID@不正な並びの先頭のバイト位置。BOM は残す。
 func Utf8Decode(data []byte) (r string, err error) {
+	r, err = utf8DecodeRaw(data)
+	if err != nil {
+		err = comcodes.Look(err, lookUtf8Decode, data)
+	}
+	return
+}
+
+// utf8DecodeRaw は Utf8Decode の本体（エラーの文に「見る引数」を付ける前）。
+func utf8DecodeRaw(data []byte) (r string, err error) {
 	defer bz.Catch(&err)
 	return utf8Decode(data), nil
 }
@@ -184,6 +202,15 @@ func Utf8IsValid(data []byte) (r bool, err error) {
 
 // Utf16Encode は文字列 → UTF-16 のバイト列。endian 0 ビッグ・1 リトル。bom が true なら先頭に BOM（U+FEFF）を付ける。
 func Utf16Encode(s string, endian int, bom bool) (r []byte, err error) {
+	r, err = utf16EncodeRaw(s, endian, bom)
+	if err != nil {
+		err = comcodes.Look(err, lookUtf16Encode, s, endian, bom)
+	}
+	return
+}
+
+// utf16EncodeRaw は Utf16Encode の本体（エラーの文に「見る引数」を付ける前）。
+func utf16EncodeRaw(s string, endian int, bom bool) (r []byte, err error) {
 	defer bz.Catch(&err)
 	if endian != 0 && endian != 1 {
 		panic(bz.Invalid("バイト順が不正です", comcodes.CodeBadEnum))
@@ -215,6 +242,15 @@ func Utf16Encode(s string, endian int, bom bool) (r []byte, err error) {
 // Utf16Decode は UTF-16 のバイト列 → 文字列。対のないサロゲート・奇数の長さは !INVALID@バイト位置。
 // endian 2 は先頭の BOM で判定して取り除く（無ければ !INVALID@0）。
 func Utf16Decode(d []byte, endian int) (r string, err error) {
+	r, err = utf16DecodeRaw(d, endian)
+	if err != nil {
+		err = comcodes.Look(err, lookUtf16Decode, d, endian)
+	}
+	return
+}
+
+// utf16DecodeRaw は Utf16Decode の本体（エラーの文に「見る引数」を付ける前）。
+func utf16DecodeRaw(d []byte, endian int) (r string, err error) {
 	defer bz.Catch(&err)
 	if endian < 0 || endian > 2 {
 		panic(bz.Invalid("バイト順が不正です", comcodes.CodeBadEnum))
@@ -333,6 +369,15 @@ func cp932Pieces(s string, mp map[rune][]rune) []piece {
 
 // Cp932Encode は文字列 → CP932 のバイト列。置き換え表を先に適用する。onError（変換できない文字）0 エラー（!INVALID@位置）・1 ?・2 〓・3 読み飛ばす。
 func Cp932Encode(s string, onError int, replaceMap string) (r []byte, err error) {
+	r, err = cp932EncodeRaw(s, onError, replaceMap)
+	if err != nil {
+		err = comcodes.Look(err, lookCp932Encode, s, onError, replaceMap)
+	}
+	return
+}
+
+// cp932EncodeRaw は Cp932Encode の本体（エラーの文に「見る引数」を付ける前）。
+func cp932EncodeRaw(s string, onError int, replaceMap string) (r []byte, err error) {
 	defer bz.Catch(&err)
 	if onError < 0 || onError > 3 {
 		panic(bz.Invalid("変換できない文字の扱いが不正です", comcodes.CodeBadEnum))
@@ -360,6 +405,15 @@ func Cp932Encode(s string, onError int, replaceMap string) (r []byte, err error)
 
 // Cp932FindUnconvertible は CP932 に変換できない最初の文字の位置（置き換え表を適用したあと）。無ければ -1。
 func Cp932FindUnconvertible(s, replaceMap string) (r int64, err error) {
+	r, err = cp932FindUnconvertibleRaw(s, replaceMap)
+	if err != nil {
+		err = comcodes.Look(err, lookCp932FindUnconvertible, s, replaceMap)
+	}
+	return
+}
+
+// cp932FindUnconvertibleRaw は Cp932FindUnconvertible の本体（エラーの文に「見る引数」を付ける前）。
+func cp932FindUnconvertibleRaw(s, replaceMap string) (r int64, err error) {
 	defer bz.Catch(&err)
 	mp := parseMap(replaceMap)
 	for _, p := range cp932Pieces(s, mp) {
@@ -372,6 +426,15 @@ func Cp932FindUnconvertible(s, replaceMap string) (r int64, err error) {
 
 // Cp932Decode は CP932 のバイト列 → 文字列。onError（読めないバイト）0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす。
 func Cp932Decode(d []byte, onError int) (r string, err error) {
+	r, err = cp932DecodeRaw(d, onError)
+	if err != nil {
+		err = comcodes.Look(err, lookCp932Decode, d, onError)
+	}
+	return
+}
+
+// cp932DecodeRaw は Cp932Decode の本体（エラーの文に「見る引数」を付ける前）。
+func cp932DecodeRaw(d []byte, onError int) (r string, err error) {
 	defer bz.Catch(&err)
 	if onError < 0 || onError > 2 {
 		panic(bz.Invalid("読めないバイトの扱いが不正です", comcodes.CodeBadEnum))
@@ -398,6 +461,15 @@ func Cp932Decode(d []byte, onError int) (r string, err error) {
 
 // EbcdicEncode は文字列 → EBCDIC のバイト列。ccsid は 37・290・930・939・1390・1399。onError 0 エラー（!INVALID@位置）・1 代わりの文字（3F）・2 読み飛ばす。
 func EbcdicEncode(s string, ccsid, onError int) (r []byte, err error) {
+	r, err = ebcdicEncodeRaw(s, ccsid, onError)
+	if err != nil {
+		err = comcodes.Look(err, lookEbcdicEncode, s, ccsid, onError)
+	}
+	return
+}
+
+// ebcdicEncodeRaw は EbcdicEncode の本体（エラーの文に「見る引数」を付ける前）。
+func ebcdicEncodeRaw(s string, ccsid, onError int) (r []byte, err error) {
 	defer bz.Catch(&err)
 	c := ebcdicCodec(ccsid)
 	if onError < 0 || onError > 2 {
@@ -412,6 +484,15 @@ func EbcdicEncode(s string, ccsid, onError int) (r []byte, err error) {
 
 // EbcdicDecode は EBCDIC のバイト列 → 文字列。onError 0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす。
 func EbcdicDecode(data []byte, ccsid, onError int) (r string, err error) {
+	r, err = ebcdicDecodeRaw(data, ccsid, onError)
+	if err != nil {
+		err = comcodes.Look(err, lookEbcdicDecode, data, ccsid, onError)
+	}
+	return
+}
+
+// ebcdicDecodeRaw は EbcdicDecode の本体（エラーの文に「見る引数」を付ける前）。
+func ebcdicDecodeRaw(data []byte, ccsid, onError int) (r string, err error) {
 	defer bz.Catch(&err)
 	c := ebcdicCodec(ccsid)
 	if onError < 0 || onError > 2 {
@@ -422,6 +503,15 @@ func EbcdicDecode(data []byte, ccsid, onError int) (r string, err error) {
 
 // EbcdicFindUnconvertible は変換できない最初の文字の位置。無ければ -1。
 func EbcdicFindUnconvertible(s string, ccsid int) (r int64, err error) {
+	r, err = ebcdicFindUnconvertibleRaw(s, ccsid)
+	if err != nil {
+		err = comcodes.Look(err, lookEbcdicFindUnconvertible, s, ccsid)
+	}
+	return
+}
+
+// ebcdicFindUnconvertibleRaw は EbcdicFindUnconvertible の本体（エラーの文に「見る引数」を付ける前）。
+func ebcdicFindUnconvertibleRaw(s string, ccsid int) (r int64, err error) {
 	defer bz.Catch(&err)
 	c := ebcdicCodec(ccsid)
 	rs := []rune(s)
@@ -437,6 +527,15 @@ func EbcdicFindUnconvertible(s string, ccsid int) (r int64, err error) {
 
 // EbcdicIsValid は EBCDIC として読めるか（シフトの閉じ忘れも誤り）。
 func EbcdicIsValid(data []byte, ccsid int) (r bool, err error) {
+	r, err = ebcdicIsValidRaw(data, ccsid)
+	if err != nil {
+		err = comcodes.Look(err, lookEbcdicIsValid, data, ccsid)
+	}
+	return
+}
+
+// ebcdicIsValidRaw は EbcdicIsValid の本体（エラーの文に「見る引数」を付ける前）。
+func ebcdicIsValidRaw(data []byte, ccsid int) (r bool, err error) {
 	defer bz.Catch(&err)
 	c := ebcdicCodec(ccsid)
 	ok := bz.Try(func() { c.decode(data, 0) }) == nil
@@ -447,6 +546,15 @@ func EbcdicIsValid(data []byte, ccsid int) (r bool, err error) {
 
 // CustomCheckTable は表を読んで検査し、変換の項目数（so・si を除く）を返す。
 func CustomCheckTable(table string) (r int64, err error) {
+	r, err = customCheckTableRaw(table)
+	if err != nil {
+		err = comcodes.Look(err, lookCustomCheckTable, table)
+	}
+	return
+}
+
+// customCheckTableRaw は CustomCheckTable の本体（エラーの文に「見る引数」を付ける前）。
+func customCheckTableRaw(table string) (r int64, err error) {
 	defer bz.Catch(&err)
 	parseCustom(table)
 	var n int64
@@ -462,6 +570,15 @@ func CustomCheckTable(table string) (r int64, err error) {
 
 // CustomEncode は文字列 → バイト列。onError 0 エラー・1 代わりの文字（3F）・2 読み飛ばす。
 func CustomEncode(s, table string, onError int) (r []byte, err error) {
+	r, err = customEncodeRaw(s, table, onError)
+	if err != nil {
+		err = comcodes.Look(err, lookCustomEncode, s, table, onError)
+	}
+	return
+}
+
+// customEncodeRaw は CustomEncode の本体（エラーの文に「見る引数」を付ける前）。
+func customEncodeRaw(s, table string, onError int) (r []byte, err error) {
 	defer bz.Catch(&err)
 	c := parseCustom(table)
 	if onError < 0 || onError > 2 {
@@ -476,6 +593,15 @@ func CustomEncode(s, table string, onError int) (r []byte, err error) {
 
 // CustomDecode はバイト列 → 文字列。onError 0 エラー・1 U+FFFD・2 読み飛ばす。
 func CustomDecode(data []byte, table string, onError int) (r string, err error) {
+	r, err = customDecodeRaw(data, table, onError)
+	if err != nil {
+		err = comcodes.Look(err, lookCustomDecode, data, table, onError)
+	}
+	return
+}
+
+// customDecodeRaw は CustomDecode の本体（エラーの文に「見る引数」を付ける前）。
+func customDecodeRaw(data []byte, table string, onError int) (r string, err error) {
 	defer bz.Catch(&err)
 	c := parseCustom(table)
 	if onError < 0 || onError > 2 {

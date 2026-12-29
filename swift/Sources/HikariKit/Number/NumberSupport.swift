@@ -2,7 +2,7 @@
 
 /// 番号モジュールのエラー（検査用数字を計算できない入力・整形できない番号 など）
 public struct HikariKitNumberError: Error, CustomStringConvertible {
-    public let message: String
+    public internal(set) var message: String
     /// エラー番号（`HK-…`。一覧は docs/error-codes.md。番号なしで作ったときは nil）。文面の先頭にも `[番号] ` が付く
     public let errorCode: String?
 
@@ -25,4 +25,14 @@ func isAsciiDigits(_ s: String, _ len: Int) -> Bool {
 /// 半角数字の列を、各桁の値の配列にする（事前に isAsciiDigits で確かめておく）
 func digitValues(_ s: String) -> [Int] {
     s.utf8.map { Int($0) - 0x30 }
+}
+
+// エラーの文に「見る引数」を足す（ComErrorDetail.swift）
+extension HikariKitNumberError: LookError {
+    var lookText: String { message }
+    func lookRewritten(_ text: String) -> Error {
+        var c = self
+        c.message = text
+        return c
+    }
 }

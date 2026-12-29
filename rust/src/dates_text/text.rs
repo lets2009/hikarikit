@@ -1,5 +1,6 @@
 //! 日付・年月の読み書き（関数 id `dates.text.*`）。
 
+use crate::com_error_detail::{Lit, Look};
 use crate::dates_calc::error_codes as cec;
 use crate::com_error_codes as com;
 use crate::dates::error_codes as dec;
@@ -606,25 +607,54 @@ fn format_year_month_str(ym: &str, style: i64) -> R<String> {
 
 /// 西暦・和暦・漢数字・曜日つきの日付を読んで [`Date`] にする
 pub fn parse_date(text: &str) -> R<Date> {
+    parse_date_body(text).map_err(|e| e.look(crate::dates_text::error_codes::LOOK_TEXT_PARSE_DATE, &[&text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn parse_date_body(text: &str) -> R<Date> {
     date_of(parse_date_ord(text)?)
 }
 
 /// Excel の表示形式の日付の記号（`yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd "…"`）で書く
 pub fn format_date(date: Date, pattern: &str) -> R<String> {
+    format_date_body(date, pattern)
+        .map_err(|e| e.look(crate::dates_text::error_codes::LOOK_TEXT_FORMAT_DATE, &[&Lit("日付"), &pattern]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn format_date_body(date: Date, pattern: &str) -> R<String> {
     format_date_ord(ord_of(date), pattern)
 }
 
 /// 期間を文字にする。from が後なら INVALID。style は `RANGE_*` の定数
 pub fn format_range(from_date: Date, to_date: Date, style: i64) -> R<String> {
+    format_range_body(from_date, to_date, style)
+        .map_err(|e| e.look(crate::dates_text::error_codes::LOOK_TEXT_FORMAT_RANGE, &[&Lit("日付"), &Lit("日付"), &style]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn format_range_body(from_date: Date, to_date: Date, style: i64) -> R<String> {
     format_range_ord(ord_of(from_date), ord_of(to_date), style)
 }
 
 /// 年月を読んで `YYYY-MM` にする
 pub fn parse_year_month(text: &str) -> R<String> {
+    parse_year_month_body(text)
+        .map_err(|e| e.look(crate::dates_text::error_codes::LOOK_TEXT_PARSE_YEAR_MONTH, &[&text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn parse_year_month_body(text: &str) -> R<String> {
     parse_year_month_str(text)
 }
 
 /// `YYYY-MM` を文字にする（元号をまたぐ月は月末の日の元号）。style は `YM_*` の定数
 pub fn format_year_month(ym: &str, style: i64) -> R<String> {
+    format_year_month_body(ym, style)
+        .map_err(|e| e.look(crate::dates_text::error_codes::LOOK_TEXT_FORMAT_YEAR_MONTH, &[&ym, &style]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn format_year_month_body(ym: &str, style: i64) -> R<String> {
     format_year_month_str(ym, style)
 }

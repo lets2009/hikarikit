@@ -29,3 +29,41 @@ pub const NEGATIVE_MINUTES: &str = "HK-CAL-0009";
 
 /// 3,700 日探しても営業日がありません
 pub const NO_BUSINESS_DAY_IN_LIMIT: &str = "HK-CAL-0010";
+
+// エラーの文に足す引数の指定（内部用。crate::com_error_detail の look に渡す）
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_NORMALIZE: &str = "calendar|HK-CAL-0001=0 HK-CAL-0004=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_IS_BUSINESS_DAY: &str = "date,calendar|HK-CAL-0001=1 HK-CAL-0004=1 HK-COM-0002=0 HK-DATE-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_CLOSED_REASON: &str = "date,calendar|HK-CAL-0001=1 HK-CAL-0003=1 HK-CAL-0006=1 HK-COM-0002=0 HK-DATE-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_NEXT_BUSINESS_DAY: &str = "date,calendar|HK-CAL-0001=1 HK-CAL-0003=1 HK-CAL-0004=1 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_PREV_BUSINESS_DAY: &str = "date,calendar|HK-CAL-0001=1 HK-CAL-0003=1 HK-CAL-0004=1 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_ADD_BUSINESS_DAYS: &str = "date,n=,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-COM-0002=0 HK-DATE-0001=0.1 HK-DATE-0002=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_ADJUST: &str = "date,mode=,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-COM-0001=1 HK-COM-0002=0 HK-DATE-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_COUNT_BUSINESS_DAYS: &str = "from,to,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-COM-0002=0.1 HK-DATE-0001=0.1";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_LIST_BUSINESS_DAYS: &str = "from,to,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-CALC-0009=0.1 HK-COM-0002=0.1 HK-DATE-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_LIST_CLOSED_DAYS: &str = "from,to,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-CALC-0009=0.1 HK-COM-0002=0.1 HK-DATE-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_BUSINESS_DAYS_IN_MONTH: &str = "year=,month=,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-CALC-0003=1 HK-DATE-0011=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_NTH_BUSINESS_DAY: &str = "year=,month=,n=,calendar|HK-CAL-0001=3 HK-CAL-0003=3 HK-CAL-0004=3 HK-CALC-0003=1 HK-DATE-0010=2 HK-DATE-0011=0 HK-DATE-0012=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_LAST_BUSINESS_DAY: &str = "year=,month=,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-CALC-0003=1 HK-DATE-0011=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_ADD_BUSINESS_MINUTES: &str = "datetime,minutes=,hours,calendar|HK-CAL-0001=3 HK-CAL-0003=3 HK-CAL-0007=2 HK-CAL-0008=0 HK-CAL-0009=1 HK-CALC-0001=0 HK-DATE-0001=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_CALENDAR_BUSINESS_MINUTES_BETWEEN: &str = "from,to,hours,calendar|HK-CAL-0001=3 HK-CAL-0003=3 HK-CAL-0007=2 HK-CAL-0008=0.1 HK-CALC-0001=0.1";
+#[allow(dead_code)]
+pub(crate) const LOOK_HOLIDAYS_LIST_YEAR: &str = "year=|HK-DATE-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_HOLIDAYS_LIST_RANGE: &str = "from,to|HK-COM-0002=0.1 HK-DATE-0001=0.1";
+#[allow(dead_code)]
+pub(crate) const LOOK_HOLIDAYS_NEXT_HOLIDAY: &str = "date|HK-COM-0002=0 HK-DATE-0001=0";

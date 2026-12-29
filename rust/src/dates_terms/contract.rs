@@ -1,5 +1,6 @@
 //! 契約の期間（`dates.terms.contract_end` ほか）。
 
+use crate::com_error_detail::{Lit, Look};
 use crate::dates_terms::error_codes as ec;
 use super::*;
 use crate::bizcore::range_msg;
@@ -111,6 +112,12 @@ fn first_base(start: i64, first_day: i64) -> Res<i64> {
 
 /// 開始日 start から期間 term の契約が満了する日。first_day（初日の扱い）: 0 開始日を初日に入れる・1 入れない（翌日から数える）
 pub fn contract_end(start: Date, term: &str, first_day: i64) -> Res<Date> {
+    contract_end_body(start, term, first_day)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_CONTRACT_END, &[&Lit("日付"), &term, &first_day]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn contract_end_body(start: Date, term: &str, first_day: i64) -> Res<Date> {
     need_enum(first_day, &[0, 1])?;
     let (kind, n) = parse_period(term)?;
     date_of(period_end(first_base(ord_of(start), first_day)?, kind, n)?)
@@ -118,12 +125,24 @@ pub fn contract_end(start: Date, term: &str, first_day: i64) -> Res<Date> {
 
 /// 引渡日 delivery の翌日から数えた保証期間の満了日
 pub fn warranty_end(delivery: Date, term: &str) -> Res<Date> {
+    warranty_end_body(delivery, term)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_WARRANTY_END, &[&Lit("日付"), &term]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn warranty_end_body(delivery: Date, term: &str) -> Res<Date> {
     let (kind, n) = parse_period(term)?;
     date_of(period_end(chk(ord_of(delivery) + 1)?, kind, n)?)
 }
 
 /// 更新ごとの期間 term で n 回更新した後の満了日（n=0 は最初の期間の満了日。10,000 回まで）
 pub fn renewal_end(start: Date, term: &str, n: i64, first_day: i64) -> Res<Date> {
+    renewal_end_body(start, term, n, first_day)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_RENEWAL_END, &[&Lit("日付"), &term, &n, &first_day]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn renewal_end_body(start: Date, term: &str, n: i64, first_day: i64) -> Res<Date> {
     need_enum(first_day, &[0, 1])?;
     let (kind, k) = parse_period(term)?;
     if n < 0 {
@@ -141,6 +160,12 @@ pub fn renewal_end(start: Date, term: &str, n: i64, first_day: i64) -> Res<Date>
 
 /// 日 on を含む期間 [初日, 満了日]（開始日 start から更新を繰り返したもの）。on が start より前なら !INVALID
 pub fn current_term(start: Date, term: &str, on: Date, first_day: i64) -> Res<Vec<Date>> {
+    current_term_body(start, term, on, first_day)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_CURRENT_TERM, &[&Lit("日付"), &term, &Lit("日付"), &first_day]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn current_term_body(start: Date, term: &str, on: Date, first_day: i64) -> Res<Vec<Date>> {
     need_enum(first_day, &[0, 1])?;
     let (kind, k) = parse_period(term)?;
     let (s, o) = (ord_of(start), ord_of(on));
@@ -164,6 +189,12 @@ pub fn current_term(start: Date, term: &str, on: Date, first_day: i64) -> Res<Ve
 /// 基準の日 base（満了日など）から notice（60日・3か月）さかのぼった通知の期限。
 /// end_mode は月の戻し方（0 月末に収める・1 あふれた日数を翌月へ・2 月末は月末へ）、休みの日は adjust で寄せる
 pub fn notice_deadline(base: Date, notice: &str, end_mode: i64, calendar: &str, adjust: i64) -> Res<Date> {
+    notice_deadline_body(base, notice, end_mode, calendar, adjust)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_NOTICE_DEADLINE, &[&Lit("日付"), &notice, &end_mode, &calendar, &adjust]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn notice_deadline_body(base: Date, notice: &str, end_mode: i64, calendar: &str, adjust: i64) -> Res<Date> {
     need_enum(end_mode, &[0, 1, 2])?;
     need_enum(adjust, &[0, 1, 2, 3, 4])?;
     let (kind, n) = parse_period(notice)?;

@@ -5,6 +5,7 @@ import type { Adjust } from './adjust.js';
 import { nameOfDays } from './holidays.js';
 import { HikariKitDateError } from './error.js';
 import * as ec from './error_codes.js';
+import { lookAt, lookDate, lookEnum } from '../com_error_detail.js';
 
 /** 土曜 */
 export const OFF_SAT = 0x01;
@@ -69,7 +70,11 @@ export class BusinessCalendar {
 
   /** 営業日なら true。祝日を見る設定で範囲外の年は RANGE */
   isBusinessDay(date: DateInput): boolean {
-    return this.isBusinessDays(parseInput(date));
+    try {
+      return this.isBusinessDays(parseInput(date));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_BUSINESS_CALENDAR_IS_BUSINESS_DAY, [lookDate(date)]);
+    }
   }
 
   private isBusinessDays(n: number): boolean {
@@ -111,22 +116,30 @@ export class BusinessCalendar {
 
   /** n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ） */
   addBusinessDays(date: DateInput, n: number): string {
-    let d = parseInput(date);
-    if (!Number.isInteger(n)) {
-      throw new HikariKitDateError('INVALID', '営業日数は整数で指定してください: ' + n);
+    try {
+      let d = parseInput(date);
+      if (!Number.isInteger(n)) {
+        throw new HikariKitDateError('INVALID', '営業日数は整数で指定してください');
+      }
+      const s = n >= 0 ? 1 : -1;
+      for (let i = 0, cnt = Math.abs(n); i < cnt; i++) {
+        d = this.step(d, s);
+      }
+      return formatDays(d);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_BUSINESS_CALENDAR_ADD_BUSINESS_DAYS, [lookDate(date), n]);
     }
-    const s = n >= 0 ? 1 : -1;
-    for (let i = 0, cnt = Math.abs(n); i < cnt; i++) {
-      d = this.step(d, s);
-    }
-    return formatDays(d);
   }
 
   /** 休みの日を営業日に寄せる。営業日ならそのまま。mode は Adjust か、0〜4 の番号 */
   adjust(date: DateInput, mode: Adjust | number): string {
-    const n = parseInput(date);
-    const m: Adjust = typeof mode === 'number' ? adjustOfCode(mode) : mode;
-    return formatDays(this.adjustDays(n, m));
+    try {
+      const n = parseInput(date);
+      const m: Adjust = typeof mode === 'number' ? adjustOfCode(mode) : mode;
+      return formatDays(this.adjustDays(n, m));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_BUSINESS_CALENDAR_ADJUST, [lookDate(date), lookEnum(mode, [[0, 'NONE'], [1, 'FOLLOWING'], [2, 'PRECEDING'], [3, 'MODIFIED_FOLLOWING'], [4, 'MODIFIED_PRECEDING']])]);
+    }
   }
 
   private adjustDays(n: number, mode: Adjust): number {
@@ -153,59 +166,67 @@ export class BusinessCalendar {
 
   /** from〜to（両端を含む）の営業日数。from が後なら負（Excel の NETWORKDAYS と同じ） */
   countBusinessDays(from: DateInput, to: DateInput): number {
-    let a = parseInput(from);
-    let b = parseInput(to);
-    let sign = 1;
-    if (a > b) {
-      const t = a;
-      a = b;
-      b = t;
-      sign = -1;
-    }
-    let c = 0;
-    for (let d = a; d <= b; d++) {
-      if (this.isBusinessDays(d)) {
-        c++;
+    try {
+      let a = parseInput(from);
+      let b = parseInput(to);
+      let sign = 1;
+      if (a > b) {
+        const t = a;
+        a = b;
+        b = t;
+        sign = -1;
       }
+      let c = 0;
+      for (let d = a; d <= b; d++) {
+        if (this.isBusinessDays(d)) {
+          c++;
+        }
+      }
+      return c * sign;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_BUSINESS_CALENDAR_COUNT_BUSINESS_DAYS, [lookDate(from), lookDate(to)]);
     }
-    return c * sign;
   }
 
   /**
    * 締め日・支払日の計算（例: 20日締め翌月10日払い）。
    *
    * @param date        取引日（納品日・請求日など）
-   * @param closingDay  締め日。0 なら月末。月の日数より大きければ月末
+   * @param closingDay  締め日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
    * @param monthsAfter 締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）
-   * @param payDay      支払日。0 なら月末。月の日数より大きければ月末
+   * @param payDay      支払日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
    * @param mode        支払日が休みのときの寄せ方（既定は寄せない）
    */
   paymentDate(date: DateInput, closingDay: number, monthsAfter: number, payDay: number,
               mode: Adjust | number = 'NONE'): string {
-    const n = parseInput(date);
-    if (!Number.isInteger(closingDay) || !Number.isInteger(monthsAfter) || !Number.isInteger(payDay)
-        || closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120) {
-      throw new HikariKitDateError('INVALID', '締め日・支払日の指定が不正です', ec.BAD_PAYMENT_TERMS);
+    try {
+      const n = parseInput(date);
+      if (!Number.isInteger(closingDay) || !Number.isInteger(monthsAfter) || !Number.isInteger(payDay)
+          || closingDay < 0 || (closingDay > 31 && closingDay !== 99) || payDay < 0 || (payDay > 31 && payDay !== 99) || monthsAfter < 0 || monthsAfter > 120) {
+        throw new HikariKitDateError('INVALID', '締め日・支払日の指定が不正です', ec.BAD_PAYMENT_TERMS);
+      }
+      const m: Adjust = typeof mode === 'number' ? adjustOfCode(mode) : mode;
+      const c = fromDays(n);
+      let y = c.y;
+      let mo = c.m;
+      const len = daysInMonth(y, mo);
+      const close = (closingDay === 0 || closingDay > len) ? len : closingDay;
+      let add = monthsAfter;
+      if (c.d > close) {
+        add++;
+      }
+      const total = y * 12 + (mo - 1) + add;
+      y = Math.floor(total / 12);
+      mo = (total % 12) + 1;
+      if (y > 9999) {
+        throw new HikariKitDateError('RANGE', '日付が範囲外になりました', ec.DATE_OUT_OF_RANGE);
+      }
+      const plen = daysInMonth(y, mo);
+      const pd = (payDay === 0 || payDay > plen) ? plen : payDay;
+      return formatDays(this.adjustDays(toDays(y, mo, pd), m));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_BUSINESS_CALENDAR_PAYMENT_DATE, [lookDate(date), closingDay, monthsAfter, payDay, lookEnum(mode, [[0, 'NONE'], [1, 'FOLLOWING'], [2, 'PRECEDING'], [3, 'MODIFIED_FOLLOWING'], [4, 'MODIFIED_PRECEDING']])]);
     }
-    const m: Adjust = typeof mode === 'number' ? adjustOfCode(mode) : mode;
-    const c = fromDays(n);
-    let y = c.y;
-    let mo = c.m;
-    const len = daysInMonth(y, mo);
-    const close = (closingDay === 0 || closingDay > len) ? len : closingDay;
-    let add = monthsAfter;
-    if (c.d > close) {
-      add++;
-    }
-    const total = y * 12 + (mo - 1) + add;
-    y = Math.floor(total / 12);
-    mo = (total % 12) + 1;
-    if (y > 9999) {
-      throw new HikariKitDateError('RANGE', '日付が範囲外になりました', ec.DATE_OUT_OF_RANGE);
-    }
-    const plen = daysInMonth(y, mo);
-    const pd = (payDay === 0 || payDay > plen) ? plen : payDay;
-    return formatDays(this.adjustDays(toDays(y, mo, pd), m));
   }
 
   /**
@@ -213,22 +234,26 @@ export class BusinessCalendar {
    * n=0 や、その月の営業日の数を超える n は INVALID。
    */
   nthBusinessDayOfMonth(year: number, month: number, n: number): string {
-    if (!Number.isInteger(n) || !Number.isInteger(month) || !Number.isInteger(year) || n === 0 || month < 1 || month > 12) {
-      throw new HikariKitDateError('INVALID', 'n または月が不正です', ec.BAD_NTH_OR_MONTH);
-    }
-    if (year < 1 || year > 9999) {
-      throw new HikariKitDateError('RANGE', '年は 1〜9999 だけ扱えます: ' + year, ec.YEAR_OUT_OF_RANGE);
-    }
-    const len = daysInMonth(year, month);
-    let count = 0;
-    const target = Math.abs(n);
-    for (let i = 1; i <= len; i++) {
-      const d = toDays(year, month, n > 0 ? i : len + 1 - i);
-      if (this.isBusinessDays(d) && ++count === target) {
-        return formatDays(d);
+    try {
+      if (!Number.isInteger(n) || !Number.isInteger(month) || !Number.isInteger(year) || n === 0 || month < 1 || month > 12) {
+        throw new HikariKitDateError('INVALID', 'n または月が不正です', ec.BAD_NTH_OR_MONTH);
       }
+      if (year < 1 || year > 9999) {
+        throw new HikariKitDateError('RANGE', '年は 1〜9999 だけ扱えます', ec.YEAR_OUT_OF_RANGE);
+      }
+      const len = daysInMonth(year, month);
+      let count = 0;
+      const target = Math.abs(n);
+      for (let i = 1; i <= len; i++) {
+        const d = toDays(year, month, n > 0 ? i : len + 1 - i);
+        if (this.isBusinessDays(d) && ++count === target) {
+          return formatDays(d);
+        }
+      }
+      throw new HikariKitDateError('INVALID', year + '年' + month + '月の営業日は ' + count + ' 日しかありません', ec.NOT_ENOUGH_BUSINESS_DAYS);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_BUSINESS_CALENDAR_NTH_BUSINESS_DAY_OF_MONTH, [year, month, n]);
     }
-    throw new HikariKitDateError('INVALID', year + '年' + month + '月の営業日は ' + count + ' 日しかありません', ec.NOT_ENOUGH_BUSINESS_DAYS);
   }
 
   /** その月の最初の営業日 */

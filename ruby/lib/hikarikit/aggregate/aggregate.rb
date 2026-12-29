@@ -125,6 +125,9 @@ module HikariKit
           u = AggregateLib._need_unit(unit)
           start, closing, naming, _ = AggregateLib._period_args(spec, u)
           return AggregateLib.period_label(d, u, start, closing, naming)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PERIOD_PERIOD_OF, [date, unit, spec])
+          raise
         end
 
         def self.list_periods(from_date, to_date, unit, spec)
@@ -135,6 +138,9 @@ module HikariKit
             raise Bz.invalid(nil, '開始が終了より後です', error_code: HikariKit::DatesCalc::ErrorCodes::PERIOD_REVERSED)
           end
           return AggregateLib._all_labels(a, b, u, start, closing, naming)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PERIOD_LIST_PERIODS, [from_date, to_date, unit, spec])
+          raise
         end
 
         def self.by_period(table, unit, spec)
@@ -164,6 +170,9 @@ module HikariKit
             labs = agg.keys.to_a.sort
           end
           return labs.map { |lab| [lab, agg.fetch(lab, [0, 0])[0].to_s, Sc.fmt_ans(agg.fetch(lab, [0, 0])[1], s_u)] }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PERIOD_BY_PERIOD, [table, unit, spec])
+          raise
         end
       end
 
@@ -203,6 +212,9 @@ module HikariKit
           end
           lo = age / width * width
           return format('%d-%d', lo, lo + width - 1)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_AGE_AGE_BAND, [age, width, open_from])
+          raise
         end
 
         def self.by_age_band(births, asof, width, open_from)
@@ -234,6 +246,9 @@ module HikariKit
             k += width
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_AGE_BY_AGE_BAND, [births, asof, width, open_from])
+          raise
         end
       end
 
@@ -279,6 +294,9 @@ module HikariKit
             out << [Sc.fmt_ans(lo, sh), Sc.fmt_ans(lo + w, sh), cnt.fetch(k, 0).to_s]
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_HISTOGRAM_BINS, [values, spec])
+          raise
         end
 
         def self.class_of(value, width, start, right)
@@ -298,6 +316,9 @@ module HikariKit
           k = AggregateLib._class_index(x, w, st, right)
           lo = st + k * w
           return [Sc.fmt_ans(lo, sh), Sc.fmt_ans(lo + w, sh)]
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_HISTOGRAM_CLASS_OF, [value, width, start, right])
+          raise
         end
       end
 
@@ -372,6 +393,9 @@ module HikariKit
             out << [label] + coltot.map { |v| f.call(v) } + [f.call(grand)]
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CROSS_CROSSTAB, [table, spec])
+          raise
         end
       end
 
@@ -401,6 +425,9 @@ module HikariKit
             out << [key, v.length.to_s, Sc.fmt_ans(t, s_u), Sc.fmt_dec(Bz::Py.iter(v).min, s_u), Sc.fmt_dec(Bz::Py.iter(v).max, s_u), Sc.fmt_dec(Sc.scaled_div(t, v.length, s_u, d, m), d)]
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_GROUP_GROUP_BY, [table, spec])
+          raise
         end
       end
     end

@@ -5,6 +5,7 @@ import '../bizcore/decimal.dart';
 import '../bizcore/errors.dart';
 import 'allocate_dec.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 const int _qtyScale = 3; // 在庫の数量は小数点以下 3 桁まで
 
@@ -54,6 +55,15 @@ abstract final class AllocateAverage {
   /// `Σ(単価×数量) ÷ Σ数量`。単価・数量は小数の文字列の一覧（全体 12 桁・小数点以下 6 桁まで）で同じ件数・0 以上。
   /// 件数 0・不一致・scale が 0〜6 の外・数量の合計 0 は !INVALID。結果は小数点以下 scale 桁の文字列（10^18 以上は !RANGE）。
   static String weighted(List<String> prices, List<String> quantities, int scale, int rounding) {
+    try {
+      return _origWeighted(prices, quantities, scale, rounding);
+    } catch (lookErr) {
+      lookAt(lookErr, AllocateErrorLook.averageWeighted, [prices, quantities, scale, rounding]);
+      rethrow;
+    }
+  }
+
+  static String _origWeighted(List<String> prices, List<String> quantities, int scale, int rounding) {
     checkEnum(rounding, 4);
     final pr = parseDecList(prices, 12, 6);
     final qs = parseDecList(quantities, 12, 6);
@@ -75,6 +85,15 @@ abstract final class AllocateAverage {
   /// 移動平均法の在庫の推移。rows は `["I", 数量, 受入金額]`（受入）と `["O", 数量]`（払出）の表。
   /// 結果の各行は `[在庫数量, 在庫金額, 平均単価, 払出金額]`（文字列）。在庫数量・在庫金額が 10^15 以上は !RANGE。
   static List<List<String>> moving(List<List<String>> rows, int priceScale, int rounding) {
+    try {
+      return _origMoving(rows, priceScale, rounding);
+    } catch (lookErr) {
+      lookAt(lookErr, AllocateErrorLook.averageMoving, [rows, priceScale, rounding]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origMoving(List<List<String>> rows, int priceScale, int rounding) {
     checkEnum(rounding, 4);
     needItems(rows);
     final ps = priceScale;
@@ -103,6 +122,15 @@ abstract final class AllocateAverage {
 
   /// 総平均法。rows は `["I", 数量, 金額]` の表（期首の繰越も I）。結果は `[平均単価, 払出金額, 期末数量, 期末金額]`（文字列）。
   static List<String> total(List<List<String>> rows, String issueQty, int priceScale, int rounding) {
+    try {
+      return _origTotal(rows, issueQty, priceScale, rounding);
+    } catch (lookErr) {
+      lookAt(lookErr, AllocateErrorLook.averageTotal, [rows, issueQty, priceScale, rounding]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origTotal(List<List<String>> rows, String issueQty, int priceScale, int rounding) {
     checkEnum(rounding, 4);
     needItems(rows);
     var (iq, isc) = parseDec(issueQty);

@@ -94,6 +94,18 @@
       "3"
      ],
      "expect": "{alpha_pad}"
+    },
+    {
+     "file": "bad_dates.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.wareki.format"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -126,6 +138,17 @@
       "{input}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_dates.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.wareki.parse"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -156,6 +179,17 @@
       "{date}"
      ],
      "expect": "{name}"
+    },
+    {
+     "file": "bad_dates.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.holidays.name_of"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -186,6 +220,17 @@
       "{date}"
      ],
      "expect": "true"
+    },
+    {
+     "file": "bad_dates.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.holidays.is_holiday"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -237,6 +282,19 @@
       "{extra:list}"
      ],
      "expect": "{expected:bool}"
+    },
+    {
+     "file": "bad_dates.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.business_calendar.is_business_day"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -296,6 +354,20 @@
       "{extra:list}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_dates.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.business_calendar.add_business_days"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -364,6 +436,20 @@
       "{extra:list}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_dates.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.business_calendar.adjust"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -424,6 +510,20 @@
       "{extra:list}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_dates.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.business_calendar.count_business_days"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -510,6 +610,23 @@
       "{extra:list}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_dates.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}",
+      "{f}",
+      "{g}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.business_calendar.payment_date"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -579,6 +696,21 @@
       "{extra:list}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_dates.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.business_calendar.nth_business_day_of_month"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -619,6 +751,18 @@
       "{on}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_dates.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.ages.age"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -650,6 +794,17 @@
       "{birth}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_dates.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.ages.school_entry_year"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -829,6 +984,18 @@
       "{ext}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_text.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text.zengin.to_zengin"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -866,6 +1033,18 @@
       "{ext}"
      ],
      "expect": "{expected_bytes_hex:lower}"
+    },
+    {
+     "file": "bad_text.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text.zengin.to_zengin_bytes"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -903,6 +1082,18 @@
       "{ext}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_text.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text.zengin.account_name"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -1191,6 +1382,17 @@
      "when": {
       "kind": "mynumber"
      }
+    },
+    {
+     "file": "bad_number.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "number.check_digits.my_number_check_digit"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -1224,6 +1426,17 @@
      "when": {
       "kind": "corporate"
      }
+    },
+    {
+     "file": "bad_number.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "number.check_digits.corporate_number_check_digit"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -1257,6 +1470,17 @@
      "when": {
       "kind": "gtin"
      }
+    },
+    {
+     "file": "bad_number.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "number.check_digits.gtin_check_digit"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -1290,6 +1514,17 @@
      "when": {
       "kind": "luhn"
      }
+    },
+    {
+     "file": "bad_number.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "number.check_digits.luhn_check_digit"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -1349,6 +1584,17 @@
       "{input}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_number.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "number.phone_numbers.format_phone"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -1408,6 +1654,17 @@
       "{input}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_number.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "number.phone_numbers.format_postal_code"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -1498,6 +1755,17 @@
       "{body}"
      ],
      "expect": "{check_digit}"
+    },
+    {
+     "file": "bad_number.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "number.public_codes.local_government_code_check_digit"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -1571,6 +1839,17 @@
       "{body}"
      ],
      "expect": "{check_digit}"
+    },
+    {
+     "file": "bad_number.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "number.public_codes.school_code_check_digit"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -1622,7 +1901,19 @@
     }
    ],
    "returns": "int",
-   "vectors": [],
+   "vectors": [
+    {
+     "file": "bad_number.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "number.public_codes.insurer_number_check_digit"
+     },
+     "wire": true
+    }
+   ],
    "example": {
     "args": [
      "0113001"
@@ -1696,6 +1987,19 @@
       "3"
      ],
      "expect": "{half_even}"
+    },
+    {
+     "file": "bad_money.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "money.tax.round"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -1773,6 +2077,19 @@
       "3"
      ],
      "expect": "{tax_half_even}"
+    },
+    {
+     "file": "bad_money.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "money.tax.tax_of_net"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -1853,6 +2170,19 @@
      ],
      "expect": "{net}+{tax_half_even}",
      "calc": true
+    },
+    {
+     "file": "bad_money.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "money.tax.gross_of_net"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -1929,6 +2259,19 @@
       "3"
      ],
      "expect": "{tax_half_even}"
+    },
+    {
+     "file": "bad_money.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "money.tax.tax_in_gross"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2009,6 +2352,19 @@
      ],
      "expect": "{gross}-{tax_half_even}",
      "calc": true
+    },
+    {
+     "file": "bad_money.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "money.tax.net_of_gross"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2058,6 +2414,19 @@
       "{mode}"
      ],
      "expect": "{expected:table}"
+    },
+    {
+     "file": "bad_money.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "money.tax.invoice"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2090,6 +2459,17 @@
       "{number}"
      ],
      "expect": "{kanji}"
+    },
+    {
+     "file": "bad_money.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "money.kanji_numbers.to_kanji"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2120,6 +2500,17 @@
       "{number}"
      ],
      "expect": "{daiji}"
+    },
+    {
+     "file": "bad_money.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "money.kanji_numbers.to_daiji"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2149,6 +2540,17 @@
       "{number}"
      ],
      "expect": "{receipt}"
+    },
+    {
+     "file": "bad_money.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "money.kanji_numbers.receipt_amount"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2178,6 +2580,17 @@
       "{number}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_money.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "money.kanji_numbers.with_commas"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2233,6 +2646,18 @@
       "{flags}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_nayose.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "nayose.nayose.normalize_text"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2292,6 +2717,19 @@
       "{corp_mode}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_nayose.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "nayose.nayose.normalize_company"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2371,6 +2809,18 @@
       "{flags}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_nayose.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "nayose.nayose.normalize_person"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2419,6 +2869,18 @@
       "{flags}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_nayose.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "nayose.nayose.normalize_kana"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2467,6 +2929,18 @@
       "{flags}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_nayose.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "nayose.nayose.normalize_address"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2541,6 +3015,19 @@
       "{spec}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_tsugo.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tsugo.match.reconcile"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2573,6 +3060,17 @@
       "{result}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_tsugo.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tsugo.match.summary"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2617,6 +3115,19 @@
       "{spec}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_tsugo.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tsugo.combination.find"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2665,6 +3176,19 @@
       "{spec}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_doitsu.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "doitsu.score.pair"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2705,6 +3229,18 @@
       "{spec}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_doitsu.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "doitsu.cluster.group"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -2743,6 +3279,18 @@
       "{spec}"
      ],
      "expect": "{expected}"
+    },
+    {
+     "file": "bad_doitsu.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "doitsu.cluster.pairs"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -6013,6 +6561,17 @@
       "fn": "time.clock.parse"
      },
      "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.clock.parse"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -6060,6 +6619,18 @@
       "fn": "time.clock.format"
      },
      "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.clock.format"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -6095,6 +6666,17 @@
       "fn": "time.clock.to_minutes"
      },
      "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.clock.to_minutes"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -6121,6 +6703,17 @@
    "vectors": [
     {
      "file": "time_clock.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.clock.from_minutes"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
      "args": [
       "{a}"
      ],
@@ -6175,6 +6768,19 @@
       "fn": "time.clock.diff_minutes"
      },
      "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.clock.diff_minutes"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -6208,6 +6814,18 @@
    "vectors": [
     {
      "file": "time_clock.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.clock.add_minutes"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -6270,6 +6888,20 @@
       "fn": "time.clock.overlap_minutes"
      },
      "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.clock.overlap_minutes"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -6300,6 +6932,17 @@
    "vectors": [
     {
      "file": "time_duration.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.duration.parse"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
      "args": [
       "{a}"
      ],
@@ -6345,6 +6988,18 @@
    "vectors": [
     {
      "file": "time_duration.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.duration.format"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -6407,6 +7062,19 @@
       "fn": "time.duration.to_decimal"
      },
      "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.duration.to_decimal"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -6455,6 +7123,18 @@
       "fn": "time.duration.from_decimal"
      },
      "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.duration.from_decimal"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -6490,6 +7170,17 @@
       "fn": "time.duration.hms_to_seconds"
      },
      "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.duration.hms_to_seconds"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -6516,6 +7207,17 @@
    "vectors": [
     {
      "file": "time_duration.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.duration.seconds_to_hms"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
      "args": [
       "{a}"
      ],
@@ -6576,6 +7278,19 @@
       "fn": "time.duration.round_minutes"
      },
      "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.duration.round_minutes"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -6618,6 +7333,18 @@
       "fn": "time.datetime.add_minutes"
      },
      "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.datetime.add_minutes"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -6650,6 +7377,18 @@
    "vectors": [
     {
      "file": "time_datetime.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "time.datetime.diff_minutes"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_time.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -7694,6 +8433,18 @@
       "fn": "encoding.convert.apply_replace_table"
      },
      "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.convert.apply_replace_table"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -7754,6 +8505,17 @@
    "vectors": [
     {
      "file": "encoding_utf.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.utf8.decode"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
      "args": [
       "{a}"
      ],
@@ -7845,6 +8607,19 @@
       "fn": "encoding.utf16.encode"
      },
      "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.utf16.encode"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -7882,6 +8657,18 @@
    "vectors": [
     {
      "file": "encoding_utf.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.utf16.decode"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -8011,6 +8798,19 @@
       "fn": "encoding.cp932.encode"
      },
      "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.cp932.encode"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -8044,6 +8844,18 @@
    "vectors": [
     {
      "file": "encoding_cp932.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.cp932.find_unconvertible"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -8090,6 +8902,18 @@
    "vectors": [
     {
      "file": "encoding_cp932.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.cp932.decode"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -8149,6 +8973,19 @@
    "vectors": [
     {
      "file": "encoding_ebcdic.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.ebcdic.encode"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -8220,6 +9057,19 @@
       "fn": "encoding.ebcdic.decode"
      },
      "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.ebcdic.decode"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -8261,6 +9111,18 @@
    "vectors": [
     {
      "file": "encoding_ebcdic.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.ebcdic.find_unconvertible"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -8319,6 +9181,18 @@
       "fn": "encoding.ebcdic.is_valid"
      },
      "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.ebcdic.is_valid"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -8345,6 +9219,17 @@
    "vectors": [
     {
      "file": "encoding_custom.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.custom.check_table"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
      "args": [
       "{a}"
      ],
@@ -8394,6 +9279,19 @@
    "vectors": [
     {
      "file": "encoding_custom.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.custom.encode"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -8456,6 +9354,19 @@
       "fn": "encoding.custom.decode"
      },
      "wire": true
+    },
+    {
+     "file": "bad_encoding.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "encoding.custom.decode"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -8492,6 +9403,18 @@
    "vectors": [
     {
      "file": "text_check_kind.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.kind.is_zenkaku_kana"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -8547,6 +9470,18 @@
       "fn": "text_check.kind.is_hankaku_kana"
      },
      "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.kind.is_hankaku_kana"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -8583,6 +9518,18 @@
    "vectors": [
     {
      "file": "text_check_kind.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.kind.is_hiragana"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -8638,6 +9585,18 @@
       "fn": "text_check.kind.is_alnum"
      },
      "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.kind.is_alnum"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -8675,6 +9634,18 @@
    "vectors": [
     {
      "file": "text_check_kind.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.kind.is_digits"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -8753,6 +9724,17 @@
       "fn": "text_check.kind.jis_level"
      },
      "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.kind.jis_level"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -8789,6 +9771,19 @@
    "vectors": [
     {
      "file": "text_check_kind.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.kind.is_jis_x0208"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -8914,6 +9909,18 @@
       "fn": "text_check.kind.find_control"
      },
      "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.kind.find_control"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -8960,6 +9967,18 @@
       "fn": "text_check.kind.is_postal_code"
      },
      "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.kind.is_postal_code"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -8992,6 +10011,18 @@
    "vectors": [
     {
      "file": "text_check_kind.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.kind.format_postal_code"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -9099,6 +10130,19 @@
       "fn": "text_check.kind.is_kana_name"
      },
      "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.kind.is_kana_name"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -9146,6 +10190,19 @@
    "vectors": [
     {
      "file": "text_check_clean.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.clean.trim"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -9212,6 +10269,19 @@
       "fn": "text_check.clean.squeeze_spaces"
      },
      "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.clean.squeeze_spaces"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -9249,6 +10319,18 @@
    "vectors": [
     {
      "file": "text_check_clean.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.clean.normalize_newline"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -9406,6 +10488,18 @@
       "fn": "text_check.clean.remove_control"
      },
      "wire": true
+    },
+    {
+     "file": "bad_text_check.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "text_check.clean.remove_control"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -9442,6 +10536,18 @@
    "vectors": [
     {
      "file": "fixed_width.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "fixed.width.byte_length"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_fixed.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -9503,6 +10609,19 @@
       "fn": "fixed.width.fits"
      },
      "wire": true
+    },
+    {
+     "file": "bad_fixed.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "fixed.width.fits"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -9546,6 +10665,19 @@
    "vectors": [
     {
      "file": "fixed_width.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "fixed.width.truncate"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_fixed.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -9613,6 +10745,21 @@
    "vectors": [
     {
      "file": "fixed_pad.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "fixed.pad.ljust"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_fixed.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -9696,6 +10843,21 @@
       "fn": "fixed.pad.rjust"
      },
      "wire": true
+    },
+    {
+     "file": "bad_fixed.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "fixed.pad.rjust"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -9749,6 +10911,19 @@
       "fn": "fixed.pad.zero_pad"
      },
      "wire": true
+    },
+    {
+     "file": "bad_fixed.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "fixed.pad.zero_pad"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -9777,6 +10952,17 @@
    "vectors": [
     {
      "file": "fixed_record.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "fixed.record.record_length"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_fixed.tsv",
      "args": [
       "{a}"
      ],
@@ -9816,6 +11002,18 @@
    "vectors": [
     {
      "file": "fixed_record.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "fixed.record.split"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_fixed.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -9866,6 +11064,18 @@
       "fn": "fixed.record.split_hex"
      },
      "wire": true
+    },
+    {
+     "file": "bad_fixed.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "fixed.record.split_hex"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -9906,6 +11116,18 @@
       "fn": "fixed.record.join_hex"
      },
      "wire": true
+    },
+    {
+     "file": "bad_fixed.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "fixed.record.join_hex"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -9937,6 +11159,18 @@
    "vectors": [
     {
      "file": "fixed_record.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "fixed.record.join"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_fixed.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -9994,6 +11228,19 @@
    "vectors": [
     {
      "file": "csv_line.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.line.quote_field"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -10093,6 +11340,18 @@
       "fn": "csv.line.parse_record"
      },
      "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.line.parse_record"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -10151,6 +11410,19 @@
       "fn": "csv.line.format_record"
      },
      "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.line.format_record"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -10195,6 +11467,19 @@
    "vectors": [
     {
      "file": "csv_sheet.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.sheet.parse"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -10273,6 +11558,21 @@
    "vectors": [
     {
      "file": "csv_sheet.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.sheet.format"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -10369,6 +11669,18 @@
       "fn": "csv.sheet.record_count"
      },
      "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.sheet.record_count"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -10407,6 +11719,18 @@
    "vectors": [
     {
      "file": "csv_sheet.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.sheet.column_counts"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -10458,6 +11782,19 @@
    "vectors": [
     {
      "file": "csv_sheet.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.sheet.check_columns"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -10528,6 +11865,20 @@
       "fn": "csv.sheet.get_cell"
      },
      "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.sheet.get_cell"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -10557,6 +11908,17 @@
    "vectors": [
     {
      "file": "csv_cell.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.cell.column_to_number"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
      "args": [
       "{a}"
      ],
@@ -10599,6 +11961,17 @@
       "fn": "csv.cell.number_to_column"
      },
      "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.cell.number_to_column"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -10625,6 +11998,17 @@
    "vectors": [
     {
      "file": "csv_cell.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.cell.parse_ref"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
      "args": [
       "{a}"
      ],
@@ -10685,6 +12069,19 @@
       "fn": "csv.cell.format_ref"
      },
      "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.cell.format_ref"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -10713,6 +12110,17 @@
    "vectors": [
     {
      "file": "csv_cell.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "csv.cell.parse_range"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_csv.tsv",
      "args": [
       "{a}"
      ],
@@ -10759,6 +12167,18 @@
    "vectors": [
     {
      "file": "numtext_parse.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "numtext.parse.amount"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_numtext.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -10821,6 +12241,19 @@
       "fn": "numtext.parse.fixed"
      },
      "wire": true
+    },
+    {
+     "file": "bad_numtext.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "numtext.parse.fixed"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -10858,6 +12291,17 @@
       "fn": "numtext.kanji.parse"
      },
      "wire": true
+    },
+    {
+     "file": "bad_numtext.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "numtext.kanji.parse"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -10884,6 +12328,17 @@
    "vectors": [
     {
      "file": "numtext_kanji.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "numtext.kanji.to_positional"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_numtext.tsv",
      "args": [
       "{a}"
      ],
@@ -10928,6 +12383,19 @@
    "vectors": [
     {
      "file": "numtext_format.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "numtext.format.fixed"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_numtext.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -10986,6 +12454,18 @@
       "fn": "numtext.format.negative"
      },
      "wire": true
+    },
+    {
+     "file": "bad_numtext.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "numtext.format.negative"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -11022,6 +12502,18 @@
    "vectors": [
     {
      "file": "numtext_format.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "numtext.format.man_oku"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_numtext.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -11087,6 +12579,20 @@
    "vectors": [
     {
      "file": "numtext_format.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "numtext.format.to_unit"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_numtext.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -11167,6 +12673,20 @@
       "fn": "numtext.format.from_unit"
      },
      "wire": true
+    },
+    {
+     "file": "bad_numtext.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "numtext.format.from_unit"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -11217,6 +12737,20 @@
    "vectors": [
     {
      "file": "numtext_format.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "numtext.fixed.rescale"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_numtext.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -11285,6 +12819,19 @@
       "fn": "allocate.split.by_ratio"
      },
      "wire": true
+    },
+    {
+     "file": "bad_allocate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "allocate.split.by_ratio"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -11340,6 +12887,19 @@
       "fn": "allocate.split.equal"
      },
      "wire": true
+    },
+    {
+     "file": "bad_allocate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "allocate.split.equal"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -11385,6 +12945,19 @@
    "vectors": [
     {
      "file": "allocate_split.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "allocate.split.discount"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_allocate.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -11462,6 +13035,20 @@
       "fn": "allocate.split.tax_to_lines"
      },
      "wire": true
+    },
+    {
+     "file": "bad_allocate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "allocate.split.tax_to_lines"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -11517,6 +13104,19 @@
       "fn": "allocate.price.line_total"
      },
      "wire": true
+    },
+    {
+     "file": "bad_allocate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "allocate.price.line_total"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -11561,6 +13161,19 @@
    "vectors": [
     {
      "file": "allocate_price.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "allocate.price.apply_rate"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_allocate.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -11634,6 +13247,20 @@
       "fn": "allocate.price.discount"
      },
      "wire": true
+    },
+    {
+     "file": "bad_allocate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "allocate.price.discount"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -11689,6 +13316,19 @@
       "fn": "allocate.price.margin_to_markup"
      },
      "wire": true
+    },
+    {
+     "file": "bad_allocate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "allocate.price.margin_to_markup"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -11733,6 +13373,19 @@
    "vectors": [
     {
      "file": "allocate_price.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "allocate.price.markup_to_margin"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_allocate.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -11807,6 +13460,20 @@
       "fn": "allocate.price.price_from_cost"
      },
      "wire": true
+    },
+    {
+     "file": "bad_allocate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "allocate.price.price_from_cost"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -11859,6 +13526,20 @@
    "vectors": [
     {
      "file": "allocate_average.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "allocate.average.weighted"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_allocate.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -11925,6 +13606,19 @@
       "fn": "allocate.average.moving"
      },
      "wire": true
+    },
+    {
+     "file": "bad_allocate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "allocate.average.moving"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -11975,6 +13669,20 @@
    "vectors": [
     {
      "file": "allocate_average.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "allocate.average.total"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_allocate.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -12055,6 +13763,21 @@
       "fn": "decimal_format.packed.encode"
      },
      "wire": true
+    },
+    {
+     "file": "bad_decimal_format.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "decimal_format.packed.encode"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -12110,6 +13833,19 @@
       "fn": "decimal_format.packed.decode"
      },
      "wire": true
+    },
+    {
+     "file": "bad_decimal_format.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "decimal_format.packed.decode"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -12153,6 +13889,19 @@
    "vectors": [
     {
      "file": "decimal_format_packed.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "decimal_format.packed.is_valid"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_decimal_format.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -12242,6 +13991,22 @@
       "fn": "decimal_format.zoned.encode"
      },
      "wire": true
+    },
+    {
+     "file": "bad_decimal_format.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}",
+      "{f}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "decimal_format.zoned.encode"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -12289,6 +14054,19 @@
    "vectors": [
     {
      "file": "decimal_format_zoned.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "decimal_format.zoned.decode"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_decimal_format.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -12353,6 +14131,19 @@
       "fn": "decimal_format.zoned.is_valid"
      },
      "wire": true
+    },
+    {
+     "file": "bad_decimal_format.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "decimal_format.zoned.is_valid"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -12389,6 +14180,18 @@
    "vectors": [
     {
      "file": "decimal_format_binary.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "decimal_format.binary.size"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_decimal_format.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -12462,6 +14265,22 @@
    "vectors": [
     {
      "file": "decimal_format_binary.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}",
+      "{f}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "decimal_format.binary.encode"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_decimal_format.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -12552,6 +14371,22 @@
       "fn": "decimal_format.binary.decode"
      },
      "wire": true
+    },
+    {
+     "file": "bad_decimal_format.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}",
+      "{f}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "decimal_format.binary.decode"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -12625,6 +14460,17 @@
       "fn": "migrate.value.parse_bool"
      },
      "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.value.parse_bool"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -12661,6 +14507,18 @@
    "vectors": [
     {
      "file": "migrate_number.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.value.parse_number"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -12713,6 +14571,19 @@
    "vectors": [
     {
      "file": "migrate_number.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.value.set_scale"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -12783,6 +14654,20 @@
       "fn": "migrate.value.fit_decimal"
      },
      "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.value.fit_decimal"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -12832,6 +14717,19 @@
       "fn": "migrate.value.fit_int"
      },
      "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.value.fit_int"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -12870,6 +14768,18 @@
    "vectors": [
     {
      "file": "migrate_text.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.value.length"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -12941,6 +14851,20 @@
       "fn": "migrate.value.fit_text"
      },
      "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.value.fit_text"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -13000,6 +14924,20 @@
       "fn": "migrate.value.pad"
      },
      "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.value.pad"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -13038,6 +14976,19 @@
    "vectors": [
     {
      "file": "migrate_text.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.value.substr"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -13095,6 +15046,19 @@
       "fn": "migrate.value.split_part"
      },
      "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.value.split_part"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -13134,6 +15098,19 @@
    "vectors": [
     {
      "file": "migrate_convert_value.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.convert.value"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -13218,6 +15195,19 @@
       "fn": "migrate.convert.apply"
      },
      "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.convert.apply"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -13267,6 +15257,21 @@
    "vectors": [
     {
      "file": "migrate_convert_table.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.convert.apply_column"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -13329,6 +15334,19 @@
       "fn": "migrate.convert.errors"
      },
      "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.convert.errors"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -13362,6 +15380,18 @@
    "vectors": [
     {
      "file": "migrate_convert_table.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.convert.check_defs"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -13420,6 +15450,19 @@
       "fn": "migrate.convert.find_overflow"
      },
      "wire": true
+    },
+    {
+     "file": "bad_migrate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "migrate.convert.find_overflow"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -13454,6 +15497,18 @@
    "vectors": [
     {
      "file": "codemap_apply.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "codemap.map.normalize_key"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_codemap.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -13510,6 +15565,19 @@
       "fn": "codemap.map.apply"
      },
      "wire": true
+    },
+    {
+     "file": "bad_codemap.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "codemap.map.apply"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -13550,6 +15618,19 @@
    "vectors": [
     {
      "file": "codemap_apply.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "codemap.map.apply_all"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_codemap.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -13614,6 +15695,20 @@
       "fn": "codemap.map.apply_column"
      },
      "wire": true
+    },
+    {
+     "file": "bad_codemap.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "codemap.map.apply_column"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -13648,6 +15743,18 @@
    "vectors": [
     {
      "file": "codemap_check.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "codemap.map.check"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_codemap.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -13698,6 +15805,18 @@
       "fn": "codemap.map.find_cycles"
      },
      "wire": true
+    },
+    {
+     "file": "bad_codemap.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "codemap.map.find_cycles"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -13739,6 +15858,18 @@
       "fn": "codemap.map.many_to_one"
      },
      "wire": true
+    },
+    {
+     "file": "bad_codemap.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "codemap.map.many_to_one"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -13771,6 +15902,18 @@
    "vectors": [
     {
      "file": "codemap_check.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "codemap.map.one_to_many"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_codemap.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -13822,6 +15965,18 @@
       "fn": "codemap.map.invert"
      },
      "wire": true
+    },
+    {
+     "file": "bad_codemap.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "codemap.map.invert"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -13860,6 +16015,19 @@
    "vectors": [
     {
      "file": "codemap_check.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "codemap.map.unmapped"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_codemap.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -13919,6 +16087,19 @@
       "fn": "codemap.map.unused"
      },
      "wire": true
+    },
+    {
+     "file": "bad_codemap.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "codemap.map.unused"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -13957,6 +16138,19 @@
    "vectors": [
     {
      "file": "codemap_check.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "codemap.map.compose"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_codemap.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -14049,6 +16243,19 @@
       "fn": "reconcile_totals.total.column_hash"
      },
      "wire": true
+    },
+    {
+     "file": "bad_reconcile_totals.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "reconcile_totals.total.column_hash"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -14087,6 +16294,19 @@
    "vectors": [
     {
      "file": "reconcile_totals_hash.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "reconcile_totals.total.column_hash_ordered"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_reconcile_totals.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -14140,6 +16360,18 @@
       "fn": "reconcile_totals.total.row_hash"
      },
      "wire": true
+    },
+    {
+     "file": "bad_reconcile_totals.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "reconcile_totals.total.row_hash"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -14172,6 +16404,18 @@
    "vectors": [
     {
      "file": "reconcile_totals_hash.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "reconcile_totals.total.table_hash"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_reconcile_totals.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -14221,6 +16465,18 @@
       "fn": "reconcile_totals.total.table_hash_ordered"
      },
      "wire": true
+    },
+    {
+     "file": "bad_reconcile_totals.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "reconcile_totals.total.table_hash_ordered"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -14258,6 +16514,19 @@
    "vectors": [
     {
      "file": "reconcile_totals_totals.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "reconcile_totals.total.column_sum"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_reconcile_totals.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -14322,6 +16591,20 @@
       "fn": "reconcile_totals.total.group_totals"
      },
      "wire": true
+    },
+    {
+     "file": "bad_reconcile_totals.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "reconcile_totals.total.group_totals"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -14373,6 +16656,19 @@
       "fn": "reconcile_totals.total.control_totals"
      },
      "wire": true
+    },
+    {
+     "file": "bad_reconcile_totals.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "reconcile_totals.total.control_totals"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -14406,6 +16702,18 @@
    "vectors": [
     {
      "file": "reconcile_totals_totals.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "reconcile_totals.total.compare_totals"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_reconcile_totals.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -14463,6 +16771,19 @@
       "fn": "reconcile_totals.total.unmatched_rows"
      },
      "wire": true
+    },
+    {
+     "file": "bad_reconcile_totals.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "reconcile_totals.total.unmatched_rows"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -14501,6 +16822,19 @@
    "vectors": [
     {
      "file": "reconcile_totals_totals.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "reconcile_totals.total.block_hashes"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_reconcile_totals.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -14560,6 +16894,19 @@
       "fn": "delta.diff.diff"
      },
      "wire": true
+    },
+    {
+     "file": "bad_delta.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "delta.diff.diff"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -14598,6 +16945,19 @@
    "vectors": [
     {
      "file": "delta_diff.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "delta.diff.added"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_delta.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -14655,6 +17015,19 @@
       "fn": "delta.diff.deleted"
      },
      "wire": true
+    },
+    {
+     "file": "bad_delta.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "delta.diff.deleted"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -14692,6 +17065,19 @@
    "vectors": [
     {
      "file": "delta_diff.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "delta.diff.changed_rows"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_delta.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -14750,6 +17136,19 @@
       "fn": "delta.diff.summary"
      },
      "wire": true
+    },
+    {
+     "file": "bad_delta.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "delta.diff.summary"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -14798,6 +17197,19 @@
       "fn": "delta.diff.changed_columns"
      },
      "wire": true
+    },
+    {
+     "file": "bad_delta.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "delta.diff.changed_columns"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -14836,6 +17248,19 @@
    "vectors": [
     {
      "file": "delta_diff.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "delta.diff.is_same"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_delta.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -14927,6 +17352,19 @@
       "fn": "validate.value.is_decimal"
      },
      "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.value.is_decimal"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -14973,6 +17411,18 @@
       "fn": "validate.value.is_date"
      },
      "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.value.is_date"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -15009,6 +17459,18 @@
    "vectors": [
     {
      "file": "validate_value.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.value.is_time"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -15095,6 +17557,18 @@
       "fn": "validate.value.is_postal"
      },
      "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.value.is_postal"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -15130,6 +17604,18 @@
    "vectors": [
     {
      "file": "validate_value.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.value.is_email"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -15193,6 +17679,18 @@
       "fn": "validate.value.is_charset"
      },
      "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.value.is_charset"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -15235,6 +17733,18 @@
       "fn": "validate.value.matches_mask"
      },
      "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.value.matches_mask"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -15266,6 +17776,18 @@
    "vectors": [
     {
      "file": "validate_value.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.value.compare_decimal"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -15323,6 +17845,19 @@
       "fn": "validate.rule.check_value"
      },
      "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.rule.check_value"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -15352,6 +17887,17 @@
    "vectors": [
     {
      "file": "validate_rule.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.rule.check_rules"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
      "args": [
       "{a}"
      ],
@@ -15430,6 +17976,19 @@
       "fn": "validate.table.check"
      },
      "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.table.check"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -15458,6 +18017,17 @@
    "vectors": [
     {
      "file": "validate_table.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.table.summary"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
      "args": [
       "{a}"
      ],
@@ -15504,6 +18074,19 @@
    "vectors": [
     {
      "file": "validate_table.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.table.find_duplicates"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -15577,6 +18160,21 @@
       "fn": "validate.table.check_ref"
      },
      "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.table.check_ref"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -15619,6 +18217,19 @@
    "vectors": [
     {
      "file": "validate_table.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.table.check_rows"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -15678,6 +18289,19 @@
       "fn": "validate.table.check_sum"
      },
      "wire": true
+    },
+    {
+     "file": "bad_validate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "validate.table.check_sum"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -15708,6 +18332,17 @@
    "vectors": [
     {
      "file": "stats_basic.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.count"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
      "args": [
       "{a}"
      ],
@@ -15752,6 +18387,17 @@
       "fn": "stats.basic.sum"
      },
      "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.sum"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -15780,6 +18426,17 @@
    "vectors": [
     {
      "file": "stats_basic.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.min"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
      "args": [
       "{a}"
      ],
@@ -15824,6 +18481,17 @@
       "fn": "stats.basic.max"
      },
      "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.max"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -15852,6 +18520,17 @@
    "vectors": [
     {
      "file": "stats_basic.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.range"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
      "args": [
       "{a}"
      ],
@@ -15905,6 +18584,19 @@
    "vectors": [
     {
      "file": "stats_basic.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.mean"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -15972,6 +18664,19 @@
       "fn": "stats.basic.median"
      },
      "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.median"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -16020,6 +18725,18 @@
       "fn": "stats.basic.mode"
      },
      "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.mode"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -16050,6 +18767,17 @@
    "vectors": [
     {
      "file": "stats_basic.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.modes"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
      "args": [
       "{a}"
      ],
@@ -16125,6 +18853,21 @@
    "vectors": [
     {
      "file": "stats_quantile.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.quantile"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -16213,6 +18956,20 @@
       "fn": "stats.basic.iqr"
      },
      "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.iqr"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -16281,6 +19038,20 @@
       "fn": "stats.basic.variance"
      },
      "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.variance"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -16338,6 +19109,20 @@
    "vectors": [
     {
      "file": "stats_dispersion.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.stddev"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -16425,6 +19210,21 @@
       "fn": "stats.basic.covariance"
      },
      "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.covariance"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -16481,6 +19281,20 @@
    "vectors": [
     {
      "file": "stats_dispersion.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.weighted_mean"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -16549,6 +19363,19 @@
       "fn": "stats.basic.sqrt"
      },
      "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.sqrt"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -16595,6 +19422,19 @@
    "vectors": [
     {
      "file": "stats_dispersion.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "stats.basic.round"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_stats.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -16666,6 +19506,19 @@
       "fn": "ranking.rank.rank"
      },
      "wire": true
+    },
+    {
+     "file": "bad_ranking.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ranking.rank.rank"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -16724,6 +19577,19 @@
       "fn": "ranking.rank.rank_table"
      },
      "wire": true
+    },
+    {
+     "file": "bad_ranking.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ranking.rank.rank_table"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -16771,6 +19637,20 @@
    "vectors": [
     {
      "file": "ranking_rank.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ranking.rank.top_n"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_ranking.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -16847,6 +19727,20 @@
       "fn": "ranking.rank.percent_rank"
      },
      "wire": true
+    },
+    {
+     "file": "bad_ranking.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ranking.rank.percent_rank"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -16906,6 +19800,19 @@
       "fn": "ranking.rank.deviation_score"
      },
      "wire": true
+    },
+    {
+     "file": "bad_ranking.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ranking.rank.deviation_score"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -16941,6 +19848,18 @@
    "vectors": [
     {
      "file": "ranking_abc.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ranking.abc.classify"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_ranking.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -17004,6 +19923,19 @@
       "fn": "ranking.abc.summary"
      },
      "wire": true
+    },
+    {
+     "file": "bad_ranking.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ranking.abc.summary"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -17040,6 +19972,18 @@
    "vectors": [
     {
      "file": "ranking_abc.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ranking.abc.pareto_count"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_ranking.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -17098,6 +20042,19 @@
    "vectors": [
     {
      "file": "aggregate_period.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "aggregate.period.period_of"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_aggregate.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -17175,6 +20132,20 @@
       "fn": "aggregate.period.list_periods"
      },
      "wire": true
+    },
+    {
+     "file": "bad_aggregate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "aggregate.period.list_periods"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -17235,6 +20206,19 @@
       "fn": "aggregate.period.by_period"
      },
      "wire": true
+    },
+    {
+     "file": "bad_aggregate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "aggregate.period.by_period"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -17275,6 +20259,19 @@
    "vectors": [
     {
      "file": "aggregate_age.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "aggregate.age.age_band"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_aggregate.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -17342,6 +20339,20 @@
       "fn": "aggregate.age.by_age_band"
      },
      "wire": true
+    },
+    {
+     "file": "bad_aggregate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "aggregate.age.by_age_band"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -17379,6 +20390,18 @@
    "vectors": [
     {
      "file": "aggregate_histogram.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "aggregate.histogram.bins"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_aggregate.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -17446,6 +20469,20 @@
       "fn": "aggregate.histogram.class_of"
      },
      "wire": true
+    },
+    {
+     "file": "bad_aggregate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "aggregate.histogram.class_of"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -17490,6 +20527,18 @@
       "fn": "aggregate.cross.crosstab"
      },
      "wire": true
+    },
+    {
+     "file": "bad_aggregate.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "aggregate.cross.crosstab"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -17523,6 +20572,18 @@
    "vectors": [
     {
      "file": "aggregate_cross.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "aggregate.group.group_by"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_aggregate.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -17605,6 +20666,21 @@
       "fn": "ratio.rate.percent"
      },
      "wire": true
+    },
+    {
+     "file": "bad_ratio.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ratio.rate.percent"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -17665,6 +20741,19 @@
       "fn": "ratio.rate.share"
      },
      "wire": true
+    },
+    {
+     "file": "bad_ratio.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ratio.rate.share"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -17702,6 +20791,18 @@
    "vectors": [
     {
      "file": "ratio_rate.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ratio.rate.share_fit"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_ratio.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -17773,6 +20874,20 @@
       "fn": "ratio.rate.growth"
      },
      "wire": true
+    },
+    {
+     "file": "bad_ratio.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ratio.rate.growth"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -17832,6 +20947,21 @@
    "vectors": [
     {
      "file": "ratio_rate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ratio.rate.achievement"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_ratio.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -17922,6 +21052,21 @@
       "fn": "ratio.rate.contribution"
      },
      "wire": true
+    },
+    {
+     "file": "bad_ratio.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ratio.rate.contribution"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -17976,6 +21121,20 @@
    "vectors": [
     {
      "file": "ratio_rate.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ratio.rate.series_change"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_ratio.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -18059,6 +21218,21 @@
       "fn": "ratio.series.moving_average"
      },
      "wire": true
+    },
+    {
+     "file": "bad_ratio.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ratio.series.moving_average"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -18092,6 +21266,17 @@
    "vectors": [
     {
      "file": "ratio_series.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ratio.series.cumulative"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_ratio.tsv",
      "args": [
       "{a}"
      ],
@@ -18145,6 +21330,19 @@
    "vectors": [
     {
      "file": "ratio_series.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ratio.series.cumulative_share"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_ratio.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -18219,6 +21417,20 @@
       "fn": "ratio.series.index"
      },
      "wire": true
+    },
+    {
+     "file": "bad_ratio.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "ratio.series.index"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -18249,6 +21461,17 @@
    "vectors": [
     {
      "file": "tree_diag.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.check"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
      "args": [
       "{a}"
      ],
@@ -18292,6 +21515,17 @@
       "fn": "tree.tree.has_cycle"
      },
      "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.has_cycle"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -18319,6 +21553,17 @@
    "vectors": [
     {
      "file": "tree_diag.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.cycle_members"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
      "args": [
       "{a}"
      ],
@@ -18363,6 +21608,17 @@
       "fn": "tree.tree.roots"
      },
      "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.roots"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -18391,6 +21647,17 @@
    "vectors": [
     {
      "file": "tree_query.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.orphans"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
      "args": [
       "{a}"
      ],
@@ -18431,6 +21698,18 @@
    "vectors": [
     {
      "file": "tree_query.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.children"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -18489,6 +21768,19 @@
       "fn": "tree.tree.descendants"
      },
      "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.descendants"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -18523,6 +21815,18 @@
    "vectors": [
     {
      "file": "tree_query.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.ancestors"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -18569,6 +21873,19 @@
    "vectors": [
     {
      "file": "tree_query.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.path"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -18632,6 +21949,19 @@
       "fn": "tree.tree.depth"
      },
      "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.depth"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -18674,6 +22004,18 @@
       "fn": "tree.tree.is_leaf"
      },
      "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.is_leaf"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -18702,6 +22044,17 @@
    "vectors": [
     {
      "file": "tree_query.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.leaves"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
      "args": [
       "{a}"
      ],
@@ -18750,6 +22103,18 @@
       "fn": "tree.tree.subtree_size"
      },
      "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.subtree_size"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -18787,6 +22152,19 @@
    "vectors": [
     {
      "file": "tree_query.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.is_descendant"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -18846,6 +22224,19 @@
       "fn": "tree.tree.lowest_common_ancestor"
      },
      "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.lowest_common_ancestor"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -18895,6 +22286,19 @@
       "fn": "tree.tree.would_cycle"
      },
      "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.would_cycle"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -18932,6 +22336,18 @@
    "vectors": [
     {
      "file": "tree_order.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.dfs_order"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -18989,6 +22405,18 @@
       "fn": "tree.tree.rollup"
      },
      "wire": true
+    },
+    {
+     "file": "bad_tree.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "tree.tree.rollup"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -19022,6 +22450,18 @@
    "vectors": [
     {
      "file": "hiercode_basic.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "hiercode.code.validate"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_hiercode.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -19073,6 +22513,18 @@
       "fn": "hiercode.code.level"
      },
      "wire": true
+    },
+    {
+     "file": "bad_hiercode.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "hiercode.code.level"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -19106,6 +22558,18 @@
    "vectors": [
     {
      "file": "hiercode_basic.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "hiercode.code.segments"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_hiercode.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -19157,6 +22621,18 @@
       "fn": "hiercode.code.join"
      },
      "wire": true
+    },
+    {
+     "file": "bad_hiercode.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "hiercode.code.join"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -19189,6 +22665,18 @@
    "vectors": [
     {
      "file": "hiercode_basic.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "hiercode.code.parent"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_hiercode.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -19232,6 +22720,18 @@
    "vectors": [
     {
      "file": "hiercode_basic.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "hiercode.code.ancestors"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_hiercode.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -19288,6 +22788,19 @@
       "fn": "hiercode.code.is_ancestor"
      },
      "wire": true
+    },
+    {
+     "file": "bad_hiercode.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "hiercode.code.is_ancestor"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -19324,6 +22837,18 @@
    "vectors": [
     {
      "file": "hiercode_basic.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "hiercode.code.sort"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_hiercode.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -19376,6 +22901,18 @@
       "fn": "hiercode.code.to_table"
      },
      "wire": true
+    },
+    {
+     "file": "bad_hiercode.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "hiercode.code.to_table"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -19410,6 +22947,18 @@
    "vectors": [
     {
      "file": "hiercode_convert.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "hiercode.code.from_table"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_hiercode.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -19478,6 +23027,20 @@
       "fn": "hiercode.code.next_sibling"
      },
      "wire": true
+    },
+    {
+     "file": "bad_hiercode.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "hiercode.code.next_sibling"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -19514,6 +23077,18 @@
    "vectors": [
     {
      "file": "report_break.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "report.break.insert_totals"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_report.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -19566,6 +23141,18 @@
       "fn": "report.break.break_levels"
      },
      "wire": true
+    },
+    {
+     "file": "bad_report.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "report.break.break_levels"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -19600,6 +23187,18 @@
    "vectors": [
     {
      "file": "report_break.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "report.break.running_total"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_report.tsv",
      "args": [
       "{a}",
       "{b}"
@@ -19660,6 +23259,19 @@
       "fn": "report.page.breaks"
      },
      "wire": true
+    },
+    {
+     "file": "bad_report.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "report.page.breaks"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -19700,6 +23312,19 @@
    "vectors": [
     {
      "file": "report_page.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "report.page.numbers"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_report.tsv",
      "args": [
       "{a}",
       "{b}",
@@ -19755,6 +23380,18 @@
       "fn": "report.page.carry"
      },
      "wire": true
+    },
+    {
+     "file": "bad_report.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "report.page.carry"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -19797,6 +23434,18 @@
       "fn": "report.format.blank_repeats"
      },
      "wire": true
+    },
+    {
+     "file": "bad_report.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "report.format.blank_repeats"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -19823,6 +23472,17 @@
    "vectors": [
     {
      "file": "report_format.tsv",
+     "args": [
+      "{a}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "report.format.display_width"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_report.tsv",
      "args": [
       "{a}"
      ],
@@ -19893,6 +23553,20 @@
       "fn": "report.format.fit"
      },
      "wire": true
+    },
+    {
+     "file": "bad_report.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "report.format.fit"
+     },
+     "wire": true
     }
    ],
    "example": {
@@ -19951,6 +23625,21 @@
    "vectors": [
     {
      "file": "report_format.tsv",
+     "args": [
+      "{a}",
+      "{b}",
+      "{c}",
+      "{d}",
+      "{e}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "report.format.amount"
+     },
+     "wire": true
+    },
+    {
+     "file": "bad_report.tsv",
      "args": [
       "{a}",
       "{b}",

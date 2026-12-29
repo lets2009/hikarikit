@@ -96,10 +96,10 @@ export function ymdToDays(year: number, month: number, day: number): number {
     throw invalid('年・月・日は整数で指定してください');
   }
   if (year < MIN_YEAR_SUPPORTED || year > MAX_YEAR_SUPPORTED) {
-    throw new HikariKitDateError('RANGE', '年は 1〜9999 だけ扱えます: ' + year, ec.YEAR_OUT_OF_RANGE);
+    throw new HikariKitDateError('RANGE', '年は 1〜9999 だけ扱えます', ec.YEAR_OUT_OF_RANGE);
   }
   if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) {
-    throw invalid('存在しない日付です: ' + year + '-' + month + '-' + day, com.NO_SUCH_DATE);
+    throw invalid('存在しない日付です', com.NO_SUCH_DATE);
   }
   return toDays(year, month, day);
 }
@@ -109,7 +109,7 @@ export function parseInput(date: DateInput): number {
   if (typeof date === 'string') {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
     if (m === null) {
-      throw invalid("日付は 'YYYY-MM-DD' の形で指定してください: " + date);
+      throw invalid("日付は 'YYYY-MM-DD' の形で指定してください");
     }
     return ymdToDays(Number(m[1]), Number(m[2]), Number(m[3]));
   }

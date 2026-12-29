@@ -6,6 +6,7 @@ import '../bizcore/bizcore.dart';
 import '../tree/loaded.dart';
 import '../com_error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 const List<String> _seps = ['', '-', '.', '/', '_', ':'];
 const List<String> _hcKnown = ['widths', 'sep', 'pad', 'chars'];
@@ -163,6 +164,15 @@ int _cmpSegs(List<String> a, List<String> b) {
 abstract final class HierCode {
   /// コードが定義に合うか
   static bool validate(String code, String spec) {
+    try {
+      return _origValidate(code, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, HiercodeErrorLook.codeValidate, [null, spec]);
+      rethrow;
+    }
+  }
+
+  static bool _origValidate(String code, String spec) {
     final c = _cfg(spec);
     try {
       _parseCode(code, c);
@@ -174,13 +184,40 @@ abstract final class HierCode {
   }
 
   /// 段の数
-  static int level(String code, String spec) => _parseCode(code, _cfg(spec)).length;
+  static int level(String code, String spec) {
+    try {
+      return _origLevel(code, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, HiercodeErrorLook.codeLevel, [code, spec]);
+      rethrow;
+    }
+  }
+
+  static int _origLevel(String code, String spec) => _parseCode(code, _cfg(spec)).length;
 
   /// 段ごとの文字列
-  static List<String> segments(String code, String spec) => _parseCode(code, _cfg(spec));
+  static List<String> segments(String code, String spec) {
+    try {
+      return _origSegments(code, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, HiercodeErrorLook.codeSegments, [code, spec]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origSegments(String code, String spec) => _parseCode(code, _cfg(spec));
 
   /// 段をつなぐ
   static String join(List<String> segments, String spec) {
+    try {
+      return _origJoin(segments, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, HiercodeErrorLook.codeJoin, [segments, spec]);
+      rethrow;
+    }
+  }
+
+  static String _origJoin(List<String> segments, String spec) {
     final c = _cfg(spec);
     final segs = needList(segments);
     if (segs.isEmpty || segs.length > c.K) throw invalid(null, '段の数が不正です', HiercodeErrorCodes.badLevelCount);
@@ -192,6 +229,15 @@ abstract final class HierCode {
 
   /// 親のコード。根なら null
   static String? parent(String code, String spec) {
+    try {
+      return _origParent(code, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, HiercodeErrorLook.codeParent, [code, spec]);
+      rethrow;
+    }
+  }
+
+  static String? _origParent(String code, String spec) {
     final c = _cfg(spec);
     final segs = _parseCode(code, c);
     if (segs.length == 1) return null;
@@ -200,6 +246,15 @@ abstract final class HierCode {
 
   /// 先祖（親から根へ）
   static List<String> ancestors(String code, String spec) {
+    try {
+      return _origAncestors(code, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, HiercodeErrorLook.codeAncestors, [code, spec]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origAncestors(String code, String spec) {
     final c = _cfg(spec);
     final segs = _parseCode(code, c);
     return [for (var k = segs.length - 1; k >= 1; k--) _fmtCode(segs.sublist(0, k), c)];
@@ -207,6 +262,15 @@ abstract final class HierCode {
 
   /// a は b の先祖か
   static bool isAncestor(String a, String b, String spec) {
+    try {
+      return _origIsAncestor(a, b, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, HiercodeErrorLook.codeIsAncestor, [a, b, spec]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsAncestor(String a, String b, String spec) {
     final c = _cfg(spec);
     final sa = _parseCode(a, c), sb = _parseCode(b, c);
     return sa.length < sb.length && _listEq(sb.sublist(0, sa.length), sa);
@@ -214,6 +278,15 @@ abstract final class HierCode {
 
   /// コードの並べ替え（段ごとの順。同じなら入力の順）
   static List<String> sort(List<String> codes, String spec) {
+    try {
+      return _origSort(codes, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, HiercodeErrorLook.codeSort, [codes, spec]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origSort(List<String> codes, String spec) {
     final c = _cfg(spec);
     final cs = needList(codes);
     final keyed = <(List<String>, int, String)>[
@@ -228,6 +301,15 @@ abstract final class HierCode {
 
   /// コードの一覧 → 親子の表（コード|親）
   static List<List<String>> toTable(List<String> codes, String spec) {
+    try {
+      return _origToTable(codes, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, HiercodeErrorLook.codeToTable, [codes, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origToTable(List<String> codes, String spec) {
     final c = _cfg(spec);
     final cs = needList(codes);
     final out = <List<String>>[];
@@ -240,6 +322,15 @@ abstract final class HierCode {
 
   /// 親子の表 → コードの表（id|コード）
   static List<List<String>> fromTable(List<List<String>> table, String spec) {
+    try {
+      return _origFromTable(table, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, HiercodeErrorLook.codeFromTable, [table, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origFromTable(List<List<String>> table, String spec) {
     final c = _cfg(spec);
     final t = load(needRows(table));
     final out = <List<String>>[];
@@ -263,6 +354,15 @@ abstract final class HierCode {
 
   /// 次の兄弟のコード（fill 1 なら空いている最小の番号）
   static String nextSibling(List<String> codes, String parent, String spec, int fill) {
+    try {
+      return _origNextSibling(codes, parent, spec, fill);
+    } catch (lookErr) {
+      lookAt(lookErr, HiercodeErrorLook.codeNextSibling, [codes, parent, spec, fill]);
+      rethrow;
+    }
+  }
+
+  static String _origNextSibling(List<String> codes, String parent, String spec, int fill) {
     final c = _cfg(spec);
     if (fill < 0 || fill > 1) throw invalid(null, 'fill は 0 か 1 です', ComErrorCodes.badEnum);
     final cs = [for (final x in needList(codes)) _parseCode(x, c)];

@@ -9,6 +9,8 @@ from ._phone_area_table import RULES as _RULES_TEXT
 from .check_digits import CheckDigits
 from . import error_codes as ec
 from .errors import HikariKitNumberError
+from . import error_codes as ek
+from ..com_error_detail import look
 
 _RULES = {}
 for _r in _RULES_TEXT.split(";"):
@@ -19,7 +21,7 @@ _IGNORED = " 　-‐−ー－―()（）."
 
 
 def _invalid(s, code):
-    return HikariKitNumberError("整形できない番号です: %s" % (s,), code)
+    return HikariKitNumberError("整形できない番号です", code)
 
 
 def _phone_digits(s):
@@ -46,6 +48,7 @@ class PhoneNumbers:
     """電話番号・郵便番号の整形。"""
 
     @staticmethod
+    @look(ek.LOOK_PHONE_NUMBERS_FORMAT_PHONE)
     def format_phone(s):
         """電話番号をハイフン区切りにする。
 
@@ -88,6 +91,7 @@ class PhoneNumbers:
             return False
 
     @staticmethod
+    @look(ek.LOOK_PHONE_NUMBERS_FORMAT_POSTAL_CODE)
     def format_postal_code(s):
         """郵便番号を 123-4567 の形にする。
 

@@ -1,0 +1,86 @@
+# ありえない値の正解表（allocate）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+allocate.average.moving		2	1					!INVALID
+allocate.average.moving	;	2	1					!INVALID
+allocate.average.moving	I|-1|1000	2	1					!INVALID
+allocate.average.moving	I|10|	2	1					!INVALID
+allocate.average.moving	I|10|-1	2	1					!INVALID
+allocate.average.moving	I|10|1000	-1	1					!INVALID
+allocate.average.moving	I|10|1000	2	4					!INVALID
+allocate.average.moving	I|10|9999999999999999999999999999999999999999	2	1					!RANGE
+allocate.average.total		0	0	3				!INVALID
+allocate.average.total	;	0	0	3				!INVALID
+allocate.average.total	I|-1|10	1	0	0				!INVALID
+allocate.average.total	I|3|	1	0	0				!INVALID
+allocate.average.total	I|3|-1	1	0	0				!INVALID
+allocate.average.total	I|3|10		0	0				!INVALID
+allocate.average.total	I|3|10	-1	0	0				!INVALID
+allocate.average.total	I|3|10	1	-1	0				!INVALID
+allocate.average.total	I|3|10	1	0	4				!INVALID
+allocate.average.total	I|3|10	11	0	0				!INVALID
+allocate.average.total	I|3|10	9999999999999999999999999999999999999999	0	0				!RANGE
+allocate.average.total	I|3|9999999999999999999999999999999999999999	1	0	0				!RANGE
+allocate.average.weighted		1	0	1				!INVALID
+allocate.average.weighted	-1	1	0	1				!INVALID
+allocate.average.weighted	100		0	1				!INVALID
+allocate.average.weighted	100	-1	0	1				!INVALID
+allocate.average.weighted	100	1	-1	1				!INVALID
+allocate.average.weighted	100	1	0	4				!INVALID
+allocate.average.weighted	100	9999999999999999999999999999999999999999	0	1				!RANGE
+allocate.average.weighted	100	;	0	1				!INVALID
+allocate.average.weighted	9999999999999999999999999999999999999999	1	0	1				!RANGE
+allocate.average.weighted	;	1	0	1				!INVALID
+allocate.price.apply_rate	-9223372036854775808	0	1					!INVALID
+allocate.price.apply_rate	0		1					!INVALID
+allocate.price.apply_rate	0	-1	1					!INVALID
+allocate.price.apply_rate	0	0	4					!INVALID
+allocate.price.apply_rate	0	9999999999999999999999999999999999999999	1					!RANGE
+allocate.price.apply_rate	1000000000000000	0	1					!RANGE
+allocate.price.discount	-1	0	0	1				!INVALID
+allocate.price.discount	-9223372036854775808	0	0	1				!INVALID
+allocate.price.discount	0	0		1				!INVALID
+allocate.price.discount	0	0	-1	1				!INVALID
+allocate.price.discount	0	0	0	4				!INVALID
+allocate.price.discount	0	0	9999999999999999999999999999999999999999	1				!RANGE
+allocate.price.discount	0	1	100	1				!INVALID
+allocate.price.discount	0	2	0	1				!INVALID
+allocate.price.discount	1000	1	1.5	1				!INVALID
+allocate.price.discount	1000000000000000	0	0	1				!RANGE
+allocate.price.line_total		5	0					!INVALID
+allocate.price.line_total	0		0					!INVALID
+allocate.price.line_total	0	5	4					!INVALID
+allocate.price.line_total	0	9999999999999999999999999999999999999999	0					!RANGE
+allocate.price.line_total	9999999999999999999999999999999999999999	5	0					!RANGE
+allocate.price.margin_to_markup		0	1					!INVALID
+allocate.price.margin_to_markup	0	-1	1					!INVALID
+allocate.price.margin_to_markup	0	0	4					!INVALID
+allocate.price.margin_to_markup	9999999999999999999999999999999999999999	0	1					!RANGE
+allocate.price.markup_to_margin		0	1					!INVALID
+allocate.price.markup_to_margin	0	-1	1					!INVALID
+allocate.price.markup_to_margin	0	0	4					!INVALID
+allocate.price.markup_to_margin	9999999999999999999999999999999999999999	0	1					!RANGE
+allocate.price.price_from_cost	-1	0	0	1				!INVALID
+allocate.price.price_from_cost	-9223372036854775808	0	0	1				!INVALID
+allocate.price.price_from_cost	0	0		1				!INVALID
+allocate.price.price_from_cost	0	0	0	4				!INVALID
+allocate.price.price_from_cost	0	0	9999999999999999999999999999999999999999	1				!RANGE
+allocate.price.price_from_cost	0	2	0	1				!INVALID
+allocate.price.price_from_cost	1000000000000000	0	0	1				!RANGE
+allocate.split.by_ratio	-9223372036854775808	3	1					!INVALID
+allocate.split.by_ratio	1000000000000000	3	1					!RANGE
+allocate.split.by_ratio	3		1					!INVALID
+allocate.split.by_ratio	3	3	4					!INVALID
+allocate.split.discount		4	2					!INVALID
+allocate.split.discount	5	-1	0					!INVALID
+allocate.split.discount	5	-9223372036854775808	0					!INVALID
+allocate.split.discount	5	5	4					!INVALID
+allocate.split.equal	-9223372036854775808	1	0					!INVALID
+allocate.split.equal	0	0	0					!INVALID
+allocate.split.equal	0	1	4					!INVALID
+allocate.split.equal	0	1000000	0					!RANGE
+allocate.split.equal	1000000000000000	1	0					!RANGE
+allocate.split.tax_to_lines		8	1	0				!INVALID
+allocate.split.tax_to_lines	0	-1	1	0				!INVALID
+allocate.split.tax_to_lines	0	8	1	4				!INVALID
+allocate.split.tax_to_lines	0	8	4	0				!INVALID

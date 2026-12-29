@@ -10,6 +10,8 @@
 #include "uf_com_errors.h"
 #include "uf_error.h"
 #include "uf_tsugo_errors.h"
+#include "uf_look.h"
+#include "uf_tsugo_look.h"
 
 #define AMOUNT_MAX 1000000000000000LL
 
@@ -375,7 +377,7 @@ void uf_tsugo_free_rows(uf_tsugo_match_row *rows, size_t n)
     free(rows);
 }
 
-int uf_tsugo_reconcile(const uf_tsugo_table *left, const uf_tsugo_table *right, const char *spec,
+static int uf_tsugo_reconcile_body(const uf_tsugo_table *left, const uf_tsugo_table *right, const char *spec,
                        uf_tsugo_match_row **out, size_t *outn)
 {
     spec_t sp;
@@ -574,7 +576,15 @@ done:
     return rc;
 }
 
-int uf_tsugo_summary(const uf_tsugo_match_row *rows, size_t n, char *out, size_t outsize)
+int uf_tsugo_reconcile(const uf_tsugo_table *left, const uf_tsugo_table *right, const char *spec,
+                       uf_tsugo_match_row **out, size_t *outn)
+{
+    int rc = uf_tsugo_reconcile_body(left, right, spec, out, outn);
+    if (rc < 0) UF_LOOK(UF_TSUGO_LOOK_MATCH_RECONCILE, "nns", (left ? left->nrows : (size_t)0), (right ? right->nrows : (size_t)0), spec);
+    return rc;
+}
+
+static int uf_tsugo_summary_body(const uf_tsugo_match_row *rows, size_t n, char *out, size_t outsize)
 {
     static const char *const names[5] = {"MATCH", "DIFF", "LEFT", "RIGHT", "BAD"};
     unsigned long long counts[5] = {0, 0, 0, 0, 0};
@@ -593,6 +603,13 @@ int uf_tsugo_summary(const uf_tsugo_match_row *rows, size_t n, char *out, size_t
     return UF_OK;
 }
 
+int uf_tsugo_summary(const uf_tsugo_match_row *rows, size_t n, char *out, size_t outsize)
+{
+    int rc = uf_tsugo_summary_body(rows, n, out, outsize);
+    if (rc < 0) UF_LOOK(UF_TSUGO_LOOK_MATCH_SUMMARY, "n", n);
+    return rc;
+}
+
 /* ---- find ---- */
 
 static int read_num_spec(const char *v, size_t vlen, size_t maxd, int allow0, long long *out)
@@ -600,7 +617,7 @@ static int read_num_spec(const char *v, size_t vlen, size_t maxd, int allow0, lo
     return read_digits(v, vlen, maxd, allow0, out);
 }
 
-int uf_tsugo_find(const long long *amounts, size_t n, long long target, const char *spec,
+static int uf_tsugo_find_body(const long long *amounts, size_t n, long long target, const char *spec,
                   size_t *out, size_t outcap, size_t *outn)
 {
     long long mx = 5, tol = 0, limit = 1000000;
@@ -659,4 +676,12 @@ int uf_tsugo_find(const long long *amounts, size_t n, long long target, const ch
         }
     }
     return UF_OK;
+}
+
+int uf_tsugo_find(const long long *amounts, size_t n, long long target, const char *spec, size_t *out, size_t outcap,
+                  size_t *outn)
+{
+    int rc = uf_tsugo_find_body(amounts, n, target, spec, out, outcap, outn);
+    if (rc < 0) UF_LOOK(UF_TSUGO_LOOK_COMBINATION_FIND, "nls", (size_t)n, (long long)target, spec);
+    return rc;
 }

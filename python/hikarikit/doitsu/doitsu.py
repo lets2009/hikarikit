@@ -5,6 +5,8 @@ import re
 from ..nayose import Nayose
 from . import error_codes as ec
 from .errors import HikariKitDoitsuError
+from . import error_codes as ek
+from ..com_error_detail import look
 
 KINDS = ("exact", "company", "person", "kana", "address", "phone", "postal", "similar")
 _COL = r"[1-9][0-9]{0,8}"
@@ -261,6 +263,7 @@ class Score:
     """2 件の似ている度合いの点数。"""
 
     @staticmethod
+    @look(ek.LOOK_SCORE_PAIR)
     def pair(a, b, spec):
         """1 件 ``a``・``b``（文字列の並び）を ``spec``（``fields=列:種類:重み,…``）で比べる。spec が不正なら :class:`HikariKitDoitsuError`。"""
         sp = _parse_spec(spec, ("fields",))
@@ -319,6 +322,7 @@ class Cluster:
     """1 つの表の中の「同じ」を束ねる。"""
 
     @staticmethod
+    @look(ek.LOOK_CLUSTER_GROUP)
     def group(rows, spec):
         """表 ``rows`` の各件をまとまりに束ね、件番号の順に :class:`GroupRow` を返す。"""
         sp, norms, edges = _prepare(rows, spec)
@@ -353,6 +357,7 @@ class Cluster:
         return out
 
     @staticmethod
+    @look(ek.LOOK_CLUSTER_PAIRS)
     def pairs(rows, spec):
         """比べた組のうち点数がしきい値以上のものを、(A, B) の小さい順に :class:`PairRow` で返す。"""
         sp, _, edges = _prepare(rows, spec)

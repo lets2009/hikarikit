@@ -422,3 +422,8 @@ public struct Big: Comparable, Hashable, CustomStringConvertible {
         return s
     }
 }
+
+// エラーの文に「見る引数」を足すとき、整数として扱う（ComErrorDetail.swift）
+extension Big: LookNumber {
+    var lookDecimal: String { description }
+}

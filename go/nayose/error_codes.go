@@ -7,3 +7,12 @@ const (
 	// CodeBadFlags は「flags が 0〜255 の外です」。
 	CodeBadFlags = "HK-NAYOSE-0001"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookNayoseNormalizeText    = "input,flags=|HK-NAYOSE-0001=1"
+	lookNayoseNormalizeCompany = "input,flags=,corp_mode=|HK-COM-0001=2 HK-NAYOSE-0001=1"
+	lookNayoseNormalizePerson  = "input,flags=|HK-NAYOSE-0001=1"
+	lookNayoseNormalizeKana    = "input,flags=|HK-NAYOSE-0001=1"
+	lookNayoseNormalizeAddress = "input,flags=|HK-NAYOSE-0001=1"
+)

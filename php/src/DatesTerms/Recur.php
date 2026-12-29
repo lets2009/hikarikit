@@ -16,6 +16,8 @@ use MileageTechno\HikariKit\DatesTerms\ErrorCodes as DatesTermsErrorCodes;
 use MileageTechno\HikariKit\Dates\DateErrorCodes;
 use MileageTechno\HikariKit\DatesCalendar\ErrorCodes as DatesCalendarErrorCodes;
 use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\DatesTerms\ErrorCodes as LookCodes;
 
 /** 繰り返しの予定（関数 id dates.terms.recur_next）。 */
 final class Recur
@@ -341,33 +343,37 @@ final class Recur
      */
     public static function recurNext(string $rule, DateTimeInterface $anchor, DateTimeInterface $fromDate, int $n, string $calendar): array
     {
-        $r = self::parseRule($rule);
-        if ($n < 1) {
-            throw Err::invalid(null, '個数は 1 以上です', DatesTermsErrorCodes::BAD_COUNT);
-        }
-        if ($n > Util::LIST_LIMIT) {
-            throw Err::range('個数は 3700 までです', BizcoreErrorCodes::TOO_MANY_ITEMS);
-        }
-        $cal = new self(CompanyCalendar::parse($calendar));
-        $a = Core::ordOf($anchor);
-        $f = Core::ordOf($fromDate);
-        $lo = max($a, $f + ($r['include'] !== 0 ? 0 : 1));
-        $rawLo = max($a, $lo - self::REC_BACK);
-        $out = [];
-        $last = 0;
-        foreach (self::candidates($r, $a, $rawLo, $cal) as $c) {
-            $adj = $cal->adjust($c, $r['adjust']);
-            if ($adj <= $last) {
-                continue;
+        try {
+            $r = self::parseRule($rule);
+            if ($n < 1) {
+                throw Err::invalid(null, '個数は 1 以上です', DatesTermsErrorCodes::BAD_COUNT);
             }
-            $last = $adj;
-            if ($adj >= $lo) {
-                $out[] = Core::dateOf($adj);
-                if (count($out) === $n) {
-                    return $out;
+            if ($n > Util::LIST_LIMIT) {
+                throw Err::range('個数は 3700 までです', BizcoreErrorCodes::TOO_MANY_ITEMS);
+            }
+            $cal = new self(CompanyCalendar::parse($calendar));
+            $a = Core::ordOf($anchor);
+            $f = Core::ordOf($fromDate);
+            $lo = max($a, $f + ($r['include'] !== 0 ? 0 : 1));
+            $rawLo = max($a, $lo - self::REC_BACK);
+            $out = [];
+            $last = 0;
+            foreach (self::candidates($r, $a, $rawLo, $cal) as $c) {
+                $adj = $cal->adjust($c, $r['adjust']);
+                if ($adj <= $last) {
+                    continue;
+                }
+                $last = $adj;
+                if ($adj >= $lo) {
+                    $out[] = Core::dateOf($adj);
+                    if (count($out) === $n) {
+                        return $out;
+                    }
                 }
             }
+            throw Err::range('予定が 9999-12-31 までに足りません', DateErrorCodes::DATE_OUT_OF_RANGE);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_RECUR_NEXT, [$rule, $anchor, $fromDate, $n, $calendar]);
         }
-        throw Err::range('予定が 9999-12-31 までに足りません', DateErrorCodes::DATE_OUT_OF_RANGE);
     }
 }

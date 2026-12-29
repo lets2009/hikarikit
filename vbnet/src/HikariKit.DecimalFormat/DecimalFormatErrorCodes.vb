@@ -34,6 +34,17 @@ Namespace MileageTechno.HikariKit.DecimalFormat
         ''' <summary>値が PICTURE の桁数に収まりません</summary>
         Public Const PictureOverflow As String = "HK-DEC-0009"
 
+        ' エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        Friend Const LookPackedEncode As String = "value,digits=,signed=,positive_sign=,overflow=|HK-COM-0001=3.4 HK-COM-0005=0 HK-DEC-0001=1 HK-DEC-0002=0"
+        Friend Const LookPackedDecode As String = "data,style=,signed=|HK-COM-0001=1 HK-DEC-0003=0 HK-DEC-0004=0 HK-DEC-0005=0"
+        Friend Const LookPackedIsValid As String = "data,style=,signed=|HK-COM-0001=1"
+        Friend Const LookZonedEncode As String = "value,digits=,signed=,style=,positive_sign=,overflow=|HK-COM-0001=3.4.5 HK-COM-0005=0 HK-DEC-0001=1 HK-DEC-0002=0"
+        Friend Const LookZonedDecode As String = "data,style=,signed=|HK-COM-0001=1 HK-DEC-0003=0 HK-DEC-0004=0 HK-DEC-0005=0"
+        Friend Const LookZonedIsValid As String = "data,style=,signed=|HK-COM-0001=1"
+        Friend Const LookBinarySize As String = "digits=,table=|HK-COM-0001=1 HK-DEC-0001=0"
+        Friend Const LookBinaryEncode As String = "value,digits=,signed=,endian=,table=,overflow=|HK-COM-0001=3.4.5 HK-COM-0005=0 HK-DEC-0001=1 HK-DEC-0002=0"
+        Friend Const LookBinaryDecode As String = "data,digits=,signed=,endian=,table=,check=|HK-COM-0001=3.4 HK-DEC-0001=1 HK-DEC-0008=0"
+
     End Module
 
 End Namespace

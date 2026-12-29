@@ -87,84 +87,96 @@ Namespace MileageTechno.HikariKit.Report
 
         ''' <summary>改ページの行（1 始まり）。kinds は行の種類（D・S1〜S8・G）</summary>
         Public Shared Function Breaks(kinds As IList(Of String), perPage As Long, spec As String) As IList(Of Long)
-            Scaled.NeedList(kinds.Count)
-            Dim ks As IList(Of String) = Page.Kinds(kinds)
-            Dim pp As Long = Page.PerPage(perPage)
-            Dim sp As Spec = Global.MileageTechno.HikariKit.Bizcore.Spec.Parse(spec, PageKnown)
-            Return PageStarts(ks, pp, sp).[Select](Function(s As Integer) CLng((s + 1))).ToList()
+            Try
+                Scaled.NeedList(kinds.Count)
+                Dim ks As IList(Of String) = Page.Kinds(kinds)
+                Dim pp As Long = Page.PerPage(perPage)
+                Dim sp As Spec = Global.MileageTechno.HikariKit.Bizcore.Spec.Parse(spec, PageKnown)
+                Return PageStarts(ks, pp, sp).[Select](Function(s As Integer) CLng((s + 1))).ToList()
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReportErrorCodes.LookPageBreaks, New Object() {kinds, perPage, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>各行のページ番号（1 始まり）</summary>
         Public Shared Function Numbers(kinds As IList(Of String), perPage As Long, spec As String) As IList(Of Long)
-            Scaled.NeedList(kinds.Count)
-            Dim ks As IList(Of String) = Page.Kinds(kinds)
-            Dim pp As Long = Page.PerPage(perPage)
-            Dim sp As Spec = Global.MileageTechno.HikariKit.Bizcore.Spec.Parse(spec, PageKnown)
-            Dim starts As List(Of Integer) = PageStarts(ks, pp, sp)
-            Dim res As List(Of Long) = New List(Of Long)()
-            Dim pg As Integer = 0
-            Dim nxt As Integer = 0
-            Dim i As Integer = 0
-            While i < ks.Count
-                While (nxt < starts.Count) AndAlso (starts(nxt) <= i)
-                    pg += 1
-                    nxt += 1
+            Try
+                Scaled.NeedList(kinds.Count)
+                Dim ks As IList(Of String) = Page.Kinds(kinds)
+                Dim pp As Long = Page.PerPage(perPage)
+                Dim sp As Spec = Global.MileageTechno.HikariKit.Bizcore.Spec.Parse(spec, PageKnown)
+                Dim starts As List(Of Integer) = PageStarts(ks, pp, sp)
+                Dim res As List(Of Long) = New List(Of Long)()
+                Dim pg As Integer = 0
+                Dim nxt As Integer = 0
+                Dim i As Integer = 0
+                While i < ks.Count
+                    While (nxt < starts.Count) AndAlso (starts(nxt) <= i)
+                        pg += 1
+                        nxt += 1
+                    End While
+                    res.Add(pg)
+                    i += 1
                 End While
-                res.Add(pg)
-                i += 1
-            End While
-            Return res
+                Return res
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReportErrorCodes.LookPageNumbers, New Object() {kinds, perPage, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>ページごとの繰越（ページ番号・前ページからの繰越・このページの計・次ページへの繰越）</summary>
         Public Shared Function Carry(amounts As IList(Of String), pages As IList(Of Long)) As IList(Of String())
-            Scaled.NeedList(amounts.Count)
-            Scaled.NeedList(pages.Count)
-            Dim res As List(Of String()) = New List(Of String())()
-            If amounts.Count <> pages.Count Then
-                Throw Fail.Invalid(Nothing, "件数が違います", ReportErrorCodes.CountMismatch)
-            End If
-            If pages.Count = 0 Then
+            Try
+                Scaled.NeedList(amounts.Count)
+                Scaled.NeedList(pages.Count)
+                Dim res As List(Of String()) = New List(Of String())()
+                If amounts.Count <> pages.Count Then
+                    Throw Fail.Invalid(Nothing, "件数が違います", ReportErrorCodes.CountMismatch)
+                End If
+                If pages.Count = 0 Then
+                    Return res
+                End If
+                Dim bad As Boolean = pages(0) <> 1
+                Dim i_ As Integer = 0
+                While ((i_ + 1) < pages.Count) AndAlso (Not bad)
+                    Dim diff As Long = pages(i_ + 1) - pages(i_)
+                    If (diff <> 0) AndAlso (diff <> 1) Then
+                        bad = True
+                    End If
+                    i_ += 1
+                End While
+                If bad Then
+                    Throw Fail.Invalid(Nothing, "ページ番号は 1 から 0 か 1 ずつ増えます", ReportErrorCodes.BadPageNumbers)
+                End If
+                Dim parsed As List(Of Dec?) = New List(Of Dec?)()
+                For Each a As String In amounts
+                    parsed.Add(If(Not String.Equals(a, ""), CType(Scaled.ParseDec(a), Dec?), CType(Nothing, Dec?)))
+                Next
+                Dim S As Integer = 0
+                For Each p As Dec? In parsed
+                    If p.HasValue AndAlso (p.Value.Sc > S) Then
+                        S = p.Value.Sc
+                    End If
+                Next
+                Dim xs As List(Of BigInteger) = New List(Of BigInteger)()
+                For Each p As Dec? In parsed
+                    xs.Add(If(p.HasValue, Scaled.Rescale(p.Value.M, p.Value.Sc, S), BigInteger.Zero))
+                Next
+                Dim npage As Integer = CInt(pages(pages.Count - 1))
+                Dim tot As BigInteger() = New BigInteger((npage + 1) - 1) {}
+                For i As Integer = 0 To (pages.Count) - 1
+                    tot(CInt(pages(i))) += xs(i)
+                Next
+                Dim cin As BigInteger = BigInteger.Zero
+                For p As Integer = 1 To npage
+                    Dim cout As BigInteger = cin + tot(p)
+                    res.Add(New String() {ReportCommon.Str(p), Scaled.FmtAns(cin, S), Scaled.FmtAns(tot(p), S), Scaled.FmtAns(cout, S)})
+                    cin = cout
+                Next
                 Return res
-            End If
-            Dim bad As Boolean = pages(0) <> 1
-            Dim i_ As Integer = 0
-            While ((i_ + 1) < pages.Count) AndAlso (Not bad)
-                Dim diff As Long = pages(i_ + 1) - pages(i_)
-                If (diff <> 0) AndAlso (diff <> 1) Then
-                    bad = True
-                End If
-                i_ += 1
-            End While
-            If bad Then
-                Throw Fail.Invalid(Nothing, "ページ番号は 1 から 0 か 1 ずつ増えます", ReportErrorCodes.BadPageNumbers)
-            End If
-            Dim parsed As List(Of Dec?) = New List(Of Dec?)()
-            For Each a As String In amounts
-                parsed.Add(If(Not String.Equals(a, ""), CType(Scaled.ParseDec(a), Dec?), CType(Nothing, Dec?)))
-            Next
-            Dim S As Integer = 0
-            For Each p As Dec? In parsed
-                If p.HasValue AndAlso (p.Value.Sc > S) Then
-                    S = p.Value.Sc
-                End If
-            Next
-            Dim xs As List(Of BigInteger) = New List(Of BigInteger)()
-            For Each p As Dec? In parsed
-                xs.Add(If(p.HasValue, Scaled.Rescale(p.Value.M, p.Value.Sc, S), BigInteger.Zero))
-            Next
-            Dim npage As Integer = CInt(pages(pages.Count - 1))
-            Dim tot As BigInteger() = New BigInteger((npage + 1) - 1) {}
-            For i As Integer = 0 To (pages.Count) - 1
-                tot(CInt(pages(i))) += xs(i)
-            Next
-            Dim cin As BigInteger = BigInteger.Zero
-            For p As Integer = 1 To npage
-                Dim cout As BigInteger = cin + tot(p)
-                res.Add(New String() {ReportCommon.Str(p), Scaled.FmtAns(cin, S), Scaled.FmtAns(tot(p), S), Scaled.FmtAns(cout, S)})
-                cin = cout
-            Next
-            Return res
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReportErrorCodes.LookPageCarry, New Object() {amounts, pages})
+                Throw
+            End Try
         End Function
     End Class
 

@@ -19,21 +19,27 @@ public enum HolidayList {
     }
 
     /// その年の祝日の表 `[[YYYY-MM-DD, 名前], ...]`（振替休日・国民の休日を含む）。
-    public static func listYear(_ year: Int) throws -> [[String]] {
+    public static func listYear(_ year: Int) throws -> [[String]] { do {
         try needHolidayYear(year)
         return try rows(DatesCore.toOrd(year, 1, 1), DatesCore.toOrd(year, 12, 31))
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_HOLIDAYS_LIST_YEAR, [year])
+        }
     }
 
     /// 期間（両端を含む）の祝日の表。
-    public static func listRange(_ from: DatesDate, _ to: DatesDate) throws -> [[String]] {
+    public static func listRange(_ from: DatesDate, _ to: DatesDate) throws -> [[String]] { do {
         let a = try DatesCore.ordOf(from), b = try DatesCore.ordOf(to)
         try needHolidayYear(DatesCore.fromOrd(a).0)
         try needHolidayYear(DatesCore.fromOrd(b).0)
         return try rows(a, b)
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_HOLIDAYS_LIST_RANGE, [from, to])
+        }
     }
 
     /// その日より後の最初の祝日（`[YYYY-MM-DD, 名前]`）。2099 年を超えるなら RANGE。
-    public static func nextHoliday(_ date: DatesDate) throws -> [String] {
+    public static func nextHoliday(_ date: DatesDate) throws -> [String] { do {
         let n = try DatesCore.ordOf(date)
         try needHolidayYear(DatesCore.fromOrd(n).0)
         let last = DatesCore.toOrd(DatesCore.holMax, 12, 31)
@@ -43,5 +49,8 @@ public enum HolidayList {
             c += 1
         }
         throw DatesCore.rangeError(errorCode: DatesErrorCodes.holidayYearOutOfRange)
+        } catch let lookError {
+            throw lookAt(lookError, DatesCalendarErrorCodes.LOOK_HOLIDAYS_NEXT_HOLIDAY, [date])
+        }
     }
 }

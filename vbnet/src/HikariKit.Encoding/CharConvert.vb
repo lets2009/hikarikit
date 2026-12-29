@@ -65,19 +65,23 @@ Namespace MileageTechno.HikariKit.CharEncoding
 
         ''' <summary>置き換え表（<c>U+301C=U+FF5E</c> を <c>;</c> でつなぐ。右が空なら削除）を 1 回だけ適用する。誤りは !INVALID@map:何番目</summary>
         Public Shared Function ApplyReplaceTable(s As String, replaceMap As String) As String
-            Dim mp As Dictionary(Of Integer, Integer()) = ParseMap(replaceMap)
-            Dim sb As New StringBuilder()
-            For Each c As Integer In CodePoints.ToArray(s)
-                Dim r As Integer() = Nothing
-                If mp.TryGetValue(c, r) Then
-                    For Each x As Integer In r
-                        sb.Append(CodePoints.ToStr(x))
-                    Next
-                Else
-                    sb.Append(CodePoints.ToStr(c))
-                End If
-            Next
-            Return sb.ToString()
+            Try
+                Dim mp As Dictionary(Of Integer, Integer()) = ParseMap(replaceMap)
+                Dim sb As New StringBuilder()
+                For Each c As Integer In CodePoints.ToArray(s)
+                    Dim r As Integer() = Nothing
+                    If mp.TryGetValue(c, r) Then
+                        For Each x As Integer In r
+                            sb.Append(CodePoints.ToStr(x))
+                        Next
+                    Else
+                        sb.Append(CodePoints.ToStr(c))
+                    End If
+                Next
+                Return sb.ToString()
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookConvertApplyReplaceTable, New Object() {s, replaceMap})
+                Throw
+            End Try
         End Function
     End Class
 

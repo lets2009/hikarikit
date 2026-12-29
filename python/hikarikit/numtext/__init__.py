@@ -17,6 +17,8 @@ from hikarikit.bizcore import check_long_arg, fullwidth_ascii_to_half, invalid, 
 from hikarikit.bizcore import error_codes as bec
 
 from . import error_codes as ec
+from . import error_codes as ek
+from ..com_error_detail import look
 
 AMOUNT_LIMIT = 10 ** 15       # 金額（円）の絶対値はこの値未満（既存の money と同じ）
 FIXED_LIMIT = 10 ** 18        # 固定小数（整数）の絶対値はこの値未満
@@ -94,6 +96,7 @@ class Parse(object):
     """数字のゆれを読む。"""
 
     @staticmethod
+    @look(ek.LOOK_PARSE_FIXED)
     def fixed(text, scale, rounding):
         """数字のゆれを読んで固定小数（整数。小数点以下 scale 桁）にする。形が読めなければ !PARSE、scale が 0〜9 の外は !INVALID、
         10^18 以上・桁数の上限（整数部 18 桁・小数部 18 桁）超過は !RANGE。例: ``¥1,234.567``・scale 2・四捨五入 → 123457。
@@ -115,6 +118,7 @@ class Parse(object):
         return -v if neg else v
 
     @staticmethod
+    @look(ek.LOOK_PARSE_AMOUNT)
     def amount(text, rounding):
         """数字のゆれ（全角・,・円・¥・▲△・(1,234)・1.2万・3億5千万 など）を読んで金額（円）にする。
         読めなければ !PARSE。10^15 以上・桁数の上限超過は !RANGE。小数点以下は数字の並び 1 つにつき 6 桁まで。
@@ -189,6 +193,7 @@ class Kanji(object):
     """漢数字・大字。"""
 
     @staticmethod
+    @look(ek.LOOK_KANJI_PARSE)
     def parse(text):
         """漢数字・大字（一万二千・壱万弐千・金壱万円也・二〇二六）を数にする。money の書き出しの逆。読めなければ !PARSE（60 文字まで）。
         位取りの書き方（二〇二六）は 16 桁を超えると !RANGE。"""
@@ -254,6 +259,7 @@ class Kanji(object):
         return total
 
     @staticmethod
+    @look(ek.LOOK_KANJI_TO_POSITIONAL)
     def to_positional(number):
         """数を位取りの漢数字（2026 → 二〇二六）にする。0 以上 1 京未満。外は !RANGE。"""
         check_long_arg(number)
@@ -270,6 +276,7 @@ class Format(object):
     """固定小数・負の金額・万億の形・単位の書き出しと換算。"""
 
     @staticmethod
+    @look(ek.LOOK_FORMAT_FIXED)
     def fixed(value, scale, with_comma):
         """固定小数（整数・小数点以下 scale 桁）を小数の文字列にする。scale は 0〜18（外は !INVALID）。with_comma なら整数部を 3 桁区切り。
         -123450・scale 2・区切りあり → ``-1,234.50``。"""
@@ -284,6 +291,7 @@ class Format(object):
         return ("-" if neg else "") + ip + ("." + fp if scale else "")
 
     @staticmethod
+    @look(ek.LOOK_FORMAT_NEGATIVE)
     def negative(amount, style):
         """負の金額の書き方（3 桁区切りつき）。style: 0 ``-1,234``・1 ``▲1,234``・2 ``△1,234``・3 ``(1,234)``。0 以上は符号なし。"""
         _check_enum(style, 4)
@@ -294,6 +302,7 @@ class Format(object):
         return ("-" + s, "▲" + s, "△" + s, "(" + s + ")")[style]
 
     @staticmethod
+    @look(ek.LOOK_FORMAT_MAN_OKU)
     def man_oku(amount, style):
         """``3億5,000万`` の形にする。style: 0 そのまま・1 末尾に 円。絶対値が 1 京未満（外は !RANGE）。"""
         _check_enum(style, 2)
@@ -310,6 +319,7 @@ class Format(object):
         return ("-" if amount < 0 else "") + s
 
     @staticmethod
+    @look(ek.LOOK_FORMAT_TO_UNIT)
     def to_unit(amount, unit, scale, rounding):
         """金額（円）を千円・万円などの単位にする（結果は小数点以下 scale 桁の固定小数）。unit: 0 円・1 千円・2 万円・3 百万円・4 千万円・5 億円。
         |amount| ≥ 10^15・結果 ≥ 10^18 は !RANGE。途中の最大は 10^15 × 10^9。"""
@@ -326,6 +336,7 @@ class Format(object):
         return v
 
     @staticmethod
+    @look(ek.LOOK_FORMAT_FROM_UNIT)
     def from_unit(value, scale, unit, rounding):
         """単位つきの固定小数（value・小数点以下 scale 桁）を円にする。to_unit の逆。|value| ≥ 10^18・結果 ≥ 10^15 は !RANGE。"""
         _check_enum(unit, 6)
@@ -345,6 +356,7 @@ class Fixed(object):
     """固定小数。"""
 
     @staticmethod
+    @look(ek.LOOK_FIXED_RESCALE)
     def rescale(value, from_scale, to_scale, rounding):
         """固定小数の桁数を変える。桁を減らすときだけ端数処理。|value|・結果が 10^18 以上は !RANGE。途中の最大は 10^18 × 10^18。"""
         _check_mode(rounding)

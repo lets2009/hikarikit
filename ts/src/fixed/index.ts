@@ -6,6 +6,7 @@ import { HikariKitError, invalid, needColumns, parseError, rangeError } from '..
 import { Cp932 } from '../encoding/index.js';
 import * as com from '../com_error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 /** 幅・レコードの長さの上限（バイト） */
 const MAX_WIDTH = 100000;
@@ -52,22 +53,34 @@ function truncateOf(cs: readonly string[], width: number, other: number): string
 export class Width {
   /** CP932 に直したときのバイト数 */
   static byteLength(s: string, other: number): bigint {
-    otherOk(other);
-    return BigInt(byteLengthOf(Array.from(s), other));
+    try {
+      otherOk(other);
+      return BigInt(byteLengthOf(Array.from(s), other));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_WIDTH_BYTE_LENGTH, [s, other]);
+    }
   }
 
   /** width バイトに収まるか。width が負は !INVALID・100000 超は !RANGE */
   static fits(s: string, width: bigint, other: number): boolean {
-    otherOk(other);
-    widthArg(width);
-    return byteLengthOf(Array.from(s), other) <= Number(width);
+    try {
+      otherOk(other);
+      widthArg(width);
+      return byteLengthOf(Array.from(s), other) <= Number(width);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_WIDTH_FITS, [s, width, other]);
+    }
   }
 
   /** width バイトに収まる先頭の部分（全角を半分に切らない） */
   static truncate(s: string, width: bigint, other: number): string {
-    otherOk(other);
-    widthArg(width);
-    return truncateOf(Array.from(s), Number(width), other).join('');
+    try {
+      otherOk(other);
+      widthArg(width);
+      return truncateOf(Array.from(s), Number(width), other).join('');
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_WIDTH_TRUNCATE, [s, width, other]);
+    }
   }
 }
 
@@ -102,29 +115,41 @@ function padOf(s: string, width0: bigint, fill: string, overflow: number, other:
 export class Pad {
   /** 左に寄せて右を fill で埋める（幅は CP932 のバイト） */
   static ljust(s: string, width: bigint, fill: string, overflow: number, other: number): string {
-    return padOf(s, width, fill, overflow, other, false);
+    try {
+      return padOf(s, width, fill, overflow, other, false);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_PAD_LJUST, [s, width, fill, overflow, other]);
+    }
   }
 
   /** 右に寄せて左を fill で埋める */
   static rjust(s: string, width: bigint, fill: string, overflow: number, other: number): string {
-    return padOf(s, width, fill, overflow, other, true);
+    try {
+      return padOf(s, width, fill, overflow, other, true);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_PAD_RJUST, [s, width, fill, overflow, other]);
+    }
   }
 
   /** 数を width 桁に 0 埋め。sign 0 負の数は !INVALID・1 先頭に - を付ける（- も 1 桁に数える）。width が 1 未満は !INVALID */
   static zeroPad(n: bigint, width0: bigint, sign: number): string {
-    widthArg(width0);
-    if (sign !== 0 && sign !== 1) throw invalid(null, '符号の扱いが不正です', com.BAD_ENUM);
-    if (width0 < 1n) throw invalid(null, '幅は 1 以上です', ec.BAD_WIDTH);
-    const width = Number(width0);
-    if (n < 0n) {
-      if (sign === 0) throw invalid(null, '負の数です', ec.NEGATIVE_NOT_ALLOWED);
-      const d = (-n).toString();
-      if (d.length + 1 > width) throw rangeError('桁があふれます', ec.DIGITS_OVERFLOW);
-      return '-' + '0'.repeat(width - 1 - d.length) + d;
+    try {
+      widthArg(width0);
+      if (sign !== 0 && sign !== 1) throw invalid(null, '符号の扱いが不正です', com.BAD_ENUM);
+      if (width0 < 1n) throw invalid(null, '幅は 1 以上です', ec.BAD_WIDTH);
+      const width = Number(width0);
+      if (n < 0n) {
+        if (sign === 0) throw invalid(null, '負の数です', ec.NEGATIVE_NOT_ALLOWED);
+        const d = (-n).toString();
+        if (d.length + 1 > width) throw rangeError('桁があふれます', ec.DIGITS_OVERFLOW);
+        return '-' + '0'.repeat(width - 1 - d.length) + d;
+      }
+      const d = n.toString();
+      if (d.length > width) throw rangeError('桁があふれます', ec.DIGITS_OVERFLOW);
+      return '0'.repeat(width - d.length) + d;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_PAD_ZERO_PAD, [n, width0, sign]);
     }
-    const d = n.toString();
-    if (d.length > width) throw rangeError('桁があふれます', ec.DIGITS_OVERFLOW);
-    return '0'.repeat(width - d.length) + d;
   }
 }
 
@@ -310,35 +335,55 @@ function joinBytes(spec: string, table: readonly (readonly string[])[]): Uint8Ar
 export class FixedRecord {
   /** レコードの長さ（バイト） */
   static recordLength(spec: string): bigint {
-    return BigInt(recLen(parseSpecDef(spec)));
+    try {
+      return BigInt(recLen(parseSpecDef(spec)));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_RECORD_RECORD_LENGTH, [spec]);
+    }
   }
 
   /** 1 行（文字列）を項目に切る → [[名前, 値], …]（名前が `_` で始まる項目は含めない）。CP932 に無い文字は !INVALID@位置・長さの違いは !PARSE */
   static split(line: string, spec: string): string[][] {
-    parseSpecDef(spec);
-    return splitBytes(Uint8Array.from(lineBytes(line)), spec);
+    try {
+      parseSpecDef(spec);
+      return splitBytes(Uint8Array.from(lineBytes(line)), spec);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_RECORD_SPLIT, [line, spec]);
+    }
   }
 
   /** 1 レコード（CP932 のバイト列）を項目に切る */
   static splitHex(data: Uint8Array, spec: string): string[][] {
-    return splitBytes(data, spec);
+    try {
+      return splitBytes(data, spec);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_RECORD_SPLIT_HEX, [data, spec]);
+    }
   }
 
   /** 項目の表（[[名前, 値], …]）からレコードのバイト列を作る。足りない項目・知らない名前・重複は !INVALID@名前 */
   static joinHex(spec: string, table: readonly (readonly string[])[]): Uint8Array {
-    return joinBytes(spec, table);
+    try {
+      return joinBytes(spec, table);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_RECORD_JOIN_HEX, [spec, table]);
+    }
   }
 
   /** 項目の表からレコードの文字列を作る（CP932 で読み戻した文字列） */
   static join(spec: string, table: readonly (readonly string[])[]): string {
-    const b = joinBytes(spec, table);
-    const out: string[] = [];
-    let i = 0;
-    while (i < b.length) {
-      const [c, n] = Cp932.decodeAt(b, i);
-      out.push(c!);
-      i += n;
+    try {
+      const b = joinBytes(spec, table);
+      const out: string[] = [];
+      let i = 0;
+      while (i < b.length) {
+        const [c, n] = Cp932.decodeAt(b, i);
+        out.push(c!);
+        i += n;
+      }
+      return out.join('');
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_RECORD_JOIN, [spec, table]);
     }
-    return out.join('');
   }
 }

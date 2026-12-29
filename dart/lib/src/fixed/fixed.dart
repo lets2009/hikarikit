@@ -8,6 +8,7 @@ import '../bizcore/table.dart';
 import '../encoding/encoding_api.dart';
 import '../com_error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 幅・レコードの長さの上限（バイト）
 const int maxWidth = 100000;
@@ -53,12 +54,30 @@ List<int> _truncate(List<int> s, int width, int other) {
 abstract final class FixedWidth {
   /// CP932 に直したときのバイト数。
   static int byteLength(String s, int other) {
+    try {
+      return _origByteLength(s, other);
+    } catch (lookErr) {
+      lookAt(lookErr, FixedErrorLook.widthByteLength, [s, other]);
+      rethrow;
+    }
+  }
+
+  static int _origByteLength(String s, int other) {
     _otherOk(other);
     return _byteLength(cps(s), other);
   }
 
   /// [width] バイトに収まるか。width が負は !INVALID・100000 超は !RANGE。
   static bool fits(String s, int width, int other) {
+    try {
+      return _origFits(s, width, other);
+    } catch (lookErr) {
+      lookAt(lookErr, FixedErrorLook.widthFits, [s, width, other]);
+      rethrow;
+    }
+  }
+
+  static bool _origFits(String s, int width, int other) {
     _otherOk(other);
     _widthArg(width);
     return _byteLength(cps(s), other) <= width;
@@ -66,6 +85,15 @@ abstract final class FixedWidth {
 
   /// [width] バイトに収まる先頭の部分（全角を半分に切らない）。
   static String truncate(String s, int width, int other) {
+    try {
+      return _origTruncate(s, width, other);
+    } catch (lookErr) {
+      lookAt(lookErr, FixedErrorLook.widthTruncate, [s, width, other]);
+      rethrow;
+    }
+  }
+
+  static String _origTruncate(String s, int width, int other) {
     _otherOk(other);
     _widthArg(width);
     return fromCps(_truncate(cps(s), width, other));
@@ -104,15 +132,42 @@ String _pad(String text, int width, String fillText, int overflow, int other, bo
 /// 埋め。overflow は幅を超えたときの扱い: 0 !RANGE・1 切り詰める。
 abstract final class FixedPad {
   /// 左に寄せて右を [fill] で埋める（幅は CP932 のバイト）。
-  static String ljust(String s, int width, String fill, int overflow, int other) =>
+  static String ljust(String s, int width, String fill, int overflow, int other) {
+    try {
+      return _origLjust(s, width, fill, overflow, other);
+    } catch (lookErr) {
+      lookAt(lookErr, FixedErrorLook.padLjust, [null, width, fill, overflow, other]);
+      rethrow;
+    }
+  }
+
+  static String _origLjust(String s, int width, String fill, int overflow, int other) =>
       _pad(s, width, fill, overflow, other, false);
 
   /// 右に寄せて左を [fill] で埋める。
-  static String rjust(String s, int width, String fill, int overflow, int other) =>
+  static String rjust(String s, int width, String fill, int overflow, int other) {
+    try {
+      return _origRjust(s, width, fill, overflow, other);
+    } catch (lookErr) {
+      lookAt(lookErr, FixedErrorLook.padRjust, [s, width, fill, overflow, other]);
+      rethrow;
+    }
+  }
+
+  static String _origRjust(String s, int width, String fill, int overflow, int other) =>
       _pad(s, width, fill, overflow, other, true);
 
   /// 数を [width] 桁に 0 埋め。sign 0 負の数は !INVALID・1 先頭に - を付ける（- も 1 桁に数える）。width が 1 未満は !INVALID。
   static String zeroPad(int n, int width, int sign) {
+    try {
+      return _origZeroPad(n, width, sign);
+    } catch (lookErr) {
+      lookAt(lookErr, FixedErrorLook.padZeroPad, [n, width, sign]);
+      rethrow;
+    }
+  }
+
+  static String _origZeroPad(int n, int width, int sign) {
     _widthArg(width);
     if (sign != 0 && sign != 1) throw invalid(null, '符号の扱いが不正です', ComErrorCodes.badEnum);
     if (width < 1) throw invalid(null, '幅は 1 以上です', FixedErrorCodes.badWidth);
@@ -326,23 +381,68 @@ List<int> _joinBytes(String spec, List<List<String>> table) {
 /// 固定長のレコード。spec は `名前:位置:長さ:種類` を `,` でつなぐ。
 abstract final class FixedRecord {
   /// レコードの長さ（バイト）。
-  static int recordLength(String spec) => _reclen(_parseSpec(spec));
+  static int recordLength(String spec) {
+    try {
+      return _origRecordLength(spec);
+    } catch (lookErr) {
+      lookAt(lookErr, FixedErrorLook.recordRecordLength, [spec]);
+      rethrow;
+    }
+  }
+
+  static int _origRecordLength(String spec) => _reclen(_parseSpec(spec));
 
   /// 1 行（文字列）を項目に切る → [[名前, 値], …]（名前が `_` で始まる項目は含めない）。
   /// CP932 に無い文字は !INVALID@位置・長さの違いは !PARSE。
   static List<List<String>> split(String line, String spec) {
+    try {
+      return _origSplit(line, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, FixedErrorLook.recordSplit, [line, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origSplit(String line, String spec) {
     _parseSpec(spec);
     return _splitBytes(_lineBytes(cps(line)), spec);
   }
 
   /// 1 レコード（CP932 のバイト列）を項目に切る。
-  static List<List<String>> splitHex(List<int> data, String spec) => _splitBytes(data, spec);
+  static List<List<String>> splitHex(List<int> data, String spec) {
+    try {
+      return _origSplitHex(data, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, FixedErrorLook.recordSplitHex, [lookBytes(data), spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origSplitHex(List<int> data, String spec) => _splitBytes(data, spec);
 
   /// 項目の表（[[名前, 値], …]）からレコードのバイト列を作る。足りない項目・知らない名前・重複は !INVALID@名前。
-  static Uint8List joinHex(String spec, List<List<String>> table) => Uint8List.fromList(_joinBytes(spec, table));
+  static Uint8List joinHex(String spec, List<List<String>> table) {
+    try {
+      return _origJoinHex(spec, table);
+    } catch (lookErr) {
+      lookAt(lookErr, FixedErrorLook.recordJoinHex, [spec, table]);
+      rethrow;
+    }
+  }
+
+  static Uint8List _origJoinHex(String spec, List<List<String>> table) => Uint8List.fromList(_joinBytes(spec, table));
 
   /// 項目の表からレコードの文字列を作る（CP932 で読み戻した文字列）。
   static String join(String spec, List<List<String>> table) {
+    try {
+      return _origJoin(spec, table);
+    } catch (lookErr) {
+      lookAt(lookErr, FixedErrorLook.recordJoin, [spec, table]);
+      rethrow;
+    }
+  }
+
+  static String _origJoin(String spec, List<List<String>> table) {
     final b = _joinBytes(spec, table);
     final out = StringBuffer();
     var i = 0;

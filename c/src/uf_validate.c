@@ -11,6 +11,8 @@
 #include "uf_dates_text.h"
 #include "uf_com_errors.h"
 #include "uf_validate_errors.h"
+#include "uf_look.h"
+#include "uf_validate_look.h"
 
 static int isdig(const char *p, size_t n)
 {
@@ -257,7 +259,7 @@ int uf_validate_value_is_integer(uf_err *err, const char *t, int *out)
     return UF_END(c, err);
 }
 
-int uf_validate_value_is_decimal(uf_err *err, const char *t, int prec, int scale, int *out)
+static int uf_validate_value_is_decimal_body(uf_err *err, const char *t, int prec, int scale, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
@@ -266,7 +268,14 @@ int uf_validate_value_is_decimal(uf_err *err, const char *t, int prec, int scale
     return UF_END(c, err);
 }
 
-int uf_validate_value_is_date(uf_err *err, const char *t, int mode, int *out)
+int uf_validate_value_is_decimal(uf_err *err, const char *t, int prec, int scale, int *out)
+{
+    int rc = uf_validate_value_is_decimal_body(err, t, prec, scale, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_VALUE_IS_DECIMAL, "sii", t, (int)prec, (int)scale);
+    return rc;
+}
+
+static int uf_validate_value_is_date_body(uf_err *err, const char *t, int mode, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
@@ -275,13 +284,27 @@ int uf_validate_value_is_date(uf_err *err, const char *t, int mode, int *out)
     return UF_END(c, err);
 }
 
-int uf_validate_value_is_time(uf_err *err, const char *t, int mode, int *out)
+int uf_validate_value_is_date(uf_err *err, const char *t, int mode, int *out)
+{
+    int rc = uf_validate_value_is_date_body(err, t, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_VALUE_IS_DATE, "si", t, (int)mode);
+    return rc;
+}
+
+static int uf_validate_value_is_time_body(uf_err *err, const char *t, int mode, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
     if (mode < 0 || mode > 2) uf_invalid_code(&c, UF_COM_E_BAD_ENUM, NULL);
     *out = uf_vd_is_time(t, mode);
     return UF_END(c, err);
+}
+
+int uf_validate_value_is_time(uf_err *err, const char *t, int mode, int *out)
+{
+    int rc = uf_validate_value_is_time_body(err, t, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_VALUE_IS_TIME, "si", t, (int)mode);
+    return rc;
 }
 
 int uf_validate_value_is_year_month(uf_err *err, const char *t, int *out)
@@ -291,7 +314,7 @@ int uf_validate_value_is_year_month(uf_err *err, const char *t, int *out)
     return UF_END(c, err);
 }
 
-int uf_validate_value_is_postal(uf_err *err, const char *t, int mode, int *out)
+static int uf_validate_value_is_postal_body(uf_err *err, const char *t, int mode, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
@@ -300,7 +323,14 @@ int uf_validate_value_is_postal(uf_err *err, const char *t, int mode, int *out)
     return UF_END(c, err);
 }
 
-int uf_validate_value_is_email(uf_err *err, const char *t, int mode, int *out)
+int uf_validate_value_is_postal(uf_err *err, const char *t, int mode, int *out)
+{
+    int rc = uf_validate_value_is_postal_body(err, t, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_VALUE_IS_POSTAL, "si", t, (int)mode);
+    return rc;
+}
+
+static int uf_validate_value_is_email_body(uf_err *err, const char *t, int mode, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
@@ -309,7 +339,14 @@ int uf_validate_value_is_email(uf_err *err, const char *t, int mode, int *out)
     return UF_END(c, err);
 }
 
-int uf_validate_value_is_charset(uf_err *err, const char *t, int classes, int *out)
+int uf_validate_value_is_email(uf_err *err, const char *t, int mode, int *out)
+{
+    int rc = uf_validate_value_is_email_body(err, t, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_VALUE_IS_EMAIL, "si", t, (int)mode);
+    return rc;
+}
+
+static int uf_validate_value_is_charset_body(uf_err *err, const char *t, int classes, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
@@ -318,7 +355,14 @@ int uf_validate_value_is_charset(uf_err *err, const char *t, int classes, int *o
     return UF_END(c, err);
 }
 
-int uf_validate_value_matches_mask(uf_err *err, const char *t, const char *mask, int *out)
+int uf_validate_value_is_charset(uf_err *err, const char *t, int classes, int *out)
+{
+    int rc = uf_validate_value_is_charset_body(err, t, classes, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_VALUE_IS_CHARSET, "si", t, (int)classes);
+    return rc;
+}
+
+static int uf_validate_value_matches_mask_body(uf_err *err, const char *t, const char *mask, int *out)
 {
     UF_BEGIN(c, err);
     uf_vd_mask *m;
@@ -329,7 +373,14 @@ int uf_validate_value_matches_mask(uf_err *err, const char *t, const char *mask,
     return UF_END(c, err);
 }
 
-int uf_validate_value_compare_decimal(uf_err *err, const char *a, const char *b, int *out)
+int uf_validate_value_matches_mask(uf_err *err, const char *t, const char *mask, int *out)
+{
+    int rc = uf_validate_value_matches_mask_body(err, t, mask, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_VALUE_MATCHES_MASK, "ss", t, mask);
+    return rc;
+}
+
+static int uf_validate_value_compare_decimal_body(uf_err *err, const char *a, const char *b, int *out)
 {
     UF_BEGIN(c, err);
     uf_mg_dec x, y;
@@ -338,4 +389,11 @@ int uf_validate_value_compare_decimal(uf_err *err, const char *a, const char *b,
     y = uf_mg_read_number(&c, b, 0);
     *out = uf_mg_dec_cmp(&c, x, y);
     return UF_END(c, err);
+}
+
+int uf_validate_value_compare_decimal(uf_err *err, const char *a, const char *b, int *out)
+{
+    int rc = uf_validate_value_compare_decimal_body(err, a, b, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_VALUE_COMPARE_DECIMAL, "ss", a, b);
+    return rc;
 }

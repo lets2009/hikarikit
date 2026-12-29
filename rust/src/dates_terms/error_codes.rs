@@ -47,3 +47,41 @@ pub const BAD_RULE: &str = "HK-TERMS-0015";
 
 /// 探す範囲が広すぎます
 pub const SEARCH_TOO_WIDE: &str = "HK-TERMS-0016";
+
+// エラーの文に足す引数の指定（内部用。crate::com_error_detail の look に渡す）
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_PARSE: &str = "text|HK-TERMS-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_FORMAT: &str = "text|HK-BIZ-0005=0 HK-BIZ-0018=0 HK-TERMS-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_CLOSING_DATE: &str = "date,closing_day|HK-COM-0002=0 HK-COM-0005=1 HK-DATE-0002=0 HK-TERMS-0003=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_CLOSING_PERIOD: &str = "date,closing_day|HK-COM-0002=0 HK-COM-0005=1 HK-DATE-0002=0 HK-TERMS-0003=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_CLOSING_DATES: &str = "from_ym,to_ym,closing_day=|HK-CALC-0002=0.1 HK-TERMS-0003=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_FISCAL_MONTH: &str = "date,closing_day=,naming=|HK-COM-0001=2 HK-COM-0002=0 HK-DATE-0002=0 HK-TERMS-0003=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_FISCAL_MONTH_RANGE: &str = "ym,closing_day=,naming=|HK-CALC-0002=0 HK-COM-0001=2 HK-TERMS-0003=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_PAYMENT_DATE: &str = "date,terms,calendar,adjust=|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-COM-0001=3 HK-COM-0002=0 HK-DATE-0002=0 HK-TERMS-0001=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_PAYMENT_DATES: &str = "from_ym,to_ym,terms,calendar,adjust=|HK-CAL-0001=3 HK-CAL-0003=3 HK-CALC-0002=0.1 HK-COM-0001=4 HK-TERMS-0001=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_BILL_DUE_DATE: &str = "date,site,calendar,adjust=|HK-CAL-0001=2 HK-CAL-0003=2 HK-COM-0001=3 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0 HK-TERMS-0001=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_PRORATE: &str = "amount,from,to,basis=,mode=|HK-CALC-0007=1.2 HK-COM-0001=3.4 HK-COM-0002=1.2 HK-COM-0005=0 HK-TERMS-0011=0 HK-TERMS-0012=0 HK-TERMS-0013=1.2";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_PRORATE_BUSINESS: &str = "amount,from,to,calendar,mode=|HK-CAL-0001=3 HK-CAL-0003=3 HK-CAL-0004=3 HK-CALC-0007=1.2 HK-COM-0001=4 HK-COM-0002=1.2 HK-COM-0005=0 HK-TERMS-0011=0 HK-TERMS-0012=0 HK-TERMS-0013=1.2";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_CONTRACT_END: &str = "start,term,first_day=|HK-COM-0001=2 HK-COM-0002=0 HK-DATE-0002=0 HK-TERMS-0001=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_WARRANTY_END: &str = "delivery,term|HK-COM-0002=0 HK-DATE-0002=0 HK-TERMS-0001=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_RENEWAL_END: &str = "start,term,n=,first_day=|HK-COM-0001=3 HK-COM-0002=0 HK-DATE-0002=0 HK-TERMS-0001=1 HK-TERMS-0008=2 HK-TERMS-0009=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_CURRENT_TERM: &str = "start,term,on,first_day=|HK-COM-0001=3 HK-COM-0002=0.2 HK-DATE-0002=2 HK-TERMS-0001=1 HK-TERMS-0009=0.2 HK-TERMS-0010=0.2";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_NOTICE_DEADLINE: &str = "base,notice,end_mode=,calendar,adjust=|HK-CAL-0001=3 HK-CAL-0003=3 HK-CAL-0004=3 HK-COM-0001=2.4 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0 HK-TERMS-0001=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_TERMS_RECUR_NEXT: &str = "rule,anchor,from,n=,calendar|HK-BIZ-0005=0 HK-BIZ-0014=3 HK-BIZ-0017=0 HK-BIZ-0018=0 HK-CAL-0001=4 HK-CAL-0003=4 HK-COM-0002=1.2 HK-DATE-0001=1.2 HK-DATE-0002=1.2 HK-TERMS-0008=3 HK-TERMS-0015=0";

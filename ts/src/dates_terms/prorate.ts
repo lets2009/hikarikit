@@ -4,6 +4,7 @@ import { dim, fromOrd, ordOf, toOrd } from '../dates_calc/core.js';
 import { isBusinessDay, needEnum, parseCalendar } from './util.js';
 import * as cec from '../dates_calc/error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt, lookDate } from '../com_error_detail.js';
 
 /** 日割りの金額の上限 */
 const AMOUNT_MAX = 10n ** 12n;
@@ -25,32 +26,40 @@ export class Prorate {
    * 月の初日から末日までなら amount そのまま。
    */
   static prorate(amount: bigint, fromDate: string, toDate: string, basis: number, mode: number): bigint {
-    needEnum(basis, [0, 1]);
-    needEnum(mode, [0, 1, 2, 3]);
-    const a = ordOf(fromDate);
-    const b = ordOf(toDate);
-    const [y, m, da, db] = prorateArgs(amount, a, b);
-    const dm = dim(y, m);
-    if (da === 1 && db === dm) return amount;
-    const days = b - a + 1;
-    if (basis === 0) return roundDiv(amount * BigInt(days), BigInt(dm), mode);
-    return roundDiv(amount * BigInt(Math.min(days, 30)), 30n, mode);
+    try {
+      needEnum(basis, [0, 1]);
+      needEnum(mode, [0, 1, 2, 3]);
+      const a = ordOf(fromDate);
+      const b = ordOf(toDate);
+      const [y, m, da, db] = prorateArgs(amount, a, b);
+      const dm = dim(y, m);
+      if (da === 1 && db === dm) return amount;
+      const days = b - a + 1;
+      if (basis === 0) return roundDiv(amount * BigInt(days), BigInt(dm), mode);
+      return roundDiv(amount * BigInt(Math.min(days, 30)), 30n, mode);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_PRORATE, [amount, lookDate(fromDate), lookDate(toDate), basis, mode]);
+    }
   }
 
   /** 月額 amount を営業日の数で日割りする（その月の営業日のうち fromDate〜toDate にある日数 ÷ その月の営業日数） */
   static prorateBusiness(amount: bigint, fromDate: string, toDate: string, calendar: string, mode: number): bigint {
-    needEnum(mode, [0, 1, 2, 3]);
-    const a = ordOf(fromDate);
-    const b = ordOf(toDate);
-    const [y, m] = prorateArgs(amount, a, b);
-    const cal = parseCalendar(calendar);
-    const first = toOrd(y, m, 1);
-    const last = toOrd(y, m, dim(y, m));
-    let den = 0;
-    for (let n = first; n <= last; n++) if (isBusinessDay(cal, n)) den++;
-    if (den === 0) throw invalid(null, 'その月に営業日がありません', ec.NO_BUSINESS_DAY_IN_MONTH);
-    let num = 0;
-    for (let n = a; n <= b; n++) if (isBusinessDay(cal, n)) num++;
-    return roundDiv(amount * BigInt(num), BigInt(den), mode);
+    try {
+      needEnum(mode, [0, 1, 2, 3]);
+      const a = ordOf(fromDate);
+      const b = ordOf(toDate);
+      const [y, m] = prorateArgs(amount, a, b);
+      const cal = parseCalendar(calendar);
+      const first = toOrd(y, m, 1);
+      const last = toOrd(y, m, dim(y, m));
+      let den = 0;
+      for (let n = first; n <= last; n++) if (isBusinessDay(cal, n)) den++;
+      if (den === 0) throw invalid(null, 'その月に営業日がありません', ec.NO_BUSINESS_DAY_IN_MONTH);
+      let num = 0;
+      for (let n = a; n <= b; n++) if (isBusinessDay(cal, n)) num++;
+      return roundDiv(amount * BigInt(num), BigInt(den), mode);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_PRORATE_BUSINESS, [amount, lookDate(fromDate), lookDate(toDate), calendar, mode]);
+    }
   }
 }

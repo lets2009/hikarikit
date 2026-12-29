@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using System.Text;
 using MileageTechno.HikariKit.Bizcore;
@@ -43,31 +44,52 @@ namespace MileageTechno.HikariKit.Fixed
         /// <summary>左に寄せて右を fill で埋める（幅は CP932 のバイト）</summary>
         public static string Ljust(string s, long width, string fill, int overflow, int other)
         {
-            return DoPad(s, width, fill, overflow, other, false);
+            try
+            {
+                return DoPad(s, width, fill, overflow, other, false);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, FixedErrorCodes.LookPadLjust, new object[] { s, width, fill, overflow, other }))
+            {
+                throw;
+            }
         }
 
         /// <summary>右に寄せて左を fill で埋める</summary>
         public static string Rjust(string s, long width, string fill, int overflow, int other)
         {
-            return DoPad(s, width, fill, overflow, other, true);
+            try
+            {
+                return DoPad(s, width, fill, overflow, other, true);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, FixedErrorCodes.LookPadRjust, new object[] { s, width, fill, overflow, other }))
+            {
+                throw;
+            }
         }
 
         /// <summary>数を width 桁に 0 埋め。sign 0 負の数は !INVALID・1 先頭に - を付ける（- も 1 桁に数える）。width が 1 未満は !INVALID</summary>
         public static string ZeroPad(long n, long width, int sign)
         {
-            Limits.WidthArg(width);
-            if (sign != 0 && sign != 1) throw Fail.Invalid(null, "符号の扱いが不正です", ComErrorCodes.BadEnum);
-            if (width < 1) throw Fail.Invalid(null, "幅は 1 以上です", FixedErrorCodes.BadWidth);
-            if (n < 0)
+            try
             {
-                if (sign == 0) throw Fail.Invalid(null, "負の数です", FixedErrorCodes.NegativeNotAllowed);
-                string d = BigInteger.Negate(new BigInteger(n)).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                if (d.Length + 1 > width) throw Fail.Range("桁があふれます", FixedErrorCodes.DigitsOverflow);
-                return "-" + new string('0', (int)(width - 1 - d.Length)) + d;
+                Limits.WidthArg(width);
+                if (sign != 0 && sign != 1) throw Fail.Invalid(null, "符号の扱いが不正です", ComErrorCodes.BadEnum);
+                if (width < 1) throw Fail.Invalid(null, "幅は 1 以上です", FixedErrorCodes.BadWidth);
+                if (n < 0)
+                {
+                    if (sign == 0) throw Fail.Invalid(null, "負の数です", FixedErrorCodes.NegativeNotAllowed);
+                    string d = BigInteger.Negate(new BigInteger(n)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    if (d.Length + 1 > width) throw Fail.Range("桁があふれます", FixedErrorCodes.DigitsOverflow);
+                    return "-" + new string('0', (int)(width - 1 - d.Length)) + d;
+                }
+                string e = Num.Str(n);
+                if (e.Length > width) throw Fail.Range("桁があふれます", FixedErrorCodes.DigitsOverflow);
+                return new string('0', (int)(width - e.Length)) + e;
             }
-            string e = Num.Str(n);
-            if (e.Length > width) throw Fail.Range("桁があふれます", FixedErrorCodes.DigitsOverflow);
-            return new string('0', (int)(width - e.Length)) + e;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, FixedErrorCodes.LookPadZeroPad, new object[] { n, width, sign }))
+            {
+                throw;
+            }
         }
     }
 }

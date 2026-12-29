@@ -6,6 +6,7 @@ import '../number/check_digits.dart';
 import '../number/phone_numbers.dart';
 import 'value_check.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 const Map<int, String> reasons = {
   101: '必須項目が空です',
@@ -236,6 +237,15 @@ abstract final class RuleCheck {
 
   /// 値を検査の種類 1 つで調べる（0 なら合格、外れたら理由の番号）
   static int checkValue(String text, String kind, List<String> params) {
+    try {
+      return _origCheckValue(text, kind, params);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.ruleCheckValue, [null, kind, params]);
+      rethrow;
+    }
+  }
+
+  static int _origCheckValue(String text, String kind, List<String> params) {
     final p = normRuleParams(kind, params);
     if (kind == 'required') return strip(text) == '' ? 101 : 0;
     if (strip(text) == '') return 0;
@@ -251,6 +261,15 @@ abstract final class RuleCheck {
 
   /// 検査の定義の誤りを調べる
   static int checkRules(List<List<String>> rs) {
+    try {
+      return _origCheckRules(rs);
+    } catch (lookErr) {
+      lookAt(lookErr, ValidateErrorLook.ruleCheckRules, [rs]);
+      rethrow;
+    }
+  }
+
+  static int _origCheckRules(List<List<String>> rs) {
     prepRules(rs);
     return rs.length;
   }

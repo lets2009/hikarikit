@@ -7,6 +7,7 @@ import '../bizcore/table.dart';
 import '../bizcore/error_codes.dart';
 import '../com_error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 final int _amountLimit = tenPow(15);
 final int _fixedLimit = tenPow(18);
@@ -99,6 +100,15 @@ abstract final class NumtextParse {
   /// 数字のゆれを読んで固定小数（整数。小数点以下 [scale] 桁）にする。形が読めなければ !PARSE、scale が 0〜9 の外は !INVALID、
   /// 10^18 以上・桁数の上限（整数部 18 桁・小数部 18 桁）超過は !RANGE。
   static int fixed(String text, int scale, int rounding) {
+    try {
+      return _origFixed(text, scale, rounding);
+    } catch (lookErr) {
+      lookAt(lookErr, NumtextErrorLook.parseFixed, [text, scale, rounding]);
+      rethrow;
+    }
+  }
+
+  static int _origFixed(String text, int scale, int rounding) {
     _checkMode(rounding);
     if (scale < 0 || scale > 9) throw invalid(null, '小数点以下の桁数が 0〜9 の外です', BizcoreErrorCodes.badDigits);
     final (body, neg) = _stripWrappers(text);
@@ -113,6 +123,15 @@ abstract final class NumtextParse {
   /// 数字のゆれ（全角・,・円・¥・▲△・(1,234)・1.2万・3億5千万 など）を読んで金額（円）にする。
   /// 読めなければ !PARSE。10^15 以上・桁数の上限超過は !RANGE。小数点以下は数字の並び 1 つにつき 6 桁まで。
   static int amount(String text, int rounding) {
+    try {
+      return _origAmount(text, rounding);
+    } catch (lookErr) {
+      lookAt(lookErr, NumtextErrorLook.parseAmount, [text, rounding]);
+      rethrow;
+    }
+  }
+
+  static int _origAmount(String text, int rounding) {
     _checkMode(rounding);
     final (body, neg) = _stripWrappers(text);
     if (body == '') throw parseError('数字がありません', null, NumtextErrorCodes.notANumber);
@@ -188,6 +207,15 @@ abstract final class NumtextKanji {
   /// 漢数字・大字（一万二千・壱万弐千・金壱万円也・二〇二六）を数にする。money の書き出しの逆。読めなければ !PARSE（60 文字まで）。
   /// 位取りの書き方（二〇二六）は 16 桁を超えると !RANGE。
   static int parse(String text) {
+    try {
+      return _origParse(text);
+    } catch (lookErr) {
+      lookAt(lookErr, NumtextErrorLook.kanjiParse, [text]);
+      rethrow;
+    }
+  }
+
+  static int _origParse(String text) {
     var t = cps(text).map(String.fromCharCode).toList();
     if (t.length > _kanjiMax) throw parseError('文字列が長すぎます', null, NumtextErrorCodes.textTooLong);
     if (t.isNotEmpty && t.first == '金') t = t.sublist(1);
@@ -254,6 +282,15 @@ abstract final class NumtextKanji {
 
   /// 数を位取りの漢数字（2026 → 二〇二六）にする。0 以上 1 京未満。外は !RANGE。
   static String toPositional(int number) {
+    try {
+      return _origToPositional(number);
+    } catch (lookErr) {
+      lookAt(lookErr, NumtextErrorLook.kanjiToPositional, [number]);
+      rethrow;
+    }
+  }
+
+  static String _origToPositional(int number) {
     checkLongArg(number);
     if (number < 0 || number >= _kanjiValueLimit) throw rangeError('範囲の外です', NumtextErrorCodes.valueOutOfRange);
     const d = '〇一二三四五六七八九';
@@ -278,6 +315,15 @@ final List<int> _unitFactor = [1, tenPow(3), tenPow(4), tenPow(6), tenPow(7), te
 abstract final class NumtextFormat {
   /// 固定小数（整数・小数点以下 [scale] 桁）を小数の文字列にする。scale は 0〜18（外は !INVALID）。[withComma] なら整数部を 3 桁区切り。
   static String fixed(int value, int scale, bool withComma) {
+    try {
+      return _origFixed(value, scale, withComma);
+    } catch (lookErr) {
+      lookAt(lookErr, NumtextErrorLook.formatFixed, [value, scale]);
+      rethrow;
+    }
+  }
+
+  static String _origFixed(int value, int scale, bool withComma) {
     checkLongArg(value);
     if (scale < 0 || scale > 18) throw invalid(null, '小数点以下の桁数が 0〜18 の外です', NumtextErrorCodes.scaleOutOfRange);
     final neg = value < 0;
@@ -290,6 +336,15 @@ abstract final class NumtextFormat {
 
   /// 負の金額の書き方（3 桁区切りつき）。style: 0 `-1,234`・1 `▲1,234`・2 `△1,234`・3 `(1,234)`。0 以上は符号なし。
   static String negative(int amount, int style) {
+    try {
+      return _origNegative(amount, style);
+    } catch (lookErr) {
+      lookAt(lookErr, NumtextErrorLook.formatNegative, [amount, style]);
+      rethrow;
+    }
+  }
+
+  static String _origNegative(int amount, int style) {
     _checkEnum(style, 4);
     checkLongArg(amount);
     final s = _commas(_absStr(amount));
@@ -299,6 +354,15 @@ abstract final class NumtextFormat {
 
   /// `3億5,000万` の形にする。style: 0 そのまま・1 末尾に 円。絶対値が 1 京未満（外は !RANGE）。
   static String manOku(int amount, int style) {
+    try {
+      return _origManOku(amount, style);
+    } catch (lookErr) {
+      lookAt(lookErr, NumtextErrorLook.formatManOku, [amount, style]);
+      rethrow;
+    }
+  }
+
+  static String _origManOku(int amount, int style) {
     _checkEnum(style, 2);
     checkLongArg(amount);
     final a = amount.abs();
@@ -318,6 +382,15 @@ abstract final class NumtextFormat {
   /// 金額（円）を千円・万円などの単位にする（結果は小数点以下 [scale] 桁の固定小数）。
   /// unit: 0 円・1 千円・2 万円・3 百万円・4 千万円・5 億円。|amount| ≥ 10^15・結果 ≥ 10^18 は !RANGE。
   static int toUnit(int amount, int unit, int scale, int rounding) {
+    try {
+      return _origToUnit(amount, unit, scale, rounding);
+    } catch (lookErr) {
+      lookAt(lookErr, NumtextErrorLook.formatToUnit, [amount, unit, scale, rounding]);
+      rethrow;
+    }
+  }
+
+  static int _origToUnit(int amount, int unit, int scale, int rounding) {
     _checkEnum(unit, 6);
     _checkMode(rounding);
     checkLongArg(amount);
@@ -336,6 +409,15 @@ abstract final class NumtextFormat {
 
   /// 単位つきの固定小数（[value]・小数点以下 [scale] 桁）を円にする。toUnit の逆。|value| ≥ 10^18・結果 ≥ 10^15 は !RANGE。
   static int fromUnit(int value, int scale, int unit, int rounding) {
+    try {
+      return _origFromUnit(value, scale, unit, rounding);
+    } catch (lookErr) {
+      lookAt(lookErr, NumtextErrorLook.formatFromUnit, [value, scale, unit, rounding]);
+      rethrow;
+    }
+  }
+
+  static int _origFromUnit(int value, int scale, int unit, int rounding) {
     _checkEnum(unit, 6);
     _checkMode(rounding);
     checkLongArg(value);
@@ -357,6 +439,15 @@ abstract final class NumtextFormat {
 abstract final class NumtextFixed {
   /// 固定小数の桁数を変える。桁を減らすときだけ端数処理。|value|・結果が 10^18 以上は !RANGE。
   static int rescale(int value, int fromScale, int toScale, int rounding) {
+    try {
+      return _origRescale(value, fromScale, toScale, rounding);
+    } catch (lookErr) {
+      lookAt(lookErr, NumtextErrorLook.fixedRescale, [value, fromScale, toScale, rounding]);
+      rethrow;
+    }
+  }
+
+  static int _origRescale(int value, int fromScale, int toScale, int rounding) {
     _checkMode(rounding);
     checkLongArg(value);
     if (fromScale < 0 || fromScale > 18 || toScale < 0 || toScale > 18) {

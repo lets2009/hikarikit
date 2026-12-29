@@ -265,6 +265,9 @@ module HikariKit
         f = sp[:fields]
         s, per = Impl.score(Impl.norm_row(a, f), Impl.norm_row(b, f), f)
         PairScore.new(s, f.map(&:first).zip(per))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_SCORE_PAIR, [a, b, spec])
+        raise
       end
     end
 
@@ -304,6 +307,9 @@ module HikariKit
             GroupRow.new(i + 1, rep + 1, rep + 1, rs, best[i][1] + 1, best[i][0])
           end
         end
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CLUSTER_GROUP, [rows, spec])
+        raise
       end
 
       # 比べた組のうち点数がしきい値以上のものを、(A, B) の小さい順に PairRow で返す。
@@ -311,6 +317,9 @@ module HikariKit
         sp, _, edges = Impl.prepare(rows, spec)
         cols = sp[:fields].map(&:first)
         edges.map { |i, j, s, per| PairRow.new(i + 1, j + 1, s, Impl.fmt_per(cols, per)) }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CLUSTER_PAIRS, [rows, spec])
+        raise
       end
     end
   end

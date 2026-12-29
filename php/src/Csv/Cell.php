@@ -8,6 +8,8 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Str;
 use MileageTechno\HikariKit\Csv\ErrorCodes as CsvErrorCodes;
 use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Csv\ErrorCodes as LookCodes;
 
 /** Excel の列名（A〜XFD）・セル番地（`B2`・`$B$2`）・範囲（`A1:C3`）。 */
 final class Cell
@@ -84,16 +86,24 @@ final class Cell
     /** 列名 → 列番号（A=1・XFD=16384。大文字小文字は区別しない）。英字以外は !INVALID・XFD を超えると !RANGE。 */
     public static function columnToNumber(string $letters): int
     {
-        if (!self::isLetters($letters)) {
-            throw Err::invalid(null, '列名ではありません', CsvErrorCodes::BAD_COLUMN_NAME);
+        try {
+            if (!self::isLetters($letters)) {
+                throw Err::invalid(null, '列名ではありません', CsvErrorCodes::BAD_COLUMN_NAME);
+            }
+            return self::colNum($letters);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CELL_COLUMN_TO_NUMBER, [$letters]);
         }
-        return self::colNum($letters);
     }
 
     /** 列番号 → 列名。1 未満は !INVALID・16384 超は !RANGE。 */
     public static function numberToColumn(int $n): string
     {
-        return self::colName($n);
+        try {
+            return self::colName($n);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CELL_NUMBER_TO_COLUMN, [$n]);
+        }
     }
 
     /**
@@ -103,25 +113,33 @@ final class Cell
      */
     public static function parseRef(string $ref): array
     {
-        return self::parseRefImpl($ref);
+        try {
+            return self::parseRefImpl($ref);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CELL_PARSE_REF, [$ref]);
+        }
     }
 
     /** 列番号・行番号 → セル番地。absolute 0 `B2`・1 `$B$2`・2 `$B2`・3 `B$2`。 */
     public static function formatRef(int $col, int $row, int $absolute): string
     {
-        if ($absolute < 0 || $absolute > 3) {
-            throw Err::invalid(null, '絶対参照の番号が不正です', ComErrorCodes::BAD_ENUM);
+        try {
+            if ($absolute < 0 || $absolute > 3) {
+                throw Err::invalid(null, '絶対参照の番号が不正です', ComErrorCodes::BAD_ENUM);
+            }
+            $name = self::colName($col);
+            if ($row < 1) {
+                throw Err::invalid(null, '行番号は 1 以上です', CsvErrorCodes::BAD_ROW_NUMBER);
+            }
+            if ($row > Util::MAX_ROW) {
+                throw Err::range('行が 1048576 を超えています', CsvErrorCodes::ROW_BEYOND_LIMIT);
+            }
+            $ca = ($absolute === 1 || $absolute === 2) ? '$' : '';
+            $ra = ($absolute === 1 || $absolute === 3) ? '$' : '';
+            return $ca . $name . $ra . $row;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CELL_FORMAT_REF, [$col, $row, $absolute]);
         }
-        $name = self::colName($col);
-        if ($row < 1) {
-            throw Err::invalid(null, '行番号は 1 以上です', CsvErrorCodes::BAD_ROW_NUMBER);
-        }
-        if ($row > Util::MAX_ROW) {
-            throw Err::range('行が 1048576 を超えています', CsvErrorCodes::ROW_BEYOND_LIMIT);
-        }
-        $ca = ($absolute === 1 || $absolute === 2) ? '$' : '';
-        $ra = ($absolute === 1 || $absolute === 3) ? '$' : '';
-        return $ca . $name . $ra . $row;
     }
 
     /**
@@ -131,16 +149,20 @@ final class Cell
      */
     public static function parseRange(string $ref): array
     {
-        if (substr_count($ref, ':') > 1) {
-            throw Err::invalid(null, '範囲の書き方が不正です', CsvErrorCodes::BAD_RANGE);
+        try {
+            if (substr_count($ref, ':') > 1) {
+                throw Err::invalid(null, '範囲の書き方が不正です', CsvErrorCodes::BAD_RANGE);
+            }
+            if (strpos($ref, ':') !== false) {
+                list($a, $b) = explode(':', $ref);
+            } else {
+                $a = $b = $ref;
+            }
+            list($c1, $r1) = self::parseRefImpl($a);
+            list($c2, $r2) = self::parseRefImpl($b);
+            return [min($c1, $c2), min($r1, $r2), max($c1, $c2), max($r1, $r2)];
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CELL_PARSE_RANGE, [$ref]);
         }
-        if (strpos($ref, ':') !== false) {
-            list($a, $b) = explode(':', $ref);
-        } else {
-            $a = $b = $ref;
-        }
-        list($c1, $r1) = self::parseRefImpl($a);
-        list($c2, $r2) = self::parseRefImpl($b);
-        return [min($c1, $c2), min($r1, $r2), max($c1, $c2), max($r1, $r2)];
     }
 }

@@ -21,3 +21,21 @@ const (
 	// CodeBadConversionTable は「変換表の書き方が不正です」。
 	CodeBadConversionTable = "HK-ENC-0008"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookConvertApplyReplaceTable = "input,map|HK-ENC-0001=1"
+	lookUtf8Decode               = "data|HK-ENC-0003=0"
+	lookUtf16Encode              = "input,endian=,bom=|HK-COM-0001=1"
+	lookUtf16Decode              = "data,endian=|HK-COM-0001=1 HK-ENC-0004=0 HK-ENC-0005=0"
+	lookCp932Encode              = "input,on_error=,map|HK-COM-0001=1 HK-ENC-0001=2 HK-ENC-0006=0"
+	lookCp932FindUnconvertible   = "input,map|HK-ENC-0001=1"
+	lookCp932Decode              = "data,on_error=|HK-COM-0001=1 HK-ENC-0007=0"
+	lookEbcdicEncode             = "input,ccsid=,on_error=|HK-COM-0001=1.2 HK-ENC-0006=0"
+	lookEbcdicDecode             = "data,ccsid=,on_error=|HK-COM-0001=1.2"
+	lookEbcdicFindUnconvertible  = "input,ccsid=|HK-COM-0001=1"
+	lookEbcdicIsValid            = "data,ccsid=|HK-COM-0001=1"
+	lookCustomCheckTable         = "table|HK-ENC-0008=0"
+	lookCustomEncode             = "input,table,on_error=|HK-COM-0001=2 HK-ENC-0008=1"
+	lookCustomDecode             = "data,table,on_error=|HK-COM-0001=2 HK-ENC-0007=0.1 HK-ENC-0008=1"
+)

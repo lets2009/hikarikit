@@ -4,6 +4,7 @@ import { addMonthsOrd } from '../dates_calc/calc.js';
 import { chk, dateOf, dim, fromOrd, ordOf, toOrd, ymAdd } from '../dates_calc/core.js';
 import { RENEW_LIMIT, TERM_DAYS_MAX, TERM_MONTHS_MAX, adjustDay, digitsAt, needEnum, parseCalendar, squash } from './util.js';
 import * as ec from './error_codes.js';
+import { lookAt, lookDate } from '../com_error_detail.js';
 
 const KA = 'かヶケカヵ箇';
 
@@ -87,46 +88,62 @@ function firstBase(start: number, firstDay: number): number {
 export class Contract {
   /** 開始日 start から期間 term の契約が満了する日 */
   static contractEnd(start: string, term: string, firstDay: number): string {
-    needFirstDay(firstDay);
-    const [kind, n] = parsePeriod(term);
-    return dateOf(periodEnd(firstBase(ordOf(start), firstDay), kind, n));
+    try {
+      needFirstDay(firstDay);
+      const [kind, n] = parsePeriod(term);
+      return dateOf(periodEnd(firstBase(ordOf(start), firstDay), kind, n));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_CONTRACT_END, [lookDate(start), term, firstDay]);
+    }
   }
 
   /** 引渡日 delivery の翌日から数えた保証期間の満了日 */
   static warrantyEnd(delivery: string, term: string): string {
-    const [kind, n] = parsePeriod(term);
-    return dateOf(periodEnd(chk(ordOf(delivery) + 1), kind, n));
+    try {
+      const [kind, n] = parsePeriod(term);
+      return dateOf(periodEnd(chk(ordOf(delivery) + 1), kind, n));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_WARRANTY_END, [lookDate(delivery), term]);
+    }
   }
 
   /** 更新ごとの期間 term で n 回更新した後の満了日（n=0 は最初の期間の満了日。10,000 回まで） */
   static renewalEnd(start: string, term: string, n: number, firstDay: number): string {
-    needFirstDay(firstDay);
-    const [kind, k] = parsePeriod(term);
-    if (n < 0) throw invalid(null, '更新の回数が負です', ec.BAD_COUNT);
-    if (n > RENEW_LIMIT) throw rangeError('更新の回数は 10000 までです', ec.TOO_MANY_RENEWALS);
-    let e = periodEnd(firstBase(ordOf(start), firstDay), kind, k);
-    for (let i = 0; i < n; i++) e = periodEnd(chk(e + 1), kind, k);
-    return dateOf(e);
+    try {
+      needFirstDay(firstDay);
+      const [kind, k] = parsePeriod(term);
+      if (n < 0) throw invalid(null, '更新の回数が負です', ec.BAD_COUNT);
+      if (n > RENEW_LIMIT) throw rangeError('更新の回数は 10000 までです', ec.TOO_MANY_RENEWALS);
+      let e = periodEnd(firstBase(ordOf(start), firstDay), kind, k);
+      for (let i = 0; i < n; i++) e = periodEnd(chk(e + 1), kind, k);
+      return dateOf(e);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_RENEWAL_END, [lookDate(start), term, n, firstDay]);
+    }
   }
 
   /** 日 on を含む期間 [初日, 満了日]（開始日 start から更新を繰り返したもの）。on が start より前なら !INVALID */
   static currentTerm(start: string, term: string, on: string, firstDay: number): string[] {
-    needFirstDay(firstDay);
-    const [kind, k] = parsePeriod(term);
-    const s = ordOf(start);
-    const o = ordOf(on);
-    const base = firstBase(s, firstDay);
-    if (o < s) throw invalid(null, '調べる日が開始日より前です', ec.ON_BEFORE_START);
-    let frm = s;
-    let e = periodEnd(base, kind, k);
-    let cnt = 0;
-    while (e < o) {
-      frm = chk(e + 1);
-      e = periodEnd(frm, kind, k);
-      cnt += 1;
-      if (cnt > RENEW_LIMIT) throw rangeError('更新の回数が 10000 を超えます', ec.TOO_MANY_RENEWALS);
+    try {
+      needFirstDay(firstDay);
+      const [kind, k] = parsePeriod(term);
+      const s = ordOf(start);
+      const o = ordOf(on);
+      const base = firstBase(s, firstDay);
+      if (o < s) throw invalid(null, '調べる日が開始日より前です', ec.ON_BEFORE_START);
+      let frm = s;
+      let e = periodEnd(base, kind, k);
+      let cnt = 0;
+      while (e < o) {
+        frm = chk(e + 1);
+        e = periodEnd(frm, kind, k);
+        cnt += 1;
+        if (cnt > RENEW_LIMIT) throw rangeError('更新の回数が 10000 を超えます', ec.TOO_MANY_RENEWALS);
+      }
+      return [dateOf(frm), dateOf(e)];
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_CURRENT_TERM, [lookDate(start), term, lookDate(on), firstDay]);
     }
-    return [dateOf(frm), dateOf(e)];
   }
 
   /**
@@ -134,12 +151,16 @@ export class Contract {
    * endMode は月の戻し方（0 月末に収める・1 あふれた日数を翌月へ・2 月末は月末へ）、休みの日は adjust で寄せる。
    */
   static noticeDeadline(base: string, notice: string, endMode: number, calendar: string, adjust: number): string {
-    needEnum(endMode, [0, 1, 2]);
-    needEnum(adjust, [0, 1, 2, 3, 4]);
-    const [kind, n] = parsePeriod(notice);
-    const cal = parseCalendar(calendar);
-    const b = ordOf(base);
-    const d = kind === 'd' ? chk(b - n) : addMonthsOrd(b, -n, endMode);
-    return dateOf(adjustDay(cal, d, adjust));
+    try {
+      needEnum(endMode, [0, 1, 2]);
+      needEnum(adjust, [0, 1, 2, 3, 4]);
+      const [kind, n] = parsePeriod(notice);
+      const cal = parseCalendar(calendar);
+      const b = ordOf(base);
+      const d = kind === 'd' ? chk(b - n) : addMonthsOrd(b, -n, endMode);
+      return dateOf(adjustDay(cal, d, adjust));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_NOTICE_DEADLINE, [lookDate(base), notice, endMode, calendar, adjust]);
+    }
   }
 }

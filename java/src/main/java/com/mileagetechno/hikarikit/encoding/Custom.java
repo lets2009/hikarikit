@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import java.util.ArrayList;
@@ -135,6 +136,14 @@ public final class Custom {
 
     /** 表を読んで検査し、変換の項目数（so・si を除く）を返す。 */
     public static long checkTable(String table) {
+        try {
+            return implCheckTable(table);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_CUSTOM_CHECK_TABLE, new Object[] {table});
+        }
+    }
+
+    private static long implCheckTable(String table) {
         parse(table);
         long cnt = 0;
         if (!table.isEmpty()) {
@@ -153,6 +162,14 @@ public final class Custom {
      * @param onError 0 エラー・1 代わりの文字（3F）・2 読み飛ばす
      */
     public static byte[] encode(String s, String table, int onError) {
+        try {
+            return implEncode(s, table, onError);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_CUSTOM_ENCODE, new Object[] {s, table, onError});
+        }
+    }
+
+    private static byte[] implEncode(String s, String table, int onError) {
         TableCodec c = parse(table);
         if (onError < 0 || onError > 2) {
             throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です", ComErrorCodes.BAD_ENUM);
@@ -166,6 +183,14 @@ public final class Custom {
      * @param onError 0 エラー・1 U+FFFD・2 読み飛ばす
      */
     public static String decode(byte[] data, String table, int onError) {
+        try {
+            return implDecode(data, table, onError);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_CUSTOM_DECODE, new Object[] {data, table, onError});
+        }
+    }
+
+    private static String implDecode(byte[] data, String table, int onError) {
         TableCodec c = parse(table);
         if (onError < 0 || onError > 2) {
             throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です", ComErrorCodes.BAD_ENUM);

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
 import java.math.BigInteger
@@ -42,6 +43,14 @@ object Kanji {
      */
     @JvmStatic
     fun parse(text: String): Long {
+        try {
+            return parseImpl(text)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_KANJI_PARSE, arrayOf<Any?>(text))
+        }
+    }
+
+    private fun parseImpl(text: String): Long {
         if (text.codePointCount(0, text.length) > KANJI_MAX) throw HikariKitError.parse("文字列が長すぎます", null, NumtextErrorCodes.TEXT_TOO_LONG)
         var t = text
         if (t.startsWith("金")) t = t.substring(1)
@@ -103,6 +112,14 @@ object Kanji {
     /** 数を位取りの漢数字（2026 → 二〇二六）にする。0 以上 1 京未満。外は RANGE。 */
     @JvmStatic
     fun toPositional(number: Long): String {
+        try {
+            return toPositionalImpl(number)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_KANJI_TO_POSITIONAL, arrayOf<Any?>(number))
+        }
+    }
+
+    private fun toPositionalImpl(number: Long): String {
         Num.checkLongArg(number)
         if (number < 0 || BigInteger.valueOf(number) >= VALUE_LIMIT) throw HikariKitError.range("範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE)
         return number.toString().map { DIGITS[it - '0'] }.joinToString("")

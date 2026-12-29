@@ -7,6 +7,8 @@ namespace MileageTechno\HikariKit\Dates;
 use DateTimeImmutable;
 use DateTimeInterface;
 use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Dates\DateErrorCodes as LookCodes;
 
 /**
  * 和暦（元号）の変換。
@@ -45,7 +47,7 @@ final class Wareki
 
     private static function rangeError(string $date): HikariKitDateException
     {
-        return new HikariKitDateException(HikariKitDateException::RANGE, '1873-01-01 より前は扱えません: ' . $date, DateErrorCodes::WAREKI_OUT_OF_RANGE);
+        return new HikariKitDateException(HikariKitDateException::RANGE, '1873-01-01 より前は扱えません', DateErrorCodes::WAREKI_OUT_OF_RANGE);
     }
 
     private static function eraOfSerial(int $z): Era
@@ -83,18 +85,18 @@ final class Wareki
     public static function toDate(Era $era, int $eraYear, int $month, int $day): DateTimeImmutable
     {
         if ($eraYear < 1 || $eraYear > 9999 - $era->startYear() + 1) {
-            throw self::invalid('和暦の年が不正です: ' . $eraYear, DateErrorCodes::BAD_ERA_YEAR);
+            throw self::invalid('和暦の年が不正です', DateErrorCodes::BAD_ERA_YEAR);
         }
         $y = $era->startYear() + $eraYear - 1;
         if ($month < 1 || $month > 12 || $day < 1 || $day > DateUtil::daysInMonth($y, $month)) {
-            throw self::invalid('存在しない日付です: ' . $era->kanji() . $eraYear . '年' . $month . '月' . $day . '日', ComErrorCodes::NO_SUCH_DATE);
+            throw self::invalid('存在しない日付です', ComErrorCodes::NO_SUCH_DATE);
         }
         $z = DateUtil::serial($y, $month, $day);
         if ($z < self::minSerial()) {
             throw self::rangeError(sprintf('%04d-%02d-%02d', $y, $month, $day));
         }
         if (self::eraOfSerial($z) !== $era) {
-            throw self::invalid($era->kanji() . 'の期間外です: ' . $era->kanji() . $eraYear . '年' . $month . '月' . $day . '日', DateErrorCodes::OUTSIDE_ERA);
+            throw self::invalid($era->kanji() . 'の期間外です', DateErrorCodes::OUTSIDE_ERA);
         }
         return DateUtil::make($y, $month, $day);
     }
@@ -102,21 +104,25 @@ final class Wareki
     /** 和暦の文字列にする（書式は KANJI / KANJI_NUM / ALPHA / ALPHA_PAD） */
     public static function format(DateTimeInterface $date, int $style = self::KANJI): string
     {
-        $z = DateUtil::toSerial($date);
-        $era = self::eraOfSerial($z);
-        list($y, $m, $d) = DateUtil::ymd($z);
-        $ey = $y - $era->startYear() + 1;
-        switch ($style) {
-            case self::KANJI:
-                return $era->kanji() . ($ey === 1 ? '元' : (string) $ey) . '年' . $m . '月' . $d . '日';
-            case self::KANJI_NUM:
-                return $era->kanji() . $ey . '年' . $m . '月' . $d . '日';
-            case self::ALPHA:
-                return $era->letter() . $ey . '.' . $m . '.' . $d;
-            case self::ALPHA_PAD:
-                return sprintf('%s%02d.%02d.%02d', $era->letter(), $ey, $m, $d);
-            default:
-                throw self::invalid('書式の番号が不正です: ' . $style, ComErrorCodes::BAD_ENUM);
+        try {
+            $z = DateUtil::toSerial($date);
+            $era = self::eraOfSerial($z);
+            list($y, $m, $d) = DateUtil::ymd($z);
+            $ey = $y - $era->startYear() + 1;
+            switch ($style) {
+                case self::KANJI:
+                    return $era->kanji() . ($ey === 1 ? '元' : (string) $ey) . '年' . $m . '月' . $d . '日';
+                case self::KANJI_NUM:
+                    return $era->kanji() . $ey . '年' . $m . '月' . $d . '日';
+                case self::ALPHA:
+                    return $era->letter() . $ey . '.' . $m . '.' . $d;
+                case self::ALPHA_PAD:
+                    return sprintf('%s%02d.%02d.%02d', $era->letter(), $ey, $m, $d);
+                default:
+                    throw self::invalid('書式の番号が不正です: ' . $style, ComErrorCodes::BAD_ENUM);
+            }
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_WAREKI_FORMAT, [$date, $style]);
         }
     }
 
@@ -130,74 +136,78 @@ final class Wareki
      */
     public static function parse(?string $text): DateTimeImmutable
     {
-        if ($text === null) {
-            throw self::parseError(null);
-        }
-        $s = self::normalize($text);
-        if ($s === null) {
-            throw self::parseError($text);
-        }
-        if (preg_match('/\A([1-5])([0-9]{2})([0-9]{2})([0-9]{2})\z/', $s, $mt) === 1) {
-            // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
-            $s = Era::values()[(int) $mt[1] - 1]->letter() . $mt[2] . '.' . $mt[3] . '.' . $mt[4];
-        }
-        $pos = 0;
-        $eras = Era::values();
+        try {
+            if ($text === null) {
+                throw self::parseError(null);
+            }
+            $s = self::normalize($text);
+            if ($s === null) {
+                throw self::parseError($text);
+            }
+            if (preg_match('/\A([1-5])([0-9]{2})([0-9]{2})([0-9]{2})\z/', $s, $mt) === 1) {
+                // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+                $s = Era::values()[(int) $mt[1] - 1]->letter() . $mt[2] . '.' . $mt[3] . '.' . $mt[4];
+            }
+            $pos = 0;
+            $eras = Era::values();
 
-        $era = null;
-        foreach ($eras as $e) {
-            if (strncmp($s, $e->kanji(), strlen($e->kanji())) === 0) {
-                $era = $e;
-                $pos = strlen($e->kanji());
-                break;
-            }
-        }
-        for ($i = 0; $era === null && $i < count($eras); $i++) {
-            if (strncmp($s, self::$shortKanji[$i], strlen(self::$shortKanji[$i])) === 0) {
-                $era = $eras[$i];
-                $pos = strlen(self::$shortKanji[$i]);
-            }
-        }
-        if ($era === null && $s !== '') {
-            $c = $s[0];
-            if ($c >= 'a' && $c <= 'z') {
-                $c = chr(ord($c) - 32);
-            }
+            $era = null;
             foreach ($eras as $e) {
-                if ($c === $e->letter()) {
+                if (strncmp($s, $e->kanji(), strlen($e->kanji())) === 0) {
                     $era = $e;
-                    $pos = 1;
+                    $pos = strlen($e->kanji());
                     break;
                 }
             }
-        }
-        if ($era === null) {
-            throw self::parseError($text);
-        }
+            for ($i = 0; $era === null && $i < count($eras); $i++) {
+                if (strncmp($s, self::$shortKanji[$i], strlen(self::$shortKanji[$i])) === 0) {
+                    $era = $eras[$i];
+                    $pos = strlen(self::$shortKanji[$i]);
+                }
+            }
+            if ($era === null && $s !== '') {
+                $c = $s[0];
+                if ($c >= 'a' && $c <= 'z') {
+                    $c = chr(ord($c) - 32);
+                }
+                foreach ($eras as $e) {
+                    if ($c === $e->letter()) {
+                        $era = $e;
+                        $pos = 1;
+                        break;
+                    }
+                }
+            }
+            if ($era === null) {
+                throw self::parseError($text);
+            }
 
-        if (strncmp(substr($s, $pos), '元', strlen('元')) === 0) {
-            $ey = 1;
-            $pos += strlen('元');
-        } else {
-            $ey = self::readNumber($s, $pos, $text);
+            if (strncmp(substr($s, $pos), '元', strlen('元')) === 0) {
+                $ey = 1;
+                $pos += strlen('元');
+            } else {
+                $ey = self::readNumber($s, $pos, $text);
+            }
+            $sep1 = self::readSeparator($s, $pos, '年');
+            if ($sep1 === 0) {
+                throw self::parseError($text);
+            }
+            $m = self::readNumber($s, $pos, $text);
+            $sep2 = self::readSeparator($s, $pos, '月');
+            if ($sep2 === 0 || $sep1 !== $sep2) {
+                throw self::parseError($text);
+            }
+            $d = self::readNumber($s, $pos, $text);
+            if ($sep1 === 1 && strncmp(substr($s, $pos), '日', strlen('日')) === 0) {
+                $pos += strlen('日');
+            }
+            if ($pos !== strlen($s)) {
+                throw self::parseError($text);
+            }
+            return self::toDate($era, $ey, $m, $d);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_WAREKI_PARSE, [$text]);
         }
-        $sep1 = self::readSeparator($s, $pos, '年');
-        if ($sep1 === 0) {
-            throw self::parseError($text);
-        }
-        $m = self::readNumber($s, $pos, $text);
-        $sep2 = self::readSeparator($s, $pos, '月');
-        if ($sep2 === 0 || $sep1 !== $sep2) {
-            throw self::parseError($text);
-        }
-        $d = self::readNumber($s, $pos, $text);
-        if ($sep1 === 1 && strncmp(substr($s, $pos), '日', strlen('日')) === 0) {
-            $pos += strlen('日');
-        }
-        if ($pos !== strlen($s)) {
-            throw self::parseError($text);
-        }
-        return self::toDate($era, $ey, $m, $d);
     }
 
     /** 読めれば日付、読めなければ null（範囲外・存在しない日付も null） */
@@ -274,7 +284,7 @@ final class Wareki
 
     private static function parseError(?string $text): HikariKitDateException
     {
-        return new HikariKitDateException(HikariKitDateException::PARSE, '和暦として読めません: ' . ($text === null ? 'null' : $text), DateErrorCodes::WAREKI_UNREADABLE);
+        return new HikariKitDateException(HikariKitDateException::PARSE, '和暦として読めません', DateErrorCodes::WAREKI_UNREADABLE);
     }
 
     private static function invalid(string $message, string $errorCode): HikariKitDateException

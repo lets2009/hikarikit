@@ -8,6 +8,7 @@ import '../bizcore/error_codes.dart';
 import '../dates/error_codes.dart';
 import '../dates_calendar/error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 const List<String> _recCommon = ['type', 'include', 'adjust'];
 const Map<String, List<String>> _recKeys = {
@@ -265,6 +266,15 @@ abstract final class Recur {
   /// 規則 [rule]（`type=monthly_nth;nth=2;weekday=tue` など）の予定を、起点 [anchor] から数えて [fromDate] より後
   /// （`include=1` ならその日も）の [n] 件（1〜3700）返す。休みの日の寄せ方は規則の `adjust`。9999-12-31 までに n 件なければ !RANGE。
   static List<Ymd> recurNext(String rule, Ymd anchor, Ymd fromDate, int n, String calendar) {
+    try {
+      return _origRecurNext(rule, anchor, fromDate, n, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTermsErrorLook.termsRecurNext, [rule, lookDate(anchor), lookDate(fromDate), n, calendar]);
+      rethrow;
+    }
+  }
+
+  static List<Ymd> _origRecurNext(String rule, Ymd anchor, Ymd fromDate, int n, String calendar) {
     final r = _parseRule(rule);
     if (n < 1) throw invalid(null, '個数は 1 以上です', DatesTermsErrorCodes.badCount);
     if (n > listLimit) throw rangeError('個数は 3700 までです', BizcoreErrorCodes.tooManyItems);

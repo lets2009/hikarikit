@@ -4,6 +4,8 @@ from ..bizcore import invalid, parse_error, range_error
 from .. import com_error_codes as com
 from . import error_codes as ec
 from ._text import digits, read_text
+from . import error_codes as ek
+from ..com_error_detail import look
 
 #: 時刻の上限（47:59 を 0:00 からの分で）
 CLOCK_MAX = 2879
@@ -31,6 +33,7 @@ class Clock:
     """時刻の読み書きと計算（関数 id ``time.clock.*``）。時刻は ``HH:MM`` の文字列。"""
 
     @staticmethod
+    @look(ek.LOOK_CLOCK_PARSE)
     def parse(text):
         """時刻の書き方（9:05・0905・9時5分・9時半・午後3時30分・25:30。全角数字も読む）を ``HH:MM`` にする。
         読めない形は !PARSE、分が 60 以上は !INVALID、時が 48 以上は !RANGE。午前・午後は 0〜11 時。"""
@@ -73,6 +76,7 @@ class Clock:
         return format_clock(hh * 60 + m)
 
     @staticmethod
+    @look(ek.LOOK_CLOCK_FORMAT)
     def format(time, style):
         """時刻を指定の書き方にする。style: 0 HH:MM・1 H:MM・2 H時M分・3 H時（0 分は省く・30 分は半）・4 午前午後（24 時未満だけ）。"""
         if not 0 <= style <= 4:
@@ -96,11 +100,13 @@ class Clock:
         return "%s%d時%d分" % ("午前" if h < 12 else "午後", h % 12, m)
 
     @staticmethod
+    @look(ek.LOOK_CLOCK_TO_MINUTES)
     def to_minutes(time):
         """時刻を 0:00 からの分にする（00:00〜47:59）。"""
         return clock_minutes(time)
 
     @staticmethod
+    @look(ek.LOOK_CLOCK_FROM_MINUTES)
     def from_minutes(minutes):
         """0:00 からの分（0〜2879）を時刻にする。外は !RANGE。"""
         if minutes < 0 or minutes > CLOCK_MAX:
@@ -108,6 +114,7 @@ class Clock:
         return format_clock(minutes)
 
     @staticmethod
+    @look(ek.LOOK_CLOCK_DIFF_MINUTES)
     def diff_minutes(from_time, to_time, overnight):
         """2 つの時刻の間の分。overnight が False で終了が前なら !INVALID、True なら翌日とみなす。"""
         x, y = clock_minutes(from_time), clock_minutes(to_time)
@@ -118,6 +125,7 @@ class Clock:
         return y - x
 
     @staticmethod
+    @look(ek.LOOK_CLOCK_ADD_MINUTES)
     def add_minutes(time, minutes):
         """時刻に分（負も可）を足す。結果が 00:00〜47:59 の外、または分の絶対値が 10,000,000 を超えたら !RANGE。"""
         t = clock_minutes(time)
@@ -129,6 +137,7 @@ class Clock:
         return format_clock(r)
 
     @staticmethod
+    @look(ek.LOOK_CLOCK_OVERLAP_MINUTES)
     def overlap_minutes(a_from, a_to, b_from, b_to):
         """2 つの時間帯の重なる分。開始が終了より後なら !INVALID。"""
         x1, x2, y1, y2 = clock_minutes(a_from), clock_minutes(a_to), clock_minutes(b_from), clock_minutes(b_to)

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.fixed
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Table
 import com.mileagetechno.hikarikit.encoding.Cp932
@@ -248,7 +249,13 @@ object Record {
 
     /** レコードの長さ（バイト。項目の終わりの最大の位置）。 */
     @JvmStatic
-    fun recordLength(spec: String): Long = recLen(parseSpec(spec)).toLong()
+    fun recordLength(spec: String): Long = try {
+        recordLengthImpl(spec)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_RECORD_RECORD_LENGTH, arrayOf<Any?>(spec))
+    }
+
+    private fun recordLengthImpl(spec: String): Long = recLen(parseSpec(spec)).toLong()
 
     /**
      * 1 行（文字列）を項目に切る → 行 {名前, 値} の表（名前が `_` で始まる項目は含めない）。
@@ -256,21 +263,49 @@ object Record {
      */
     @JvmStatic
     fun split(line: String, spec: String): List<List<String>> {
+        try {
+            return splitImpl(line, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_RECORD_SPLIT, arrayOf<Any?>(line, spec))
+        }
+    }
+
+    private fun splitImpl(line: String, spec: String): List<List<String>> {
         parseSpec(spec)
         return splitBytes(lineBytes(line), spec)
     }
 
     /** 1 レコード（CP932 のバイト列）を項目に切る。 */
     @JvmStatic
-    fun splitHex(data: ByteArray, spec: String): List<List<String>> = splitBytes(data, spec)
+    fun splitHex(data: ByteArray, spec: String): List<List<String>> = try {
+        splitHexImpl(data, spec)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_RECORD_SPLIT_HEX, arrayOf<Any?>(data, spec))
+    }
+
+    private fun splitHexImpl(data: ByteArray, spec: String): List<List<String>> = splitBytes(data, spec)
 
     /** 項目の表（行 {名前, 値}）からレコードのバイト列を作る。足りない項目・知らない名前・重複は !INVALID@名前。 */
     @JvmStatic
-    fun joinHex(spec: String, table: List<List<String>>): ByteArray = joinBytes(spec, table)
+    fun joinHex(spec: String, table: List<List<String>>): ByteArray = try {
+        joinHexImpl(spec, table)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_RECORD_JOIN_HEX, arrayOf<Any?>(spec, table))
+    }
+
+    private fun joinHexImpl(spec: String, table: List<List<String>>): ByteArray = joinBytes(spec, table)
 
     /** 項目の表からレコードの文字列を作る（CP932 で読み戻した文字列）。 */
     @JvmStatic
     fun join(spec: String, table: List<List<String>>): String {
+        try {
+            return joinImpl(spec, table)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_RECORD_JOIN, arrayOf<Any?>(spec, table))
+        }
+    }
+
+    private fun joinImpl(spec: String, table: List<List<String>>): String {
         val b = joinBytes(spec, table)
         val out = StringBuilder()
         var i = 0

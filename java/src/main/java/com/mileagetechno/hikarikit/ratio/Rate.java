@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.ratio;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.divRoundNock;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtAns;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtDec;
@@ -74,6 +75,14 @@ public final class Rate {
 
     /** 割合（numer ÷ denom × 単位）。unit 0 は %・1 は ‰・2 は比。denom が 0 なら null。 */
     public static String percent(String numer, String denom, int unit, int digits, int mode) {
+        try {
+            return implPercent(numer, denom, unit, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_PERCENT, new Object[] {numer, denom, unit, digits, mode});
+        }
+    }
+
+    private static String implPercent(String numer, String denom, int unit, int digits, int mode) {
         Dec n = parseDec(numer);
         Dec dn = parseDec(denom);
         if (unit < 0 || unit > 2) {
@@ -89,6 +98,14 @@ public final class Rate {
 
     /** 構成比（各値 ÷ 合計 × 100）。合計が 0 なら null。 */
     public static List<String> share(List<String> values, int digits, int mode) {
+        try {
+            return implShare(values, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_SHARE, new Object[] {values, digits, mode});
+        }
+    }
+
+    private static List<String> implShare(List<String> values, int digits, int mode) {
         DList l = parseDlist(values);
         int d = pDigits(digits);
         int m = pMode(mode);
@@ -108,6 +125,14 @@ public final class Rate {
 
     /** 構成比（合計がちょうど 100 になるように最大剰余法で配る）。値が負なら INVALID・合計が 0 なら null。 */
     public static List<String> shareFit(List<String> values, int digits) {
+        try {
+            return implShareFit(values, digits);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_SHARE_FIT, new Object[] {values, digits});
+        }
+    }
+
+    private static List<String> implShareFit(List<String> values, int digits) {
         DList l = parseDlist(values);
         int d = pDigits(digits);
         for (BigInteger x : l.xs) {
@@ -158,6 +183,14 @@ public final class Rate {
 
     /** 伸び率（(current − previous) ÷ |previous| × 100）。previous が 0 なら null。 */
     public static String growth(String current, String previous, int digits, int mode) {
+        try {
+            return implGrowth(current, previous, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_GROWTH, new Object[] {current, previous, digits, mode});
+        }
+    }
+
+    private static String implGrowth(String current, String previous, int digits, int mode) {
         Dec c = parseDec(current);
         Dec p = parseDec(previous);
         int d = pDigits(digits);
@@ -173,6 +206,14 @@ public final class Rate {
 
     /** 達成率（実績 ÷ 目標 × 100）。cap（空でなければ）が上限（%）。目標が 0 なら null。上限は比べるだけ。 */
     public static String achievement(String actual, String target, String cap, int digits, int mode) {
+        try {
+            return implAchievement(actual, target, cap, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_ACHIEVEMENT, new Object[] {actual, target, cap, digits, mode});
+        }
+    }
+
+    private static String implAchievement(String actual, String target, String cap, int digits, int mode) {
         Dec a = parseDec(actual);
         Dec t = parseDec(target);
         int d = pDigits(digits);
@@ -200,6 +241,14 @@ public final class Rate {
 
     /** 寄与度（各項目の増減 ÷ 分母 × 100）。kind 0 は前期の合計、1 は増減の合計が分母。分母が 0 なら null。 */
     public static List<String> contribution(List<String> current, List<String> previous, int kind, int digits, int mode) {
+        try {
+            return implContribution(current, previous, kind, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_CONTRIBUTION, new Object[] {current, previous, kind, digits, mode});
+        }
+    }
+
+    private static List<String> implContribution(List<String> current, List<String> previous, int kind, int digits, int mode) {
         DList c = parseDlist(current);
         DList p = parseDlist(previous);
         int k = needFlag(kind);
@@ -232,6 +281,14 @@ public final class Rate {
      * 期は YYYY か YYYY-MM（どちらかにそろえる）。比べる期が無ければ後ろ 3 つが空、lag 期前の値が 0 なら比と伸び率が空。
      */
     public static List<List<String>> seriesChange(List<List<String>> table, int lag, int digits, int mode) {
+        try {
+            return implSeriesChange(table, lag, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_RATE_SERIES_CHANGE, new Object[] {table, lag, digits, mode});
+        }
+    }
+
+    private static List<List<String>> implSeriesChange(List<List<String>> table, int lag, int digits, int mode) {
         List<List<String>> rows = needRows(table);
         if (lag < 1 || lag > 1200) {
             throw HikariKitError.invalidMsg("期数は 1〜1200 です", RatioErrorCodes.BAD_LAG);

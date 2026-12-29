@@ -8,6 +8,8 @@
 #include "uf_bizcore_errors.h"
 #include "uf_com_errors.h"
 #include "uf_decimal_format_errors.h"
+#include "uf_look.h"
+#include "uf_decimal_format_look.h"
 
 #define MAX_DIGITS 18
 #define MAX_PACKED_BYTES 16
@@ -101,7 +103,7 @@ static unsigned char *packed_read(uf_ctx *c, const unsigned char *data, size_t n
     return digs;
 }
 
-int uf_decimal_format_packed_encode(uf_err *err, long long value, int digits, int signed_, int positive_sign, int overflow,
+static int uf_decimal_format_packed_encode_body(uf_err *err, long long value, int digits, int signed_, int positive_sign, int overflow,
                                     unsigned char **out, size_t *n)
 {
     UF_BEGIN(c, err);
@@ -135,7 +137,15 @@ int uf_decimal_format_packed_encode(uf_err *err, long long value, int digits, in
     return UF_END(c, err);
 }
 
-int uf_decimal_format_packed_decode(uf_err *err, const unsigned char *data, size_t n, int style, int signed_, long long *out)
+int uf_decimal_format_packed_encode(uf_err *err, long long value, int digits, int signed_, int positive_sign,
+                                    int overflow, unsigned char **out, size_t *n)
+{
+    int rc = uf_decimal_format_packed_encode_body(err, value, digits, signed_, positive_sign, overflow, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DECIMAL_FORMAT_LOOK_PACKED_ENCODE, "liBii", (long long)value, (int)digits, (int)signed_, (int)positive_sign, (int)overflow);
+    return rc;
+}
+
+static int uf_decimal_format_packed_decode_body(uf_err *err, const unsigned char *data, size_t n, int style, int signed_, long long *out)
 {
     UF_BEGIN(c, err);
     size_t nd;
@@ -151,7 +161,15 @@ int uf_decimal_format_packed_decode(uf_err *err, const unsigned char *data, size
     return UF_END(c, err);
 }
 
-int uf_decimal_format_packed_is_valid(uf_err *err, const unsigned char *data, size_t n, int style, int signed_, int *out)
+int uf_decimal_format_packed_decode(uf_err *err, const unsigned char *data, size_t n, int style, int signed_,
+                                    long long *out)
+{
+    int rc = uf_decimal_format_packed_decode_body(err, data, n, style, signed_, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DECIMAL_FORMAT_LOOK_PACKED_DECODE, "biB", (size_t)n, (int)style, (int)signed_);
+    return rc;
+}
+
+static int uf_decimal_format_packed_is_valid_body(uf_err *err, const unsigned char *data, size_t n, int style, int signed_, int *out)
 {
     UF_BEGIN(c, err);
     size_t nd, i, m = n * 2;
@@ -169,6 +187,14 @@ int uf_decimal_format_packed_is_valid(uf_err *err, const unsigned char *data, si
     (void)nd; (void)neg;
     *out = ok;
     return UF_END(c, err);
+}
+
+int uf_decimal_format_packed_is_valid(uf_err *err, const unsigned char *data, size_t n, int style, int signed_,
+                                      int *out)
+{
+    int rc = uf_decimal_format_packed_is_valid_body(err, data, n, style, signed_, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DECIMAL_FORMAT_LOOK_PACKED_IS_VALID, "biB", (size_t)n, (int)style, (int)signed_);
+    return rc;
 }
 
 /* ---------------------------------------------------------------- ゾーン 10 進 */
@@ -216,7 +242,7 @@ static int zoned_try(const unsigned char *data, size_t n, int style, int is_sign
     return 0;
 }
 
-int uf_decimal_format_zoned_encode(uf_err *err, long long value, int digits, int signed_, int style, int positive_sign, int overflow,
+static int uf_decimal_format_zoned_encode_body(uf_err *err, long long value, int digits, int signed_, int style, int positive_sign, int overflow,
                                    unsigned char **out, size_t *n)
 {
     UF_BEGIN(c, err);
@@ -251,7 +277,15 @@ int uf_decimal_format_zoned_encode(uf_err *err, long long value, int digits, int
     return UF_END(c, err);
 }
 
-int uf_decimal_format_zoned_decode(uf_err *err, const unsigned char *data, size_t n, int style, int signed_, long long *out)
+int uf_decimal_format_zoned_encode(uf_err *err, long long value, int digits, int signed_, int style,
+                                   int positive_sign, int overflow, unsigned char **out, size_t *n)
+{
+    int rc = uf_decimal_format_zoned_encode_body(err, value, digits, signed_, style, positive_sign, overflow, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DECIMAL_FORMAT_LOOK_ZONED_ENCODE, "liBiii", (long long)value, (int)digits, (int)signed_, (int)style, (int)positive_sign, (int)overflow);
+    return rc;
+}
+
+static int uf_decimal_format_zoned_decode_body(uf_err *err, const unsigned char *data, size_t n, int style, int signed_, long long *out)
 {
     UF_BEGIN(c, err);
     unsigned char *digs;
@@ -270,7 +304,15 @@ int uf_decimal_format_zoned_decode(uf_err *err, const unsigned char *data, size_
     return UF_END(c, err);
 }
 
-int uf_decimal_format_zoned_is_valid(uf_err *err, const unsigned char *data, size_t n, int style, int signed_, int *out)
+int uf_decimal_format_zoned_decode(uf_err *err, const unsigned char *data, size_t n, int style, int signed_,
+                                   long long *out)
+{
+    int rc = uf_decimal_format_zoned_decode_body(err, data, n, style, signed_, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DECIMAL_FORMAT_LOOK_ZONED_DECODE, "biB", (size_t)n, (int)style, (int)signed_);
+    return rc;
+}
+
+static int uf_decimal_format_zoned_is_valid_body(uf_err *err, const unsigned char *data, size_t n, int style, int signed_, int *out)
 {
     UF_BEGIN(c, err);
     unsigned char *digs;
@@ -282,6 +324,14 @@ int uf_decimal_format_zoned_is_valid(uf_err *err, const unsigned char *data, siz
     return UF_END(c, err);
 }
 
+int uf_decimal_format_zoned_is_valid(uf_err *err, const unsigned char *data, size_t n, int style, int signed_,
+                                     int *out)
+{
+    int rc = uf_decimal_format_zoned_is_valid_body(err, data, n, style, signed_, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DECIMAL_FORMAT_LOOK_ZONED_IS_VALID, "biB", (size_t)n, (int)style, (int)signed_);
+    return rc;
+}
+
 /* ---------------------------------------------------------------- バイナリ（COMP） */
 
 static int bin_size(int digits, int table)
@@ -290,7 +340,7 @@ static int bin_size(int digits, int table)
     return digits <= 2 ? 1 : digits <= 4 ? 2 : digits <= 9 ? 4 : 8;
 }
 
-int uf_decimal_format_binary_size(uf_err *err, int digits, int table, int *out)
+static int uf_decimal_format_binary_size_body(uf_err *err, int digits, int table, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
@@ -300,7 +350,14 @@ int uf_decimal_format_binary_size(uf_err *err, int digits, int table, int *out)
     return UF_END(c, err);
 }
 
-int uf_decimal_format_binary_encode(uf_err *err, long long value, int digits, int signed_, int endian, int table, int overflow,
+int uf_decimal_format_binary_size(uf_err *err, int digits, int table, int *out)
+{
+    int rc = uf_decimal_format_binary_size_body(err, digits, table, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DECIMAL_FORMAT_LOOK_BINARY_SIZE, "ii", (int)digits, (int)table);
+    return rc;
+}
+
+static int uf_decimal_format_binary_encode_body(uf_err *err, long long value, int digits, int signed_, int endian, int table, int overflow,
                                     unsigned char **out, size_t *n)
 {
     UF_BEGIN(c, err);
@@ -331,7 +388,15 @@ int uf_decimal_format_binary_encode(uf_err *err, long long value, int digits, in
     return UF_END(c, err);
 }
 
-int uf_decimal_format_binary_decode(uf_err *err, const unsigned char *data, size_t n, int digits, int signed_, int endian, int table,
+int uf_decimal_format_binary_encode(uf_err *err, long long value, int digits, int signed_, int endian, int table,
+                                    int overflow, unsigned char **out, size_t *n)
+{
+    int rc = uf_decimal_format_binary_encode_body(err, value, digits, signed_, endian, table, overflow, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DECIMAL_FORMAT_LOOK_BINARY_ENCODE, "liBiii", (long long)value, (int)digits, (int)signed_, (int)endian, (int)table, (int)overflow);
+    return rc;
+}
+
+static int uf_decimal_format_binary_decode_body(uf_err *err, const unsigned char *data, size_t n, int digits, int signed_, int endian, int table,
                                     int check, long long *out)
 {
     UF_BEGIN(c, err);
@@ -357,4 +422,12 @@ int uf_decimal_format_binary_decode(uf_err *err, const unsigned char *data, size
     if (check && mag >= (unsigned long long)pow10_ll(digits)) uf_range_msg_code(&c, UF_DECIMAL_FORMAT_E_PICTURE_OVERFLOW, "PICTURE の桁数に収まりません");
     *out = neg ? -(long long)mag : (long long)mag;
     return UF_END(c, err);
+}
+
+int uf_decimal_format_binary_decode(uf_err *err, const unsigned char *data, size_t n, int digits, int signed_,
+                                    int endian, int table, int check, long long *out)
+{
+    int rc = uf_decimal_format_binary_decode_body(err, data, n, digits, signed_, endian, table, check, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DECIMAL_FORMAT_LOOK_BINARY_DECODE, "biBiiB", (size_t)n, (int)digits, (int)signed_, (int)endian, (int)table, (int)check);
+    return rc;
 }

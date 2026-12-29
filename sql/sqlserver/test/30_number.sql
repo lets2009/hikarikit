@@ -7367,7 +7367,17 @@ INSERT INTO uf_test.cases (suite, expected, expr, mode) VALUES
   (N'errcode', N'!INVALID[HK-NUM-0003]', N'CAST(hikarikit.number_public_codes_school_code_check_digit(N'''') AS nvarchar(40))', N'番号まで'),
   (N'errcode', N'!INVALID[HK-NUM-0003]', N'CAST(hikarikit.number_public_codes_insurer_number_check_digit(N'''') AS nvarchar(40))', N'番号まで'),
   (N'errcode', N'!INVALID[HK-NUM-0004]', N'CAST(hikarikit.number_phone_numbers_format_phone(N'''') AS nvarchar(max))', N'番号まで'),
-  (N'errcode', N'!INVALID[HK-NUM-0005]', N'CAST(hikarikit.number_phone_numbers_format_postal_code(N'''') AS nvarchar(max))', N'番号まで');
+  (N'errcode', N'!INVALID[HK-NUM-0005]', N'CAST(hikarikit.number_phone_numbers_format_postal_code(N'''') AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NUM-0001]', N'CAST(hikarikit.number_check_digits_corporate_number_check_digit(N'''') AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NUM-0001]', N'CAST(hikarikit.number_check_digits_gtin_check_digit(N'''') AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NUM-0002]', N'CAST(hikarikit.number_check_digits_gtin_check_digit(N''0'') AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NUM-0001]', N'CAST(hikarikit.number_check_digits_luhn_check_digit(N'''') AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NUM-0001]', N'CAST(hikarikit.number_check_digits_my_number_check_digit(N'''') AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NUM-0004]', N'CAST(hikarikit.number_phone_numbers_format_phone(N'''') AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NUM-0005]', N'CAST(hikarikit.number_phone_numbers_format_postal_code(N'''') AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NUM-0003]', N'CAST(hikarikit.number_public_codes_insurer_number_check_digit(N'''') AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NUM-0003]', N'CAST(hikarikit.number_public_codes_local_government_code_check_digit(N'''') AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NUM-0003]', N'CAST(hikarikit.number_public_codes_school_code_check_digit(N'''') AS nvarchar(40))', N'番号まで');
 GO
 EXEC uf_test.run_pending;
 GO

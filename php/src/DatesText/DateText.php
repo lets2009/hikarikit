@@ -11,6 +11,8 @@ use MileageTechno\HikariKit\DatesText\ErrorCodes as DatesTextErrorCodes;
 use MileageTechno\HikariKit\ComErrorCodes;
 use MileageTechno\HikariKit\Dates\DateErrorCodes;
 use MileageTechno\HikariKit\DatesCalc\ErrorCodes as DatesCalcErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\DatesText\ErrorCodes as LookCodes;
 
 /**
  * 日付の読み書き：いろいろな書き方の日付・年月を読む／Excel の表示形式の記号で書く／期間・年月を文字にする。
@@ -662,31 +664,51 @@ final class DateText
     /** 西暦・和暦・漢数字・曜日つきの日付を読んで DateTimeImmutable にする。 */
     public static function parseDate(string $text): DateTimeImmutable
     {
-        return Core::dateOf(self::parseDateOrd($text));
+        try {
+            return Core::dateOf(self::parseDateOrd($text));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TEXT_PARSE_DATE, [$text]);
+        }
     }
 
     /** Excel の表示形式の日付の記号（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd "…"）で書く。 */
     public static function formatDate(DateTimeInterface $date, string $pattern): string
     {
-        return self::formatDateOrd(Core::ordOf($date), $pattern);
+        try {
+            return self::formatDateOrd(Core::ordOf($date), $pattern);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TEXT_FORMAT_DATE, [$date, $pattern]);
+        }
     }
 
     /** 期間を文字にする。from が後なら INVALID。 */
     public static function formatRange(DateTimeInterface $from, DateTimeInterface $to, int $style = 0): string
     {
-        $a = Core::ordOf($from);
-        return self::formatRangeOrd($a, Core::ordOf($to), $style);
+        try {
+            $a = Core::ordOf($from);
+            return self::formatRangeOrd($a, Core::ordOf($to), $style);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TEXT_FORMAT_RANGE, [$from, $to, $style]);
+        }
     }
 
     /** 年月を読んで `YYYY-MM` にする。 */
     public static function parseYearMonth(string $text): string
     {
-        return self::parseYearMonthText($text);
+        try {
+            return self::parseYearMonthText($text);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TEXT_PARSE_YEAR_MONTH, [$text]);
+        }
     }
 
     /** `YYYY-MM` を文字にする（元号をまたぐ月は月末の日の元号）。 */
     public static function formatYearMonth(string $ym, int $style = 0): string
     {
-        return self::formatYearMonthText($ym, $style);
+        try {
+            return self::formatYearMonthText($ym, $style);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TEXT_FORMAT_YEAR_MONTH, [$ym, $style]);
+        }
     }
 }

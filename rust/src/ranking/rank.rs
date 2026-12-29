@@ -1,5 +1,6 @@
 //! ranking.rank: 順位づけ。
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::ranking::error_codes as ec;
 use super::col_dec;
@@ -62,6 +63,12 @@ fn ranks(xs: &[i64], order: i64, ties: i64) -> (Vec<String>, Vec<usize>) {
 
 /// 順位づけ（order 0 は大きい順・1 は小さい順。ties 0 は先頭の順位・1 は詰める・2 は平均・3 は入力の順）
 pub fn rank(values: &[String], order: i64, ties: i64) -> Res<Vec<String>> {
+    rank_body(values, order, ties)
+        .map_err(|e| e.look(crate::ranking::error_codes::LOOK_RANK_RANK, &[&values, &order, &ties]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn rank_body(values: &[String], order: i64, ties: i64) -> Res<Vec<String>> {
     let (xs, _) = parse_dlist(values, N_MAX)?;
     let o = need01(order)?;
     let t = need_ties(ties)?;
@@ -70,6 +77,12 @@ pub fn rank(values: &[String], order: i64, ties: i64) -> Res<Vec<String>> {
 
 /// 表（0 列目が名前・1 列目が値）の順位づけ。結果は 名前|値|順位 の行を順位の順に
 pub fn rank_table(table: &[Vec<String>], order: i64, ties: i64) -> Res<Vec<Vec<String>>> {
+    rank_table_body(table, order, ties)
+        .map_err(|e| e.look(crate::ranking::error_codes::LOOK_RANK_RANK_TABLE, &[&table, &order, &ties]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn rank_table_body(table: &[Vec<String>], order: i64, ties: i64) -> Res<Vec<Vec<String>>> {
     need_rows(table.len(), N_MAX)?;
     let o = need01(order)?;
     let t = need_ties(ties)?;
@@ -80,6 +93,12 @@ pub fn rank_table(table: &[Vec<String>], order: i64, ties: i64) -> Res<Vec<Vec<S
 
 /// 上位 n 件（同順位を含めるなら with_ties）。結果は 順位|名前|値 の行
 pub fn top_n(table: &[Vec<String>], n: i64, order: i64, with_ties: bool) -> Res<Vec<Vec<String>>> {
+    top_n_body(table, n, order, with_ties)
+        .map_err(|e| e.look(crate::ranking::error_codes::LOOK_RANK_TOP_N, &[&table, &n, &order, &with_ties]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn top_n_body(table: &[Vec<String>], n: i64, order: i64, with_ties: bool) -> Res<Vec<Vec<String>>> {
     need_rows(table.len(), N_MAX)?;
     if n < 0 {
         return Err(invalid("件数が負です").with_code(ec::TOP_N_NEGATIVE));
@@ -104,6 +123,12 @@ pub fn top_n(table: &[Vec<String>], n: i64, order: i64, with_ties: bool) -> Res<
 
 /// 百分位順位。一覧が 2 件未満・値が一覧に無いときは None
 pub fn percent_rank(values: &[String], value: &str, digits: i64, mode: i64) -> Res<Option<String>> {
+    percent_rank_body(values, value, digits, mode)
+        .map_err(|e| e.look(crate::ranking::error_codes::LOOK_RANK_PERCENT_RANK, &[&values, &value, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn percent_rank_body(values: &[String], value: &str, digits: i64, mode: i64) -> Res<Option<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     let (vm, vs) = parse_dec(value)?;
     let d = p_digits(digits)?;
@@ -122,6 +147,12 @@ pub fn percent_rank(values: &[String], value: &str, digits: i64, mode: i64) -> R
 
 /// 偏差値（50 + 10 × (x − 平均) ÷ 標準偏差）
 pub fn deviation_score(values: &[String], digits: i64, mode: i64) -> Res<Vec<String>> {
+    deviation_score_body(values, digits, mode)
+        .map_err(|e| e.look(crate::ranking::error_codes::LOOK_RANK_DEVIATION_SCORE, &[&values, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn deviation_score_body(values: &[String], digits: i64, mode: i64) -> Res<Vec<String>> {
     let (xs, _) = parse_dlist(values, N_MAX)?;
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;

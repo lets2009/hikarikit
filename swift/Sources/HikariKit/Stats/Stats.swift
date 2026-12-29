@@ -92,43 +92,61 @@ public enum Stats {
         return t
     }
 
-    public static func count(_ values: [String]) throws -> Int {
+    public static func count(_ values: [String]) throws -> Int { do {
         let (xs, _) = try Bz.parseDlist(values)
         return xs.count
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_COUNT, [values])
+        }
     }
 
-    public static func sum(_ values: [String]) throws -> String {
+    public static func sum(_ values: [String]) throws -> String { do {
         let (xs, S) = try Bz.parseDlist(values)
         return try Bz.fmtAns(bsum(xs), S)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_SUM, [values])
+        }
     }
 
-    public static func min(_ values: [String]) throws -> String? {
+    public static func min(_ values: [String]) throws -> String? { do {
         let (xs, S) = try Bz.parseDlist(values)
         guard let v = xs.min() else { return nil }
         return Bz.fmtDec(v, S)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_MIN, [values])
+        }
     }
 
-    public static func max(_ values: [String]) throws -> String? {
+    public static func max(_ values: [String]) throws -> String? { do {
         let (xs, S) = try Bz.parseDlist(values)
         guard let v = xs.max() else { return nil }
         return Bz.fmtDec(v, S)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_MAX, [values])
+        }
     }
 
-    public static func range(_ values: [String]) throws -> String? {
+    public static func range(_ values: [String]) throws -> String? { do {
         let (xs, S) = try Bz.parseDlist(values)
         guard let lo = xs.min(), let hi = xs.max() else { return nil }
         return Bz.fmtDec(hi - lo, S)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_RANGE, [values])
+        }
     }
 
-    public static func mean(_ values: [String], _ digits: Int, _ mode: Int) throws -> String? {
+    public static func mean(_ values: [String], _ digits: Int, _ mode: Int) throws -> String? { do {
         let (xs, S) = try Bz.parseDlist(values)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
         if xs.isEmpty { return nil }
         return Bz.fmtDec(try Bz.scaledDiv(bsum(xs), Big(xs.count), S, d, m), d)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_MEAN, [values, digits, mode])
+        }
     }
 
-    public static func median(_ values: [String], _ digits: Int, _ mode: Int) throws -> String? {
+    public static func median(_ values: [String], _ digits: Int, _ mode: Int) throws -> String? { do {
         let (xs, S) = try Bz.parseDlist(values)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
@@ -139,9 +157,12 @@ public enum Stats {
             return Bz.fmtDec(try Bz.scaledDiv(Big(ys[n / 2]), Big(1), S, d, m), d)
         }
         return Bz.fmtDec(try Bz.scaledDiv(Big(ys[n / 2 - 1] + ys[n / 2]), Big(2), S, d, m), d)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_MEDIAN, [values, digits, mode])
+        }
     }
 
-    public static func mode(_ values: [String], _ tie: Int) throws -> String? {
+    public static func mode(_ values: [String], _ tie: Int) throws -> String? { do {
         let (xs, S) = try Bz.parseDlist(values)
         let t = try needFlag(tie)
         if xs.isEmpty { return nil }
@@ -150,18 +171,24 @@ public enum Stats {
         if mx == 1 { return nil }
         let cands = cnt.filter { $0.value == mx }.map { $0.key }.sorted()
         return Bz.fmtDec(t == 0 ? cands[0] : cands[cands.count - 1], S)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_MODE, [values, tie])
+        }
     }
 
-    public static func modes(_ values: [String]) throws -> [String]? {
+    public static func modes(_ values: [String]) throws -> [String]? { do {
         let (xs, S) = try Bz.parseDlist(values)
         if xs.isEmpty { return nil }
         let cnt = modeCounts(xs)
         let mx = cnt.values.max()!
         if mx == 1 { return nil }
         return cnt.filter { $0.value == mx }.map { $0.key }.sorted().map { Bz.fmtDec($0, S) }
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_MODES, [values])
+        }
     }
 
-    public static func quantile(_ values: [String], _ p: String, _ method: Int, _ digits: Int, _ mode: Int) throws -> String? {
+    public static func quantile(_ values: [String], _ p: String, _ method: Int, _ digits: Int, _ mode: Int) throws -> String? { do {
         let (xs, S) = try Bz.parseDlist(values)
         let (num, den) = try parseP(p)
         let meth = try needMethod(method)
@@ -170,9 +197,12 @@ public enum Stats {
         if xs.isEmpty { return nil }
         let (n_, dn) = quantileRat(xs.sorted(), num, den, meth)
         return Bz.fmtDec(try Bz.scaledDiv(n_, Big(dn), S, d, m), d)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_QUANTILE, [values, p, method, digits, mode])
+        }
     }
 
-    public static func iqr(_ values: [String], _ method: Int, _ digits: Int, _ mode: Int) throws -> String? {
+    public static func iqr(_ values: [String], _ method: Int, _ digits: Int, _ mode: Int) throws -> String? { do {
         let (xs, S) = try Bz.parseDlist(values)
         let meth = try needMethod(method)
         let d = try Bz.pDigits(digits)
@@ -183,9 +213,12 @@ public enum Stats {
         let (n3, d3) = quantileRat(ys, 3, 4, meth)
         let num = n3 * Big(d1) - n1 * Big(d3)
         return Bz.fmtDec(try Bz.scaledDiv(num, Big(d1) * Big(d3), S, d, m), d)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_IQR, [values, method, digits, mode])
+        }
     }
 
-    public static func variance(_ values: [String], _ kind: Int, _ digits: Int, _ mode: Int) throws -> String? {
+    public static func variance(_ values: [String], _ kind: Int, _ digits: Int, _ mode: Int) throws -> String? { do {
         let (xs, S) = try Bz.parseDlist(values)
         let k = try needFlag(kind)
         let d = try Bz.pDigits(digits)
@@ -194,9 +227,12 @@ public enum Stats {
         if n == 0 || (k == 1 && n < 2) { return nil }
         let (w, _) = ss(xs)
         return Bz.fmtDec(try Bz.scaledDiv(w, varDen(n, k), 2 * S, d, m), d)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_VARIANCE, [values, kind, digits, mode])
+        }
     }
 
-    public static func stddev(_ values: [String], _ kind: Int, _ digits: Int, _ mode: Int) throws -> String? {
+    public static func stddev(_ values: [String], _ kind: Int, _ digits: Int, _ mode: Int) throws -> String? { do {
         let (xs, S) = try Bz.parseDlist(values)
         let k = try needFlag(kind)
         let d = try Bz.pDigits(digits)
@@ -205,9 +241,12 @@ public enum Stats {
         if n == 0 || (k == 1 && n < 2) { return nil }
         let (w, _) = ss(xs)
         return Bz.fmtDec(try Bz.sqrtRatioRound(w, varDen(n, k) * Big(try Bz.pow10(2 * S)), d, m), d)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_STDDEV, [values, kind, digits, mode])
+        }
     }
 
-    public static func covariance(_ xs_: [String], _ ys_: [String], _ kind: Int, _ digits: Int, _ mode: Int) throws -> String? {
+    public static func covariance(_ xs_: [String], _ ys_: [String], _ kind: Int, _ digits: Int, _ mode: Int) throws -> String? { do {
         let (xs, sx) = try Bz.parseDlist(xs_)
         let (ys, sy) = try Bz.parseDlist(ys_)
         let k = try needFlag(kind)
@@ -227,9 +266,12 @@ public enum Stats {
             q = q + rx * ry
         }
         return Bz.fmtDec(try Bz.scaledDiv(Big(n) * q - tx * ty, varDen(n, k), sx + sy, d, m), d)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_COVARIANCE, [xs_, ys_, kind, digits, mode])
+        }
     }
 
-    public static func weightedMean(_ values: [String], _ weights: [String], _ digits: Int, _ mode: Int) throws -> String? {
+    public static func weightedMean(_ values: [String], _ weights: [String], _ digits: Int, _ mode: Int) throws -> String? { do {
         let (xs, sx) = try Bz.parseDlist(values)
         let (ws, _) = try Bz.parseDlist(weights)
         let d = try Bz.pDigits(digits)
@@ -242,17 +284,23 @@ public enum Stats {
         let tw = bsum(ws)
         if tw.isZero { return nil }
         return Bz.fmtDec(try Bz.scaledDiv(num, tw, sx, d, m), d)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_WEIGHTED_MEAN, [values, weights, digits, mode])
+        }
     }
 
-    public static func sqrt(_ value: String, _ digits: Int, _ mode: Int) throws -> String {
+    public static func sqrt(_ value: String, _ digits: Int, _ mode: Int) throws -> String { do {
         let (mm, s) = try Bz.parseDec(value)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
         if mm < 0 { throw BizError.invalid("負の値の平方根です", errorCode: BizcoreErrorCodes.negativeSqrt) }
         return Bz.fmtDec(try Bz.sqrtRatioRound(Big(mm), Big(try Bz.pow10(s)), d, m), d)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_SQRT, [value, digits, mode])
+        }
     }
 
-    public static func round(_ value: String, _ digits: Int, _ mode: Int) throws -> String {
+    public static func round(_ value: String, _ digits: Int, _ mode: Int) throws -> String { do {
         let (mm, s) = try Bz.parseDec(value)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
@@ -260,5 +308,8 @@ public enum Stats {
             return Bz.fmtDec(try Bz.ck(Big(mm) * Big(try Bz.pow10(d - s))), d)
         }
         return Bz.fmtDec(try Bz.roundDiv(mm, try Bz.pow10(s - d), m), d)
+        } catch let lookError {
+            throw lookAt(lookError, StatsErrorCodes.LOOK_BASIC_ROUND, [value, digits, mode])
+        }
     }
 }

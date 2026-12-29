@@ -17,3 +17,18 @@ const (
 	// CodeBlockSizeTooLarge は「区間の行数が多すぎます」。
 	CodeBlockSizeTooLarge = "HK-RECON-0006"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookTotalColumnHash        = "table,col=,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0003=1 HK-MIG-0004=1 HK-MIG-0007=0 HK-MIG-0025=0"
+	lookTotalColumnHashOrdered = "table,col=,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0003=1 HK-MIG-0004=1 HK-MIG-0007=0 HK-MIG-0025=0"
+	lookTotalRowHash           = "cells,options|HK-BIZ-0005=1 HK-BIZ-0017=1 HK-BIZ-0018=1"
+	lookTotalTableHash         = "table,options|HK-BIZ-0005=1 HK-BIZ-0017=1 HK-BIZ-0018=1"
+	lookTotalTableHashOrdered  = "table,options|HK-BIZ-0017=1 HK-BIZ-0018=1 HK-MIG-0001=1 HK-MIG-0007=0 HK-MIG-0025=0"
+	lookTotalColumnSum         = "table,col=,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0003=1 HK-MIG-0004=1 HK-MIG-0007=0 HK-MIG-0025=0.2"
+	lookTotalGroupTotals       = "table,key=,value,options|HK-BIZ-0005=3 HK-BIZ-0017=3 HK-BIZ-0018=3 HK-MIG-0003=1.2 HK-MIG-0004=1.2 HK-MIG-0007=0 HK-MIG-0025=0"
+	lookTotalControlTotals     = "table,spec,options|HK-BIZ-0005=2 HK-BIZ-0017=1.2 HK-BIZ-0018=1.2 HK-MIG-0025=0.2 HK-RECON-0002=1"
+	lookTotalCompareTotals     = "before,after|HK-RECON-0004=0.1"
+	lookTotalUnmatchedRows     = "before,after,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2"
+	lookTotalBlockHashes       = "table,size=,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0001=2 HK-RECON-0005=1 HK-RECON-0006=1"
+)

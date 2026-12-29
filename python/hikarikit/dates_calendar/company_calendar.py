@@ -13,6 +13,8 @@ from ..dates import error_codes as dec
 from ..dates_calc import error_codes as cec
 from . import error_codes as ec
 from .errors import invalid_at
+from . import error_codes as ek
+from ..com_error_detail import look
 
 _WS = " \t\r\n　"
 
@@ -474,69 +476,84 @@ class Calendar:
     ADJUST_PREV_OR_NEXT = 4     # 前営業日（月をまたぐなら翌営業日）
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_NORMALIZE)
     def normalize(calendar):
         """定義を検査して決まった形に並べ直す。誤りは ``HikariKitCalendarError``（where に場所）。"""
         return _cal_normalize(calendar)
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_IS_BUSINESS_DAY)
     def is_business_day(date, calendar):
         return _cal_is_business_day(ord_of(date), calendar)
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_CLOSED_REASON)
     def closed_reason(date, calendar):
         """休みの理由（土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日）。営業日なら None。"""
         return _cal_closed_reason(ord_of(date), calendar)
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_NEXT_BUSINESS_DAY)
     def next_business_day(date, calendar):
         return date_of(_cal_next_business_day(ord_of(date), calendar))
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_PREV_BUSINESS_DAY)
     def prev_business_day(date, calendar):
         return date_of(_cal_prev_business_day(ord_of(date), calendar))
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_ADD_BUSINESS_DAYS)
     def add_business_days(date, n, calendar):
         """n 営業日後（起点は数えない。n=0 は起点のまま、負なら前）。"""
         return date_of(_cal_add_business_days(ord_of(date), n, calendar))
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_ADJUST)
     def adjust(date, mode, calendar):
         return date_of(_cal_adjust(ord_of(date), mode, calendar))
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_COUNT_BUSINESS_DAYS)
     def count_business_days(from_date, to_date, calendar):
         """両端を含む営業日数。from が後なら負。"""
         return _cal_count_business_days(ord_of(from_date, "from"), ord_of(to_date, "to"), calendar)
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_LIST_BUSINESS_DAYS)
     def list_business_days(from_date, to_date, calendar):
         return [date_of(n) for n in _cal_list_business_days(ord_of(from_date, "from"), ord_of(to_date, "to"), calendar)]
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_LIST_CLOSED_DAYS)
     def list_closed_days(from_date, to_date, calendar):
         """休みの日と理由の表 ``[[YYYY-MM-DD, 理由], ...]``。"""
         return _cal_list_closed_days(ord_of(from_date, "from"), ord_of(to_date, "to"), calendar)
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_BUSINESS_DAYS_IN_MONTH)
     def business_days_in_month(year, month, calendar):
         return _cal_business_days_in_month(year, month, calendar)
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_NTH_BUSINESS_DAY)
     def nth_business_day(year, month, n, calendar):
         """月の n 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID。"""
         return date_of(_cal_nth_business_day(year, month, n, calendar))
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_LAST_BUSINESS_DAY)
     def last_business_day(year, month, calendar):
         return date_of(_cal_last_business_day(year, month, calendar))
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_ADD_BUSINESS_MINUTES)
     def add_business_minutes(datetime_text, minutes, hours, calendar):
         """営業時間だけを数えて minutes 分後の日時（``YYYY-MM-DD HH:MM``）。hours は ``09:00-12:00,13:00-18:00`` の形。"""
         return _cal_add_business_minutes(datetime_text, minutes, hours, calendar)
 
     @staticmethod
+    @look(ek.LOOK_CALENDAR_BUSINESS_MINUTES_BETWEEN)
     def business_minutes_between(from_datetime, to_datetime, hours, calendar):
         """2 つの日時の間の営業時間（分）。from が後なら負。"""
         return _cal_business_minutes_between(from_datetime, to_datetime, hours, calendar)
@@ -546,15 +563,18 @@ class HolidayList:
     """祝日の一覧（関数 id ``dates.holidays.list_year`` ほか）。1955〜2099 年だけ（外は RANGE）。"""
 
     @staticmethod
+    @look(ek.LOOK_HOLIDAYS_LIST_YEAR)
     def list_year(year):
         """その年の祝日の表 ``[[YYYY-MM-DD, 名前], ...]``（振替休日・国民の休日を含む）。"""
         return _hol_list_year(year)
 
     @staticmethod
+    @look(ek.LOOK_HOLIDAYS_LIST_RANGE)
     def list_range(from_date, to_date):
         return _hol_list_range(ord_of(from_date, "from"), ord_of(to_date, "to"))
 
     @staticmethod
+    @look(ek.LOOK_HOLIDAYS_NEXT_HOLIDAY)
     def next_holiday(date):
         """その日より後の最初の祝日（``[YYYY-MM-DD, 名前]``）。2099 年を超えるなら RANGE。"""
         return _hol_next_holiday(ord_of(date))[0]

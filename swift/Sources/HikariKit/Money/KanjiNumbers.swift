@@ -9,25 +9,34 @@ public enum KanjiNumbers {
     private static let max = 10_000_000_000_000_000
 
     /// 漢数字。0 は「零」
-    public static func toKanji(_ n: Int) throws -> String {
-        try build(n, daiji: false)
+    public static func toKanji(_ n: Int) throws -> String { do {
+        return try build(n, daiji: false)
+        } catch let lookError {
+            throw lookAt(lookError, MoneyErrorCodes.LOOK_KANJI_NUMBERS_TO_KANJI, [n])
+        }
     }
 
     /// 大字（壱 弐 参 拾）。0 は「零」
-    public static func toDaiji(_ n: Int) throws -> String {
-        try build(n, daiji: true)
+    public static func toDaiji(_ n: Int) throws -> String { do {
+        return try build(n, daiji: true)
+        } catch let lookError {
+            throw lookAt(lookError, MoneyErrorCodes.LOOK_KANJI_NUMBERS_TO_DAIJI, [n])
+        }
     }
 
     /// 領収書の金額欄の書き方: 金壱万弐千参百四拾五円也（1 以上）
-    public static func receiptAmount(_ n: Int) throws -> String {
+    public static func receiptAmount(_ n: Int) throws -> String { do {
         if n <= 0 || n >= max {
-            throw HikariKitMoneyError("金額が範囲外です（1 以上 1 京未満）: \(n)", errorCode: MoneyErrorCodes.receiptAmountOutOfRange)
+            throw HikariKitMoneyError("金額が範囲外です（1 以上 1 京未満）", errorCode: MoneyErrorCodes.receiptAmountOutOfRange)
         }
         return "金" + (try toDaiji(n)) + "円也"
+        } catch let lookError {
+            throw lookAt(lookError, MoneyErrorCodes.LOOK_KANJI_NUMBERS_RECEIPT_AMOUNT, [n])
+        }
     }
 
     /// 3 桁区切り（-1234567 → -1,234,567）
-    public static func withCommas(_ n: Int) throws -> String {
+    public static func withCommas(_ n: Int) throws -> String { do {
         if n == Int.min {
             throw HikariKitMoneyError("範囲外です", errorCode: ComErrorCodes.int64Min)
         }
@@ -41,11 +50,14 @@ public enum KanjiNumbers {
             i += 3
         }
         return (n < 0 ? "-" : "") + out
+        } catch let lookError {
+            throw lookAt(lookError, MoneyErrorCodes.LOOK_KANJI_NUMBERS_WITH_COMMAS, [n])
+        }
     }
 
     private static func build(_ n: Int, daiji: Bool) throws -> String {
         if n < 0 || n >= max {
-            throw HikariKitMoneyError("範囲外です（0 以上 1 京未満）: \(n)", errorCode: MoneyErrorCodes.kanjiOutOfRange)
+            throw HikariKitMoneyError("範囲外です（0 以上 1 京未満）", errorCode: MoneyErrorCodes.kanjiOutOfRange)
         }
         if n == 0 {
             return "零"

@@ -60,4 +60,29 @@ use constant VALUE_NOT_A_NUMBER => 'HK-FIXED-0018';
 # 項目の名前が定義と合いません
 use constant FIELD_NAME_MISMATCH => 'HK-FIXED-0019';
 
+
+# エラーの文に足す引数の指定（内部用。HikariKit::ComErrorDetail に渡す）
+use constant LOOK_WIDTH_BYTE_LENGTH => 'input,other=|HK-COM-0001=1 HK-FIXED-0001=0';
+use constant LOOK_WIDTH_BYTE_LENGTH_T => 'si';
+use constant LOOK_WIDTH_FITS => 'input,width,other=|HK-COM-0001=2 HK-COM-0005=1 HK-FIXED-0001=0 HK-FIXED-0002=1 HK-FIXED-0003=1';
+use constant LOOK_WIDTH_FITS_T => 'sii';
+use constant LOOK_WIDTH_TRUNCATE => 'input,width,other=|HK-COM-0001=2 HK-COM-0005=1 HK-FIXED-0001=0 HK-FIXED-0002=1 HK-FIXED-0003=1';
+use constant LOOK_WIDTH_TRUNCATE_T => 'sii';
+use constant LOOK_PAD_LJUST => 'input,width,fill,overflow=,other=|HK-COM-0001=3.4 HK-COM-0005=1 HK-FIXED-0002=1 HK-FIXED-0003=1 HK-FIXED-0004=2 HK-FIXED-0005=2';
+use constant LOOK_PAD_LJUST_T => 'sisii';
+use constant LOOK_PAD_RJUST => 'input,width,fill,overflow=,other=|HK-COM-0001=3.4 HK-COM-0005=1 HK-FIXED-0001=0 HK-FIXED-0002=1 HK-FIXED-0003=1 HK-FIXED-0004=2 HK-FIXED-0005=2';
+use constant LOOK_PAD_RJUST_T => 'sisii';
+use constant LOOK_PAD_ZERO_PAD => 'n,width,sign=|HK-COM-0001=2 HK-COM-0005=0.1 HK-FIXED-0002=1 HK-FIXED-0003=1 HK-FIXED-0007=0 HK-FIXED-0008=0';
+use constant LOOK_PAD_ZERO_PAD_T => 'iii';
+use constant LOOK_RECORD_RECORD_LENGTH => 'spec|HK-FIXED-0009=0 HK-FIXED-0011=0';
+use constant LOOK_RECORD_RECORD_LENGTH_T => 's';
+use constant LOOK_RECORD_SPLIT => 'line,spec|HK-FIXED-0001=0 HK-FIXED-0009=1 HK-FIXED-0011=1 HK-FIXED-0015=0 HK-FIXED-0016=0';
+use constant LOOK_RECORD_SPLIT_T => 'ss';
+use constant LOOK_RECORD_SPLIT_HEX => 'data,spec|HK-FIXED-0009=1 HK-FIXED-0011=1 HK-FIXED-0013=0 HK-FIXED-0015=0 HK-FIXED-0016=0';
+use constant LOOK_RECORD_SPLIT_HEX_T => 'ys';
+use constant LOOK_RECORD_JOIN_HEX => 'spec,fields|HK-FIXED-0007=1 HK-FIXED-0009=0 HK-FIXED-0011=0 HK-FIXED-0017=1 HK-FIXED-0018=1 HK-FIXED-0019=1';
+use constant LOOK_RECORD_JOIN_HEX_T => 'sa';
+use constant LOOK_RECORD_JOIN => 'spec,fields|HK-FIXED-0006=1 HK-FIXED-0007=1 HK-FIXED-0009=0 HK-FIXED-0011=0 HK-FIXED-0017=1 HK-FIXED-0018=1 HK-FIXED-0019=1';
+use constant LOOK_RECORD_JOIN_T => 'sa';
+
 1;

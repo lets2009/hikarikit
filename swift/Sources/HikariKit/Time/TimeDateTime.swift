@@ -16,7 +16,7 @@ public enum TimeDateTime {
         return n * 1440 + h * 60 + m
     }
 
-    public static func addMinutes(_ text: String, _ minutes: Int) throws -> String {
+    public static func addMinutes(_ text: String, _ minutes: Int) throws -> String { do {
         var t = try parseDt(text)
         if minutes < -addLimit || minutes > addLimit { throw BizError.range("分が大きすぎます", errorCode: TimeErrorCodes.addMinutesTooLarge) }
         t += minutes
@@ -24,11 +24,17 @@ public enum TimeDateTime {
         let hm = Bz.floorMod(t, 1440)
         if n < DatesCore.minOrd || n > DatesCore.maxOrd { throw BizError.range("日時が範囲の外です", errorCode: TimeErrorCodes.datetimeOutOfRange) }
         return DatesCore.fmtDate(n) + " " + Txt.zpad(hm / 60, 2) + ":" + Txt.zpad(hm % 60, 2)
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_DATETIME_ADD_MINUTES, [text, minutes])
+        }
     }
 
-    public static func diffMinutes(_ from: String, _ to: String) throws -> Int {
+    public static func diffMinutes(_ from: String, _ to: String) throws -> Int { do {
         let a = try parseDt(from)
         let b = try parseDt(to)
         return b - a
+        } catch let lookError {
+            throw lookAt(lookError, TimeErrorCodes.LOOK_DATETIME_DIFF_MINUTES, [from, to])
+        }
     }
 }

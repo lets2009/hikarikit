@@ -59,7 +59,7 @@ extern "C" {
 typedef struct uf_err {
     int kind;       /* UF_OK・UF_ERR_RANGE・UF_ERR_INVALID・UF_ERR_PARSE・UF_ERR_PROTOCOL・UF_ERR_NOMEM */
     char *where;    /* 場所（確保した文字列。無ければ NULL。"" と NULL は別） */
-    char msg[96];   /* 人が読むメッセージ（日本語。実行役の 3 つ目の欄） */
+    char msg[192];   /* 人が読むメッセージ（日本語。実行役の 3 つ目の欄） */
     const char *code; /* 理由ごとの番号（"HK-CSV-0001" など。定数の文字列を指す。解放しない。無ければ NULL）。失敗して返るとき uf_last_error_code() でも取れる */
 } uf_err;
 
@@ -220,6 +220,8 @@ uf_big *uf_parse_decimal_parts(uf_ctx *c, const char *s, const char *where, int 
 /* 10^scale 倍の整数にする。形の誤り・負（allow_neg でないとき）・小数点以下が scale 桁を超える・整数部（先頭の 0 を除く）が
  * max_int_digits 桁（0 以下なら見ない）を超える・値が ±(2^63−1) に入らないときは !INVALID@where */
 long long uf_parse_decimal(uf_ctx *c, const char *s, int scale, int allow_neg, const char *where, int max_int_digits);
+/* すぐあとで上限と比べる値の読み取り。負は受けない。long long に入らない値は LLONG_MAX にして返す（呼ぶ側の「範囲の外」のエラーにするため） */
+long long uf_parse_decimal_sat(uf_ctx *c, const char *s, int scale, const char *where);
 /* v（10^scale 倍の整数）を小数の文字列にする。trim なら小数点以下の末尾の 0（と小数点）を省く。0 は符号なし。一時メモリ */
 char *uf_format_decimal(uf_ctx *c, long long v, int scale, int trim);
 char *uf_format_decimal_big(uf_ctx *c, const uf_big *v, int scale, int trim);

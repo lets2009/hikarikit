@@ -736,6 +736,15 @@ func formatYearMonth(ym string, style int) (string, error) {
 
 // ParseDate は西暦・和暦・漢数字・曜日つきの日付を読んで time.Time（UTC の 0 時）にする。
 func ParseDate(text string) (time.Time, error) {
+	r0, err := parseDateRaw(text)
+	if err != nil {
+		err = comcodes.Look(err, lookTextParseDate, text)
+	}
+	return r0, err
+}
+
+// parseDateRaw は ParseDate の本体（エラーの文に「見る引数」を付ける前）。
+func parseDateRaw(text string) (time.Time, error) {
 	n, err := parseDateOrd(text)
 	if err != nil {
 		return time.Time{}, err
@@ -745,6 +754,15 @@ func ParseDate(text string) (time.Time, error) {
 
 // FormatDate は Excel の表示形式の日付の記号（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd "…"）で書く。
 func FormatDate(date time.Time, pattern string) (string, error) {
+	r0, err := formatDateRaw(date, pattern)
+	if err != nil {
+		err = comcodes.Look(err, lookTextFormatDate, date, pattern)
+	}
+	return r0, err
+}
+
+// formatDateRaw は FormatDate の本体（エラーの文に「見る引数」を付ける前）。
+func formatDateRaw(date time.Time, pattern string) (string, error) {
 	n, err := toOrd(date)
 	if err != nil {
 		return "", err
@@ -754,6 +772,15 @@ func FormatDate(date time.Time, pattern string) (string, error) {
 
 // FormatRange は期間を文字にする。from が後なら INVALID。style は Range〜 の定数。
 func FormatRange(from, to time.Time, style int) (string, error) {
+	r0, err := formatRangeRaw(from, to, style)
+	if err != nil {
+		err = comcodes.Look(err, lookTextFormatRange, from, to, style)
+	}
+	return r0, err
+}
+
+// formatRangeRaw は FormatRange の本体（エラーの文に「見る引数」を付ける前）。
+func formatRangeRaw(from, to time.Time, style int) (string, error) {
 	a, err := toOrd(from)
 	if err != nil {
 		return "", err
@@ -766,10 +793,28 @@ func FormatRange(from, to time.Time, style int) (string, error) {
 }
 
 // ParseYearMonth は年月を読んで YYYY-MM にする。
-func ParseYearMonth(text string) (string, error) { return parseYearMonth(text) }
+func ParseYearMonth(text string) (string, error) {
+	r0, err := parseYearMonthRaw(text)
+	if err != nil {
+		err = comcodes.Look(err, lookTextParseYearMonth, text)
+	}
+	return r0, err
+}
+
+// parseYearMonthRaw は ParseYearMonth の本体（エラーの文に「見る引数」を付ける前）。
+func parseYearMonthRaw(text string) (string, error) { return parseYearMonth(text) }
 
 // FormatYearMonth は YYYY-MM を文字にする（元号をまたぐ月は月末の日の元号）。style は YM〜 の定数。
-func FormatYearMonth(ym string, style int) (string, error) { return formatYearMonth(ym, style) }
+func FormatYearMonth(ym string, style int) (string, error) {
+	r0, err := formatYearMonthRaw(ym, style)
+	if err != nil {
+		err = comcodes.Look(err, lookTextFormatYearMonth, ym, style)
+	}
+	return r0, err
+}
+
+// formatYearMonthRaw は FormatYearMonth の本体（エラーの文に「見る引数」を付ける前）。
+func formatYearMonthRaw(ym string, style int) (string, error) { return formatYearMonth(ym, style) }
 
 func toOrd(t time.Time) (int, error) {
 	if y := t.Year(); y < 1 || y > 9999 {

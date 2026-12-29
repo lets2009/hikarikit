@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datestext;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.WAREKI_MAX_ORD;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.WAREKI_MIN_ORD;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.dateOf;
@@ -663,16 +664,40 @@ public final class DateText {
     // ---------------------------------------------------------------- 公開 API
     /** 西暦・和暦・漢数字・曜日つきの日付を読んで {@link LocalDate} にする。 */
     public static LocalDate parseDate(String text) {
+        try {
+            return implParseDate(text);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTextErrorCodes.LOOK_TEXT_PARSE_DATE, new Object[] {text});
+        }
+    }
+
+    private static LocalDate implParseDate(String text) {
         return dateOf(parseDateOrd(text));
     }
 
     /** Excel の表示形式の日付の記号（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd "…"）で書く。 */
     public static String formatDate(LocalDate date, String pattern) {
+        try {
+            return implFormatDate(date, pattern);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTextErrorCodes.LOOK_TEXT_FORMAT_DATE, new Object[] {date, pattern});
+        }
+    }
+
+    private static String implFormatDate(LocalDate date, String pattern) {
         return formatDateOrd(ordOf(date), pattern);
     }
 
     /** 期間を文字にする。from が後なら INVALID。 */
     public static String formatRange(LocalDate from, LocalDate to, int style) {
+        try {
+            return implFormatRange(from, to, style);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTextErrorCodes.LOOK_TEXT_FORMAT_RANGE, new Object[] {from, to, style});
+        }
+    }
+
+    private static String implFormatRange(LocalDate from, LocalDate to, int style) {
         int a = ordOf(from);
         int b = ordOf(to);
         return formatRangeOrd(a, b, style);
@@ -680,11 +705,27 @@ public final class DateText {
 
     /** 年月を読んで {@code YYYY-MM} にする。 */
     public static String parseYearMonth(String text) {
+        try {
+            return implParseYearMonth(text);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTextErrorCodes.LOOK_TEXT_PARSE_YEAR_MONTH, new Object[] {text});
+        }
+    }
+
+    private static String implParseYearMonth(String text) {
         return parseYearMonthText(text);
     }
 
     /** {@code YYYY-MM} を文字にする（元号をまたぐ月は月末の日の元号）。 */
     public static String formatYearMonth(String ym, int style) {
+        try {
+            return implFormatYearMonth(ym, style);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTextErrorCodes.LOOK_TEXT_FORMAT_YEAR_MONTH, new Object[] {ym, style});
+        }
+    }
+
+    private static String implFormatYearMonth(String ym, int style) {
         return formatYearMonthText(ym, style);
     }
 }

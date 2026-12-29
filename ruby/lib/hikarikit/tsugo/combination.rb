@@ -41,6 +41,9 @@ module HikariKit
         end
 
         search(amounts, target, mx, tol, limit)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_COMBINATION_FIND, [amounts, target, spec])
+        raise
       end
 
       def search(amounts, target, mx, tol, limit)

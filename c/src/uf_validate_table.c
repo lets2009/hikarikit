@@ -10,6 +10,8 @@
 #include "uf_number.h"
 #include "uf_validate.h"
 #include "uf_validate_errors.h"
+#include "uf_look.h"
+#include "uf_validate_look.h"
 
 /* ======================================================================
  * 理由の番号
@@ -379,7 +381,7 @@ int uf_validate_rule_reasons(uf_err *err, uf_rows *out)
     return UF_END(c, err);
 }
 
-int uf_validate_rule_check_value(uf_err *err, const char *text, const char *kind, char *const *params, size_t np, int *out)
+static int uf_validate_rule_check_value_body(uf_err *err, const char *text, const char *kind, char *const *params, size_t np, int *out)
 {
     UF_BEGIN(c, err);
     vrule *r;
@@ -395,7 +397,15 @@ int uf_validate_rule_check_value(uf_err *err, const char *text, const char *kind
     return UF_END(c, err);
 }
 
-int uf_validate_rule_check_rules(uf_err *err, const uf_rows *rules, int *out)
+int uf_validate_rule_check_value(uf_err *err, const char *text, const char *kind, char *const *params, size_t np,
+                                 int *out)
+{
+    int rc = uf_validate_rule_check_value_body(err, text, kind, params, np, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_RULE_CHECK_VALUE, "ssn", text, kind, (size_t)np);
+    return rc;
+}
+
+static int uf_validate_rule_check_rules_body(uf_err *err, const uf_rows *rules, int *out)
 {
     UF_BEGIN(c, err);
     size_t n;
@@ -403,6 +413,13 @@ int uf_validate_rule_check_rules(uf_err *err, const uf_rows *rules, int *out)
     (void)prep_rules(&c, rules, &n);
     *out = (int)n;
     return UF_END(c, err);
+}
+
+int uf_validate_rule_check_rules(uf_err *err, const uf_rows *rules, int *out)
+{
+    int rc = uf_validate_rule_check_rules_body(err, rules, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_RULE_CHECK_RULES, "n", (rules ? rules->n : (size_t)0));
+    return rc;
 }
 
 /* ======================================================================
@@ -414,7 +431,7 @@ static void add5(uf_ctx *c, uf_tb *tb, const char *a, const char *b, const char 
     uf_tb_addv(c, tb, a, b, c3, d, e, (const char *)NULL);
 }
 
-int uf_validate_table_check(uf_err *err, const uf_rows *table, const uf_rows *rules, const char *options, uf_rows *out)
+static int uf_validate_table_check_body(uf_err *err, const uf_rows *table, const uf_rows *rules, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     static const char *const allowed[] = {"header", "trim", "nulls", "all", "max_errors", NULL};
@@ -467,6 +484,14 @@ done:
     return UF_END(c, err);
 }
 
+int uf_validate_table_check(uf_err *err, const uf_rows *table, const uf_rows *rules, const char *options,
+                            uf_rows *out)
+{
+    int rc = uf_validate_table_check_body(err, table, rules, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_TABLE_CHECK, "nns", (table ? table->n : (size_t)0), (rules ? rules->n : (size_t)0), options);
+    return rc;
+}
+
 /* 数字列 s の先頭の 0 を落とす（全部 0 なら "0"） */
 static const char *norm_num(const char *s)
 {
@@ -484,7 +509,7 @@ static int cmp_sumrow(const void *a, const void *b)
     return strcmp(x->num, y->num);
 }
 
-int uf_validate_table_summary(uf_err *err, const uf_rows *errors, uf_rows *out)
+static int uf_validate_table_summary_body(uf_err *err, const uf_rows *errors, uf_rows *out)
 {
     UF_BEGIN(c, err);
     size_t i, n = 0;
@@ -517,6 +542,13 @@ int uf_validate_table_summary(uf_err *err, const uf_rows *errors, uf_rows *out)
     }
     uf_rows_out(&c, &tb, out);
     return UF_END(c, err);
+}
+
+int uf_validate_table_summary(uf_err *err, const uf_rows *errors, uf_rows *out)
+{
+    int rc = uf_validate_table_summary_body(err, errors, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_TABLE_SUMMARY, "n", (errors ? errors->n : (size_t)0));
+    return rc;
 }
 
 /* キー列の並び（1〜20 個・1〜1000・重なりなし。誤りは !INVALID） */
@@ -565,7 +597,7 @@ static int all_blank(const uf_row *row, const int *kc, size_t nk)
     return 1;
 }
 
-int uf_validate_table_find_duplicates(uf_err *err, const uf_rows *table, char *const *keys, size_t nkeys, const char *options, uf_rows *out)
+static int uf_validate_table_find_duplicates_body(uf_err *err, const uf_rows *table, char *const *keys, size_t nkeys, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     static const char *const allowed[] = {"header", "fold", "skip_blank", NULL};
@@ -608,6 +640,14 @@ int uf_validate_table_find_duplicates(uf_err *err, const uf_rows *table, char *c
     return UF_END(c, err);
 }
 
+int uf_validate_table_find_duplicates(uf_err *err, const uf_rows *table, char *const *keys, size_t nkeys,
+                                      const char *options, uf_rows *out)
+{
+    int rc = uf_validate_table_find_duplicates_body(err, table, keys, nkeys, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_TABLE_FIND_DUPLICATES, "nns", (table ? table->n : (size_t)0), (size_t)nkeys, options);
+    return rc;
+}
+
 /* "1+2" のように列番号をつなぐ */
 static char *join_cols(uf_ctx *c, const int *kc, size_t n, const char *sep)
 {
@@ -621,7 +661,7 @@ static char *join_cols(uf_ctx *c, const int *kc, size_t n, const char *sep)
     return (char *)uf_sb_str(c, &sb);
 }
 
-int uf_validate_table_check_ref(uf_err *err, const uf_rows *table, char *const *cols, size_t ncols, const uf_rows *ref,
+static int uf_validate_table_check_ref_body(uf_err *err, const uf_rows *table, char *const *cols, size_t ncols, const uf_rows *ref,
                                 char *const *refcols, size_t nrefcols, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
@@ -665,6 +705,15 @@ int uf_validate_table_check_ref(uf_err *err, const uf_rows *table, char *const *
     }
     uf_rows_out(&c, &tb, out);
     return UF_END(c, err);
+}
+
+int uf_validate_table_check_ref(uf_err *err, const uf_rows *table, char *const *cols, size_t ncols,
+                                const uf_rows *ref, char *const *refcols, size_t nrefcols, const char *options,
+                                uf_rows *out)
+{
+    int rc = uf_validate_table_check_ref_body(err, table, cols, ncols, ref, refcols, nrefcols, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_TABLE_CHECK_REF, "nnnns", (table ? table->n : (size_t)0), (size_t)ncols, (ref ? ref->n : (size_t)0), (size_t)nrefcols, options);
+    return rc;
 }
 
 /* ---------------------------------------------------------------- 行の間の検査 */
@@ -742,7 +791,7 @@ static rowrule *prep_row_rules(uf_ctx *c, const uf_rows *rr, size_t *n)
     return out;
 }
 
-int uf_validate_table_check_rows(uf_err *err, const uf_rows *table, const uf_rows *rr, const char *options, uf_rows *out)
+static int uf_validate_table_check_rows_body(uf_err *err, const uf_rows *table, const uf_rows *rr, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     static const char *const allowed[] = {"header", "trim", NULL};
@@ -863,11 +912,19 @@ int uf_validate_table_check_rows(uf_err *err, const uf_rows *table, const uf_row
     return UF_END(c, err);
 }
 
+int uf_validate_table_check_rows(uf_err *err, const uf_rows *table, const uf_rows *rr, const char *options,
+                                 uf_rows *out)
+{
+    int rc = uf_validate_table_check_rows_body(err, table, rr, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_TABLE_CHECK_ROWS, "nns", (table ? table->n : (size_t)0), (rr ? rr->n : (size_t)0), options);
+    return rc;
+}
+
 /* ---------------------------------------------------------------- 合計と明細 */
 
 typedef struct dsum { const char *key; uf_mg_dec *v; size_t n, cap; } dsum;
 
-int uf_validate_table_check_sum(uf_err *err, const uf_rows *detail, const uf_rows *totals, const char *spec, uf_rows *out)
+static int uf_validate_table_check_sum_body(uf_err *err, const uf_rows *detail, const uf_rows *totals, const char *spec, uf_rows *out)
 {
     UF_BEGIN(c, err);
     static const char *const allowed[] = {"key", "value", "tkey", "tvalue", "header", "total_header", "trim", NULL};
@@ -981,4 +1038,12 @@ int uf_validate_table_check_sum(uf_err *err, const uf_rows *detail, const uf_row
         uf_rows_out(&c, &all, out);
     }
     return UF_END(c, err);
+}
+
+int uf_validate_table_check_sum(uf_err *err, const uf_rows *detail, const uf_rows *totals, const char *spec,
+                                uf_rows *out)
+{
+    int rc = uf_validate_table_check_sum_body(err, detail, totals, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_VALIDATE_LOOK_TABLE_CHECK_SUM, "nns", (detail ? detail->n : (size_t)0), (totals ? totals->n : (size_t)0), spec);
+    return rc;
 }

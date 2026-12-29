@@ -24,6 +24,7 @@ IList<long> p = Premium.Kenpo("13", "2026-04", 300000, false, 0, 0);       // [3
 - 公開の関数は Python 版の関数と 1 対 1（`snake_case` → `PascalCase`）。クラス名が名前空間の最後の語と同じになるものは `Calc` を付けます（`StatsCalc`・`TreeCalc`・`BomCalc`）。
   Python の予約語・標準と紛れる名前は `Timed_` など。日付は `DateTime`（時刻は捨てる）、小数・金額は文字列か整数、一覧は `IList<string>`、表は `IList<string[]>`。値が無い戻り値は `null`。
 - エラーは `HikariKitException`（`Kind` が `Range`・`Invalid`・`Parse`・`Protocol`、`Where` が場所、`Code` が `!INVALID@場所` の書き方）。日付の部品のエラー（`HikariKitDateException`）は種類を変えずに通します。
+- エラーの文の末尾には、確かめる引数の名前と値の形が付きます（例: `[HK-LAW-0012] 訴額が不正です（引数 amount: 負の数）`）。金額・日付・文字列は値を書かず形（負の数・12 文字 など）だけです。公開の関数の出入口の例外フィルターで付けるので、エラーの起きない呼び出しは遅くなりません。決まりは `docs/error-detail.md`。
 - 表の埋め込み（生成物。手で直さない）: 公務員の俸給表 `HikariKit.KoumuinKyuyo/KoumuinTables.cs`・共済の等級 `HikariKit.Kyousai/KyousaiTables.cs`（`tools/embed_koumuin_tables.py`）、
   社会保険の料率・等級・源泉徴収税額表 `HikariKit.Shaho/ShahoTables.cs`（`tools/embed_shaho_tables.py`）。
 - 実行役 `runner/Modules/<名前>Funcs.cs` は Python の実行役と同じ関数・型・戻り値の表です。単体テストは `tests/HikariKit.<名前>.Tests/`（実行役の 1 行の処理 `runner/Dispatch.cs` を通して、正解表を全件照合）。

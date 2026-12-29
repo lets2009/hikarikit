@@ -124,7 +124,7 @@ public enum NumtextParse {
         return neg ? -x : x
     }
 
-    public static func fixed(_ text: String, _ scale: Int, _ rounding: Int) throws -> Int {
+    public static func fixed(_ text: String, _ scale: Int, _ rounding: Int) throws -> Int { do {
         try Bz.checkRoundMode(rounding)
         if scale < 0 || scale > 9 { throw BizError.invalid("小数点以下の桁数が 0〜9 の外です", errorCode: BizcoreErrorCodes.badDigits) }
         let (body, neg) = try stripWrappers(text)
@@ -134,9 +134,12 @@ public enum NumtextParse {
         if over { throw BizError.range("桁数が多すぎます", errorCode: NumtextErrorCodes.tooManyDigits) }
         let v = try Bz.bigRoundDiv(u * Big.pow10(scale), Big.pow10(f), rounding)
         return try signed(v, neg, C.fixedLimit)
+        } catch let lookError {
+            throw lookAt(lookError, NumtextErrorCodes.LOOK_PARSE_FIXED, [text, scale, rounding])
+        }
     }
 
-    public static func amount(_ text: String, _ rounding: Int) throws -> Int {
+    public static func amount(_ text: String, _ rounding: Int) throws -> Int { do {
         try Bz.checkRoundMode(rounding)
         let (b, neg) = try stripWrappers(text)
         if b.isEmpty { throw BizError.parse("数字がありません", errorCode: NumtextErrorCodes.notANumber) }
@@ -189,5 +192,8 @@ public enum NumtextParse {
         if over { throw BizError.range("桁数が多すぎます", errorCode: NumtextErrorCodes.tooManyDigits) }
         let v = try Bz.bigRoundDiv(total, kScale, rounding)
         return try signed(v, neg, C.amountLimit)
+        } catch let lookError {
+            throw lookAt(lookError, NumtextErrorCodes.LOOK_PARSE_AMOUNT, [text, rounding])
+        }
     }
 }

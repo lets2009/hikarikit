@@ -14,7 +14,7 @@ public enum Holidays {
     private static let law2007 = CalendarDate(unchecked: 2007, 1, 1)
 
     /// 祝日・休日の名称。祝日でなければ nil。範囲外は RANGE
-    public static func nameOf(_ date: CalendarDate) throws -> String? {
+    public static func nameOf(_ date: CalendarDate) throws -> String? { do {
         try checkRange(date)
         if let name = national(date) {
             return name
@@ -40,16 +40,22 @@ public enum Holidays {
             }
         }
         return nil
+        } catch let lookError {
+            throw lookAt(lookError, DatesErrorCodes.LOOK_HOLIDAYS_NAME_OF, [date])
+        }
     }
 
     /// 祝日・休日なら true。範囲外は RANGE
-    public static func isHoliday(_ date: CalendarDate) throws -> Bool {
-        try nameOf(date) != nil
+    public static func isHoliday(_ date: CalendarDate) throws -> Bool { do {
+        return try nameOf(date) != nil
+        } catch let lookError {
+            throw lookAt(lookError, DatesErrorCodes.LOOK_HOLIDAYS_IS_HOLIDAY, [date])
+        }
     }
 
     private static func checkRange(_ date: CalendarDate) throws {
         if date.year < minYear || date.year > maxYear {
-            throw HikariKitDateError(.range, "祝日は \(minYear)〜\(maxYear) 年だけ扱えます: \(date)", errorCode: DatesErrorCodes.holidayYearOutOfRange)
+            throw HikariKitDateError(.range, "祝日は \(minYear)〜\(maxYear) 年だけ扱えます", errorCode: DatesErrorCodes.holidayYearOutOfRange)
         }
     }
 

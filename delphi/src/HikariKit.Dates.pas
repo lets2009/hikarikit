@@ -163,7 +163,7 @@ type
     { AFrom〜ATo（両端を含む）の営業日数。AFrom が後なら負（Excel の NETWORKDAYS と同じ） }
     function CountBusinessDays(const AFrom, ATo: TUniDate): Int64;
     { 締め日・支払日の計算（例: 20日締め翌月10日払い）。
-      ClosingDay: 締め日（0 なら月末。月の日数より大きければ月末）
+      ClosingDay: 締め日（0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末））
       MonthsAfter: 締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）
       PayDay: 支払日（0 なら月末）  Mode: 支払日が休みのときの寄せ方 }
     function PaymentDate(const D: TUniDate; ClosingDay, MonthsAfter, PayDay: Integer;
@@ -412,7 +412,7 @@ var
   E: TEra;
 begin
   if DateCompare(D, MinDate) < 0 then
-    RaiseDate(ukRange, 'Dates before 1873-01-01 are not supported: ' + DateToIso(D), DATES_E_WAREKI_OUT_OF_RANGE);
+    RaiseDate(ukRange, 'Dates before 1873-01-01 are not supported', DATES_E_WAREKI_OUT_OF_RANGE);
   Result := eraMeiji;
   for E := High(TEra) downto Low(TEra) do
     if DateCompare(D, EraStart(E)) >= 0 then
@@ -434,15 +434,15 @@ var
 begin
   Name := EraKanji(E) + IntStr(AEraYear) + '年' + IntStr(Month) + '月' + IntStr(Day) + '日';
   if (AEraYear < 1) or (AEraYear > 9999 - EraStart(E).Year + 1) then
-    RaiseDate(ukInvalid, 'Invalid era year: ' + IntStr(AEraYear), DATES_E_BAD_ERA_YEAR);
+    RaiseDate(ukInvalid, 'Invalid era year', DATES_E_BAD_ERA_YEAR);
   Y := EraStart(E).Year + AEraYear - 1;
   if (Month < 1) or (Month > 12) or (Day < 1) or (Day > DaysInMonth(Y, Month)) then
-    RaiseDate(ukInvalid, 'Nonexistent date: ' + Name, COM_E_NO_SUCH_DATE);
+    RaiseDate(ukInvalid, 'Nonexistent date', COM_E_NO_SUCH_DATE);
   Result := RawDate(Y, Month, Day);
   if DateCompare(Result, MinDate) < 0 then
-    RaiseDate(ukRange, 'Dates before 1873-01-01 are not supported: ' + DateToIso(Result), DATES_E_WAREKI_OUT_OF_RANGE);
+    RaiseDate(ukRange, 'Dates before 1873-01-01 are not supported', DATES_E_WAREKI_OUT_OF_RANGE);
   if EraOf(Result) <> E then
-    RaiseDate(ukInvalid, 'Outside the era: ' + Name, DATES_E_OUTSIDE_ERA);
+    RaiseDate(ukInvalid, 'Outside the era', DATES_E_OUTSIDE_ERA);
 end;
 
 class function TWareki.Format(const D: TUniDate; Style: TWarekiStyle): UnicodeString;
@@ -450,24 +450,32 @@ var
   E: TEra;
   Ey: Integer;
 begin
-  E := EraOf(D);
-  Ey := EraYear(D);
-  case Style of
-    wsKanji:
-      begin
-        Result := EraKanji(E);
-        if Ey = 1 then
-          Result := Result + '元'
-        else
-          Result := Result + IntStr(Ey);
-        Result := Result + '年' + IntStr(D.Month) + '月' + IntStr(D.Day) + '日';
-      end;
-    wsKanjiNum:
-      Result := EraKanji(E) + IntStr(Ey) + '年' + IntStr(D.Month) + '月' + IntStr(D.Day) + '日';
-    wsAlpha:
-      Result := UnicodeString(EraLetter(E)) + IntStr(Ey) + '.' + IntStr(D.Month) + '.' + IntStr(D.Day);
-  else
-    Result := UnicodeString(EraLetter(E)) + PadInt(Ey, 2) + '.' + PadInt(D.Month, 2) + '.' + PadInt(D.Day, 2);
+  try
+    E := EraOf(D);
+    Ey := EraYear(D);
+    case Style of
+      wsKanji:
+        begin
+          Result := EraKanji(E);
+          if Ey = 1 then
+            Result := Result + '元'
+          else
+            Result := Result + IntStr(Ey);
+          Result := Result + '年' + IntStr(D.Month) + '月' + IntStr(D.Day) + '日';
+        end;
+      wsKanjiNum:
+        Result := EraKanji(E) + IntStr(Ey) + '年' + IntStr(D.Month) + '月' + IntStr(D.Day) + '日';
+      wsAlpha:
+        Result := UnicodeString(EraLetter(E)) + IntStr(Ey) + '.' + IntStr(D.Month) + '.' + IntStr(D.Day);
+    else
+      Result := UnicodeString(EraLetter(E)) + PadInt(Ey, 2) + '.' + PadInt(D.Month, 2) + '.' + PadInt(D.Day, 2);
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WAREKI_FORMAT, [LkDate, Ord(Style)]);
+      raise;
+    end;
   end;
 end;
 
@@ -497,7 +505,7 @@ end;
 
 procedure RaiseWarekiParse(const Text: UnicodeString);
 begin
-  RaiseDate(ukParse, 'Cannot read as a Japanese-era date: ' + Text, DATES_E_WAREKI_UNREADABLE);
+  RaiseDate(ukParse, 'Cannot read as a Japanese-era date', DATES_E_WAREKI_UNREADABLE);
 end;
 
 { P は 0 始まりの位置。数字を最大 4 桁読む }
@@ -549,67 +557,75 @@ var
   E, EraFound: TEra;
   C: WideChar;
 begin
-  S := NormalizeWareki(Text);
-  { 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える }
-  Found := (Length(S) = 7) and (S[1] >= '1') and (S[1] <= '5');
-  for P := 2 to Length(S) do
-    Found := Found and (S[P] >= '0') and (S[P] <= '9');
-  if Found then
-    S := EraLetter(TEra(Ord(Low(TEra)) + Ord(S[1]) - Ord('1'))) + Copy(S, 2, 2) + '.' + Copy(S, 4, 2) + '.' + Copy(S, 6, 2);
-  P := 0;
-  Found := False;
-  EraFound := eraMeiji;
-  for E := Low(TEra) to High(TEra) do
-    if (not Found) and StartsAt(S, EraKanji(E), 0) then
+  try
+    S := NormalizeWareki(Text);
+    { 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える }
+    Found := (Length(S) = 7) and (S[1] >= '1') and (S[1] <= '5');
+    for P := 2 to Length(S) do
+      Found := Found and (S[P] >= '0') and (S[P] <= '9');
+    if Found then
+      S := EraLetter(TEra(Ord(Low(TEra)) + Ord(S[1]) - Ord('1'))) + Copy(S, 2, 2) + '.' + Copy(S, 4, 2) + '.' + Copy(S, 6, 2);
+    P := 0;
+    Found := False;
+    EraFound := eraMeiji;
+    for E := Low(TEra) to High(TEra) do
+      if (not Found) and StartsAt(S, EraKanji(E), 0) then
+      begin
+        EraFound := E;
+        Found := True;
+        P := Length(EraKanji(E));
+      end;
+    if not Found then
+      for E := Low(TEra) to High(TEra) do
+        if (not Found) and StartsAt(S, ShortKanji(E), 0) then
+        begin
+          EraFound := E;
+          Found := True;
+          P := 1;
+        end;
+    if (not Found) and (Length(S) > 0) and (Ord(S[1]) < $80) then
     begin
-      EraFound := E;
-      Found := True;
-      P := Length(EraKanji(E));
+      C := S[1];
+      if (C >= 'a') and (C <= 'z') then
+        C := WideChar(Ord(C) - 32);
+      for E := Low(TEra) to High(TEra) do
+        if (not Found) and (C = EraLetter(E)) then
+        begin
+          EraFound := E;
+          Found := True;
+          P := 1;
+        end;
     end;
-  if not Found then
-    for E := Low(TEra) to High(TEra) do
-      if (not Found) and StartsAt(S, ShortKanji(E), 0) then
-      begin
-        EraFound := E;
-        Found := True;
-        P := 1;
-      end;
-  if (not Found) and (Length(S) > 0) and (Ord(S[1]) < $80) then
-  begin
-    C := S[1];
-    if (C >= 'a') and (C <= 'z') then
-      C := WideChar(Ord(C) - 32);
-    for E := Low(TEra) to High(TEra) do
-      if (not Found) and (C = EraLetter(E)) then
-      begin
-        EraFound := E;
-        Found := True;
-        P := 1;
-      end;
-  end;
-  if not Found then
-    RaiseWarekiParse(Text);
+    if not Found then
+      RaiseWarekiParse(Text);
 
-  if StartsAt(S, '元', P) then
-  begin
-    Ey := 1;
-    Inc(P);
-  end
-  else
-    Ey := ReadNumber(S, P, Text);
-  Sep1 := ReadSeparator(S, P, '年');
-  if Sep1 = 0 then
-    RaiseWarekiParse(Text);
-  M := ReadNumber(S, P, Text);
-  Sep2 := ReadSeparator(S, P, '月');
-  if (Sep2 = 0) or (Sep1 <> Sep2) then
-    RaiseWarekiParse(Text);
-  D := ReadNumber(S, P, Text);
-  if (Sep1 = 1) and StartsAt(S, '日', P) then
-    Inc(P);
-  if P <> Length(S) then
-    RaiseWarekiParse(Text);
-  Result := ToDate(EraFound, Ey, M, D);
+    if StartsAt(S, '元', P) then
+    begin
+      Ey := 1;
+      Inc(P);
+    end
+    else
+      Ey := ReadNumber(S, P, Text);
+    Sep1 := ReadSeparator(S, P, '年');
+    if Sep1 = 0 then
+      RaiseWarekiParse(Text);
+    M := ReadNumber(S, P, Text);
+    Sep2 := ReadSeparator(S, P, '月');
+    if (Sep2 = 0) or (Sep1 <> Sep2) then
+      RaiseWarekiParse(Text);
+    D := ReadNumber(S, P, Text);
+    if (Sep1 = 1) and StartsAt(S, '日', P) then
+      Inc(P);
+    if P <> Length(S) then
+      RaiseWarekiParse(Text);
+    Result := ToDate(EraFound, Ey, M, D);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WAREKI_PARSE, [Text]);
+      raise;
+    end;
+  end;
 end;
 
 // ---- 祝日 ------------------------------------------------------------------
@@ -787,69 +803,101 @@ class function THolidays.NameOf(const D: TUniDate): UnicodeString;
 var
   Furikae, Kokumin, Law2007, Prev, K: TUniDate;
 begin
-  if (D.Year < HOLIDAY_MIN_YEAR) or (D.Year > HOLIDAY_MAX_YEAR) then
-    RaiseDate(ukRange, 'Holidays are supported for ' + IntStr(HOLIDAY_MIN_YEAR) + '-'
-      + IntStr(HOLIDAY_MAX_YEAR) + ' only: ' + DateToIso(D), DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
-  Furikae := RawDate(1973, 4, 12);
-  Kokumin := RawDate(1985, 12, 27);
-  Law2007 := RawDate(2007, 1, 1);
-  Result := National(D);
-  if Result <> '' then
-    Exit;
-  // 振替休日
-  if DateCompare(D, DatePlusDays(Law2007, 1)) >= 0 then
-  begin
-    K := DatePlusDays(D, -1);
-    while National(K) <> '' do
+  try
+    if (D.Year < HOLIDAY_MIN_YEAR) or (D.Year > HOLIDAY_MAX_YEAR) then
+      RaiseDate(ukRange, 'Holidays are supported for ' + IntStr(HOLIDAY_MIN_YEAR) + '-'
+        + IntStr(HOLIDAY_MAX_YEAR) + ' only', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
+    Furikae := RawDate(1973, 4, 12);
+    Kokumin := RawDate(1985, 12, 27);
+    Law2007 := RawDate(2007, 1, 1);
+    Result := National(D);
+    if Result <> '' then
+      Exit;
+    // 振替休日
+    if DateCompare(D, DatePlusDays(Law2007, 1)) >= 0 then
     begin
-      if (DateDayOfWeek(K) = 7) and (DateCompare(K, Law2007) >= 0) then
+      K := DatePlusDays(D, -1);
+      while National(K) <> '' do
       begin
-        Result := '休日';
-        Exit;
+        if (DateDayOfWeek(K) = 7) and (DateCompare(K, Law2007) >= 0) then
+        begin
+          Result := '休日';
+          Exit;
+        end;
+        K := DatePlusDays(K, -1);
       end;
-      K := DatePlusDays(K, -1);
     end;
-  end;
-  Prev := DatePlusDays(D, -1);
-  if (DateCompare(Prev, Furikae) >= 0) and (DateCompare(Prev, Law2007) < 0)
-    and (DateDayOfWeek(Prev) = 7) and (National(Prev) <> '') then
-  begin
-    Result := '休日';
-    Exit;
-  end;
-  // 国民の休日
-  if (DateCompare(D, Kokumin) >= 0) and (National(Prev) <> '')
-    and (National(DatePlusDays(D, 1)) <> '') then
-    if (DateCompare(D, Law2007) >= 0) or (DateDayOfWeek(D) <> 7) then
+    Prev := DatePlusDays(D, -1);
+    if (DateCompare(Prev, Furikae) >= 0) and (DateCompare(Prev, Law2007) < 0)
+      and (DateDayOfWeek(Prev) = 7) and (National(Prev) <> '') then
     begin
       Result := '休日';
       Exit;
     end;
-  Result := '';
+    // 国民の休日
+    if (DateCompare(D, Kokumin) >= 0) and (National(Prev) <> '')
+      and (National(DatePlusDays(D, 1)) <> '') then
+      if (DateCompare(D, Law2007) >= 0) or (DateDayOfWeek(D) <> 7) then
+      begin
+        Result := '休日';
+        Exit;
+      end;
+    Result := '';
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_HOLIDAYS_NAME_OF, [LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function THolidays.IsHoliday(const D: TUniDate): Boolean;
 begin
-  Result := NameOf(D) <> '';
+  try
+    Result := NameOf(D) <> '';
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_HOLIDAYS_IS_HOLIDAY, [LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 // ---- 年齢・学年 --------------------------------------------------------------
 
 class function TAges.Age(const Birth, OnDate: TUniDate): Integer;
 begin
-  if DateCompare(OnDate, Birth) < 0 then
-    RaiseDate(ukInvalid, 'The reference date is before the birth date', DATES_E_BASE_BEFORE_BIRTH);
-  Result := OnDate.Year - Birth.Year;
-  if OnDate.Month * 100 + OnDate.Day < Birth.Month * 100 + Birth.Day then
-    Dec(Result);
+  try
+    if DateCompare(OnDate, Birth) < 0 then
+      RaiseDate(ukInvalid, 'The reference date is before the birth date', DATES_E_BASE_BEFORE_BIRTH);
+    Result := OnDate.Year - Birth.Year;
+    if OnDate.Month * 100 + OnDate.Day < Birth.Month * 100 + Birth.Day then
+      Dec(Result);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_AGES_AGE, [LkDate, LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TAges.SchoolEntryYear(const Birth: TUniDate): Integer;
 begin
-  if Birth.Month * 100 + Birth.Day <= 401 then
-    Result := Birth.Year + 6
-  else
-    Result := Birth.Year + 7;
+  try
+    if Birth.Month * 100 + Birth.Day <= 401 then
+      Result := Birth.Year + 6
+    else
+      Result := Birth.Year + 7;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_AGES_SCHOOL_ENTRY_YEAR, [LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 // ---- 営業日カレンダー ----------------------------------------------------------
@@ -922,34 +970,42 @@ var
   W, Lo, Hi, Mid: Integer;
   Key: Int64;
 begin
-  Result := False;
-  W := DateDayOfWeek(D);
-  if ((FFlags and OFF_SAT) <> 0) and (W = 6) then
-    Exit;
-  if ((FFlags and OFF_SUN) <> 0) and (W = 7) then
-    Exit;
-  if ((FFlags and OFF_YEAREND) <> 0)
-    and (((D.Month = 12) and (D.Day >= 29)) or ((D.Month = 1) and (D.Day <= 3))) then
-    Exit;
-  if ((FFlags and OFF_BANK) <> 0)
-    and (((D.Month = 12) and (D.Day = 31)) or ((D.Month = 1) and (D.Day <= 3))) then
-    Exit;
-  if ((FFlags and OFF_HOLIDAY) <> 0) and THolidays.IsHoliday(D) then
-    Exit;
-  Key := DateToDays(D);
-  Lo := 0;
-  Hi := High(FClosed);
-  while Lo <= Hi do
-  begin
-    Mid := (Lo + Hi) div 2;
-    if FClosed[Mid] = Key then
+  try
+    Result := False;
+    W := DateDayOfWeek(D);
+    if ((FFlags and OFF_SAT) <> 0) and (W = 6) then
       Exit;
-    if FClosed[Mid] < Key then
-      Lo := Mid + 1
-    else
-      Hi := Mid - 1;
+    if ((FFlags and OFF_SUN) <> 0) and (W = 7) then
+      Exit;
+    if ((FFlags and OFF_YEAREND) <> 0)
+      and (((D.Month = 12) and (D.Day >= 29)) or ((D.Month = 1) and (D.Day <= 3))) then
+      Exit;
+    if ((FFlags and OFF_BANK) <> 0)
+      and (((D.Month = 12) and (D.Day = 31)) or ((D.Month = 1) and (D.Day <= 3))) then
+      Exit;
+    if ((FFlags and OFF_HOLIDAY) <> 0) and THolidays.IsHoliday(D) then
+      Exit;
+    Key := DateToDays(D);
+    Lo := 0;
+    Hi := High(FClosed);
+    while Lo <= Hi do
+    begin
+      Mid := (Lo + Hi) div 2;
+      if FClosed[Mid] = Key then
+        Exit;
+      if FClosed[Mid] < Key then
+        Lo := Mid + 1
+      else
+        Hi := Mid - 1;
+    end;
+    Result := True;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BUSINESS_CALENDAR_IS_BUSINESS_DAY, [LkDate]);
+      raise;
+    end;
   end;
-  Result := True;
 end;
 
 function TBusinessCalendar.Step(const D: TUniDate; Dir: Integer): TUniDate;
@@ -973,19 +1029,27 @@ var
   Dir: Integer;
   Cnt, I: Int64;
 begin
-  if N >= 0 then
-    Dir := 1
-  else
-    Dir := -1;
-  Cnt := N;
-  if Cnt < 0 then
-    Cnt := -Cnt;
-  Result := D;
-  I := 0;
-  while I < Cnt do
-  begin
-    Result := Step(Result, Dir);
-    Inc(I);
+  try
+    if N >= 0 then
+      Dir := 1
+    else
+      Dir := -1;
+    Cnt := N;
+    if Cnt < 0 then
+      Cnt := -Cnt;
+    Result := D;
+    I := 0;
+    while I < Cnt do
+    begin
+      Result := Step(Result, Dir);
+      Inc(I);
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BUSINESS_CALENDAR_ADD_BUSINESS_DAYS, [LkDate, N]);
+      raise;
+    end;
   end;
 end;
 
@@ -993,29 +1057,37 @@ function TBusinessCalendar.Adjust(const D: TUniDate; Mode: TAdjust): TUniDate;
 var
   F, P: TUniDate;
 begin
-  if (Mode = adjNone) or IsBusinessDay(D) then
-  begin
-    Result := D;
-    Exit;
-  end;
-  case Mode of
-    adjFollowing: Result := Step(D, 1);
-    adjPreceding: Result := Step(D, -1);
-    adjModifiedFollowing:
-      begin
-        F := Step(D, 1);
-        if F.Month = D.Month then
-          Result := F
-        else
-          Result := Step(D, -1);
-      end;
-  else
+  try
+    if (Mode = adjNone) or IsBusinessDay(D) then
     begin
-      P := Step(D, -1);
-      if P.Month = D.Month then
-        Result := P
-      else
-        Result := Step(D, 1);
+      Result := D;
+      Exit;
+    end;
+    case Mode of
+      adjFollowing: Result := Step(D, 1);
+      adjPreceding: Result := Step(D, -1);
+      adjModifiedFollowing:
+        begin
+          F := Step(D, 1);
+          if F.Month = D.Month then
+            Result := F
+          else
+            Result := Step(D, -1);
+        end;
+    else
+      begin
+        P := Step(D, -1);
+        if P.Month = D.Month then
+          Result := P
+        else
+          Result := Step(D, 1);
+      end;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BUSINESS_CALENDAR_ADJUST, [LkDate, Ord(Mode)]);
+      raise;
     end;
   end;
 end;
@@ -1024,25 +1096,33 @@ function TBusinessCalendar.CountBusinessDays(const AFrom, ATo: TUniDate): Int64;
 var
   A, B, N, Sign, C: Int64;
 begin
-  A := DateToDays(AFrom);
-  B := DateToDays(ATo);
-  Sign := 1;
-  if A > B then
-  begin
+  try
+    A := DateToDays(AFrom);
+    B := DateToDays(ATo);
+    Sign := 1;
+    if A > B then
+    begin
+      N := A;
+      A := B;
+      B := N;
+      Sign := -1;
+    end;
+    C := 0;
     N := A;
-    A := B;
-    B := N;
-    Sign := -1;
+    while N <= B do
+    begin
+      if IsBusinessDay(DaysToDate(N)) then
+        Inc(C);
+      Inc(N);
+    end;
+    Result := C * Sign;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BUSINESS_CALENDAR_COUNT_BUSINESS_DAYS, [LkDate, LkDate]);
+      raise;
+    end;
   end;
-  C := 0;
-  N := A;
-  while N <= B do
-  begin
-    if IsBusinessDay(DaysToDate(N)) then
-      Inc(C);
-    Inc(N);
-  end;
-  Result := C * Sign;
 end;
 
 function TBusinessCalendar.PaymentDate(const D: TUniDate; ClosingDay, MonthsAfter, PayDay: Integer;
@@ -1050,27 +1130,35 @@ function TBusinessCalendar.PaymentDate(const D: TUniDate; ClosingDay, MonthsAfte
 var
   Y, M, Len, Close, Pd, Total: Integer;
 begin
-  if (ClosingDay < 0) or (PayDay < 0) or (MonthsAfter < 0) or (MonthsAfter > 120) then
-    RaiseDate(ukInvalid, 'Invalid closing day or payment day', DATES_E_BAD_PAYMENT_TERMS);
-  Len := DaysInMonth(D.Year, D.Month);
-  if (ClosingDay = 0) or (ClosingDay > Len) then
-    Close := Len
-  else
-    Close := ClosingDay;
-  Total := D.Year * 12 + (D.Month - 1);
-  if D.Day > Close then
-    Inc(Total);
-  Total := Total + MonthsAfter;
-  Y := Total div 12;
-  M := (Total mod 12) + 1;
-  if Y > 9999 then
-    RaiseDate(ukRange, 'The date is out of range', DATES_E_DATE_OUT_OF_RANGE);
-  Len := DaysInMonth(Y, M);
-  if (PayDay = 0) or (PayDay > Len) then
-    Pd := Len
-  else
-    Pd := PayDay;
-  Result := Adjust(RawDate(Y, M, Pd), Mode);
+  try
+    if (ClosingDay < 0) or ((ClosingDay > 31) and (ClosingDay <> 99)) or (PayDay < 0) or ((PayDay > 31) and (PayDay <> 99)) or (MonthsAfter < 0) or (MonthsAfter > 120) then
+      RaiseDate(ukInvalid, 'Invalid closing day or payment day', DATES_E_BAD_PAYMENT_TERMS);
+    Len := DaysInMonth(D.Year, D.Month);
+    if (ClosingDay = 0) or (ClosingDay > Len) then
+      Close := Len
+    else
+      Close := ClosingDay;
+    Total := D.Year * 12 + (D.Month - 1);
+    if D.Day > Close then
+      Inc(Total);
+    Total := Total + MonthsAfter;
+    Y := Total div 12;
+    M := (Total mod 12) + 1;
+    if Y > 9999 then
+      RaiseDate(ukRange, 'The date is out of range', DATES_E_DATE_OUT_OF_RANGE);
+    Len := DaysInMonth(Y, M);
+    if (PayDay = 0) or (PayDay > Len) then
+      Pd := Len
+    else
+      Pd := PayDay;
+    Result := Adjust(RawDate(Y, M, Pd), Mode);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BUSINESS_CALENDAR_PAYMENT_DATE, [LkDate, ClosingDay, MonthsAfter, PayDay, Ord(Mode)]);
+      raise;
+    end;
+  end;
 end;
 
 function TBusinessCalendar.NthBusinessDayOfMonth(Year, Month, N: Integer): TUniDate;
@@ -1078,32 +1166,40 @@ var
   Len, Count, Target, I, Day: Integer;
   Dt: TUniDate;
 begin
-  if (N = 0) or (Month < 1) or (Month > 12) then
-    RaiseDate(ukInvalid, 'Invalid n or month', DATES_E_BAD_NTH_OR_MONTH);
-  if (Year < 1) or (Year > 9999) then
-    RaiseDate(ukRange, 'The year is out of range', DATES_E_YEAR_OUT_OF_RANGE);
-  Len := DaysInMonth(Year, Month);
-  Count := 0;
-  Target := Abs(N);
-  Result := RawDate(Year, Month, 1);
-  for I := 1 to Len do
-  begin
-    if N > 0 then
-      Day := I
-    else
-      Day := Len + 1 - I;
-    Dt := RawDate(Year, Month, Day);
-    if IsBusinessDay(Dt) then
+  try
+    if (N = 0) or (Month < 1) or (Month > 12) then
+      RaiseDate(ukInvalid, 'Invalid n or month', DATES_E_BAD_NTH_OR_MONTH);
+    if (Year < 1) or (Year > 9999) then
+      RaiseDate(ukRange, 'The year is out of range', DATES_E_YEAR_OUT_OF_RANGE);
+    Len := DaysInMonth(Year, Month);
+    Count := 0;
+    Target := Abs(N);
+    Result := RawDate(Year, Month, 1);
+    for I := 1 to Len do
     begin
-      Inc(Count);
-      if Count = Target then
+      if N > 0 then
+        Day := I
+      else
+        Day := Len + 1 - I;
+      Dt := RawDate(Year, Month, Day);
+      if IsBusinessDay(Dt) then
       begin
-        Result := Dt;
-        Exit;
+        Inc(Count);
+        if Count = Target then
+        begin
+          Result := Dt;
+          Exit;
+        end;
       end;
     end;
+    RaiseDate(ukInvalid, 'Only ' + IntStr(Count) + ' business days in ' + IntStr(Year) + '-' + IntStr(Month), DATES_E_NOT_ENOUGH_BUSINESS_DAYS);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BUSINESS_CALENDAR_NTH_BUSINESS_DAY_OF_MONTH, [Year, Month, N]);
+      raise;
+    end;
   end;
-  RaiseDate(ukInvalid, 'Only ' + IntStr(Count) + ' business days in ' + IntStr(Year) + '-' + IntStr(Month), DATES_E_NOT_ENOUGH_BUSINESS_DAYS);
 end;
 
 function TBusinessCalendar.FirstBusinessDayOfMonth(Year, Month: Integer): TUniDate;

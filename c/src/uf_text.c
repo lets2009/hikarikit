@@ -8,6 +8,8 @@
 #include "uf_com_errors.h"
 #include "uf_error.h"
 #include "uf_text_errors.h"
+#include "uf_look.h"
+#include "uf_text_look.h"
 
 /* CP932 の表（uf_cp932_table.c。tools/embed_cp932.py で生成） */
 extern const unsigned char uf_cp932_bits[8192];
@@ -411,15 +413,29 @@ static int zengin_common(const char *in, int ext, void *out, size_t outsize, int
     return rc;
 }
 
-int uf_zengin(const char *in, int ext, char *out, size_t outsize, size_t *err_pos)
+static int uf_zengin_body(const char *in, int ext, char *out, size_t outsize, size_t *err_pos)
 {
     return zengin_common(in, ext, out, outsize, 0, NULL, err_pos);
 }
 
-int uf_zengin_bytes(const char *in, int ext, unsigned char *out, size_t outsize,
+int uf_zengin(const char *in, int ext, char *out, size_t outsize, size_t *err_pos)
+{
+    int rc = uf_zengin_body(in, ext, out, outsize, err_pos);
+    if (rc < 0) UF_LOOK(UF_TEXT_LOOK_ZENGIN_TO_ZENGIN, "sB", in, (int)ext);
+    return rc;
+}
+
+static int uf_zengin_bytes_body(const char *in, int ext, unsigned char *out, size_t outsize,
                     size_t *len, size_t *err_pos)
 {
     return zengin_common(in, ext, out, outsize, 1, len, err_pos);
+}
+
+int uf_zengin_bytes(const char *in, int ext, unsigned char *out, size_t outsize, size_t *len, size_t *err_pos)
+{
+    int rc = uf_zengin_bytes_body(in, ext, out, outsize, len, err_pos);
+    if (rc < 0) UF_LOOK(UF_TEXT_LOOK_ZENGIN_TO_ZENGIN_BYTES, "sB", in, (int)ext);
+    return rc;
 }
 
 /* ---- 口座名義の略語 ---------------------------------------------------- */
@@ -534,7 +550,7 @@ static int append_text(sink *o, const unsigned char *from, const unsigned char *
     return zg_convert(from, to, from_idx, ext, o, err_pos);
 }
 
-int uf_zengin_account_name(const char *in, int ext, char *out, size_t outsize, size_t *err_pos)
+static int uf_zengin_account_name_body(const char *in, int ext, char *out, size_t outsize, size_t *err_pos)
 {
     const unsigned char *start, *end, *i, *buf_start;
     size_t start_idx = 0, i_idx, buf_idx, n, pos = 0;
@@ -610,6 +626,13 @@ int uf_zengin_account_name(const char *in, int ext, char *out, size_t outsize, s
         if (err_pos) *err_pos = pos;
         return uf_fail(UF_ERR_INVALID, icode);
     }
+    return rc;
+}
+
+int uf_zengin_account_name(const char *in, int ext, char *out, size_t outsize, size_t *err_pos)
+{
+    int rc = uf_zengin_account_name_body(in, ext, out, outsize, err_pos);
+    if (rc < 0) UF_LOOK(UF_TEXT_LOOK_ZENGIN_ACCOUNT_NAME, "sB", in, (int)ext);
     return rc;
 }
 

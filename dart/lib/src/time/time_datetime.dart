@@ -5,6 +5,7 @@ import '../bizcore/table.dart';
 import '../dates_calc/core.dart';
 import 'time_text.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// time.datetime.add_minutes の分の絶対値の上限（超えたら !RANGE）
 const int _addLimit = 10000000000;
@@ -25,6 +26,15 @@ int _parseDt(String text) {
 abstract final class TimeDateTime {
   /// 日時に分（負も可）を足す。0001-01-01 00:00〜9999-12-31 23:59 の外、または分の絶対値が 10^10 を超えたら !RANGE。
   static String addMinutes(String datetimeText, int minutes) {
+    try {
+      return _origAddMinutes(datetimeText, minutes);
+    } catch (lookErr) {
+      lookAt(lookErr, TimeErrorLook.datetimeAddMinutes, [datetimeText, minutes]);
+      rethrow;
+    }
+  }
+
+  static String _origAddMinutes(String datetimeText, int minutes) {
     var t = _parseDt(datetimeText);
     if (minutes > _addLimit || minutes < -_addLimit) throw rangeError('分が大きすぎます', TimeErrorCodes.addMinutesTooLarge);
     t += minutes;
@@ -35,6 +45,15 @@ abstract final class TimeDateTime {
 
   /// 2 つの日時の間の分（終了 − 開始。終了が前なら負）。
   static int diffMinutes(String fromDatetime, String toDatetime) {
+    try {
+      return _origDiffMinutes(fromDatetime, toDatetime);
+    } catch (lookErr) {
+      lookAt(lookErr, TimeErrorLook.datetimeDiffMinutes, [fromDatetime, toDatetime]);
+      rethrow;
+    }
+  }
+
+  static int _origDiffMinutes(String fromDatetime, String toDatetime) {
     final a = _parseDt(fromDatetime);
     final b = _parseDt(toDatetime);
     return b - a;

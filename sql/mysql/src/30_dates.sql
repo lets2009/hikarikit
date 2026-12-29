@@ -109,6 +109,9 @@ CREATE FUNCTION dates_wareki_format(p_date DATE, p_style INT) RETURNS VARCHAR(40
 BEGIN
   DECLARE e INT;
   DECLARE ey INT;
+  IF YEAR(p_date) = 0 THEN   -- MySQL の DATE 型は 0 年を受け入れてしまう
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日付です（0001-01-01 以降だけ）';
+  END IF;
   IF p_style IS NULL OR p_style < 0 OR p_style > 3 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 書式の番号が不正です';
   END IF;
@@ -348,6 +351,9 @@ BEGIN
   DECLARE nm VARCHAR(32) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
   DECLARE k DATE;
   DECLARE prev DATE;
+  IF YEAR(p_date) = 0 THEN   -- MySQL の DATE 型は 0 年を受け入れてしまう
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日付です（0001-01-01 以降だけ）';
+  END IF;
   IF YEAR(p_date) < 1955 OR YEAR(p_date) > 2099 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけ扱えます';
   END IF;
@@ -380,6 +386,9 @@ DROP FUNCTION IF EXISTS dates_holidays_is_holiday$$
 CREATE FUNCTION dates_holidays_is_holiday(p_date DATE) RETURNS TINYINT(1)
   DETERMINISTIC READS SQL DATA
 BEGIN
+  IF YEAR(p_date) = 0 THEN   -- MySQL の DATE 型は 0 年を受け入れてしまう
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日付です（0001-01-01 以降だけ）';
+  END IF;
   RETURN dates_holidays_name_of(p_date) IS NOT NULL;
 END$$
 
@@ -396,15 +405,44 @@ BEGIN
                CONCAT('|', DATE_FORMAT(p_date, '%Y-%m-%d'), '|')) > 0;
 END$$
 
--- 営業日なら 1。祝日を見る設定で範囲外の年は RANGE
-DROP FUNCTION IF EXISTS dates_business_calendar_is_business_day$$
-CREATE FUNCTION dates_business_calendar_is_business_day(p_date DATE, p_flags INT, p_closed_days TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS TINYINT(1)
+-- 会社独自の休みの一覧の検査。存在しない日付（2026-02-30 など）があれば INVALID（黙って無視しない）
+DROP FUNCTION IF EXISTS _dates_check_list$$
+CREATE FUNCTION _dates_check_list(p_list TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS TINYINT(1)
+  DETERMINISTIC NO SQL
+BEGIN
+  DECLARE rest TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin DEFAULT REPLACE(REPLACE(REPLACE(IFNULL(p_list, ''), ',', '|'), ';', '|'), ' ', '');
+  DECLARE x TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
+  DECLARE ok INT;
+  WHILE rest <> '' DO
+    SET x = SUBSTRING_INDEX(rest, '|', 1);
+    SET rest = SUBSTRING(rest, CHAR_LENGTH(x) + 2);
+    IF x <> '' THEN
+      SET ok = 0;
+      IF REGEXP_LIKE(x, '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') THEN
+        IF LEFT(x, 4) <> '0000' AND SUBSTRING(x, 6, 2) BETWEEN '01' AND '12' THEN
+          SET ok = CAST(RIGHT(x, 2) AS UNSIGNED) BETWEEN 1 AND _dates_days_in_month(CAST(LEFT(x, 4) AS UNSIGNED), CAST(SUBSTRING(x, 6, 2) AS UNSIGNED));
+        END IF;
+      END IF;
+      IF NOT ok THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 会社の休みの一覧に存在しない日付があります';
+      END IF;
+    END IF;
+  END WHILE;
+  RETURN 1;
+END$$
+
+-- 営業日なら 1（内部用。一覧の検査は公開の関数が先にする）
+DROP FUNCTION IF EXISTS _dates_is_bd$$
+CREATE FUNCTION _dates_is_bd(p_date DATE, p_flags INT, p_closed_days TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS TINYINT(1)
   DETERMINISTIC READS SQL DATA
 BEGIN
   DECLARE w INT DEFAULT WEEKDAY(p_date);
   DECLARE m INT DEFAULT MONTH(p_date);
   DECLARE d INT DEFAULT DAY(p_date);
   DECLARE f INT DEFAULT IFNULL(p_flags, 0);
+  IF YEAR(p_date) = 0 THEN   -- MySQL の DATE 型は 0 年を受け入れてしまう
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日付です（0001-01-01 以降だけ）';
+  END IF;
   IF (f & 1) <> 0 AND w = 5 THEN RETURN 0; END IF;
   IF (f & 2) <> 0 AND w = 6 THEN RETURN 0; END IF;
   IF (f & 8) <> 0 AND ((m = 12 AND d >= 29) OR (m = 1 AND d <= 3)) THEN RETURN 0; END IF;
@@ -412,6 +450,15 @@ BEGIN
   IF (f & 4) <> 0 AND dates_holidays_is_holiday(p_date) THEN RETURN 0; END IF;
   IF _dates_in_list(p_date, p_closed_days) THEN RETURN 0; END IF;
   RETURN 1;
+END$$
+
+-- 営業日なら 1。祝日を見る設定で範囲外の年は RANGE
+DROP FUNCTION IF EXISTS dates_business_calendar_is_business_day$$
+CREATE FUNCTION dates_business_calendar_is_business_day(p_date DATE, p_flags INT, p_closed_days TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS TINYINT(1)
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  DECLARE ok INT DEFAULT _dates_check_list(p_closed_days);
+  RETURN _dates_is_bd(p_date, p_flags, p_closed_days);
 END$$
 
 -- 1 営業日ぶん進める（step=1）か戻る（step=-1）。休みが 366 日続いたら INVALID
@@ -423,7 +470,7 @@ BEGIN
   DECLARE d DATE DEFAULT p_date;
   WHILE i < 366 DO
     SET d = _dates_plus_days(d, step);
-    IF dates_business_calendar_is_business_day(d, p_flags, p_closed_days) THEN RETURN d; END IF;
+    IF _dates_is_bd(d, p_flags, p_closed_days) THEN RETURN d; END IF;
     SET i = i + 1;
   END WHILE;
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0008] 営業日が見つかりません（休みが続きすぎます）';
@@ -435,9 +482,13 @@ DROP FUNCTION IF EXISTS dates_business_calendar_add_business_days$$
 CREATE FUNCTION dates_business_calendar_add_business_days(p_date DATE, p_n INT, p_flags INT, p_closed_days TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS DATE
   DETERMINISTIC READS SQL DATA
 BEGIN
+  DECLARE ok INT DEFAULT _dates_check_list(p_closed_days);
   DECLARE d DATE DEFAULT p_date;
   DECLARE s INT DEFAULT IF(p_n >= 0, 1, -1);
   DECLARE i INT DEFAULT 0;
+  IF YEAR(p_date) = 0 THEN   -- MySQL の DATE 型は 0 年を受け入れてしまう
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日付です（0001-01-01 以降だけ）';
+  END IF;
   WHILE i < ABS(p_n) DO
     SET d = _dates_bd_step(d, s, p_flags, p_closed_days);
     SET i = i + 1;
@@ -450,12 +501,16 @@ DROP FUNCTION IF EXISTS dates_business_calendar_adjust$$
 CREATE FUNCTION dates_business_calendar_adjust(p_date DATE, p_mode INT, p_flags INT, p_closed_days TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS DATE
   DETERMINISTIC READS SQL DATA
 BEGIN
+  DECLARE ok INT DEFAULT _dates_check_list(p_closed_days);
   DECLARE f DATE;
   DECLARE p DATE;
+  IF YEAR(p_date) = 0 THEN   -- MySQL の DATE 型は 0 年を受け入れてしまう
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日付です（0001-01-01 以降だけ）';
+  END IF;
   IF p_mode IS NULL OR p_mode < 0 OR p_mode > 4 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 寄せ方の番号が不正です';
   END IF;
-  IF p_mode = 0 OR dates_business_calendar_is_business_day(p_date, p_flags, p_closed_days) THEN RETURN p_date; END IF;
+  IF p_mode = 0 OR _dates_is_bd(p_date, p_flags, p_closed_days) THEN RETURN p_date; END IF;
   IF p_mode = 1 THEN RETURN _dates_bd_step(p_date, 1, p_flags, p_closed_days); END IF;
   IF p_mode = 2 THEN RETURN _dates_bd_step(p_date, -1, p_flags, p_closed_days); END IF;
   IF p_mode = 3 THEN
@@ -471,6 +526,7 @@ DROP FUNCTION IF EXISTS dates_business_calendar_count_business_days$$
 CREATE FUNCTION dates_business_calendar_count_business_days(p_from DATE, p_to DATE, p_flags INT, p_closed_days TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
+  DECLARE ok INT DEFAULT _dates_check_list(p_closed_days);
   DECLARE a DATE DEFAULT p_from;
   DECLARE b DATE DEFAULT p_to;
   DECLARE sign INT DEFAULT 1;
@@ -478,10 +534,13 @@ BEGIN
   DECLARE n INT;
   DECLARE i INT DEFAULT 0;
   DECLARE t DATE;
+  IF YEAR(p_from) = 0 OR YEAR(p_to) = 0 THEN   -- MySQL の DATE 型は 0 年を受け入れてしまう
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日付です（0001-01-01 以降だけ）';
+  END IF;
   IF a > b THEN SET t = a, a = b, b = t, sign = -1; END IF;
   SET n = DATEDIFF(b, a) + 1;
   WHILE i < n DO
-    IF dates_business_calendar_is_business_day(DATE_ADD(a, INTERVAL i DAY), p_flags, p_closed_days) THEN SET c = c + 1; END IF;
+    IF _dates_is_bd(DATE_ADD(a, INTERVAL i DAY), p_flags, p_closed_days) THEN SET c = c + 1; END IF;
     SET i = i + 1;
   END WHILE;
   RETURN c * sign;
@@ -493,13 +552,17 @@ DROP FUNCTION IF EXISTS dates_business_calendar_payment_date$$
 CREATE FUNCTION dates_business_calendar_payment_date(p_date DATE, p_closing_day INT, p_months_after INT, p_pay_day INT, p_mode INT, p_flags INT, p_closed_days TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS DATE
   DETERMINISTIC READS SQL DATA
 BEGIN
+  DECLARE ok INT DEFAULT _dates_check_list(p_closed_days);
   DECLARE y INT DEFAULT YEAR(p_date);
   DECLARE m INT DEFAULT MONTH(p_date);
   DECLARE len INT;
   DECLARE close_day INT;
   DECLARE pd INT;
   DECLARE total INT;
-  IF p_closing_day < 0 OR p_pay_day < 0 OR p_months_after < 0 OR p_months_after > 120 THEN
+  IF YEAR(p_date) = 0 THEN   -- MySQL の DATE 型は 0 年を受け入れてしまう
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日付です（0001-01-01 以降だけ）';
+  END IF;
+  IF p_closing_day < 0 OR (p_closing_day > 31 AND p_closing_day <> 99) OR p_pay_day < 0 OR (p_pay_day > 31 AND p_pay_day <> 99) OR p_months_after < 0 OR p_months_after > 120 THEN
     -- 寄せ方の番号も不正なら、手本の実行役と同じく番号の誤りを先に言う（止まる入力・種類は変わらない）
     IF p_mode IS NULL OR p_mode < 0 OR p_mode > 4 THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 寄せ方の番号が不正です';
@@ -525,6 +588,7 @@ DROP FUNCTION IF EXISTS dates_business_calendar_nth_business_day_of_month$$
 CREATE FUNCTION dates_business_calendar_nth_business_day_of_month(p_year INT, p_month INT, p_n INT, p_flags INT, p_closed_days TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS DATE
   DETERMINISTIC READS SQL DATA
 BEGIN
+  DECLARE ok INT DEFAULT _dates_check_list(p_closed_days);
   DECLARE len INT;
   DECLARE cnt INT DEFAULT 0;
   DECLARE target INT;
@@ -540,7 +604,7 @@ BEGIN
   SET target = ABS(p_n);
   WHILE i <= len DO
     SET d = _dates_make(p_year, p_month, IF(p_n > 0, i, len + 1 - i));
-    IF dates_business_calendar_is_business_day(d, p_flags, p_closed_days) THEN
+    IF _dates_is_bd(d, p_flags, p_closed_days) THEN
       SET cnt = cnt + 1;
       IF cnt = target THEN RETURN d; END IF;
     END IF;
@@ -558,6 +622,9 @@ CREATE FUNCTION dates_ages_age(p_birth DATE, p_on DATE) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   DECLARE a INT;
+  IF YEAR(p_birth) = 0 OR YEAR(p_on) = 0 THEN   -- MySQL の DATE 型は 0 年を受け入れてしまう
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日付です（0001-01-01 以降だけ）';
+  END IF;
   IF p_on < p_birth THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0007] 基準日が生年月日より前です';
   END IF;
@@ -571,6 +638,9 @@ DROP FUNCTION IF EXISTS dates_ages_school_entry_year$$
 CREATE FUNCTION dates_ages_school_entry_year(p_birth DATE) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
+  IF YEAR(p_birth) = 0 THEN   -- MySQL の DATE 型は 0 年を受け入れてしまう
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日付です（0001-01-01 以降だけ）';
+  END IF;
   RETURN IF(MONTH(p_birth) * 100 + DAY(p_birth) <= 401, YEAR(p_birth) + 6, YEAR(p_birth) + 7);
 END$$
 

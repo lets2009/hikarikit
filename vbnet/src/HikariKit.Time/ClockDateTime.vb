@@ -53,20 +53,28 @@ Namespace MileageTechno.HikariKit.Time
 
         ''' <summary>日時に分（負も可）を足す。0001-01-01 00:00〜9999-12-31 23:59 の外、または分の絶対値が 10^10 を超えたら !RANGE</summary>
         Public Shared Function AddMinutes(datetimeText As String, minutes As Long) As String
-            Dim t As Long = ParseDt(datetimeText)
-            If minutes > AddLimit OrElse minutes < -AddLimit Then Throw Fail.Range("分が大きすぎます", TimeErrorCodes.AddMinutesTooLarge)
-            t += minutes
-            Dim n As Long = DateCore.FloorDiv(t, 1440)
-            Dim hm As Long = DateCore.FloorMod(t, 1440)
-            If n < DateCore.MinOrd OrElse n > DateCore.MaxOrd Then Throw Fail.Range("日時が範囲の外です", TimeErrorCodes.DatetimeOutOfRange)
-            Return DateCore.FmtDate(n) & " " & TimeText.Pad(hm \ 60, 2) & ":" & TimeText.Pad(hm Mod 60, 2)
+            Try
+                Dim t As Long = ParseDt(datetimeText)
+                If minutes > AddLimit OrElse minutes < -AddLimit Then Throw Fail.Range("分が大きすぎます", TimeErrorCodes.AddMinutesTooLarge)
+                t += minutes
+                Dim n As Long = DateCore.FloorDiv(t, 1440)
+                Dim hm As Long = DateCore.FloorMod(t, 1440)
+                If n < DateCore.MinOrd OrElse n > DateCore.MaxOrd Then Throw Fail.Range("日時が範囲の外です", TimeErrorCodes.DatetimeOutOfRange)
+                Return DateCore.FmtDate(n) & " " & TimeText.Pad(hm \ 60, 2) & ":" & TimeText.Pad(hm Mod 60, 2)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TimeErrorCodes.LookDatetimeAddMinutes, New Object() {datetimeText, minutes})
+                Throw
+            End Try
         End Function
 
         ''' <summary>2 つの日時の間の分（終了 − 開始。終了が前なら負）</summary>
         Public Shared Function DiffMinutes(fromDatetime As String, toDatetime As String) As Long
-            Dim a As Long = ParseDt(fromDatetime)
-            Dim b As Long = ParseDt(toDatetime)
-            Return b - a
+            Try
+                Dim a As Long = ParseDt(fromDatetime)
+                Dim b As Long = ParseDt(toDatetime)
+                Return b - a
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TimeErrorCodes.LookDatetimeDiffMinutes, New Object() {fromDatetime, toDatetime})
+                Throw
+            End Try
         End Function
     End Class
 

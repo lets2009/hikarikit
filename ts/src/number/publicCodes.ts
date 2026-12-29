@@ -6,6 +6,7 @@
  */
 import { HikariKitNumberError } from './error.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 const PREFECTURES: readonly string[] = [
   '北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県', '茨城県', '栃木県', '群馬県',
@@ -33,15 +34,19 @@ export function prefectureName(code: string | null | undefined): string | null {
  * @param body 第 1〜5 桁
  */
 export function localGovernmentCodeCheckDigit(body: string): number {
-  if (!isDigits(body, 5)) {
-    throw new HikariKitNumberError('地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: ' + body, ec.BAD_PUBLIC_CODE_BODY);
+  try {
+    if (!isDigits(body, 5)) {
+      throw new HikariKitNumberError('地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください', ec.BAD_PUBLIC_CODE_BODY);
+    }
+    const w = [6, 5, 4, 3, 2];
+    let sum = 0;
+    for (let i = 0; i < 5; i++) {
+      sum += (body.charCodeAt(i) - 48) * w[i]!;
+    }
+    return (11 - (sum % 11)) % 10;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_PUBLIC_CODES_LOCAL_GOVERNMENT_CODE_CHECK_DIGIT, [body]);
   }
-  const w = [6, 5, 4, 3, 2];
-  let sum = 0;
-  for (let i = 0; i < 5; i++) {
-    sum += (body.charCodeAt(i) - 48) * w[i]!;
-  }
-  return (11 - (sum % 11)) % 10;
 }
 
 /** 全国地方公共団体コード（6 桁。都道府県番号 01〜47）として正しいか */
@@ -60,11 +65,15 @@ export function isValidLocalGovernmentCode(code: string | null | undefined): boo
  * @param body 先頭 12 桁（例 "B14821234567"）
  */
 export function schoolCodeCheckDigit(body: string): number {
-  if (typeof body !== 'string' || body.length !== 12 || body.charAt(0) < 'A' || body.charAt(0) > 'H'
-      || !isDigits(body.substring(1), 11)) {
-    throw new HikariKitNumberError('学校コードの先頭 12 桁が不正です: ' + body, ec.BAD_PUBLIC_CODE_BODY);
+  try {
+    if (typeof body !== 'string' || body.length !== 12 || body.charAt(0) < 'A' || body.charAt(0) > 'H'
+        || !isDigits(body.substring(1), 11)) {
+      throw new HikariKitNumberError('学校コードの先頭 12 桁が不正です', ec.BAD_PUBLIC_CODE_BODY);
+    }
+    return schoolCd(body, true);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_PUBLIC_CODES_SCHOOL_CODE_CHECK_DIGIT, [body]);
   }
-  return schoolCd(body, true);
 }
 
 /**
@@ -123,15 +132,19 @@ function schoolCd(code: string, split: boolean): number {
  * @param body 検証番号を除いた 7 桁（国民健康保険は 5 桁）
  */
 export function insurerNumberCheckDigit(body: string): number {
-  if (!isDigits(body, 7) && !isDigits(body, 5)) {
-    throw new HikariKitNumberError('保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: ' + body, ec.BAD_PUBLIC_CODE_BODY);
+  try {
+    if (!isDigits(body, 7) && !isDigits(body, 5)) {
+      throw new HikariKitNumberError('保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください', ec.BAD_PUBLIC_CODE_BODY);
+    }
+    let sum = 0;
+    for (let n = 1; n <= body.length; n++) {
+      const p = (body.charCodeAt(body.length - n) - 48) * (n % 2 === 1 ? 2 : 1);
+      sum += Math.floor(p / 10) + (p % 10);
+    }
+    return (10 - (sum % 10)) % 10;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_PUBLIC_CODES_INSURER_NUMBER_CHECK_DIGIT, [body]);
   }
-  let sum = 0;
-  for (let n = 1; n <= body.length; n++) {
-    const p = (body.charCodeAt(body.length - n) - 48) * (n % 2 === 1 ? 2 : 1);
-    sum += Math.floor(p / 10) + (p % 10);
-  }
-  return (10 - (sum % 10)) % 10;
 }
 
 /** 保険者番号（8 桁。国民健康保険は 6 桁）として正しいか */

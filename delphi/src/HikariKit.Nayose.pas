@@ -665,8 +665,16 @@ end;
 
 class function TNayose.NormalizeText(const S: UnicodeString; Flags: Integer): UnicodeString;
 begin
-  CheckFlags(Flags);
-  Result := CpsToStr(NormalizeCps(ToCodePoints(S), Flags));
+  try
+    CheckFlags(Flags);
+    Result := CpsToStr(NormalizeCps(ToCodePoints(S), Flags));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_NAYOSE_NORMALIZE_TEXT, [S, Flags]);
+      raise;
+    end;
+  end;
 end;
 
 class function TNayose.StandardKanji(const S: UnicodeString): UnicodeString;
@@ -765,36 +773,52 @@ var
   Body, Formal: UnicodeString;
   I: Integer;
 begin
-  CheckFlags(Flags);
-  if (CorpMode < 0) or (CorpMode > 2) then
-    NayoseError('corp_mode は 0〜2', COM_E_BAD_ENUM);
-  if CorpMode = NAYOSE_CORP_KEEP then
-  begin
-    Result := NormalizeText(S, Flags);
-    Exit;
+  try
+    CheckFlags(Flags);
+    if (CorpMode < 0) or (CorpMode > 2) then
+      NayoseError('corp_mode は 0〜2', COM_E_BAD_ENUM);
+    if CorpMode = NAYOSE_CORP_KEEP then
+    begin
+      Result := NormalizeText(S, Flags);
+      Exit;
+    end;
+    P := CompanyParts(S);
+    Body := P.Body;
+    if (CorpMode = NAYOSE_CORP_UNIFY) and (P.CorpType <> 0) then
+    begin
+      Formal := '';
+      for I := 0 to High(GCorpFormals) do
+        if GCorpFormals[I].Id = P.CorpType then
+          Formal := CpsToStr(GCorpFormals[I].Formal);
+      if P.Position = NAYOSE_POSITION_FRONT then
+        Body := Formal + Body
+      else
+        Body := Body + Formal;
+    end;
+    Result := NormalizeText(Body, Flags);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_NAYOSE_NORMALIZE_COMPANY, [S, Flags, CorpMode]);
+      raise;
+    end;
   end;
-  P := CompanyParts(S);
-  Body := P.Body;
-  if (CorpMode = NAYOSE_CORP_UNIFY) and (P.CorpType <> 0) then
-  begin
-    Formal := '';
-    for I := 0 to High(GCorpFormals) do
-      if GCorpFormals[I].Id = P.CorpType then
-        Formal := CpsToStr(GCorpFormals[I].Formal);
-    if P.Position = NAYOSE_POSITION_FRONT then
-      Body := Formal + Body
-    else
-      Body := Body + Formal;
-  end;
-  Result := NormalizeText(Body, Flags);
 end;
 
 { ---- 個人・カナ・住所 ---- }
 
 class function TNayose.NormalizePerson(const S: UnicodeString; Flags: Integer): UnicodeString;
 begin
-  CheckFlags(Flags);
-  Result := CpsToStr(NormalizeCps(TrimCps(ToCodePoints(S)), Flags));
+  try
+    CheckFlags(Flags);
+    Result := CpsToStr(NormalizeCps(TrimCps(ToCodePoints(S)), Flags));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_NAYOSE_NORMALIZE_PERSON, [S, Flags]);
+      raise;
+    end;
+  end;
 end;
 
 class function TNayose.NormalizeKana(const S: UnicodeString; Flags: Integer): UnicodeString;
@@ -802,15 +826,23 @@ var
   Cps: TUniCodePoints;
   I, C: Integer;
 begin
-  CheckFlags(Flags);
-  Cps := ToCodePoints(S);
-  for I := 0 to High(Cps) do
-  begin
-    C := Cps[I];
-    if ((C >= $3041) and (C <= $3096)) or (C = $309D) or (C = $309E) then
-      Cps[I] := C + $60;
+  try
+    CheckFlags(Flags);
+    Cps := ToCodePoints(S);
+    for I := 0 to High(Cps) do
+    begin
+      C := Cps[I];
+      if ((C >= $3041) and (C <= $3096)) or (C = $309D) or (C = $309E) then
+        Cps[I] := C + $60;
+    end;
+    Result := CpsToStr(NormalizeCps(Cps, Flags or NAYOSE_WIDTH));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_NAYOSE_NORMALIZE_KANA, [S, Flags]);
+      raise;
+    end;
   end;
-  Result := CpsToStr(NormalizeCps(Cps, Flags or NAYOSE_WIDTH));
 end;
 
 function IsKNum(C: Integer): Boolean;
@@ -1051,9 +1083,17 @@ end;
 
 class function TNayose.NormalizeAddress(const S: UnicodeString; Flags: Integer): UnicodeString;
 begin
-  CheckFlags(Flags);
-  Result := CpsToStr(AddressRules(NormalizeCps(ToCodePoints(S),
-    Flags or NAYOSE_WIDTH or NAYOSE_COMPAT or NAYOSE_HYPHEN)));
+  try
+    CheckFlags(Flags);
+    Result := CpsToStr(AddressRules(NormalizeCps(ToCodePoints(S),
+      Flags or NAYOSE_WIDTH or NAYOSE_COMPAT or NAYOSE_HYPHEN)));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_NAYOSE_NORMALIZE_ADDRESS, [S, Flags]);
+      raise;
+    end;
+  end;
 end;
 
 end.

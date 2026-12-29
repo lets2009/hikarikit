@@ -38,5 +38,19 @@ namespace MileageTechno.HikariKit.Dates
 
         /// <summary>その月に、指定した番目の営業日はありません</summary>
         public const string NotEnoughBusinessDays = "HK-DATE-0012";
+
+        // エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        internal const string LookWarekiFormat = "date,style=|HK-COM-0001=1 HK-COM-0002=0 HK-DATE-0003=0";
+        internal const string LookWarekiParse = "text|HK-DATE-0006=0";
+        internal const string LookHolidaysNameOf = "date|HK-COM-0002=0 HK-DATE-0001=0";
+        internal const string LookHolidaysIsHoliday = "date|HK-COM-0002=0 HK-DATE-0001=0";
+        internal const string LookBusinessCalendarIsBusinessDay = "date|HK-COM-0002=0 HK-DATE-0001=0";
+        internal const string LookBusinessCalendarAddBusinessDays = "date,n=|HK-COM-0002=0 HK-DATE-0001=0.1 HK-DATE-0002=0";
+        internal const string LookBusinessCalendarAdjust = "date,mode=|HK-COM-0001=1 HK-COM-0002=0 HK-DATE-0001=0";
+        internal const string LookBusinessCalendarCountBusinessDays = "from,to|HK-COM-0002=0.1 HK-DATE-0001=0.1";
+        internal const string LookBusinessCalendarPaymentDate = "date,closing_day=,months_after=,pay_day=,mode=|HK-COM-0001=4 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0 HK-DATE-0009=1.2.3";
+        internal const string LookBusinessCalendarNthBusinessDayOfMonth = "year=,month=,n=|HK-DATE-0010=1.2 HK-DATE-0011=0 HK-DATE-0012=2";
+        internal const string LookAgesAge = "birth,on|HK-COM-0002=0.1 HK-DATE-0007=0.1";
+        internal const string LookAgesSchoolEntryYear = "birth|HK-COM-0002=0";
     }
 }

@@ -14,6 +14,8 @@ pub enum Rounding {
     HalfEven,
 }
 
+crate::com_error_detail::shape_enum!(Rounding);
+
 impl Rounding {
     /// 番号（0 切り捨て・1 四捨五入・2 切り上げ・3 銀行型）
     pub fn code(self) -> i32 {

@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 using MileageTechno.HikariKit.Bizcore;
 using MileageTechno.HikariKit.CharEncoding;
@@ -66,25 +67,46 @@ namespace MileageTechno.HikariKit.Fixed
         /// <summary>CP932 に直したときのバイト数</summary>
         public static long ByteLength(string s, int other)
         {
-            Limits.OtherOk(other);
-            return Limits.ByteLength(CodePoints.ToArray(s), other);
+            try
+            {
+                Limits.OtherOk(other);
+                return Limits.ByteLength(CodePoints.ToArray(s), other);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, FixedErrorCodes.LookWidthByteLength, new object[] { s, other }))
+            {
+                throw;
+            }
         }
 
         /// <summary>width バイトに収まるか。width が負は !INVALID・100000 超は !RANGE</summary>
         public static bool Fits(string s, long width, int other)
         {
-            Limits.OtherOk(other);
-            Limits.WidthArg(width);
-            return Limits.ByteLength(CodePoints.ToArray(s), other) <= width;
+            try
+            {
+                Limits.OtherOk(other);
+                Limits.WidthArg(width);
+                return Limits.ByteLength(CodePoints.ToArray(s), other) <= width;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, FixedErrorCodes.LookWidthFits, new object[] { s, width, other }))
+            {
+                throw;
+            }
         }
 
         /// <summary>width バイトに収まる先頭の部分（全角を半分に切らない）</summary>
         public static string Truncate(string s, long width, int other)
         {
-            Limits.OtherOk(other);
-            Limits.WidthArg(width);
-            int[] cps = CodePoints.ToArray(s);
-            return CodePoints.FromArray(cps, 0, Limits.TruncateCount(cps, width, other));
+            try
+            {
+                Limits.OtherOk(other);
+                Limits.WidthArg(width);
+                int[] cps = CodePoints.ToArray(s);
+                return CodePoints.FromArray(cps, 0, Limits.TruncateCount(cps, width, other));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, FixedErrorCodes.LookWidthTruncate, new object[] { s, width, other }))
+            {
+                throw;
+            }
         }
     }
 }

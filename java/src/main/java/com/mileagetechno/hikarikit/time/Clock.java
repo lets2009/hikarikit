@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.time;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 
@@ -40,6 +41,14 @@ public final class Clock {
      * 読めない形は PARSE、分が 60 以上は INVALID、時が 48 以上は RANGE。午前・午後は 0〜11 時。
      */
     public static String parse(String text) {
+        try {
+            return implParse(text);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_PARSE, new Object[] {text});
+        }
+    }
+
+    private static String implParse(String text) {
         String s = TimeText.readText(text);
         int ampm = -1;
         if (s.startsWith("午前")) {
@@ -100,6 +109,14 @@ public final class Clock {
 
     /** 時刻を指定の書き方にする。style: 0 HH:MM・1 H:MM・2 H時M分・3 H時（0 分は省く・30 分は半）・4 午前午後（24 時未満だけ）。 */
     public static String format(String time, int style) {
+        try {
+            return implFormat(time, style);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_FORMAT, new Object[] {time, style});
+        }
+    }
+
+    private static String implFormat(String time, int style) {
         if (style < 0 || style > 4) {
             throw HikariKitError.invalidMsg("書き方の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
@@ -131,11 +148,27 @@ public final class Clock {
 
     /** 時刻を 0:00 からの分にする（00:00〜47:59）。 */
     public static int toMinutes(String time) {
+        try {
+            return implToMinutes(time);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_TO_MINUTES, new Object[] {time});
+        }
+    }
+
+    private static int implToMinutes(String time) {
         return clockMinutes(time);
     }
 
     /** 0:00 からの分（0〜2879）を時刻にする。外は RANGE。 */
     public static String fromMinutes(long minutes) {
+        try {
+            return implFromMinutes(minutes);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_FROM_MINUTES, new Object[] {minutes});
+        }
+    }
+
+    private static String implFromMinutes(long minutes) {
         if (minutes < 0 || minutes > CLOCK_MAX) {
             throw HikariKitError.range("分は 0〜2879 です", TimeErrorCodes.CLOCK_RESULT_OUT_OF_RANGE);
         }
@@ -144,6 +177,14 @@ public final class Clock {
 
     /** 2 つの時刻の間の分。overnight が false で終了が前なら INVALID、true なら翌日とみなす。 */
     public static int diffMinutes(String fromTime, String toTime, boolean overnight) {
+        try {
+            return implDiffMinutes(fromTime, toTime, overnight);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_DIFF_MINUTES, new Object[] {fromTime, toTime, overnight});
+        }
+    }
+
+    private static int implDiffMinutes(String fromTime, String toTime, boolean overnight) {
         int x = clockMinutes(fromTime);
         int y = clockMinutes(toTime);
         if (y < x) {
@@ -157,6 +198,14 @@ public final class Clock {
 
     /** 時刻に分（負も可）を足す。結果が 00:00〜47:59 の外、または分の絶対値が 10,000,000 を超えたら RANGE。 */
     public static String addMinutes(String time, long minutes) {
+        try {
+            return implAddMinutes(time, minutes);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_ADD_MINUTES, new Object[] {time, minutes});
+        }
+    }
+
+    private static String implAddMinutes(String time, long minutes) {
         int t = clockMinutes(time);
         if (minutes > ADD_LIMIT || minutes < -ADD_LIMIT) {
             throw HikariKitError.range("分が大きすぎます", TimeErrorCodes.ADD_MINUTES_TOO_LARGE);
@@ -170,6 +219,14 @@ public final class Clock {
 
     /** 2 つの時間帯の重なる分。開始が終了より後なら INVALID。 */
     public static int overlapMinutes(String aFrom, String aTo, String bFrom, String bTo) {
+        try {
+            return implOverlapMinutes(aFrom, aTo, bFrom, bTo);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_OVERLAP_MINUTES, new Object[] {aFrom, aTo, bFrom, bTo});
+        }
+    }
+
+    private static int implOverlapMinutes(String aFrom, String aTo, String bFrom, String bTo) {
         int x1 = clockMinutes(aFrom);
         int x2 = clockMinutes(aTo);
         int y1 = clockMinutes(bFrom);

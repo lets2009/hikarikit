@@ -343,8 +343,15 @@ namespace MileageTechno.HikariKit.Nayose
         /// <exception cref="HikariKitNayoseException">flags が 0〜255 でないとき</exception>
         public static string NormalizeText(string s, int flags)
         {
-            CheckFlags(flags);
-            return Str(NormalizeCps(ToCps(s), flags));
+            try
+            {
+                CheckFlags(flags);
+                return Str(NormalizeCps(ToCps(s), flags));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NayoseErrorCodes.LookNayoseNormalizeText, new object[] { s, flags }))
+            {
+                throw;
+            }
         }
 
         /// <summary>旧字体・異体字を標準の字に置き換えるだけ</summary>
@@ -441,17 +448,24 @@ namespace MileageTechno.HikariKit.Nayose
         /// <exception cref="HikariKitNayoseException">flags・corpMode が範囲外のとき</exception>
         public static string NormalizeCompany(string s, int flags, int corpMode)
         {
-            CheckFlags(flags);
-            if (corpMode < 0 || corpMode > 2) throw new HikariKitNayoseException("corp_mode は 0〜2", ComErrorCodes.BadEnum);
-            if (corpMode == CorpKeep) return NormalizeText(s, flags);
-            Parts p = CompanyParts(s);
-            string body = p.Body;
-            if (corpMode == CorpUnify && p.Type != 0)
+            try
             {
-                string formal = Str(CorpFormal[p.Type]);
-                body = p.Position == Parts.PositionFront ? formal + body : body + formal;
+                CheckFlags(flags);
+                if (corpMode < 0 || corpMode > 2) throw new HikariKitNayoseException("corp_mode は 0〜2", ComErrorCodes.BadEnum);
+                if (corpMode == CorpKeep) return NormalizeText(s, flags);
+                Parts p = CompanyParts(s);
+                string body = p.Body;
+                if (corpMode == CorpUnify && p.Type != 0)
+                {
+                    string formal = Str(CorpFormal[p.Type]);
+                    body = p.Position == Parts.PositionFront ? formal + body : body + formal;
+                }
+                return NormalizeText(body, flags);
             }
-            return NormalizeText(body, flags);
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NayoseErrorCodes.LookNayoseNormalizeCompany, new object[] { s, flags, corpMode }))
+            {
+                throw;
+            }
         }
 
         // ------------------------------------------------------------ 個人・カナ・住所
@@ -459,21 +473,35 @@ namespace MileageTechno.HikariKit.Nayose
         /// <summary>個人の氏名のそろえ。前後の空白を取り除いてから <see cref="NormalizeText"/>。</summary>
         public static string NormalizePerson(string s, int flags)
         {
-            CheckFlags(flags);
-            return Str(NormalizeCps(Trim(ToCps(s)), flags));
+            try
+            {
+                CheckFlags(flags);
+                return Str(NormalizeCps(Trim(ToCps(s)), flags));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NayoseErrorCodes.LookNayoseNormalizePerson, new object[] { s, flags }))
+            {
+                throw;
+            }
         }
 
         /// <summary>読みのカナのそろえ。ひらがな→カタカナを行い、Width を必ず付けて <see cref="NormalizeText"/>。</summary>
         public static string NormalizeKana(string s, int flags)
         {
-            CheckFlags(flags);
-            int[] cps = ToCps(s);
-            for (int i = 0; i < cps.Length; i++)
+            try
             {
-                int c = cps[i];
-                if ((c >= 0x3041 && c <= 0x3096) || c == 0x309D || c == 0x309E) cps[i] = c + 0x60;
+                CheckFlags(flags);
+                int[] cps = ToCps(s);
+                for (int i = 0; i < cps.Length; i++)
+                {
+                    int c = cps[i];
+                    if ((c >= 0x3041 && c <= 0x3096) || c == 0x309D || c == 0x309E) cps[i] = c + 0x60;
+                }
+                return Str(NormalizeCps(cps, flags | Width));
             }
-            return Str(NormalizeCps(cps, flags | Width));
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NayoseErrorCodes.LookNayoseNormalizeKana, new object[] { s, flags }))
+            {
+                throw;
+            }
         }
 
         private const string KNum = "〇一二三四五六七八九十百千";
@@ -666,8 +694,15 @@ namespace MileageTechno.HikariKit.Nayose
         /// <summary>住所のそろえ。Compat・Width・Hyphen を必ず付けて NormalizeText し、漢数字・丁目番地号・ヶ・ノ をそろえる。</summary>
         public static string NormalizeAddress(string s, int flags)
         {
-            CheckFlags(flags);
-            return Str(AddressRules(NormalizeCps(ToCps(s), flags | Width | Compat | Hyphen)));
+            try
+            {
+                CheckFlags(flags);
+                return Str(AddressRules(NormalizeCps(ToCps(s), flags | Width | Compat | Hyphen)));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NayoseErrorCodes.LookNayoseNormalizeAddress, new object[] { s, flags }))
+            {
+                throw;
+            }
         }
     }
 }

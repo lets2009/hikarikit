@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.time
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
@@ -70,6 +71,14 @@ object Duration {
      */
     @JvmStatic
     fun parse(text: String): Int {
+        try {
+            return parseImpl(text)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_PARSE, arrayOf<Any?>(text))
+        }
+    }
+
+    private fun parseImpl(text: String): Int {
         val v = durationMinutes(text) // どの書き方でも DUR_MAX を超える値は durationMinutes の中で RANGE にしている
         return v.toInt()
     }
@@ -77,6 +86,14 @@ object Duration {
     /** 分を時間の書き方にする。style: 0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く。0〜5,999,999 分。 */
     @JvmStatic
     fun format(minutes: Long, style: Int): String {
+        try {
+            return formatImpl(minutes, style)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_FORMAT, arrayOf<Any?>(minutes, style))
+        }
+    }
+
+    private fun formatImpl(minutes: Long, style: Int): String {
         if (style < 0 || style > 3) throw HikariKitError.invalidMsg("書き方の番号が不正です", ComErrorCodes.BAD_ENUM)
         if (minutes < 0 || minutes > DUR_MAX) throw HikariKitError.range("分は 0〜5999999 です", TimeErrorCodes.DURATION_OUT_OF_RANGE)
         val h = minutes / 60
@@ -92,6 +109,14 @@ object Duration {
     /** 分を小数の時間にする（例: 465 分 → `7.75`）。digits は小数点以下の桁数（0〜4）、mode は端数処理（0〜3）。 */
     @JvmStatic
     fun toDecimal(minutes: Long, digits: Int, mode: Int): String {
+        try {
+            return toDecimalImpl(minutes, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_TO_DECIMAL, arrayOf<Any?>(minutes, digits, mode))
+        }
+    }
+
+    private fun toDecimalImpl(minutes: Long, digits: Int, mode: Int): String {
         Num.checkRoundMode(mode)
         if (digits < 0 || digits > 4) throw HikariKitError.invalidMsg("桁数は 0〜4 です", TimeErrorCodes.BAD_DECIMAL_DIGITS)
         if (minutes < 0 || minutes > DUR_MAX) throw HikariKitError.range("分は 0〜5999999 です", TimeErrorCodes.DURATION_OUT_OF_RANGE)
@@ -105,6 +130,14 @@ object Duration {
     /** 小数の時間（`7.75`。全角数字も読む）を分にする。小数点以下は 4 桁まで。 */
     @JvmStatic
     fun fromDecimal(text: String, mode: Int): Int {
+        try {
+            return fromDecimalImpl(text, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_FROM_DECIMAL, arrayOf<Any?>(text, mode))
+        }
+    }
+
+    private fun fromDecimalImpl(text: String, mode: Int): Int {
         Num.checkRoundMode(mode)
         val s = TimeText.readText(text)
         val dotAt = s.indexOf('.')
@@ -122,6 +155,14 @@ object Duration {
     /** `H:MM:SS` を秒にする（全角数字も読む）。読めない形は PARSE、分・秒が 60 以上は INVALID。 */
     @JvmStatic
     fun hmsToSeconds(text: String): Int {
+        try {
+            return hmsToSecondsImpl(text)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_HMS_TO_SECONDS, arrayOf<Any?>(text))
+        }
+    }
+
+    private fun hmsToSecondsImpl(text: String): Int {
         val s = TimeText.readText(text)
         val c1 = s.indexOf(':')
         val c2 = if (c1 >= 0) s.indexOf(':', c1 + 1) else -1
@@ -141,6 +182,14 @@ object Duration {
     /** 秒を `H:MM:SS` にする。0〜359,999,999 秒の外は RANGE。 */
     @JvmStatic
     fun secondsToHms(seconds: Long): String {
+        try {
+            return secondsToHmsImpl(seconds)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_SECONDS_TO_HMS, arrayOf<Any?>(seconds))
+        }
+    }
+
+    private fun secondsToHmsImpl(seconds: Long): String {
         if (seconds < 0 || seconds > SEC_MAX) throw HikariKitError.range("秒は 0〜359999999 です", TimeErrorCodes.DURATION_OUT_OF_RANGE)
         return (seconds / 3600).toString() + ":" + TimeText.pad2(seconds / 60 % 60) + ":" + TimeText.pad2(seconds % 60)
     }
@@ -148,6 +197,14 @@ object Duration {
     /** 分を unit 分（1〜1440）の単位に丸める（例: 62 分を 15 分単位で切り上げ → 75）。 */
     @JvmStatic
     fun roundMinutes(minutes: Long, unit: Int, mode: Int): Long {
+        try {
+            return roundMinutesImpl(minutes, unit, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_DURATION_ROUND_MINUTES, arrayOf<Any?>(minutes, unit, mode))
+        }
+    }
+
+    private fun roundMinutesImpl(minutes: Long, unit: Int, mode: Int): Long {
         Num.checkRoundMode(mode)
         if (unit < 1 || unit > 1440) throw HikariKitError.invalidMsg("単位は 1〜1440 分です", TimeErrorCodes.BAD_ROUND_UNIT)
         if (minutes < 0 || minutes > DUR_MAX) throw HikariKitError.range("分は 0〜5999999 です", TimeErrorCodes.DURATION_OUT_OF_RANGE)

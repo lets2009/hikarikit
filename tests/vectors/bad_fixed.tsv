@@ -1,0 +1,62 @@
+# ありえない値の正解表（fixed）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+fixed.pad.ljust	a	-1	ー	1	2			!INVALID
+fixed.pad.ljust	a	-9223372036854775808	ー	1	2			!INVALID
+fixed.pad.ljust	a	0		1	2			!INVALID
+fixed.pad.ljust	a	0	ー	1	3			!INVALID
+fixed.pad.ljust	a	0	ー	2	2			!INVALID
+fixed.pad.ljust	a	0	😀	1	2			!INVALID
+fixed.pad.ljust	a	1000000000000000	ー	1	2			!RANGE
+fixed.pad.rjust	a	-1	ー	1	2			!INVALID
+fixed.pad.rjust	a	-9223372036854775808	ー	1	2			!INVALID
+fixed.pad.rjust	a	0		1	2			!INVALID
+fixed.pad.rjust	a	0	ー	1	3			!INVALID
+fixed.pad.rjust	a	0	ー	2	2			!INVALID
+fixed.pad.rjust	a	0	😀	1	2			!INVALID
+fixed.pad.rjust	a	1000000000000000	ー	1	2			!RANGE
+fixed.pad.rjust	😀	3	ｱ	1	0			!INVALID@0
+fixed.pad.zero_pad	-1	1	0					!INVALID
+fixed.pad.zero_pad	-9223372036854775808	1	0					!INVALID
+fixed.pad.zero_pad	0	-9223372036854775808	0					!INVALID
+fixed.pad.zero_pad	0	0	0					!INVALID
+fixed.pad.zero_pad	0	1	2					!INVALID
+fixed.pad.zero_pad	0	1000000000000000	0					!RANGE
+fixed.pad.zero_pad	1000000000000000	1	0					!RANGE
+fixed.record.join		n|5						!INVALID@1
+fixed.record.join		n|5						!INVALID@1
+fixed.record.join	code:1:3:X,_gap:4:2:X,name:6:10:C	code|2026-02-30;name|い						!RANGE
+fixed.record.join	code:1:3:X,_gap:4:2:X,name:6:10:C	code|漢;name|い						!INVALID@code
+fixed.record.join	n:1:1:9							!INVALID@n
+fixed.record.join	n:1:1:9	n|9999999999999999999999999999999999999999						!RANGE
+fixed.record.join	n:1:1:9	n|漢						!INVALID@n
+fixed.record.join_hex		n|5						!INVALID@1
+fixed.record.join_hex		n|5						!INVALID@1
+fixed.record.join_hex	n:1:1:9							!INVALID@n
+fixed.record.join_hex	n:1:1:9	n|9999999999999999999999999999999999999999						!RANGE
+fixed.record.join_hex	n:1:1:9	n|漢						!INVALID@n
+fixed.record.join_hex	name:1:6:M,memo:7:6:C	name|-1;memo|ｱ						!INVALID@name
+fixed.record.record_length								!INVALID@1
+fixed.record.record_length								!INVALID@1
+fixed.record.split		n:1:1:9						!PARSE
+fixed.record.split		n:1:1:9						!PARSE
+fixed.record.split	5							!INVALID@1
+fixed.record.split	5							!INVALID@1
+fixed.record.split	😀	n:1:1:9						!INVALID@0
+fixed.record.split_hex		n:1:1:9						!PARSE
+fixed.record.split_hex	00	n:1:1:9						!PARSE
+fixed.record.split_hex	35							!INVALID@1
+fixed.record.split_hex	35							!INVALID@1
+fixed.record.split_hex	ff	n:1:1:9						!PARSE
+fixed.width.byte_length	a	3						!INVALID
+fixed.width.byte_length	😀	0						!INVALID@0
+fixed.width.fits	a	-1	2					!INVALID
+fixed.width.fits	a	-9223372036854775808	2					!INVALID
+fixed.width.fits	a	0	3					!INVALID
+fixed.width.fits	a	1000000000000000	2					!RANGE
+fixed.width.fits	😀	13	0					!INVALID@0
+fixed.width.truncate	a	-1	0					!INVALID
+fixed.width.truncate	a	-9223372036854775808	0					!INVALID
+fixed.width.truncate	a	0	3					!INVALID
+fixed.width.truncate	a	1000000000000000	0					!RANGE
+fixed.width.truncate	😀	0	0					!INVALID@0

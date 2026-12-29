@@ -5,6 +5,7 @@ library;
 import '../bizcore/bizcore.dart';
 import '../com_error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 表の c 列目（0 始まり）を小数として読み、共通の桁数にそろえる。行の列が足りなければ !INVALID。
 (List<int>, int) _colDec(List<List<String>> rows, int c) {
@@ -90,6 +91,15 @@ List<int> _orderIdx(List<int> xs, int order) {
 abstract final class Rank {
   /// 順位（値の並びごと。order 0 降順・1 昇順、ties 0〜3）
   static List<String> rank(List<String> values, int order, int ties) {
+    try {
+      return _origRank(values, order, ties);
+    } catch (lookErr) {
+      lookAt(lookErr, RankingErrorLook.rankRank, [values, order, ties]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origRank(List<String> values, int order, int ties) {
     final (xs, _) = parseDlist(values);
     final o = _need01(order), t = _needTies(ties);
     return _ranks(xs, o, t).$1;
@@ -97,6 +107,15 @@ abstract final class Rank {
 
   /// 順位つきの表（順位の順に並べ替えた 名前|値|順位）
   static List<List<String>> rankTable(List<List<String>> table, int order, int ties) {
+    try {
+      return _origRankTable(table, order, ties);
+    } catch (lookErr) {
+      lookAt(lookErr, RankingErrorLook.rankRankTable, [table, order, ties]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origRankTable(List<List<String>> table, int order, int ties) {
     final rows = needRows(table);
     final o = _need01(order), t = _needTies(ties);
     final (xs, _) = _colDec(rows, 1);
@@ -106,6 +125,15 @@ abstract final class Rank {
 
   /// 上位 n 件（withTies なら n 位と同じ値も含める）
   static List<List<String>> topN(List<List<String>> table, int n, int order, bool withTies) {
+    try {
+      return _origTopN(table, n, order, withTies);
+    } catch (lookErr) {
+      lookAt(lookErr, RankingErrorLook.rankTopN, [table, n, order]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origTopN(List<List<String>> table, int n, int order, bool withTies) {
     final rows = needRows(table);
     if (n < 0) throw invalid(null, '件数が負です', RankingErrorCodes.topNNegative);
     if (n > nMax) throw rangeError('件数が多すぎます', RankingErrorCodes.topNTooLarge);
@@ -124,6 +152,15 @@ abstract final class Rank {
 
   /// パーセンタイル順位
   static String? percentRank(List<String> values, String value, int digits, int mode) {
+    try {
+      return _origPercentRank(values, value, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, RankingErrorLook.rankPercentRank, [values, value, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String? _origPercentRank(List<String> values, String value, int digits, int mode) {
     final (xs, S) = parseDlist(values);
     final (vm, vs) = parseDec(value);
     final d = pDigits(digits), m = pMode(mode);
@@ -138,6 +175,15 @@ abstract final class Rank {
 
   /// 偏差値
   static List<String> deviationScore(List<String> values, int digits, int mode) {
+    try {
+      return _origDeviationScore(values, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, RankingErrorLook.rankDeviationScore, [values, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origDeviationScore(List<String> values, int digits, int mode) {
     final (xs, _) = parseDlist(values);
     final d = pDigits(digits), m = pMode(mode);
     final n = xs.length;
@@ -177,6 +223,15 @@ const _abcKnown = ['a', 'b', 'edge', 'digits', 'mode'];
 abstract final class Abc {
   /// 分類（順位|名前|金額|構成比|累積構成比|区分）
   static List<List<String>> classify(List<List<String>> table, String spec) {
+    try {
+      return _origClassify(table, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, RankingErrorLook.abcClassify, [table, spec]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origClassify(List<List<String>> table, String spec) {
     final rows = needRows(table);
     final sp = parseSpec(spec, _abcKnown, ['a', 'b']);
     final a100 = _pct2(sp, 'a'); // 境目は会社・業界ごとに違うので既定値を持たない
@@ -217,6 +272,15 @@ abstract final class Abc {
 
   /// classify の結果を区分ごとにまとめる
   static List<List<String>>? summary(List<List<String>> result, int digits, int mode) {
+    try {
+      return _origSummary(result, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, RankingErrorLook.abcSummary, [result, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>>? _origSummary(List<List<String>> result, int digits, int mode) {
     final rows = needRows(result);
     final d = pDigits(digits), m = pMode(mode);
     final (xs, S) = _colDec(rows, 2);
@@ -243,6 +307,15 @@ abstract final class Abc {
 
   /// 累積構成比が pct（%）に届くまでの件数。合計が 0 なら null
   static int? paretoCount(List<String> values, String pct) {
+    try {
+      return _origParetoCount(values, pct);
+    } catch (lookErr) {
+      lookAt(lookErr, RankingErrorLook.abcParetoCount, [values, pct]);
+      rethrow;
+    }
+  }
+
+  static int? _origParetoCount(List<String> values, String pct) {
     final (xs, _) = parseDlist(values);
     final p = _pct2Arg(pct);
     if (!(0 < p && p <= 10000)) throw invalid(null, '累積構成比は 0 より大きく 100 以下です', RankingErrorCodes.badParetoPercent);

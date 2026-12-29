@@ -6,6 +6,8 @@ from .. import com_error_codes as com
 from ..bizcore import invalid
 from . import error_codes as ec
 from ..migrate._core import (CATCH, _isdig, dec_cmp, read_number)
+from . import error_codes as ek
+from ..com_error_detail import look
 
 
 # ---------------------------------------------------------------- 型の検査（1 つの値）
@@ -95,6 +97,7 @@ class ValueCheck:
         return _isdig(body) and len(body) <= 38
 
     @staticmethod
+    @look(ek.LOOK_VALUE_IS_DECIMAL)
     def is_decimal(t, prec, scale):
         """DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる"""
         if prec < 1 or prec > 38 or scale < 0 or scale > prec:
@@ -107,6 +110,7 @@ class ValueCheck:
         return len(fp) <= scale and len(ip) <= prec - scale
 
     @staticmethod
+    @look(ek.LOOK_VALUE_IS_DATE)
     def is_date(t, mode):
         """日付の形か調べる"""
         if mode not in (0, 1, 2):
@@ -118,6 +122,7 @@ class ValueCheck:
         return mode == 1 and bool(_date_parts(t, "/") or _date_parts(t, ""))
 
     @staticmethod
+    @look(ek.LOOK_VALUE_IS_TIME)
     def is_time(t, mode):
         """時刻の形か調べる"""
         if mode not in (0, 1, 2):
@@ -142,6 +147,7 @@ class ValueCheck:
         return int(t[:4]) >= 1 and 1 <= int(t[5:]) <= 12
 
     @staticmethod
+    @look(ek.LOOK_VALUE_IS_POSTAL)
     def is_postal(t, mode):
         """郵便番号の形か調べる（存在は調べない）"""
         if mode not in (0, 1):
@@ -151,6 +157,7 @@ class ValueCheck:
         return mode == 1 and len(t) == 7 and _isdig(t)
 
     @staticmethod
+    @look(ek.LOOK_VALUE_IS_EMAIL)
     def is_email(t, mode):
         """メールアドレスの形か調べる"""
         if mode not in (0, 1):
@@ -171,6 +178,7 @@ class ValueCheck:
         return not _isdig(labels[-1])
 
     @staticmethod
+    @look(ek.LOOK_VALUE_IS_CHARSET)
     def is_charset(t, classes):
         """使える文字の種類だけでできているか調べる"""
         if classes < 1 or classes > 2047:
@@ -179,6 +187,7 @@ class ValueCheck:
         return all(any(f(ord(c)) for f in fs) for c in t)
 
     @staticmethod
+    @look(ek.LOOK_VALUE_MATCHES_MASK)
     def matches_mask(t, mask):
         """型（マスク）に合うか調べる（999-9999 など）"""
         m = _mask_parse(mask)
@@ -189,6 +198,7 @@ class ValueCheck:
         return all(_mask_ok(k, ch, c) for (k, ch), c in zip(m, t))
 
     @staticmethod
+    @look(ek.LOOK_VALUE_COMPARE_DECIMAL)
     def compare_decimal(a, b):
         """2 つの数を比べる（-1・0・1）"""
         return dec_cmp(read_number(a, 0), read_number(b, 0))

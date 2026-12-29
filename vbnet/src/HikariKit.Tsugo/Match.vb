@@ -280,108 +280,116 @@ Namespace MileageTechno.HikariKit.Tsugo
         ''' </summary>
         ''' <exception cref="HikariKitTsugoException">spec が不正、列の番号が表の幅を超えるとき</exception>
         Public Shared Function Reconcile(left As IReadOnlyList(Of IReadOnlyList(Of String)), right As IReadOnlyList(Of IReadOnlyList(Of String)), spec As String) As IReadOnlyList(Of MatchRow)
-            If left Is Nothing Then Throw New ArgumentNullException(NameOf(left))
-            If right Is Nothing Then Throw New ArgumentNullException(NameOf(right))
-            If spec Is Nothing Then Throw New ArgumentNullException(NameOf(spec))
-            Dim sp As Spec = ParseSpec(spec)
-            Dim tbls As IReadOnlyList(Of IReadOnlyList(Of String))() = {left, right}
-            For side As Integer = 0 To 1
-                Dim tbl As IReadOnlyList(Of IReadOnlyList(Of String)) = tbls(side)
-                If tbl.Count = 0 Then Continue For
-                Dim width As Integer = 0
-                For Each rw As IReadOnlyList(Of String) In tbl
-                    width = Math.Max(width, rw.Count)
-                Next
-                For Each k As Integer() In sp.Keys
-                    If k(side) > width Then Throw Bad("列の番号が表の幅を超えています", TsugoErrorCodes.ColumnBeyondWidth)
-                Next
-                For Each c As Cmp In sp.Cmps
-                    If (If(side = 0, c.LeftCol, c.RightCol)) > width Then Throw Bad("列の番号が表の幅を超えています", TsugoErrorCodes.ColumnBeyondWidth)
-                Next
-            Next
-            Dim lkeys As New List(Of String)()
-            Dim rkeys As New List(Of String)()
-            For Each row As IReadOnlyList(Of String) In left
-                lkeys.Add(KeyOf(row, sp, 0))
-            Next
-            For Each row As IReadOnlyList(Of String) In right
-                rkeys.Add(KeyOf(row, sp, 1))
-            Next
-            Dim lby As New Dictionary(Of String, List(Of Integer))()
-            Dim rby As New Dictionary(Of String, List(Of Integer))()
-            Group(lkeys, lby)
-            Group(rkeys, rby)
-            Dim pairs As New Dictionary(Of Integer, Eval)()
-            Dim usedRight As New HashSet(Of Integer)()
-            For Each e As KeyValuePair(Of String, List(Of Integer)) In lby
-                Dim ls As List(Of Integer) = e.Value
-                Dim rs As List(Of Integer) = Nothing
-                If Not rby.TryGetValue(e.Key, rs) Then Continue For
-                Dim chosen As New List(Of Eval)()
-                If Not sp.Best Then
-                    For t As Integer = 0 To Math.Min(ls.Count, rs.Count) - 1
-                        chosen.Add(Evaluate(left(ls(t) - 1), right(rs(t) - 1), sp, ls(t), rs(t)))
+            Try
+                If left Is Nothing Then Throw New ArgumentNullException(NameOf(left))
+                If right Is Nothing Then Throw New ArgumentNullException(NameOf(right))
+                If spec Is Nothing Then Throw New ArgumentNullException(NameOf(spec))
+                Dim sp As Spec = ParseSpec(spec)
+                Dim tbls As IReadOnlyList(Of IReadOnlyList(Of String))() = {left, right}
+                For side As Integer = 0 To 1
+                    Dim tbl As IReadOnlyList(Of IReadOnlyList(Of String)) = tbls(side)
+                    If tbl.Count = 0 Then Continue For
+                    Dim width As Integer = 0
+                    For Each rw As IReadOnlyList(Of String) In tbl
+                        width = Math.Max(width, rw.Count)
                     Next
-                Else
-                    Dim all As New List(Of Eval)()
-                    For Each l As Integer In ls
-                        For Each r As Integer In rs
-                            all.Add(Evaluate(left(l - 1), right(r - 1), sp, l, r))
+                    For Each k As Integer() In sp.Keys
+                        If k(side) > width Then Throw Bad("列の番号が表の幅を超えています", TsugoErrorCodes.ColumnBeyondWidth)
+                    Next
+                    For Each c As Cmp In sp.Cmps
+                        If (If(side = 0, c.LeftCol, c.RightCol)) > width Then Throw Bad("列の番号が表の幅を超えています", TsugoErrorCodes.ColumnBeyondWidth)
+                    Next
+                Next
+                Dim lkeys As New List(Of String)()
+                Dim rkeys As New List(Of String)()
+                For Each row As IReadOnlyList(Of String) In left
+                    lkeys.Add(KeyOf(row, sp, 0))
+                Next
+                For Each row As IReadOnlyList(Of String) In right
+                    rkeys.Add(KeyOf(row, sp, 1))
+                Next
+                Dim lby As New Dictionary(Of String, List(Of Integer))()
+                Dim rby As New Dictionary(Of String, List(Of Integer))()
+                Group(lkeys, lby)
+                Group(rkeys, rby)
+                Dim pairs As New Dictionary(Of Integer, Eval)()
+                Dim usedRight As New HashSet(Of Integer)()
+                For Each e As KeyValuePair(Of String, List(Of Integer)) In lby
+                    Dim ls As List(Of Integer) = e.Value
+                    Dim rs As List(Of Integer) = Nothing
+                    If Not rby.TryGetValue(e.Key, rs) Then Continue For
+                    Dim chosen As New List(Of Eval)()
+                    If Not sp.Best Then
+                        For t As Integer = 0 To Math.Min(ls.Count, rs.Count) - 1
+                            chosen.Add(Evaluate(left(ls(t) - 1), right(rs(t) - 1), sp, ls(t), rs(t)))
                         Next
+                    Else
+                        Dim all As New List(Of Eval)()
+                        For Each l As Integer In ls
+                            For Each r As Integer In rs
+                                all.Add(Evaluate(left(l - 1), right(r - 1), sp, l, r))
+                            Next
+                        Next
+                        all.Sort(AddressOf CompareEval)
+                        Dim ul As New HashSet(Of Integer)()
+                        Dim ur As New HashSet(Of Integer)()
+                        For Each ev As Eval In all
+                            If Not ul.Contains(ev.LeftNo) AndAlso Not ur.Contains(ev.RightNo) Then
+                                ul.Add(ev.LeftNo)
+                                ur.Add(ev.RightNo)
+                                chosen.Add(ev)
+                            End If
+                        Next
+                    End If
+                    For Each ev As Eval In chosen
+                        pairs(ev.LeftNo) = ev
+                        usedRight.Add(ev.RightNo)
                     Next
-                    all.Sort(AddressOf CompareEval)
-                    Dim ul As New HashSet(Of Integer)()
-                    Dim ur As New HashSet(Of Integer)()
-                    For Each ev As Eval In all
-                        If Not ul.Contains(ev.LeftNo) AndAlso Not ur.Contains(ev.RightNo) Then
-                            ul.Add(ev.LeftNo)
-                            ur.Add(ev.RightNo)
-                            chosen.Add(ev)
-                        End If
-                    Next
-                End If
-                For Each ev As Eval In chosen
-                    pairs(ev.LeftNo) = ev
-                    usedRight.Add(ev.RightNo)
                 Next
-            Next
-            Dim result As New List(Of MatchRow)()
-            For i As Integer = 1 To left.Count
-                Dim ev As Eval = Nothing
-                If lkeys(i - 1) Is Nothing Then
-                    result.Add(New MatchRow("BAD", i, 0, ""))
-                ElseIf pairs.TryGetValue(i, ev) Then
-                    result.Add(New MatchRow(ev.Status, i, ev.RightNo, Join(ev.Cols)))
-                Else
-                    result.Add(New MatchRow("LEFT", i, 0, ""))
-                End If
-            Next
-            For j As Integer = 1 To right.Count
-                If rkeys(j - 1) Is Nothing Then
-                    result.Add(New MatchRow("BAD", 0, j, ""))
-                ElseIf Not usedRight.Contains(j) Then
-                    result.Add(New MatchRow("RIGHT", 0, j, ""))
-                End If
-            Next
-            Return result
+                Dim result As New List(Of MatchRow)()
+                For i As Integer = 1 To left.Count
+                    Dim ev As Eval = Nothing
+                    If lkeys(i - 1) Is Nothing Then
+                        result.Add(New MatchRow("BAD", i, 0, ""))
+                    ElseIf pairs.TryGetValue(i, ev) Then
+                        result.Add(New MatchRow(ev.Status, i, ev.RightNo, Join(ev.Cols)))
+                    Else
+                        result.Add(New MatchRow("LEFT", i, 0, ""))
+                    End If
+                Next
+                For j As Integer = 1 To right.Count
+                    If rkeys(j - 1) Is Nothing Then
+                        result.Add(New MatchRow("BAD", 0, j, ""))
+                    ElseIf Not usedRight.Contains(j) Then
+                        result.Add(New MatchRow("RIGHT", 0, j, ""))
+                    End If
+                Next
+                Return result
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TsugoErrorCodes.LookMatchReconcile, New Object() {left, right, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>結果を数えて <c>MATCH 件数|DIFF 件数|LEFT 件数|RIGHT 件数|BAD 件数</c> にする。</summary>
         ''' <exception cref="HikariKitTsugoException">知らない状態があるとき</exception>
         Public Shared Function Summary(result As IReadOnlyList(Of MatchRow)) As String
-            If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
-            Dim counts(Statuses.Length - 1) As Integer
-            For Each r As MatchRow In result
-                Dim i As Integer = Array.IndexOf(Statuses, r.Status)
-                If i < 0 Then Throw Bad("状態が不正です: " & r.Status, TsugoErrorCodes.BadStatus)
-                counts(i) += 1
-            Next
-            Dim sb As New StringBuilder()
-            For i As Integer = 0 To counts.Length - 1
-                If i > 0 Then sb.Append("|"c)
-                sb.Append(Statuses(i)).Append(" "c).Append(counts(i))
-            Next
-            Return sb.ToString()
+            Try
+                If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
+                Dim counts(Statuses.Length - 1) As Integer
+                For Each r As MatchRow In result
+                    Dim i As Integer = Array.IndexOf(Statuses, r.Status)
+                    If i < 0 Then Throw Bad("状態が不正です: " & r.Status, TsugoErrorCodes.BadStatus)
+                    counts(i) += 1
+                Next
+                Dim sb As New StringBuilder()
+                For i As Integer = 0 To counts.Length - 1
+                    If i > 0 Then sb.Append("|"c)
+                    sb.Append(Statuses(i)).Append(" "c).Append(counts(i))
+                Next
+                Return sb.ToString()
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, TsugoErrorCodes.LookMatchSummary, New Object() {result})
+                Throw
+            End Try
         End Function
 
     End Class

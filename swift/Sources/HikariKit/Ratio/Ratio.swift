@@ -51,7 +51,7 @@ private func seriesKey(_ str: String) throws -> (Int, Int) {
 }
 
 public enum Rate {
-    public static func percent(_ numer: String, _ denom: String, _ unit: Int, _ digits: Int, _ mode: Int) throws -> String? {
+    public static func percent(_ numer: String, _ denom: String, _ unit: Int, _ digits: Int, _ mode: Int) throws -> String? { do {
         let (nm, ns) = try Bz.parseDec(numer)
         let (dm, ds) = try Bz.parseDec(denom)
         if unit < 0 || unit > 2 { throw BizError.invalid("単位は 0〜2 です", errorCode: ComErrorCodes.badEnum) }
@@ -59,9 +59,12 @@ public enum Rate {
         let m = try Bz.pMode(mode)
         if dm == 0 { return nil }
         return Bz.fmtDec(try decRatio(nm, ns, dm, ds, units[unit], d, m), d)
+        } catch let lookError {
+            throw lookAt(lookError, RatioErrorCodes.LOOK_RATE_PERCENT, [numer, denom, unit, digits, mode])
+        }
     }
 
-    public static func share(_ values: [String], _ digits: Int, _ mode: Int) throws -> [String]? {
+    public static func share(_ values: [String], _ digits: Int, _ mode: Int) throws -> [String]? { do {
         let (xs, S) = try Bz.parseDlist(values)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
@@ -69,9 +72,12 @@ public enum Rate {
         let total = Stats.bsum(xs)
         if total.isZero { return nil }
         return try xs.map { Bz.fmtDec(try decRatio($0, S, total, S, 100, d, m), d) }
+        } catch let lookError {
+            throw lookAt(lookError, RatioErrorCodes.LOOK_RATE_SHARE, [values, digits, mode])
+        }
     }
 
-    public static func shareFit(_ values: [String], _ digits: Int) throws -> [String]? {
+    public static func shareFit(_ values: [String], _ digits: Int) throws -> [String]? { do {
         let (xs, S) = try Bz.parseDlist(values)
         let d = try Bz.pDigits(digits)
         if xs.contains(where: { $0 < 0 }) { throw BizError.invalid("値が負です", errorCode: RatioErrorCodes.negativeValue) }
@@ -94,9 +100,12 @@ public enum Rate {
         let leftN = left.asInt ?? 0
         for i in order.prefix(Swift.max(0, leftN)) { fl[i] = fl[i] + Big.one }
         return fl.map { Bz.fmtDec($0, d) }
+        } catch let lookError {
+            throw lookAt(lookError, RatioErrorCodes.LOOK_RATE_SHARE_FIT, [values, digits])
+        }
     }
 
-    public static func growth(_ current: String, _ previous: String, _ digits: Int, _ mode: Int) throws -> String? {
+    public static func growth(_ current: String, _ previous: String, _ digits: Int, _ mode: Int) throws -> String? { do {
         let (cm, cs) = try Bz.parseDec(current)
         let (pm, ps) = try Bz.parseDec(previous)
         let d = try Bz.pDigits(digits)
@@ -106,9 +115,12 @@ public enum Rate {
         let p = try Bz.rescale(pm, ps, s)
         if p == 0 { return nil }
         return Bz.fmtDec(try decRatio(c - p, s, Swift.abs(p), s, 100, d, m), d)
+        } catch let lookError {
+            throw lookAt(lookError, RatioErrorCodes.LOOK_RATE_GROWTH, [current, previous, digits, mode])
+        }
     }
 
-    public static func achievement(_ actual: String, _ target: String, _ cap: String, _ digits: Int, _ mode: Int) throws -> String? {
+    public static func achievement(_ actual: String, _ target: String, _ cap: String, _ digits: Int, _ mode: Int) throws -> String? { do {
         let (am, as_) = try Bz.parseDec(actual)
         let (tm, ts) = try Bz.parseDec(target)
         let d = try Bz.pDigits(digits)
@@ -124,9 +136,12 @@ public enum Rate {
         var v = Big(try decRatio(am, as_, tm, ts, 100, d, m))
         if let c = capv, v > c { v = c }
         return try Bz.fmtAns(v, d)
+        } catch let lookError {
+            throw lookAt(lookError, RatioErrorCodes.LOOK_RATE_ACHIEVEMENT, [actual, target, cap, digits, mode])
+        }
     }
 
-    public static func contribution(_ current: [String], _ previous: [String], _ kind: Int, _ digits: Int, _ mode: Int) throws -> [String]? {
+    public static func contribution(_ current: [String], _ previous: [String], _ kind: Int, _ digits: Int, _ mode: Int) throws -> [String]? { do {
         let (cs_, sc) = try Bz.parseDlist(current)
         let (ps_, sp) = try Bz.parseDlist(previous)
         let k = try needFlag(kind)
@@ -146,9 +161,12 @@ public enum Rate {
             out.append(Bz.fmtDec(try decRatio(cs2[i] - ps2[i], s, den, s, 100, d, m), d))
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, RatioErrorCodes.LOOK_RATE_CONTRIBUTION, [current, previous, kind, digits, mode])
+        }
     }
 
-    public static func seriesChange(_ table: [[String]], _ lag: Int, _ digits: Int, _ mode: Int) throws -> [[String]] {
+    public static func seriesChange(_ table: [[String]], _ lag: Int, _ digits: Int, _ mode: Int) throws -> [[String]] { do {
         let rows = try Bz.needRows(table)
         if lag < 1 || lag > 1200 { throw BizError.invalid("期数は 1〜1200 です", errorCode: RatioErrorCodes.badLag) }
         let d = try Bz.pDigits(digits)
@@ -179,11 +197,14 @@ public enum Rate {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, RatioErrorCodes.LOOK_RATE_SERIES_CHANGE, [table, lag, digits, mode])
+        }
     }
 }
 
 public enum Series {
-    public static func movingAverage(_ values: [String], _ window: Int, _ partial: Int, _ digits: Int, _ mode: Int) throws -> [String] {
+    public static func movingAverage(_ values: [String], _ window: Int, _ partial: Int, _ digits: Int, _ mode: Int) throws -> [String] { do {
         let (xs, S) = try Bz.parseDlist(values)
         if window < 1 || window > Bz.nMax { throw BizError.invalid("窓は 1〜100000 です", errorCode: RatioErrorCodes.badWindow) }
         let pt = try needFlag(partial)
@@ -202,9 +223,12 @@ public enum Series {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, RatioErrorCodes.LOOK_SERIES_MOVING_AVERAGE, [values, window, partial, digits, mode])
+        }
     }
 
-    public static func cumulative(_ values: [String]) throws -> [String] {
+    public static func cumulative(_ values: [String]) throws -> [String] { do {
         let (xs, S) = try Bz.parseDlist(values)
         var out: [String] = []
         var t = Big.zero
@@ -213,9 +237,12 @@ public enum Series {
             out.append(try Bz.fmtAns(t, S))
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, RatioErrorCodes.LOOK_SERIES_CUMULATIVE, [values])
+        }
     }
 
-    public static func cumulativeShare(_ values: [String], _ digits: Int, _ mode: Int) throws -> [String]? {
+    public static func cumulativeShare(_ values: [String], _ digits: Int, _ mode: Int) throws -> [String]? { do {
         let (xs, S) = try Bz.parseDlist(values)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
@@ -229,9 +256,12 @@ public enum Series {
             out.append(Bz.fmtDec(try decRatio2(t, S, total, S, 100, d, m), d))
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, RatioErrorCodes.LOOK_SERIES_CUMULATIVE_SHARE, [values, digits, mode])
+        }
     }
 
-    public static func index(_ values: [String], _ basePos: Int, _ digits: Int, _ mode: Int) throws -> [String]? {
+    public static func index(_ values: [String], _ basePos: Int, _ digits: Int, _ mode: Int) throws -> [String]? { do {
         let (xs, S) = try Bz.parseDlist(values)
         if basePos < 1 { throw BizError.invalid("基準の位置は 1 以上です", errorCode: RatioErrorCodes.badBasePosition) }
         let d = try Bz.pDigits(digits)
@@ -240,6 +270,9 @@ public enum Series {
         let base = xs[basePos - 1]
         if base == 0 { return nil }
         return try xs.map { Bz.fmtDec(try decRatio($0, S, base, S, 100, d, m), d) }
+        } catch let lookError {
+            throw lookAt(lookError, RatioErrorCodes.LOOK_SERIES_INDEX, [values, basePos, digits, mode])
+        }
     }
 }
 

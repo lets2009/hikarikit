@@ -1,5 +1,6 @@
 //! レコードの切り出しと組み立て（`fixed.record.*`）。
 
+use crate::com_error_detail::{Bytes, Look};
 use crate::fixed::error_codes as ec;
 use super::*;
 use crate::bizcore::{invalid_at, is_ascii_digits, need_columns, parse_err};
@@ -260,28 +261,54 @@ fn join_bytes(spec: &str, table: &[Vec<String>]) -> Res<Vec<u8>> {
 
 /// レコードの長さ（バイト）
 pub fn record_length(spec: &str) -> Res<i64> {
+    record_length_body(spec).map_err(|e| e.look(crate::fixed::error_codes::LOOK_RECORD_RECORD_LENGTH, &[&spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn record_length_body(spec: &str) -> Res<i64> {
     Ok(rec_len(&parse_spec(spec)?) as i64)
 }
 
 /// 1 行（文字列）を項目に切る → [[名前, 値], …]（名前が _ で始まる項目は含めない）。
 /// CP932 に無い文字は !INVALID@位置・長さの違いは !PARSE
 pub fn split(line: &str, spec: &str) -> Res<Vec<Vec<String>>> {
+    split_body(line, spec).map_err(|e| e.look(crate::fixed::error_codes::LOOK_RECORD_SPLIT, &[&line, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn split_body(line: &str, spec: &str) -> Res<Vec<Vec<String>>> {
     parse_spec(spec)?;
     split_bytes(&line_bytes(line)?, spec)
 }
 
 /// 1 レコード（CP932 のバイト列）を項目に切る
 pub fn split_hex(data: &[u8], spec: &str) -> Res<Vec<Vec<String>>> {
+    split_hex_body(data, spec)
+        .map_err(|e| e.look(crate::fixed::error_codes::LOOK_RECORD_SPLIT_HEX, &[&Bytes(data), &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn split_hex_body(data: &[u8], spec: &str) -> Res<Vec<Vec<String>>> {
     split_bytes(data, spec)
 }
 
 /// 項目の表（[[名前, 値], …]）からレコードのバイト列を作る。足りない項目・知らない名前・重複は !INVALID@名前
 pub fn join_hex(spec: &str, table: &[Vec<String>]) -> Res<Vec<u8>> {
+    join_hex_body(spec, table).map_err(|e| e.look(crate::fixed::error_codes::LOOK_RECORD_JOIN_HEX, &[&spec, &table]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn join_hex_body(spec: &str, table: &[Vec<String>]) -> Res<Vec<u8>> {
     join_bytes(spec, table)
 }
 
 /// 項目の表からレコードの文字列を作る（CP932 で読み戻した文字列）
 pub fn join(spec: &str, table: &[Vec<String>]) -> Res<String> {
+    join_body(spec, table).map_err(|e| e.look(crate::fixed::error_codes::LOOK_RECORD_JOIN, &[&spec, &table]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn join_body(spec: &str, table: &[Vec<String>]) -> Res<String> {
     let b = join_bytes(spec, table)?;
     let mut out = String::new();
     let mut i = 0;

@@ -9,6 +9,8 @@
 #include <string.h>
 #include "uf_migrate_errors.h"
 #include "uf_reconcile_totals_errors.h"
+#include "uf_look.h"
+#include "uf_reconcile_totals_look.h"
 
 typedef unsigned char dg_t[32];
 
@@ -213,7 +215,7 @@ static void column_hash_impl(uf_ctx *c, const uf_rows *table, int col, const cha
     *out = uf_xstrdup(c, ordered ? ordered_hash(c, ds, cnt) : set_hash(c, ds, cnt));
 }
 
-int uf_reconcile_totals_total_column_hash(uf_err *err, const uf_rows *table, int col, const char *options, char **out)
+static int uf_reconcile_totals_total_column_hash_body(uf_err *err, const uf_rows *table, int col, const char *options, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -221,7 +223,14 @@ int uf_reconcile_totals_total_column_hash(uf_err *err, const uf_rows *table, int
     return UF_END(c, err);
 }
 
-int uf_reconcile_totals_total_column_hash_ordered(uf_err *err, const uf_rows *table, int col, const char *options, char **out)
+int uf_reconcile_totals_total_column_hash(uf_err *err, const uf_rows *table, int col, const char *options, char **out)
+{
+    int rc = uf_reconcile_totals_total_column_hash_body(err, table, col, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RECONCILE_TOTALS_LOOK_TOTAL_COLUMN_HASH, "nis", (table ? table->n : (size_t)0), (int)col, options);
+    return rc;
+}
+
+static int uf_reconcile_totals_total_column_hash_ordered_body(uf_err *err, const uf_rows *table, int col, const char *options, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -229,7 +238,15 @@ int uf_reconcile_totals_total_column_hash_ordered(uf_err *err, const uf_rows *ta
     return UF_END(c, err);
 }
 
-int uf_reconcile_totals_total_row_hash(uf_err *err, char *const *cells, size_t n, const char *options, char **out)
+int uf_reconcile_totals_total_column_hash_ordered(uf_err *err, const uf_rows *table, int col, const char *options,
+                                                  char **out)
+{
+    int rc = uf_reconcile_totals_total_column_hash_ordered_body(err, table, col, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RECONCILE_TOTALS_LOOK_TOTAL_COLUMN_HASH_ORDERED, "nis", (table ? table->n : (size_t)0), (int)col, options);
+    return rc;
+}
+
+static int uf_reconcile_totals_total_row_hash_body(uf_err *err, char *const *cells, size_t n, const char *options, char **out)
 {
     UF_BEGIN(c, err);
     static const char *const allowed[] = {"trim", "num", NULL};
@@ -254,6 +271,13 @@ int uf_reconcile_totals_total_row_hash(uf_err *err, char *const *cells, size_t n
     return UF_END(c, err);
 }
 
+int uf_reconcile_totals_total_row_hash(uf_err *err, char *const *cells, size_t n, const char *options, char **out)
+{
+    int rc = uf_reconcile_totals_total_row_hash_body(err, cells, n, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RECONCILE_TOTALS_LOOK_TOTAL_ROW_HASH, "ns", (size_t)n, options);
+    return rc;
+}
+
 static void table_hash_impl(uf_ctx *c, const uf_rows *table, const char *options, int ordered, char **out)
 {
     ropts o = row_opts(c, options, A_ROW);
@@ -262,7 +286,7 @@ static void table_hash_impl(uf_ctx *c, const uf_rows *table, const char *options
     *out = uf_xstrdup(c, ordered ? ordered_hash(c, ds, n) : set_hash(c, ds, n));
 }
 
-int uf_reconcile_totals_total_table_hash(uf_err *err, const uf_rows *table, const char *options, char **out)
+static int uf_reconcile_totals_total_table_hash_body(uf_err *err, const uf_rows *table, const char *options, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -270,12 +294,26 @@ int uf_reconcile_totals_total_table_hash(uf_err *err, const uf_rows *table, cons
     return UF_END(c, err);
 }
 
-int uf_reconcile_totals_total_table_hash_ordered(uf_err *err, const uf_rows *table, const char *options, char **out)
+int uf_reconcile_totals_total_table_hash(uf_err *err, const uf_rows *table, const char *options, char **out)
+{
+    int rc = uf_reconcile_totals_total_table_hash_body(err, table, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RECONCILE_TOTALS_LOOK_TOTAL_TABLE_HASH, "ns", (table ? table->n : (size_t)0), options);
+    return rc;
+}
+
+static int uf_reconcile_totals_total_table_hash_ordered_body(uf_err *err, const uf_rows *table, const char *options, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
     table_hash_impl(&c, table, options, 1, out);
     return UF_END(c, err);
+}
+
+int uf_reconcile_totals_total_table_hash_ordered(uf_err *err, const uf_rows *table, const char *options, char **out)
+{
+    int rc = uf_reconcile_totals_total_table_hash_ordered_body(err, table, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RECONCILE_TOTALS_LOOK_TOTAL_TABLE_HASH_ORDERED, "ns", (table ? table->n : (size_t)0), options);
+    return rc;
 }
 
 /* ---------------------------------------------------------------- 合計 */
@@ -300,7 +338,7 @@ static uf_mg_dec *read_col_nums(uf_ctx *c, const uf_mg_drow *rows, size_t cnt, i
     return vals;
 }
 
-int uf_reconcile_totals_total_column_sum(uf_err *err, const uf_rows *table, int col, const char *options, char **out)
+static int uf_reconcile_totals_total_column_sum_body(uf_err *err, const uf_rows *table, int col, const char *options, char **out)
 {
     UF_BEGIN(c, err);
     static const char *const allowed[] = {"header", "blank", NULL};
@@ -322,6 +360,13 @@ int uf_reconcile_totals_total_column_sum(uf_err *err, const uf_rows *table, int 
     return UF_END(c, err);
 }
 
+int uf_reconcile_totals_total_column_sum(uf_err *err, const uf_rows *table, int col, const char *options, char **out)
+{
+    int rc = uf_reconcile_totals_total_column_sum_body(err, table, col, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RECONCILE_TOTALS_LOOK_TOTAL_COLUMN_SUM, "nis", (table ? table->n : (size_t)0), (int)col, options);
+    return rc;
+}
+
 typedef struct group { const char *key; size_t count; uf_mg_dec *vals; size_t nv, cap; } group;
 
 static int cmp_group(const void *a, const void *b)
@@ -329,7 +374,7 @@ static int cmp_group(const void *a, const void *b)
     return strcmp((*(group *const *)a)->key, (*(group *const *)b)->key);
 }
 
-int uf_reconcile_totals_total_group_totals(uf_err *err, const uf_rows *table, int kcol, int vcol, const char *options, uf_rows *out)
+static int uf_reconcile_totals_total_group_totals_body(uf_err *err, const uf_rows *table, int kcol, int vcol, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     static const char *const allowed[] = {"header", "trim", NULL};
@@ -399,6 +444,14 @@ int uf_reconcile_totals_total_group_totals(uf_err *err, const uf_rows *table, in
     return UF_END(c, err);
 }
 
+int uf_reconcile_totals_total_group_totals(uf_err *err, const uf_rows *table, int kcol, int vcol, const char *options,
+                                           uf_rows *out)
+{
+    int rc = uf_reconcile_totals_total_group_totals_body(err, table, kcol, vcol, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RECONCILE_TOTALS_LOOK_TOTAL_GROUP_TOTALS, "niis", (table ? table->n : (size_t)0), (int)kcol, (int)vcol, options);
+    return rc;
+}
+
 /* ---------------------------------------------------------------- コントロールトータル */
 
 enum { CT_SUM, CT_HASH, CT_ORDHASH, CT_NONBLANK, CT_BLANK, CT_DISTINCT };
@@ -406,7 +459,7 @@ static const char *const CT_KINDS[] = {"sum", "hash", "ordhash", "nonblank", "bl
 
 typedef struct ct_item { int col, kind; } ct_item;
 
-int uf_reconcile_totals_total_control_totals(uf_err *err, const uf_rows *table, const char *spec, const char *options, uf_rows *out)
+static int uf_reconcile_totals_total_control_totals_body(uf_err *err, const uf_rows *table, const char *spec, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     static const char *const allowed_spec[] = {"cols", "table", NULL};
@@ -509,6 +562,14 @@ int uf_reconcile_totals_total_control_totals(uf_err *err, const uf_rows *table, 
     return UF_END(c, err);
 }
 
+int uf_reconcile_totals_total_control_totals(uf_err *err, const uf_rows *table, const char *spec, const char *options,
+                                             uf_rows *out)
+{
+    int rc = uf_reconcile_totals_total_control_totals_body(err, table, spec, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RECONCILE_TOTALS_LOOK_TOTAL_CONTROL_TOTALS, "nss", (table ? table->n : (size_t)0), spec, options);
+    return rc;
+}
+
 /* ---------------------------------------------------------------- 突き合わせ */
 
 typedef struct tot { const char *num, *kind, *val; } tot;
@@ -536,7 +597,7 @@ static const char *tot_key(uf_ctx *c, const tot *t)
     return uf_sprintf(c, "%s:%s", t->num, t->kind);
 }
 
-int uf_reconcile_totals_total_compare_totals(uf_err *err, const uf_rows *a, const uf_rows *b, uf_rows *out)
+static int uf_reconcile_totals_total_compare_totals_body(uf_err *err, const uf_rows *a, const uf_rows *b, uf_rows *out)
 {
     UF_BEGIN(c, err);
     size_t i, nall = 0, nu = 0;
@@ -602,6 +663,13 @@ int uf_reconcile_totals_total_compare_totals(uf_err *err, const uf_rows *a, cons
     return UF_END(c, err);
 }
 
+int uf_reconcile_totals_total_compare_totals(uf_err *err, const uf_rows *a, const uf_rows *b, uf_rows *out)
+{
+    int rc = uf_reconcile_totals_total_compare_totals_body(err, a, b, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RECONCILE_TOTALS_LOOK_TOTAL_COMPARE_TOTALS, "nn", (a ? a->n : (size_t)0), (b ? b->n : (size_t)0));
+    return rc;
+}
+
 typedef struct hrow { size_t row; char *hex; } hrow;
 
 static int cmp_hrow_hash(const void *a, const void *b)
@@ -637,7 +705,7 @@ static hrow *row_hashes(uf_ctx *c, const uf_rows *table, const ropts *o, const i
     return hs;
 }
 
-int uf_reconcile_totals_total_unmatched_rows(uf_err *err, const uf_rows *before, const uf_rows *after, const char *options, uf_rows *out)
+static int uf_reconcile_totals_total_unmatched_rows_body(uf_err *err, const uf_rows *before, const uf_rows *after, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     static const char *const allowed[] = {"header", "trim", "num", "cols", "cols_b", NULL};
@@ -680,7 +748,15 @@ int uf_reconcile_totals_total_unmatched_rows(uf_err *err, const uf_rows *before,
     return UF_END(c, err);
 }
 
-int uf_reconcile_totals_total_block_hashes(uf_err *err, const uf_rows *table, int size, const char *options, uf_rows *out)
+int uf_reconcile_totals_total_unmatched_rows(uf_err *err, const uf_rows *before, const uf_rows *after,
+                                             const char *options, uf_rows *out)
+{
+    int rc = uf_reconcile_totals_total_unmatched_rows_body(err, before, after, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RECONCILE_TOTALS_LOOK_TOTAL_UNMATCHED_ROWS, "nns", (before ? before->n : (size_t)0), (after ? after->n : (size_t)0), options);
+    return rc;
+}
+
+static int uf_reconcile_totals_total_block_hashes_body(uf_err *err, const uf_rows *table, int size, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     ropts o;
@@ -710,4 +786,12 @@ int uf_reconcile_totals_total_block_hashes(uf_err *err, const uf_rows *table, in
     }
     uf_rows_out(&c, &tb, out);
     return UF_END(c, err);
+}
+
+int uf_reconcile_totals_total_block_hashes(uf_err *err, const uf_rows *table, int size, const char *options,
+                                           uf_rows *out)
+{
+    int rc = uf_reconcile_totals_total_block_hashes_body(err, table, size, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RECONCILE_TOTALS_LOOK_TOTAL_BLOCK_HASHES, "nis", (table ? table->n : (size_t)0), (int)size, options);
+    return rc;
 }

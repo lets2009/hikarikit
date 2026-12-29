@@ -120,7 +120,7 @@ end;
 procedure RequireDigits(const S: UnicodeString; Len: Integer; const What: UnicodeString);
 begin
   if not IsDigits(S, Len) then
-    raise EHikariKitNumberError.CreateMsg(What + ' must be ASCII digits: ' + S, NUMBER_E_BAD_DIGITS);
+    raise EHikariKitNumberError.CreateMsg(What + ' must be ASCII digits', NUMBER_E_BAD_DIGITS);
 end;
 
 // ---- TCheckDigits ------------------------------------------------------------
@@ -129,22 +129,30 @@ class function TCheckDigits.MyNumberCheckDigit(const Body: UnicodeString): Integ
 var
   N, P, Q, Sum, R: Integer;
 begin
-  RequireDigits(Body, 11, 'First 11 digits of My Number');
-  Sum := 0;
-  for N := 1 to 11 do
-  begin
-    P := Dig(Body, 11 - N + 1);
-    if N <= 6 then
-      Q := N + 1
+  try
+    RequireDigits(Body, 11, 'First 11 digits of My Number');
+    Sum := 0;
+    for N := 1 to 11 do
+    begin
+      P := Dig(Body, 11 - N + 1);
+      if N <= 6 then
+        Q := N + 1
+      else
+        Q := N - 5;
+      Sum := Sum + P * Q;
+    end;
+    R := Sum mod 11;
+    if R <= 1 then
+      Result := 0
     else
-      Q := N - 5;
-    Sum := Sum + P * Q;
+      Result := 11 - R;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CHECK_DIGITS_MY_NUMBER_CHECK_DIGIT, [Body]);
+      raise;
+    end;
   end;
-  R := Sum mod 11;
-  if R <= 1 then
-    Result := 0
-  else
-    Result := 11 - R;
 end;
 
 class function TCheckDigits.IsValidMyNumber(const S: UnicodeString): Boolean;
@@ -156,14 +164,22 @@ class function TCheckDigits.CorporateNumberCheckDigit(const Body: UnicodeString)
 var
   N, Sum: Integer;
 begin
-  RequireDigits(Body, 12, 'Base number of Corporate Number (12 digits)');
-  Sum := 0;
-  for N := 1 to 12 do
-    if N mod 2 = 1 then
-      Sum := Sum + Dig(Body, 12 - N + 1)
-    else
-      Sum := Sum + Dig(Body, 12 - N + 1) * 2;
-  Result := 9 - Sum mod 9;
+  try
+    RequireDigits(Body, 12, 'Base number of Corporate Number (12 digits)');
+    Sum := 0;
+    for N := 1 to 12 do
+      if N mod 2 = 1 then
+        Sum := Sum + Dig(Body, 12 - N + 1)
+      else
+        Sum := Sum + Dig(Body, 12 - N + 1) * 2;
+    Result := 9 - Sum mod 9;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CHECK_DIGITS_CORPORATE_NUMBER_CHECK_DIGIT, [Body]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCheckDigits.IsValidCorporateNumber(const S: UnicodeString): Boolean;
@@ -180,18 +196,25 @@ class function TCheckDigits.GtinCheckDigit(const Body: UnicodeString): Integer;
 var
   Len, N, Sum: Integer;
 begin
-  RequireDigits(Body, -1, 'GTIN');
-  Len := Length(Body);
-  if (Len <> 7) and (Len <> 11) and (Len <> 12) and (Len <> 13) then
-    raise EHikariKitNumberError.CreateMsg('Invalid GTIN length (7, 11, 12 or 13 without the check digit): '
-      + IntStr(Len), NUMBER_E_BAD_GTIN_LENGTH);
-  Sum := 0;
-  for N := 1 to Len do
-    if N mod 2 = 1 then
-      Sum := Sum + Dig(Body, Len - N + 1) * 3
-    else
-      Sum := Sum + Dig(Body, Len - N + 1);
-  Result := (10 - Sum mod 10) mod 10;
+  try
+    RequireDigits(Body, -1, 'GTIN');
+    Len := Length(Body);
+    if (Len <> 7) and (Len <> 11) and (Len <> 12) and (Len <> 13) then
+      raise EHikariKitNumberError.CreateMsg('Invalid GTIN length (7, 11, 12 or 13 without the check digit)', NUMBER_E_BAD_GTIN_LENGTH);
+    Sum := 0;
+    for N := 1 to Len do
+      if N mod 2 = 1 then
+        Sum := Sum + Dig(Body, Len - N + 1) * 3
+      else
+        Sum := Sum + Dig(Body, Len - N + 1);
+    Result := (10 - Sum mod 10) mod 10;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CHECK_DIGITS_GTIN_CHECK_DIGIT, [Body]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCheckDigits.IsValidGtin(const S: UnicodeString): Boolean;
@@ -211,21 +234,29 @@ class function TCheckDigits.LuhnCheckDigit(const Body: UnicodeString): Integer;
 var
   Len, N, X, Sum: Integer;
 begin
-  RequireDigits(Body, -1, 'Luhn');
-  Len := Length(Body);
-  Sum := 0;
-  for N := 1 to Len do
-  begin
-    X := Dig(Body, Len - N + 1);
-    if N mod 2 = 1 then
+  try
+    RequireDigits(Body, -1, 'Luhn');
+    Len := Length(Body);
+    Sum := 0;
+    for N := 1 to Len do
     begin
-      X := X * 2;
-      if X > 9 then
-        X := X - 9;
+      X := Dig(Body, Len - N + 1);
+      if N mod 2 = 1 then
+      begin
+        X := X * 2;
+        if X > 9 then
+          X := X - 9;
+      end;
+      Sum := Sum + X;
     end;
-    Sum := Sum + X;
+    Result := (10 - Sum mod 10) mod 10;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CHECK_DIGITS_LUHN_CHECK_DIGIT, [Body]);
+      raise;
+    end;
   end;
-  Result := (10 - Sum mod 10) mod 10;
 end;
 
 class function TCheckDigits.IsValidLuhn(const S: UnicodeString): Boolean;
@@ -364,7 +395,7 @@ end;
 
 procedure RaisePhoneInvalid(const S: UnicodeString);
 begin
-  raise EHikariKitNumberError.CreateMsg('Cannot format the number: ' + S, NUMBER_E_CANNOT_FORMAT_PHONE);
+  raise EHikariKitNumberError.CreateMsg('Cannot format the number', NUMBER_E_CANNOT_FORMAT_PHONE);
 end;
 
 class function TPhoneNumbers.FormatPhone(const S: UnicodeString): UnicodeString;
@@ -372,44 +403,52 @@ var
   D, P3, P4: UnicodeString;
   N, K, Len: Integer;
 begin
-  if (not PhoneDigits(S, D)) or (Copy(D, 1, 1) <> '0') then
-    RaisePhoneInvalid(S);
-  N := Length(D);
-  if (N = 11) and (Copy(D, 1, 4) = '0800') then
-  begin
-    Result := Copy(D, 1, 4) + '-' + Copy(D, 5, 3) + '-' + Copy(D, 8, MaxInt);
-    Exit;
-  end;
-  if N = 11 then
-  begin
-    P3 := Copy(D, 1, 3);
-    if (P3 = '070') or (P3 = '080') or (P3 = '090') or (P3 = '060') or (P3 = '050') or (P3 = '020') then
+  try
+    if (not PhoneDigits(S, D)) or (Copy(D, 1, 1) <> '0') then
+      RaisePhoneInvalid(S);
+    N := Length(D);
+    if (N = 11) and (Copy(D, 1, 4) = '0800') then
     begin
-      Result := P3 + '-' + Copy(D, 4, 4) + '-' + Copy(D, 8, MaxInt);
+      Result := Copy(D, 1, 4) + '-' + Copy(D, 5, 3) + '-' + Copy(D, 8, MaxInt);
       Exit;
     end;
-  end;
-  if N = 10 then
-  begin
-    P4 := Copy(D, 1, 4);
-    if (P4 = '0120') or (P4 = '0570') or (P4 = '0990') or (P4 = '0180') then
+    if N = 11 then
     begin
-      Result := P4 + '-' + Copy(D, 5, 3) + '-' + Copy(D, 8, MaxInt);
-      Exit;
-    end;
-    if D[2] <> '0' then
-      for K := 6 downto 2 do
+      P3 := Copy(D, 1, 3);
+      if (P3 = '070') or (P3 = '080') or (P3 = '090') or (P3 = '060') or (P3 = '050') or (P3 = '020') then
       begin
-        Len := LookupRule(Copy(D, 1, K));
-        if Len > 0 then
-        begin
-          Result := Copy(D, 1, Len) + '-' + Copy(D, Len + 1, 6 - Len) + '-' + Copy(D, 7, MaxInt);
-          Exit;
-        end;
+        Result := P3 + '-' + Copy(D, 4, 4) + '-' + Copy(D, 8, MaxInt);
+        Exit;
       end;
+    end;
+    if N = 10 then
+    begin
+      P4 := Copy(D, 1, 4);
+      if (P4 = '0120') or (P4 = '0570') or (P4 = '0990') or (P4 = '0180') then
+      begin
+        Result := P4 + '-' + Copy(D, 5, 3) + '-' + Copy(D, 8, MaxInt);
+        Exit;
+      end;
+      if D[2] <> '0' then
+        for K := 6 downto 2 do
+        begin
+          Len := LookupRule(Copy(D, 1, K));
+          if Len > 0 then
+          begin
+            Result := Copy(D, 1, Len) + '-' + Copy(D, Len + 1, 6 - Len) + '-' + Copy(D, 7, MaxInt);
+            Exit;
+          end;
+        end;
+    end;
+    RaisePhoneInvalid(S);
+    Result := '';
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PHONE_NUMBERS_FORMAT_PHONE, [S]);
+      raise;
+    end;
   end;
-  RaisePhoneInvalid(S);
-  Result := '';
 end;
 
 class function TPhoneNumbers.IsValidPhone(const S: UnicodeString): Boolean;
@@ -428,22 +467,30 @@ var
   A, B, I: Integer;
   T: UnicodeString;
 begin
-  A := 1;
-  B := Length(S);
-  while (A <= B) and ((S[A] = ' ') or (S[A] = #$3000)) do
-    Inc(A);
-  while (B >= A) and ((S[B] = ' ') or (S[B] = #$3000)) do
-    Dec(B);
-  T := Copy(S, A, B - A + 1);
-  if Copy(T, 1, 1) = #$3012 then
-    T := Copy(T, 2, MaxInt);
-  T := TCheckDigits.Normalize(T);
-  if Length(T) <> 7 then
-    raise EHikariKitNumberError.CreateMsg('Cannot format the postal code: ' + S, NUMBER_E_CANNOT_FORMAT_POSTAL);
-  for I := 1 to 7 do
-    if (T[I] < '0') or (T[I] > '9') then
-      raise EHikariKitNumberError.CreateMsg('Cannot format the postal code: ' + S, NUMBER_E_CANNOT_FORMAT_POSTAL);
-  Result := Copy(T, 1, 3) + '-' + Copy(T, 4, 4);
+  try
+    A := 1;
+    B := Length(S);
+    while (A <= B) and ((S[A] = ' ') or (S[A] = #$3000)) do
+      Inc(A);
+    while (B >= A) and ((S[B] = ' ') or (S[B] = #$3000)) do
+      Dec(B);
+    T := Copy(S, A, B - A + 1);
+    if Copy(T, 1, 1) = #$3012 then
+      T := Copy(T, 2, MaxInt);
+    T := TCheckDigits.Normalize(T);
+    if Length(T) <> 7 then
+      raise EHikariKitNumberError.CreateMsg('Cannot format the postal code', NUMBER_E_CANNOT_FORMAT_POSTAL);
+    for I := 1 to 7 do
+      if (T[I] < '0') or (T[I] > '9') then
+        raise EHikariKitNumberError.CreateMsg('Cannot format the postal code', NUMBER_E_CANNOT_FORMAT_POSTAL);
+    Result := Copy(T, 1, 3) + '-' + Copy(T, 4, 4);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PHONE_NUMBERS_FORMAT_POSTAL_CODE, [S]);
+      raise;
+    end;
+  end;
 end;
 
 // ---- TPublicCodes ------------------------------------------------------------
@@ -473,13 +520,20 @@ class function TPublicCodes.LocalGovernmentCodeCheckDigit(const Body: UnicodeStr
 var
   I, Sum: Integer;
 begin
-  if not IsDigits(Body, 5) then
-    raise EHikariKitNumberError.CreateMsg('First 5 digits of the local government code must be ASCII digits: '
-      + Body, NUMBER_E_BAD_PUBLIC_CODE_BODY);
-  Sum := 0;
-  for I := 1 to 5 do
-    Sum := Sum + Dig(Body, I) * (7 - I);   // 重みは 6 5 4 3 2
-  Result := (11 - Sum mod 11) mod 10;
+  try
+    if not IsDigits(Body, 5) then
+      raise EHikariKitNumberError.CreateMsg('First 5 digits of the local government code must be ASCII digits', NUMBER_E_BAD_PUBLIC_CODE_BODY);
+    Sum := 0;
+    for I := 1 to 5 do
+      Sum := Sum + Dig(Body, I) * (7 - I);   // 重みは 6 5 4 3 2
+    Result := (11 - Sum mod 11) mod 10;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PUBLIC_CODES_LOCAL_GOVERNMENT_CODE_CHECK_DIGIT, [Body]);
+      raise;
+    end;
+  end;
 end;
 
 class function TPublicCodes.IsValidLocalGovernmentCode(const Code: UnicodeString): Boolean;
@@ -512,9 +566,17 @@ end;
 
 class function TPublicCodes.SchoolCodeCheckDigit(const Body: UnicodeString): Integer;
 begin
-  if (Length(Body) <> 12) or (Body[1] < 'A') or (Body[1] > 'H') or (not IsDigits(Copy(Body, 2, 11), 11)) then
-    raise EHikariKitNumberError.CreateMsg('Invalid first 12 characters of the school code: ' + Body, NUMBER_E_BAD_PUBLIC_CODE_BODY);
-  Result := SchoolCd(Body, True);
+  try
+    if (Length(Body) <> 12) or (Body[1] < 'A') or (Body[1] > 'H') or (not IsDigits(Copy(Body, 2, 11), 11)) then
+      raise EHikariKitNumberError.CreateMsg('Invalid first 12 characters of the school code', NUMBER_E_BAD_PUBLIC_CODE_BODY);
+    Result := SchoolCd(Body, True);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PUBLIC_CODES_SCHOOL_CODE_CHECK_DIGIT, [Body]);
+      raise;
+    end;
+  end;
 end;
 
 { 学校種（A1〜H2）・都道府県番号 01〜47・設置区分 1〜3・学校番号（先頭が 0 でない 7 桁） }
@@ -560,19 +622,27 @@ class function TPublicCodes.InsurerNumberCheckDigit(const Body: UnicodeString): 
 var
   N, P, Sum: Integer;
 begin
-  if (not IsDigits(Body, 7)) and (not IsDigits(Body, 5)) then
-    raise EHikariKitNumberError.CreateMsg(
-      'Insurer number must be 7 digits without the check digit (5 for National Health Insurance): ' + Body,
-      NUMBER_E_BAD_PUBLIC_CODE_BODY);
-  Sum := 0;
-  for N := 1 to Length(Body) do
-  begin
-    P := Dig(Body, Length(Body) - N + 1);
-    if N mod 2 = 1 then
-      P := P * 2;
-    Sum := Sum + P div 10 + P mod 10;
+  try
+    if (not IsDigits(Body, 7)) and (not IsDigits(Body, 5)) then
+      raise EHikariKitNumberError.CreateMsg(
+        'Insurer number must be 7 digits without the check digit (5 for National Health Insurance)',
+        NUMBER_E_BAD_PUBLIC_CODE_BODY);
+    Sum := 0;
+    for N := 1 to Length(Body) do
+    begin
+      P := Dig(Body, Length(Body) - N + 1);
+      if N mod 2 = 1 then
+        P := P * 2;
+      Sum := Sum + P div 10 + P mod 10;
+    end;
+    Result := (10 - Sum mod 10) mod 10;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PUBLIC_CODES_INSURER_NUMBER_CHECK_DIGIT, [Body]);
+      raise;
+    end;
   end;
-  Result := (10 - Sum mod 10) mod 10;
 end;
 
 class function TPublicCodes.IsValidInsurerNumber(const Code: UnicodeString): Boolean;

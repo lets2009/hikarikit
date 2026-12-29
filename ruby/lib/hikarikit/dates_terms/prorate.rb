@@ -38,6 +38,9 @@ module HikariKit
         return B.round_div(amount * days, dm, mode) if basis.zero?
 
         B.round_div(amount * [days, 30].min, 30, mode)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_PRORATE, [amount, from_date, to_date, basis, mode])
+        raise
       end
 
       # 月額 amount を営業日の数で日割りする
@@ -54,6 +57,9 @@ module HikariKit
 
         num = (a..b).count { |n| U.bd?(cal, n) }
         B.round_div(amount * num, den, mode)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_PRORATE_BUSINESS, [amount, from_date, to_date, calendar, mode])
+        raise
       end
     end
   end

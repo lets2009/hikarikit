@@ -7,6 +7,7 @@ import {
 } from './util.js';
 import * as dtec from '../dates/error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt, lookDate } from '../com_error_detail.js';
 
 /** close: 締め日（0 は月末）。after と pay: 締めの月から何か月後の何日（0 は月末）か。days: 締め日から何日後か（どちらか一方） */
 export class TermsDef {
@@ -147,114 +148,154 @@ function needNaming(c: number, naming: number): void {
 export class Terms {
   /** 締めと支払いの書き方を spec（`close=20;after=1;pay=10`）にする */
   static parse(text: string): string {
-    return readTerms(text).spec();
+    try {
+      return readTerms(text).spec();
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_PARSE, [text]);
+    }
   }
 
   /** 書き方か spec を日本語の書き方（`20日締め翌月10日払い`）にする */
   static format(text: string): string {
-    return readTerms(text).japanese();
+    try {
+      return readTerms(text).japanese();
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_FORMAT, [text]);
+    }
   }
 
   /** date を含む締めの期間の締め日 */
   static closingDate(date: string, closingDay: bigint): string {
-    const c = closeArg(closingDay);
-    return dateOf(closingOrd(ordOf(date), c));
+    try {
+      const c = closeArg(closingDay);
+      return dateOf(closingOrd(ordOf(date), c));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_CLOSING_DATE, [lookDate(date), closingDay]);
+    }
   }
 
   /** date を含む締めの期間 [初日, 締め日] */
   static closingPeriod(date: string, closingDay: bigint): string[] {
-    const c = closeArg(closingDay);
-    const e = closingOrd(ordOf(date), c);
-    const [y, m] = fromOrd(e);
-    return [dateOf(prevCloseNextDay(y, m, c)), dateOf(e)];
+    try {
+      const c = closeArg(closingDay);
+      const e = closingOrd(ordOf(date), c);
+      const [y, m] = fromOrd(e);
+      return [dateOf(prevCloseNextDay(y, m, c)), dateOf(e)];
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_CLOSING_PERIOD, [lookDate(date), closingDay]);
+    }
   }
 
   /** 年月 fromYm〜toYm（`YYYY-MM`）の月ごとの締め日の一覧。1,200 か月まで */
   static closingDates(fromYm: string, toYm: string, closingDay: number): string[] {
-    const [ya, ma] = parseYm(fromYm);
-    const [yb, mb] = parseYm(toYm);
-    needClose(closingDay);
-    const cnt = yb * 12 + mb - (ya * 12 + ma) + 1;
-    if (cnt > MONTH_LIMIT) throw rangeError('月の一覧は 1200 か月までです', ec.TOO_MANY_MONTHS);
-    const out: string[] = [];
-    for (let k = 0; k < Math.max(cnt, 0); k++) {
-      const [y, m] = ymAdd(ya, ma, k);
-      out.push(dateOf(closeOf(y, m, closingDay)));
+    try {
+      const [ya, ma] = parseYm(fromYm);
+      const [yb, mb] = parseYm(toYm);
+      needClose(closingDay);
+      const cnt = yb * 12 + mb - (ya * 12 + ma) + 1;
+      if (cnt > MONTH_LIMIT) throw rangeError('月の一覧は 1200 か月までです', ec.TOO_MANY_MONTHS);
+      const out: string[] = [];
+      for (let k = 0; k < Math.max(cnt, 0); k++) {
+        const [y, m] = ymAdd(ya, ma, k);
+        out.push(dateOf(closeOf(y, m, closingDay)));
+      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_CLOSING_DATES, [fromYm, toYm, closingDay]);
     }
-    return out;
   }
 
   /** date の月度（`YYYY-MM`）。naming 0 は期間の終わりの月、1 は期間の始まりの月（締め日 0〜28 だけ） */
   static fiscalMonth(date: string, closingDay: number, naming: number): string {
-    needNamingEnum(naming);
-    needClose(closingDay);
-    needNaming(closingDay, naming);
-    let [y, m] = fromOrd(closingOrd(ordOf(date), closingDay));
-    if (naming === 1 && closingDay !== 0) [y, m] = ymAdd(y, m, -1);
-    return fmtYm(y, m);
+    try {
+      needNamingEnum(naming);
+      needClose(closingDay);
+      needNaming(closingDay, naming);
+      let [y, m] = fromOrd(closingOrd(ordOf(date), closingDay));
+      if (naming === 1 && closingDay !== 0) [y, m] = ymAdd(y, m, -1);
+      return fmtYm(y, m);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_FISCAL_MONTH, [lookDate(date), closingDay, naming]);
+    }
   }
 
   /** 月度 ym（`YYYY-MM`）の期間 [初日, 末日] */
   static fiscalMonthRange(ym: string, closingDay: number, naming: number): string[] {
-    needNamingEnum(naming);
-    const [y, m] = parseYm(ym);
-    needClose(closingDay);
-    needNaming(closingDay, naming);
-    if (naming === 1 && closingDay !== 0) {
-      const [y2, m2] = ymAdd(y, m, 1);
-      return [dateOf(closeOf(y, m, closingDay) + 1), dateOf(closeOf(y2, m2, closingDay))];
+    try {
+      needNamingEnum(naming);
+      const [y, m] = parseYm(ym);
+      needClose(closingDay);
+      needNaming(closingDay, naming);
+      if (naming === 1 && closingDay !== 0) {
+        const [y2, m2] = ymAdd(y, m, 1);
+        return [dateOf(closeOf(y, m, closingDay) + 1), dateOf(closeOf(y2, m2, closingDay))];
+      }
+      return [dateOf(prevCloseNextDay(y, m, closingDay)), dateOf(closeOf(y, m, closingDay))];
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_FISCAL_MONTH_RANGE, [ym, closingDay, naming]);
     }
-    return [dateOf(prevCloseNextDay(y, m, closingDay)), dateOf(closeOf(y, m, closingDay))];
   }
 
   /** 取引日 date の支払日。terms は締めと支払いの書き方、calendar は会社のカレンダーの定義、adjust は休みの日の寄せ方（0〜4） */
   static paymentDate(date: string, terms: string, calendar: string, adjust: number): string {
-    needEnum(adjust, [0, 1, 2, 3, 4]);
-    const t = readTerms(terms);
-    const cal = parseCalendar(calendar);
-    return dateOf(adjustDay(cal, payOrd(ordOf(date), t), adjust));
+    try {
+      needEnum(adjust, [0, 1, 2, 3, 4]);
+      const t = readTerms(terms);
+      const cal = parseCalendar(calendar);
+      return dateOf(adjustDay(cal, payOrd(ordOf(date), t), adjust));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_PAYMENT_DATE, [lookDate(date), terms, calendar, adjust]);
+    }
   }
 
   /** 年月 fromYm〜toYm の月ごとの支払日の一覧（その月の締め日の分）。1,200 か月まで */
   static paymentDates(fromYm: string, toYm: string, terms: string, calendar: string, adjust: number): string[] {
-    needEnum(adjust, [0, 1, 2, 3, 4]);
-    const [ya, ma] = parseYm(fromYm);
-    const [yb, mb] = parseYm(toYm);
-    const t = readTerms(terms);
-    const cal = parseCalendar(calendar);
-    const cnt = yb * 12 + mb - (ya * 12 + ma) + 1;
-    if (cnt > MONTH_LIMIT) throw rangeError('月の一覧は 1200 か月までです', ec.TOO_MANY_MONTHS);
-    const out: string[] = [];
-    for (let k = 0; k < Math.max(cnt, 0); k++) {
-      const [y, m] = ymAdd(ya, ma, k);
-      out.push(dateOf(adjustDay(cal, payOrd(closeOf(y, m, t.close), t), adjust)));
+    try {
+      needEnum(adjust, [0, 1, 2, 3, 4]);
+      const [ya, ma] = parseYm(fromYm);
+      const [yb, mb] = parseYm(toYm);
+      const t = readTerms(terms);
+      const cal = parseCalendar(calendar);
+      const cnt = yb * 12 + mb - (ya * 12 + ma) + 1;
+      if (cnt > MONTH_LIMIT) throw rangeError('月の一覧は 1200 か月までです', ec.TOO_MANY_MONTHS);
+      const out: string[] = [];
+      for (let k = 0; k < Math.max(cnt, 0); k++) {
+        const [y, m] = ymAdd(ya, ma, k);
+        out.push(dateOf(adjustDay(cal, payOrd(closeOf(y, m, t.close), t), adjust)));
+      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_PAYMENT_DATES, [fromYm, toYm, terms, calendar, adjust]);
     }
-    return out;
   }
 
   /** 手形のサイト（`90日`・`3か月`・`90d`・`3m`）の満期日。休みの日は adjust で寄せる */
   static billDueDate(date: string, site: string, calendar: string, adjust: number): string {
-    needEnum(adjust, [0, 1, 2, 3, 4]);
-    const s = squash(site);
-    if (s === '') throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
-    const [v, j] = digitsAt(s, 0, 6);
-    const rest = s.slice(j);
-    let kind: 'd' | 'm';
-    if (['日', 'd', '日間'].includes(rest)) kind = 'd';
-    else if (['m', 'か月', 'ヶ月', 'ケ月', 'カ月', 'ヵ月', '箇月', '月'].includes(rest)) kind = 'm';
-    else throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
-    if (v < 1) throw invalid(null, 'サイトは 1 以上です', ec.BAD_TERM_LENGTH);
-    const cal = parseCalendar(calendar);
-    const base = ordOf(date);
-    let d: number;
-    if (kind === 'd') {
-      if (v > SITE_DAYS_MAX) throw rangeError('日数は 3650 までです', ec.TERM_TOO_LONG);
-      d = chk(base + v);
-    } else {
-      if (v > SITE_MONTHS_MAX) throw rangeError('月数は 120 までです', ec.TERM_TOO_LONG);
-      d = addMonthsOrd(base, v, 0);
+    try {
+      needEnum(adjust, [0, 1, 2, 3, 4]);
+      const s = squash(site);
+      if (s === '') throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
+      const [v, j] = digitsAt(s, 0, 6);
+      const rest = s.slice(j);
+      let kind: 'd' | 'm';
+      if (['日', 'd', '日間'].includes(rest)) kind = 'd';
+      else if (['m', 'か月', 'ヶ月', 'ケ月', 'カ月', 'ヵ月', '箇月', '月'].includes(rest)) kind = 'm';
+      else throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
+      if (v < 1) throw invalid(null, 'サイトは 1 以上です', ec.BAD_TERM_LENGTH);
+      const cal = parseCalendar(calendar);
+      const base = ordOf(date);
+      let d: number;
+      if (kind === 'd') {
+        if (v > SITE_DAYS_MAX) throw rangeError('日数は 3650 までです', ec.TERM_TOO_LONG);
+        d = chk(base + v);
+      } else {
+        if (v > SITE_MONTHS_MAX) throw rangeError('月数は 120 までです', ec.TERM_TOO_LONG);
+        d = addMonthsOrd(base, v, 0);
+      }
+      return dateOf(adjustDay(cal, d, adjust));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TERMS_BILL_DUE_DATE, [lookDate(date), site, calendar, adjust]);
     }
-    return dateOf(adjustDay(cal, d, adjust));
   }
 }
 

@@ -32,5 +32,25 @@ namespace MileageTechno.HikariKit.DatesCalendar
 
         /// <summary>3,700 日探しても営業日がありません</summary>
         public const string NoBusinessDayInLimit = "HK-CAL-0010";
+
+        // エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        internal const string LookCalendarNormalize = "calendar|HK-CAL-0001=0 HK-CAL-0004=0";
+        internal const string LookCalendarIsBusinessDay = "date,calendar|HK-CAL-0001=1 HK-CAL-0004=1 HK-COM-0002=0 HK-DATE-0001=0";
+        internal const string LookCalendarClosedReason = "date,calendar|HK-CAL-0001=1 HK-CAL-0003=1 HK-CAL-0006=1 HK-COM-0002=0 HK-DATE-0001=0";
+        internal const string LookCalendarNextBusinessDay = "date,calendar|HK-CAL-0001=1 HK-CAL-0003=1 HK-CAL-0004=1 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0";
+        internal const string LookCalendarPrevBusinessDay = "date,calendar|HK-CAL-0001=1 HK-CAL-0003=1 HK-CAL-0004=1 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0";
+        internal const string LookCalendarAddBusinessDays = "date,n=,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-COM-0002=0 HK-DATE-0001=0.1 HK-DATE-0002=0";
+        internal const string LookCalendarAdjust = "date,mode=,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-COM-0001=1 HK-COM-0002=0 HK-DATE-0001=0";
+        internal const string LookCalendarCountBusinessDays = "from,to,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-COM-0002=0.1 HK-DATE-0001=0.1";
+        internal const string LookCalendarListBusinessDays = "from,to,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-CALC-0009=0.1 HK-COM-0002=0.1 HK-DATE-0001=0";
+        internal const string LookCalendarListClosedDays = "from,to,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-CALC-0009=0.1 HK-COM-0002=0.1 HK-DATE-0001=0";
+        internal const string LookCalendarBusinessDaysInMonth = "year=,month=,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-CALC-0003=1 HK-DATE-0011=0";
+        internal const string LookCalendarNthBusinessDay = "year=,month=,n=,calendar|HK-CAL-0001=3 HK-CAL-0003=3 HK-CAL-0004=3 HK-CALC-0003=1 HK-DATE-0010=2 HK-DATE-0011=0 HK-DATE-0012=2";
+        internal const string LookCalendarLastBusinessDay = "year=,month=,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-CALC-0003=1 HK-DATE-0011=0";
+        internal const string LookCalendarAddBusinessMinutes = "datetime,minutes=,hours,calendar|HK-CAL-0001=3 HK-CAL-0003=3 HK-CAL-0007=2 HK-CAL-0008=0 HK-CAL-0009=1 HK-CALC-0001=0 HK-DATE-0001=1";
+        internal const string LookCalendarBusinessMinutesBetween = "from,to,hours,calendar|HK-CAL-0001=3 HK-CAL-0003=3 HK-CAL-0007=2 HK-CAL-0008=0.1 HK-CALC-0001=0.1";
+        internal const string LookHolidaysListYear = "year=|HK-DATE-0001=0";
+        internal const string LookHolidaysListRange = "from,to|HK-COM-0002=0.1 HK-DATE-0001=0.1";
+        internal const string LookHolidaysNextHoliday = "date|HK-COM-0002=0 HK-DATE-0001=0";
     }
 }

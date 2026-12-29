@@ -58,12 +58,16 @@ public enum EncodingUtf8 {
     }
 
     public static func encode(_ s: String) throws -> [UInt8] { Array(s.utf8) }
-    public static func decode(_ data: [UInt8]) throws -> String { try decodeBytes(data) }
+    public static func decode(_ data: [UInt8]) throws -> String { do { return try decodeBytes(data)
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_UTF8_DECODE, [data])
+        }
+    }
     public static func isValid(_ data: [UInt8]) throws -> Bool { (try? decodeBytes(data)) != nil }
 }
 
 public enum EncodingUtf16 {
-    public static func encode(_ s: String, _ endian: Int, _ bom: Bool) throws -> [UInt8] {
+    public static func encode(_ s: String, _ endian: Int, _ bom: Bool) throws -> [UInt8] { do {
         if endian != 0 && endian != 1 { throw BizError.invalid("バイト順が不正です", errorCode: ComErrorCodes.badEnum) }
         var units: [UInt32] = []
         if bom { units.append(0xFEFF) }
@@ -89,9 +93,12 @@ public enum EncodingUtf16 {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_UTF16_ENCODE, [s, endian, bom])
+        }
     }
 
-    public static func decode(_ d: [UInt8], _ endian0: Int) throws -> String {
+    public static func decode(_ d: [UInt8], _ endian0: Int) throws -> String { do {
         if endian0 < 0 || endian0 > 2 { throw BizError.invalid("バイト順が不正です", errorCode: ComErrorCodes.badEnum) }
         var endian = endian0
         var start = 0
@@ -128,6 +135,9 @@ public enum EncodingUtf16 {
             }
         }
         return String(out)
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_UTF16_DECODE, [d, endian0])
+        }
     }
 }
 
@@ -178,13 +188,16 @@ public enum EncodingConvert {
         return out
     }
 
-    public static func applyReplaceTable(_ s: String, _ replaceMap: String) throws -> String {
+    public static func applyReplaceTable(_ s: String, _ replaceMap: String) throws -> String { do {
         let mp = try parseMap(replaceMap)
         var out = String.UnicodeScalarView()
         for c in s.unicodeScalars {
             if let rep = mp[c] { out.append(contentsOf: rep) } else { out.append(c) }
         }
         return String(out)
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_CONVERT_APPLY_REPLACE_TABLE, [s, replaceMap])
+        }
     }
 }
 
@@ -258,7 +271,7 @@ public enum EncodingCp932 {
         return (nil, 1)
     }
 
-    public static func encode(_ s: String, _ onError: Int, _ replaceMap: String) throws -> [UInt8] {
+    public static func encode(_ s: String, _ onError: Int, _ replaceMap: String) throws -> [UInt8] { do {
         try EncodingCore.checkRange(onError, 0, 3, "変換できない文字の扱いが不正です")
         let mp = try EncodingConvert.parseMap(replaceMap)
         var out: [UInt8] = []
@@ -275,15 +288,21 @@ public enum EncodingCp932 {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_CP932_ENCODE, [s, onError, replaceMap])
+        }
     }
 
-    public static func findUnconvertible(_ s: String, _ replaceMap: String) throws -> Int {
+    public static func findUnconvertible(_ s: String, _ replaceMap: String) throws -> Int { do {
         let mp = try EncodingConvert.parseMap(replaceMap)
         for (pos, c) in EncodingConvert.pieces(s, mp) where encodeChar(c) == nil { return pos }
         return -1
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_CP932_FIND_UNCONVERTIBLE, [s, replaceMap])
+        }
     }
 
-    public static func decode(_ d: [UInt8], _ onError: Int) throws -> String {
+    public static func decode(_ d: [UInt8], _ onError: Int) throws -> String { do {
         try EncodingCore.checkRange(onError, 0, 2, "読めないバイトの扱いが不正です")
         var out = String.UnicodeScalarView()
         var i = 0
@@ -298,23 +317,32 @@ public enum EncodingCp932 {
             i += n
         }
         return String(out)
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_CP932_DECODE, [d, onError])
+        }
     }
 }
 
 public enum EncodingEbcdic {
-    public static func encode(_ s: String, _ ccsid: Int, _ onError: Int) throws -> [UInt8] {
+    public static func encode(_ s: String, _ ccsid: Int, _ onError: Int) throws -> [UInt8] { do {
         let c = try EncCodec.ebcdicCodec(ccsid)
         try EncodingCore.checkRange(onError, 0, 2, "変換できない文字の扱いが不正です")
         return try c.encode(cps(s), onError)
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_EBCDIC_ENCODE, [s, ccsid, onError])
+        }
     }
 
-    public static func decode(_ data: [UInt8], _ ccsid: Int, _ onError: Int) throws -> String {
+    public static func decode(_ data: [UInt8], _ ccsid: Int, _ onError: Int) throws -> String { do {
         let c = try EncCodec.ebcdicCodec(ccsid)
         try EncodingCore.checkRange(onError, 0, 2, "読めないバイトの扱いが不正です")
         return try c.decode(data, onError)
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_EBCDIC_DECODE, [data, ccsid, onError])
+        }
     }
 
-    public static func findUnconvertible(_ s: String, _ ccsid: Int) throws -> Int {
+    public static func findUnconvertible(_ s: String, _ ccsid: Int) throws -> Int { do {
         let c = try EncCodec.ebcdicCodec(ccsid)
         let rs = cps(s)
         var i = 0
@@ -323,30 +351,45 @@ public enum EncodingEbcdic {
             i += length
         }
         return -1
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_EBCDIC_FIND_UNCONVERTIBLE, [s, ccsid])
+        }
     }
 
-    public static func isValid(_ data: [UInt8], _ ccsid: Int) throws -> Bool {
+    public static func isValid(_ data: [UInt8], _ ccsid: Int) throws -> Bool { do {
         let c = try EncCodec.ebcdicCodec(ccsid)
         return (try? c.decode(data, 0)) != nil
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_EBCDIC_IS_VALID, [data, ccsid])
+        }
     }
 }
 
 public enum EncodingCustom {
-    public static func checkTable(_ table: String) throws -> Int {
+    public static func checkTable(_ table: String) throws -> Int { do {
         _ = try EncCodec.parseCustom(table)
         if table.isEmpty { return 0 }
         return cps(table).splitBy(cps(";")).filter { !$0.startsWith(cps("so=")) && !$0.startsWith(cps("si=")) }.count
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_CUSTOM_CHECK_TABLE, [table])
+        }
     }
 
-    public static func encode(_ s: String, _ table: String, _ onError: Int) throws -> [UInt8] {
+    public static func encode(_ s: String, _ table: String, _ onError: Int) throws -> [UInt8] { do {
         let c = try EncCodec.parseCustom(table)
         try EncodingCore.checkRange(onError, 0, 2, "変換できない文字の扱いが不正です")
         return try c.encode(cps(s), onError)
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_CUSTOM_ENCODE, [s, table, onError])
+        }
     }
 
-    public static func decode(_ data: [UInt8], _ table: String, _ onError: Int) throws -> String {
+    public static func decode(_ data: [UInt8], _ table: String, _ onError: Int) throws -> String { do {
         let c = try EncCodec.parseCustom(table)
         try EncodingCore.checkRange(onError, 0, 2, "読めないバイトの扱いが不正です")
         return try c.decode(data, onError)
+        } catch let lookError {
+            throw lookAt(lookError, EncodingErrorCodes.LOOK_CUSTOM_DECODE, [data, table, onError])
+        }
     }
 }

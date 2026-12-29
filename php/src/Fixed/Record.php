@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\Fixed;
 
 use MileageTechno\HikariKit\Encoding\Cp932;
 use MileageTechno\HikariKit\Bizcore\Utf8 as U8;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Fixed\ErrorCodes as LookCodes;
 
 /** 固定長のレコード。spec は `名前:位置:長さ:種類` を `,` でつなぐ。 */
 final class Record
@@ -17,7 +19,11 @@ final class Record
     /** レコードの長さ（バイト）。 */
     public static function recordLength(string $spec): int
     {
-        return Util::reclen(Util::parseSpec($spec));
+        try {
+            return Util::reclen(Util::parseSpec($spec));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_RECORD_RECORD_LENGTH, [$spec]);
+        }
     }
 
     /**
@@ -27,8 +33,12 @@ final class Record
      */
     public static function split(string $line, string $spec): array
     {
-        Util::parseSpec($spec);
-        return Util::splitBytes(Util::lineBytes($line), $spec);
+        try {
+            Util::parseSpec($spec);
+            return Util::splitBytes(Util::lineBytes($line), $spec);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_RECORD_SPLIT, [$line, $spec]);
+        }
     }
 
     /**
@@ -38,7 +48,11 @@ final class Record
      */
     public static function splitHex(string $data, string $spec): array
     {
-        return Util::splitBytes($data, $spec);
+        try {
+            return Util::splitBytes($data, $spec);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_RECORD_SPLIT_HEX, [ComErrorDetail::bytes($data), $spec]);
+        }
     }
 
     /**
@@ -48,7 +62,11 @@ final class Record
      */
     public static function joinHex(string $spec, array $table): string
     {
-        return Util::joinBytes($spec, $table);
+        try {
+            return Util::joinBytes($spec, $table);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_RECORD_JOIN_HEX, [$spec, $table]);
+        }
     }
 
     /**
@@ -58,15 +76,19 @@ final class Record
      */
     public static function join(string $spec, array $table): string
     {
-        $b = Util::joinBytes($spec, $table);
-        $cps = [];
-        $i = 0;
-        $n = strlen($b);
-        while ($i < $n) {
-            list($c, $len) = Cp932::decodeAt($b, $i);
-            $cps[] = (int) $c;
-            $i += $len;
+        try {
+            $b = Util::joinBytes($spec, $table);
+            $cps = [];
+            $i = 0;
+            $n = strlen($b);
+            while ($i < $n) {
+                list($c, $len) = Cp932::decodeAt($b, $i);
+                $cps[] = (int) $c;
+                $i += $len;
+            }
+            return U8::fromCps($cps);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_RECORD_JOIN, [$spec, $table]);
         }
-        return U8::fromCps($cps);
     }
 }

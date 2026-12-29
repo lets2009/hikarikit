@@ -17,16 +17,43 @@ var groupUnits = [4]string{"", "万", "億", "兆"}
 
 // ToKanji は数を漢数字で書く（0 以上 1 京未満）。12345 → 一万二千三百四十五。
 // 十・百・千の前の 一 は書かない。万・億・兆の前は書く。0 は「零」。
-func ToKanji(n int64) (string, error) { return build(n, false) }
+func ToKanji(n int64) (string, error) {
+	r0, err := toKanjiRaw(n)
+	if err != nil {
+		err = comcodes.Look(err, lookKanjiNumbersToKanji, n)
+	}
+	return r0, err
+}
+
+// toKanjiRaw は ToKanji の本体（エラーの文に「見る引数」を付ける前）。
+func toKanjiRaw(n int64) (string, error) { return build(n, false) }
 
 // ToDaiji は数を大字（壱 弐 参 拾）で書く（0 以上 1 京未満）。12345 → 壱万弐千参百四拾五。
 // 書き換えを防ぐため、十・百・千の前の 1 も書く。0 は「零」。
-func ToDaiji(n int64) (string, error) { return build(n, true) }
+func ToDaiji(n int64) (string, error) {
+	r0, err := toDaijiRaw(n)
+	if err != nil {
+		err = comcodes.Look(err, lookKanjiNumbersToDaiji, n)
+	}
+	return r0, err
+}
+
+// toDaijiRaw は ToDaiji の本体（エラーの文に「見る引数」を付ける前）。
+func toDaijiRaw(n int64) (string, error) { return build(n, true) }
 
 // ReceiptAmount は領収書の金額欄の書き方（1 以上 1 京未満）。金壱万弐千参百四拾五円也。
 func ReceiptAmount(n int64) (string, error) {
+	r0, err := receiptAmountRaw(n)
+	if err != nil {
+		err = comcodes.Look(err, lookKanjiNumbersReceiptAmount, n)
+	}
+	return r0, err
+}
+
+// receiptAmountRaw は ReceiptAmount の本体（エラーの文に「見る引数」を付ける前）。
+func receiptAmountRaw(n int64) (string, error) {
 	if n <= 0 || n >= kanjiMax {
-		return "", invalid("金額が範囲外です（1 以上 1 京未満）: "+strconv.FormatInt(n, 10), CodeReceiptAmountOutOfRange)
+		return "", invalid("金額が範囲外です（1 以上 1 京未満）", CodeReceiptAmountOutOfRange)
 	}
 	s, _ := build(n, true) // 上で 1 以上 1 京未満に確かめ済み
 	return "金" + s + "円也", nil
@@ -34,6 +61,15 @@ func ReceiptAmount(n int64) (string, error) {
 
 // WithCommas は 3 桁区切り（-1234567 → -1,234,567）。
 func WithCommas(n int64) (string, error) {
+	r0, err := withCommasRaw(n)
+	if err != nil {
+		err = comcodes.Look(err, lookKanjiNumbersWithCommas, n)
+	}
+	return r0, err
+}
+
+// withCommasRaw は WithCommas の本体（エラーの文に「見る引数」を付ける前）。
+func withCommasRaw(n int64) (string, error) {
 	if n == math.MinInt64 {
 		return "", invalid("範囲外です", comcodes.CodeInt64Min)
 	}
@@ -60,7 +96,7 @@ func WithCommas(n int64) (string, error) {
 
 func build(n int64, daiji bool) (string, error) {
 	if n < 0 || n >= kanjiMax {
-		return "", invalid("範囲外です（0 以上 1 京未満）: "+strconv.FormatInt(n, 10), CodeKanjiOutOfRange)
+		return "", invalid("範囲外です（0 以上 1 京未満）", CodeKanjiOutOfRange)
 	}
 	if n == 0 {
 		return "零", nil

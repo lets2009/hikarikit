@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.report;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtDec;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.needRows;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.parseDec;
@@ -66,6 +67,14 @@ public final class Format {
 
     /** 同じ値が続く所を空欄にする。spec: cols（対象の列）・mode（0 は上の列まで全部同じなら、1 は列ごと）・starts（空欄にしない行番号）。 */
     public static List<List<String>> blankRepeats(List<List<String>> table, String spec) {
+        try {
+            return implBlankRepeats(table, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_FORMAT_BLANK_REPEATS, new Object[] {table, spec});
+        }
+    }
+
+    private static List<List<String>> implBlankRepeats(List<List<String>> table, String spec) {
         List<List<String>> rows = needRows(table);
         Map<String, String> sp = Spec.parse(spec, BLANK_KNOWN, Util.NONE);
         List<Integer> cols = Util.cols(sp.containsKey("cols") ? sp.get("cols") : "", "cols");
@@ -104,11 +113,27 @@ public final class Format {
 
     /** 表示幅（半角 ASCII・半角カナは 1、それ以外は 2。制御文字は INVALID）。 */
     public static int displayWidth(String text) {
+        try {
+            return implDisplayWidth(text);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_FORMAT_DISPLAY_WIDTH, new Object[] {text});
+        }
+    }
+
+    private static int implDisplayWidth(String text) {
         return width(text);
     }
 
     /** 幅 width に整える。align は 0 左・1 右・2 中央、overflow は 0 なら RANGE・1 なら切り詰める。 */
     public static String fit(String text, int width, int align, int overflow) {
+        try {
+            return implFit(text, width, align, overflow);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_FORMAT_FIT, new Object[] {text, width, align, overflow});
+        }
+    }
+
+    private static String implFit(String text, int width, int align, int overflow) {
         int w = needRange(width, 0, 1000, ReportErrorCodes.BAD_WIDTH);
         int al = needRange(align, 0, 2);
         int ov = needRange(overflow, 0, 1);
@@ -149,6 +174,14 @@ public final class Format {
      * width が 0 でなければ右寄せ（幅に入らなければ RANGE）。
      */
     public static String amount(String value, int width, int negStyle, boolean comma, boolean fullwidth) {
+        try {
+            return implAmount(value, width, negStyle, comma, fullwidth);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_FORMAT_AMOUNT, new Object[] {value, width, negStyle, comma, fullwidth});
+        }
+    }
+
+    private static String implAmount(String value, int width, int negStyle, boolean comma, boolean fullwidth) {
         Dec d = parseDec(value);
         int w = needRange(width, 0, 1000, ReportErrorCodes.BAD_WIDTH);
         int ns = needRange(negStyle, 0, 4);

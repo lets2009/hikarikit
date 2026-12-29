@@ -1,3 +1,4 @@
+use crate::com_error_detail::{Lit, Look};
 use crate::com_error_codes as com;
 use crate::dates::error_codes as ec;
 use super::date::{days_in_month, Date};
@@ -17,6 +18,8 @@ pub enum Style {
     AlphaPad,
 }
 
+crate::com_error_detail::shape_enum!(Style);
+
 /// 扱う最初の日（1873-01-01）
 pub const MIN_DATE: Date = Date::ymd(1873, 1, 1);
 
@@ -25,10 +28,7 @@ const SHORT_KANJI: [char; 5] = ['明', '大', '昭', '平', '令'];
 /// 日付の元号。1873-01-01 より前は RANGE。
 pub fn era_of(date: Date) -> Result<Era, DateError> {
     if date < MIN_DATE {
-        return Err(DateError::range(format!(
-            "1873-01-01 より前は扱えません: {}",
-            date
-        )).with_code(ec::WAREKI_OUT_OF_RANGE));
+        return Err(DateError::range("1873-01-01 より前は扱えません").with_code(ec::WAREKI_OUT_OF_RANGE));
     }
     for e in Era::ALL.iter().rev() {
         if date >= e.start() {
@@ -47,40 +47,30 @@ pub fn era_year(date: Date) -> Result<i32, DateError> {
 /// その元号の期間に無い日付（平成31年5月1日 など）は INVALID。
 pub fn to_date(era: Era, era_year: i32, month: u32, day: u32) -> Result<Date, DateError> {
     if era_year < 1 || era_year > 9999 - era.start().year() + 1 {
-        return Err(DateError::invalid(format!("和暦の年が不正です: {}", era_year)).with_code(ec::BAD_ERA_YEAR));
+        return Err(DateError::invalid("和暦の年が不正です").with_code(ec::BAD_ERA_YEAR));
     }
     let y = era.start().year() + era_year - 1;
     if !(1..=12).contains(&month) || day < 1 || day > days_in_month(y, month) {
-        return Err(DateError::invalid(format!(
-            "存在しない日付です: {}{}年{}月{}日",
-            era.kanji(),
-            era_year,
-            month,
-            day
-        )).with_code(com::NO_SUCH_DATE));
+        return Err(DateError::invalid("存在しない日付です").with_code(com::NO_SUCH_DATE));
     }
     let d = Date::new(y, month, day)?;
     if d < MIN_DATE {
-        return Err(DateError::range(format!(
-            "1873-01-01 より前は扱えません: {}",
-            d
-        )).with_code(ec::WAREKI_OUT_OF_RANGE));
+        return Err(DateError::range("1873-01-01 より前は扱えません").with_code(ec::WAREKI_OUT_OF_RANGE));
     }
     if era_of(d)? != era {
-        return Err(DateError::invalid(format!(
-            "{}の期間外です: {}{}年{}月{}日",
-            era.kanji(),
-            era.kanji(),
-            era_year,
-            month,
-            day
-        )).with_code(ec::OUTSIDE_ERA));
+        return Err(DateError::invalid(format!("{}の期間外です", era.kanji())).with_code(ec::OUTSIDE_ERA));
     }
     Ok(d)
 }
 
 /// 和暦の文字列にする
 pub fn format_style(date: Date, style: Style) -> Result<String, DateError> {
+    format_style_body(date, style)
+        .map_err(|e| e.look(crate::dates::error_codes::LOOK_WAREKI_FORMAT, &[&Lit("日付"), &style]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn format_style_body(date: Date, style: Style) -> Result<String, DateError> {
     let era = era_of(date)?;
     let ey = era_year(date)?;
     let m = date.month();
@@ -102,6 +92,11 @@ pub fn format_style(date: Date, style: Style) -> Result<String, DateError> {
 
 /// [`Style::Kanji`] で文字列にする
 pub fn format(date: Date) -> Result<String, DateError> {
+    format_body(date).map_err(|e| e.look(crate::dates::error_codes::LOOK_WAREKI_FORMAT, &[&Lit("日付"), &Lit("値なし")]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn format_body(date: Date) -> Result<String, DateError> {
     format_style(date, Style::Kanji)
 }
 
@@ -114,6 +109,11 @@ pub fn format(date: Date) -> Result<String, DateError> {
 ///
 /// 読めない形は PARSE、元号の期間外・存在しない日付は INVALID、範囲外は RANGE。
 pub fn parse(text: &str) -> Result<Date, DateError> {
+    parse_body(text).map_err(|e| e.look(crate::dates::error_codes::LOOK_WAREKI_PARSE, &[&text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn parse_body(text: &str) -> Result<Date, DateError> {
     let mut s = normalize(text);
     if s.len() == 7 && ('1'..='5').contains(&s[0]) && s.iter().all(|c| c.is_ascii_digit()) {
         // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
@@ -153,29 +153,29 @@ pub fn parse(text: &str) -> Result<Date, DateError> {
             }
         }
     }
-    let era = era.ok_or_else(|| parse_error(text))?;
+    let era = era.ok_or_else(parse_error)?;
 
     let ey = if s.get(pos) == Some(&'元') {
         pos += 1;
         1
     } else {
-        read_number(&s, &mut pos, text)?
+        read_number(&s, &mut pos)?
     };
     let sep1 = read_separator(&s, &mut pos, '年');
     if sep1 == 0 {
-        return Err(parse_error(text));
+        return Err(parse_error());
     }
-    let m = read_number(&s, &mut pos, text)?;
+    let m = read_number(&s, &mut pos)?;
     let sep2 = read_separator(&s, &mut pos, '月');
     if sep2 == 0 || sep1 != sep2 {
-        return Err(parse_error(text));
+        return Err(parse_error());
     }
-    let d = read_number(&s, &mut pos, text)?;
+    let d = read_number(&s, &mut pos)?;
     if sep1 == 1 && s.get(pos) == Some(&'日') {
         pos += 1;
     }
     if pos != s.len() {
-        return Err(parse_error(text));
+        return Err(parse_error());
     }
     to_date(era, ey as i32, m, d)
 }
@@ -196,20 +196,20 @@ fn normalize(text: &str) -> Vec<char> {
     v
 }
 
-fn read_number(s: &[char], pos: &mut usize, original: &str) -> Result<u32, DateError> {
+fn read_number(s: &[char], pos: &mut usize) -> Result<u32, DateError> {
     let mut p = *pos;
     let mut v = 0u32;
     let mut n = 0;
     while p < s.len() && s[p].is_ascii_digit() {
         if n >= 4 {
-            return Err(parse_error(original));
+            return Err(parse_error());
         }
         v = v * 10 + (s[p] as u32 - '0' as u32);
         p += 1;
         n += 1;
     }
     if n == 0 {
-        return Err(parse_error(original));
+        return Err(parse_error());
     }
     *pos = p;
     Ok(v)
@@ -231,6 +231,6 @@ fn read_separator(s: &[char], pos: &mut usize, kanji: char) -> u8 {
     }
 }
 
-fn parse_error(text: &str) -> DateError {
-    DateError::parse(format!("和暦として読めません: {}", text)).with_code(ec::WAREKI_UNREADABLE)
+fn parse_error() -> DateError {
+    DateError::parse("和暦として読めません").with_code(ec::WAREKI_UNREADABLE)
 }

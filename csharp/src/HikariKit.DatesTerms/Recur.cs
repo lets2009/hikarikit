@@ -312,27 +312,34 @@ namespace MileageTechno.HikariKit.DatesTerms
         /// </summary>
         public static List<DateTime> RecurNext(string rule, DateTime anchor, DateTime fromDate, int n, string calendar)
         {
-            Rule r = ParseRule(rule);
-            if (n < 1) throw Fail.Invalid(null, "個数は 1 以上です", DatesTermsErrorCodes.BadCount);
-            if (n > TermsUtil.ListLimit) throw Fail.Range("個数は 3700 までです", BizcoreErrorCodes.TooManyItems);
-            var cal = new Budget(CompanyCalendar.ParseCalendar(calendar));
-            long a = DateCore.OrdOf(anchor), f = DateCore.OrdOf(fromDate);
-            long lo = Math.Max(a, f + (r.Include != 0 ? 0 : 1));
-            long rawLo = Math.Max(a, lo - RecBack);
-            var outl = new List<DateTime>();
-            long last = 0;
-            foreach (long c in Candidates(r, a, rawLo, cal))
+            try
             {
-                long adj = cal.Adjust(c, r.Adjust);
-                if (adj <= last) continue;
-                last = adj;
-                if (adj >= lo)
+                Rule r = ParseRule(rule);
+                if (n < 1) throw Fail.Invalid(null, "個数は 1 以上です", DatesTermsErrorCodes.BadCount);
+                if (n > TermsUtil.ListLimit) throw Fail.Range("個数は 3700 までです", BizcoreErrorCodes.TooManyItems);
+                var cal = new Budget(CompanyCalendar.ParseCalendar(calendar));
+                long a = DateCore.OrdOf(anchor), f = DateCore.OrdOf(fromDate);
+                long lo = Math.Max(a, f + (r.Include != 0 ? 0 : 1));
+                long rawLo = Math.Max(a, lo - RecBack);
+                var outl = new List<DateTime>();
+                long last = 0;
+                foreach (long c in Candidates(r, a, rawLo, cal))
                 {
-                    outl.Add(DateCore.DateOf(adj));
-                    if (outl.Count == n) return outl;
+                    long adj = cal.Adjust(c, r.Adjust);
+                    if (adj <= last) continue;
+                    last = adj;
+                    if (adj >= lo)
+                    {
+                        outl.Add(DateCore.DateOf(adj));
+                        if (outl.Count == n) return outl;
+                    }
                 }
+                throw Fail.Range("予定が 9999-12-31 までに足りません", DatesErrorCodes.DateOutOfRange);
             }
-            throw Fail.Range("予定が 9999-12-31 までに足りません", DatesErrorCodes.DateOutOfRange);
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsRecurNext, new object[] { rule, anchor, fromDate, n, calendar }))
+            {
+                throw;
+            }
         }
     }
 }

@@ -13,6 +13,7 @@
 import { halfKana, hiraToKata } from './kana.js';
 import { HikariKitTextError } from './error.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 const SMALL_FULL = 'ァィゥェォッャュョヮヵヶヰヱ';
 const LARGE_FULL = 'アイウエオツヤユヨワカケイエ';
@@ -22,18 +23,26 @@ const DASHES = 'ーｰ-‐‑–—―−';
 
 /** 全銀フォーマット用の半角カナにする */
 export function toZengin(s: string, ext: boolean = false): string {
-  return convert(s, ext, 0);
+  try {
+    return convert(s, ext, 0);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_ZENGIN_TO_ZENGIN, [s, ext]);
+  }
 }
 
 /** 全銀フォーマット用の半角カナにし、JIS X 0201（Shift_JIS の 1 バイト文字）のバイト列で返す */
 export function toZenginBytes(s: string, ext: boolean = false): Uint8Array {
-  const z = toZengin(s, ext);
-  const b = new Uint8Array(z.length);
-  for (let i = 0; i < z.length; i++) {
-    const c = z.charCodeAt(i);
-    b[i] = c < 0x80 ? c : c - 0xff61 + 0xa1;
+  try {
+    const z = toZengin(s, ext);
+    const b = new Uint8Array(z.length);
+    for (let i = 0; i < z.length; i++) {
+      const c = z.charCodeAt(i);
+      b[i] = c < 0x80 ? c : c - 0xff61 + 0xa1;
+    }
+    return b;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_ZENGIN_TO_ZENGIN_BYTES, [s, ext]);
   }
-  return b;
 }
 
 function convert(s: string, ext: boolean, offset: number): string {
@@ -205,55 +214,59 @@ function isSpace(c: number): boolean {
  * 漢字の名称（商事 など）が残っていても {@link HikariKitTextError}（名称部分はカナで渡す）。
  */
 export function accountName(s: string, ext: boolean = false): string {
-  const cps: number[] = Array.from(s, (ch) => ch.codePointAt(0)!);
-  let start = 0;
-  let end = cps.length;
-  while (start < end && isSpace(cps[start]!)) {
-    start++;
-  }
-  while (end > start && isSpace(cps[end - 1]!)) {
-    end--;
-  }
-  let out = '';
-  const used = new Set<Category>();
-  let bufStart = start;
-  let afterAbbrev = false;
-  let i = start;
-  while (i < end) {
-    let hit: Abbreviation | null = null;
-    for (const a of BY_LENGTH) {
-      if (matches(cps, i, end, a.name)) {
-        hit = a;
-        break;
+  try {
+    const cps: number[] = Array.from(s, (ch) => ch.codePointAt(0)!);
+    let start = 0;
+    let end = cps.length;
+    while (start < end && isSpace(cps[start]!)) {
+      start++;
+    }
+    while (end > start && isSpace(cps[end - 1]!)) {
+      end--;
+    }
+    let out = '';
+    const used = new Set<Category>();
+    let bufStart = start;
+    let afterAbbrev = false;
+    let i = start;
+    while (i < end) {
+      let hit: Abbreviation | null = null;
+      for (const a of BY_LENGTH) {
+        if (matches(cps, i, end, a.name)) {
+          hit = a;
+          break;
+        }
       }
+      if (hit === null) {
+        i++;
+        continue;
+      }
+      if (used.has(hit.category)) {
+        throw new HikariKitTextError(i, '同じ種類の略語が 2 回あります: 位置 ' + i + ' 「' + hit.name + '」', ec.DUPLICATE_ABBREVIATION);
+      }
+      used.add(hit.category);
+      out += appendText(cps, bufStart, i, afterAbbrev, true, ext);
+      const len = Array.from(hit.name).length;
+      const head = i === start;
+      const tail = i + len === end;
+      if (hit.category === 'BUSINESS') {
+        out += hit.kana;
+      } else if (head) {
+        out += hit.kana + ')';
+      } else if (tail) {
+        out += '(' + hit.kana;
+      } else {
+        out += '(' + hit.kana + ')';
+      }
+      i += len;
+      bufStart = i;
+      afterAbbrev = true;
     }
-    if (hit === null) {
-      i++;
-      continue;
-    }
-    if (used.has(hit.category)) {
-      throw new HikariKitTextError(i, '同じ種類の略語が 2 回あります: 位置 ' + i + ' 「' + hit.name + '」', ec.DUPLICATE_ABBREVIATION);
-    }
-    used.add(hit.category);
-    out += appendText(cps, bufStart, i, afterAbbrev, true, ext);
-    const len = Array.from(hit.name).length;
-    const head = i === start;
-    const tail = i + len === end;
-    if (hit.category === 'BUSINESS') {
-      out += hit.kana;
-    } else if (head) {
-      out += hit.kana + ')';
-    } else if (tail) {
-      out += '(' + hit.kana;
-    } else {
-      out += '(' + hit.kana + ')';
-    }
-    i += len;
-    bufStart = i;
-    afterAbbrev = true;
+    out += appendText(cps, bufStart, end, afterAbbrev, false, ext);
+    return out;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_ZENGIN_ACCOUNT_NAME, [s, ext]);
   }
-  out += appendText(cps, bufStart, end, afterAbbrev, false, ext);
-  return out;
 }
 
 function matches(cps: readonly number[], at: number, end: number, word: string): boolean {

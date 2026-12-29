@@ -25,3 +25,25 @@ const (
 	// CodeNoBusinessDayInLimit は「3,700 日探しても営業日がありません」。
 	CodeNoBusinessDayInLimit = "HK-CAL-0010"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookCalendarNormalize              = "calendar|HK-CAL-0001=0 HK-CAL-0004=0"
+	lookCalendarIsBusinessDay          = "date,calendar|HK-CAL-0001=1 HK-CAL-0004=1 HK-COM-0002=0 HK-DATE-0001=0"
+	lookCalendarClosedReason           = "date,calendar|HK-CAL-0001=1 HK-CAL-0003=1 HK-CAL-0006=1 HK-COM-0002=0 HK-DATE-0001=0"
+	lookCalendarNextBusinessDay        = "date,calendar|HK-CAL-0001=1 HK-CAL-0003=1 HK-CAL-0004=1 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0"
+	lookCalendarPrevBusinessDay        = "date,calendar|HK-CAL-0001=1 HK-CAL-0003=1 HK-CAL-0004=1 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0"
+	lookCalendarAddBusinessDays        = "date,n=,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-COM-0002=0 HK-DATE-0001=0.1 HK-DATE-0002=0"
+	lookCalendarAdjust                 = "date,mode=,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-COM-0001=1 HK-COM-0002=0 HK-DATE-0001=0"
+	lookCalendarCountBusinessDays      = "from,to,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-COM-0002=0.1 HK-DATE-0001=0.1"
+	lookCalendarListBusinessDays       = "from,to,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-CALC-0009=0.1 HK-COM-0002=0.1 HK-DATE-0001=0"
+	lookCalendarListClosedDays         = "from,to,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-CALC-0009=0.1 HK-COM-0002=0.1 HK-DATE-0001=0"
+	lookCalendarBusinessDaysInMonth    = "year=,month=,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-CALC-0003=1 HK-DATE-0011=0"
+	lookCalendarNthBusinessDay         = "year=,month=,n=,calendar|HK-CAL-0001=3 HK-CAL-0003=3 HK-CAL-0004=3 HK-CALC-0003=1 HK-DATE-0010=2 HK-DATE-0011=0 HK-DATE-0012=2"
+	lookCalendarLastBusinessDay        = "year=,month=,calendar|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-CALC-0003=1 HK-DATE-0011=0"
+	lookCalendarAddBusinessMinutes     = "datetime,minutes=,hours,calendar|HK-CAL-0001=3 HK-CAL-0003=3 HK-CAL-0007=2 HK-CAL-0008=0 HK-CAL-0009=1 HK-CALC-0001=0 HK-DATE-0001=1"
+	lookCalendarBusinessMinutesBetween = "from,to,hours,calendar|HK-CAL-0001=3 HK-CAL-0003=3 HK-CAL-0007=2 HK-CAL-0008=0.1 HK-CALC-0001=0.1"
+	lookHolidaysListYear               = "year=|HK-DATE-0001=0"
+	lookHolidaysListRange              = "from,to|HK-COM-0002=0.1 HK-DATE-0001=0.1"
+	lookHolidaysNextHoliday            = "date|HK-COM-0002=0 HK-DATE-0001=0"
+)

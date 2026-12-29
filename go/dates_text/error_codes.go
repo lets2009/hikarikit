@@ -11,3 +11,12 @@ const (
 	// CodeUnclosedQuote は「表示形式の引用符が閉じていません」。
 	CodeUnclosedQuote = "HK-DTEXT-0003"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookTextParseDate       = "text|HK-COM-0002=0 HK-DTEXT-0001=0"
+	lookTextFormatDate      = "date,pattern|HK-COM-0002=0 HK-DATE-0003=0"
+	lookTextFormatRange     = "from,to,style=|HK-CALC-0007=0.1 HK-COM-0001=2 HK-COM-0002=0.1 HK-DATE-0003=0.1"
+	lookTextParseYearMonth  = "text|HK-DTEXT-0001=0"
+	lookTextFormatYearMonth = "ym,style=|HK-CALC-0002=0 HK-COM-0001=1"
+)

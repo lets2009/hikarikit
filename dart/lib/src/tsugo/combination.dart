@@ -1,5 +1,6 @@
 import 'hikarikit_tsugo_exception.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は docs/tsugo.md。
 ///
@@ -17,6 +18,15 @@ class Combination {
   /// [amounts]（金額の並び）から、合計が [target]（± 許容）になる組み合わせを 1 つ探し、件番号（1 始まり・昇順）を返す。
   /// 見つからなければ空。spec が不正、金額が 0〜10^15 の外のときは [HikariKitTsugoException]。
   static List<int> find(List<int> amounts, int target, [String spec = '']) {
+    try {
+      return _origFind(amounts, target, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, TsugoErrorLook.combinationFind, [amounts, target, spec]);
+      rethrow;
+    }
+  }
+
+  static List<int> _origFind(List<int> amounts, int target, [String spec = '']) {
     var mx = 5;
     var tol = 0;
     var limit = 1000000;

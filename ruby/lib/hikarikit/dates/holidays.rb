@@ -43,17 +43,23 @@ module HikariKit
           return '休日' if date >= LAW_2007 || !date.sunday?
         end
         nil
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_HOLIDAYS_NAME_OF, [date])
+        raise
       end
 
       # 祝日・休日なら true。範囲外は DateError（:range）。
       def holiday?(date)
         !name_of(date).nil?
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_HOLIDAYS_IS_HOLIDAY, [date])
+        raise
       end
 
       def check_range(date)
         return unless date.year < MIN_YEAR || date.year > MAX_YEAR
 
-        raise DateError.new(:range, "祝日は #{MIN_YEAR}〜#{MAX_YEAR} 年だけ扱えます: #{date}", error_code: ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE)
+        raise DateError.new(:range, "祝日は #{MIN_YEAR}〜#{MAX_YEAR} 年だけ扱えます", error_code: ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE)
       end
 
       # その月の第 n 月曜日の日

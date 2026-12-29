@@ -50,3 +50,23 @@ abstract final class TimeErrorCodes {
   /// 日時が範囲の外です
   static const String datetimeOutOfRange = 'HK-TIME-0016';
 }
+
+/// エラーの文に足す引数の指定（内部用。公開しない。lib/hikarikit.dart の export で hide する。com_error_detail.dart の lookAt に渡す）
+abstract final class TimeErrorLook {
+  static const String clockParse = 'text|HK-TIME-0004=0';
+  static const String clockFormat = 'time,style=|HK-COM-0001=1 HK-TIME-0001=0';
+  static const String clockToMinutes = 'time|HK-TIME-0001=0';
+  static const String clockFromMinutes = 'minutes|HK-COM-0005=0 HK-TIME-0009=0';
+  static const String clockDiffMinutes = 'from,to,overnight=|HK-TIME-0001=0.1';
+  static const String clockAddMinutes = 'time,minutes|HK-COM-0005=1 HK-TIME-0001=0 HK-TIME-0009=1 HK-TIME-0010=1';
+  static const String clockOverlapMinutes = 'a_from,a_to,b_from,b_to|HK-TIME-0001=0.1.2.3';
+  static const String durationParse = 'text|HK-TIME-0004=0';
+  static const String durationFormat = 'minutes,style=|HK-COM-0001=1 HK-COM-0005=0 HK-TIME-0012=0';
+  static const String durationToDecimal = 'minutes,digits=,mode=|HK-COM-0001=2 HK-COM-0005=0 HK-TIME-0007=1 HK-TIME-0012=0';
+  static const String durationFromDecimal = 'text,mode=|HK-COM-0001=1 HK-TIME-0004=0 HK-TIME-0012=0';
+  static const String durationHmsToSeconds = 'text|HK-TIME-0004=0';
+  static const String durationSecondsToHms = 'seconds|HK-COM-0005=0 HK-TIME-0012=0';
+  static const String durationRoundMinutes = 'minutes,unit=,mode=|HK-COM-0001=2 HK-COM-0005=0 HK-TIME-0008=1 HK-TIME-0012=0';
+  static const String datetimeAddMinutes = 'datetime,minutes|HK-COM-0005=1 HK-TIME-0010=1 HK-TIME-0014=0';
+  static const String datetimeDiffMinutes = 'from,to|HK-TIME-0014=0.1';
+}

@@ -13,6 +13,7 @@ import '../text/kana.dart';
 import 'migrate_core.dart';
 import 'value.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 typedef _KFn = String Function(String t, List<Object> p);
 
@@ -257,13 +258,31 @@ List<(int, String, List<int>)> _prepLimits(List<List<String>> limits) {
 /// 変換の種類・定義の表による値・列・表の一括変換（関数 id `migrate.convert.*`）。
 abstract final class MigrateConvert {
   /// 値を 1 つ、名前で選んだ変換にかける
-  static String value(String text, String kind, List<String> params) => convertValue(text, kind, params);
+  static String value(String text, String kind, List<String> params) {
+    try {
+      return _origValue(text, kind, params);
+    } catch (lookErr) {
+      lookAt(lookErr, MigrateErrorLook.convertValue, [text, kind, params]);
+      rethrow;
+    }
+  }
+
+  static String _origValue(String text, String kind, List<String> params) => convertValue(text, kind, params);
 
   /// 変換の種類の一覧
   static List<String> kinds() => kindNames();
 
   /// 表を、定義（新しい列 ← 元の列・種類・引数）で一括変換する
   static List<List<String>> apply(List<List<String>> table, List<List<String>> defs, String options) {
+    try {
+      return _origApply(table, defs, options);
+    } catch (lookErr) {
+      lookAt(lookErr, MigrateErrorLook.convertApply, [null, defs, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origApply(List<List<String>> table, List<List<String>> defs, String options) {
     final (header, onError) = _convOpts(options);
     final rules = _prepDefs(defs, width(table));
     return _convertTable(table, rules, header, onError, null);
@@ -271,12 +290,30 @@ abstract final class MigrateConvert {
 
   /// 変換の定義の誤りを調べる
   static int checkDefs(List<List<String>> defs, int ncols) {
+    try {
+      return _origCheckDefs(defs, ncols);
+    } catch (lookErr) {
+      lookAt(lookErr, MigrateErrorLook.convertCheckDefs, [defs, ncols]);
+      rethrow;
+    }
+  }
+
+  static int _origCheckDefs(List<List<String>> defs, int ncols) {
     if (ncols < 0) throw invalid(null, '不正な値です', MigrateErrorCodes.badArgument);
     return _prepDefs(defs, ncols).length;
   }
 
   /// 変換で誤りになったセルの一覧（移行の報告書の材料）
   static List<List<String>> errors(List<List<String>> table, List<List<String>> defs, String options) {
+    try {
+      return _origErrors(table, defs, options);
+    } catch (lookErr) {
+      lookAt(lookErr, MigrateErrorLook.convertErrors, [table, defs, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origErrors(List<List<String>> table, List<List<String>> defs, String options) {
     final (header, _) = _convOpts(options);
     final rules = _prepDefs(defs, width(table));
     final errs = <List<String>>[];
@@ -286,6 +323,16 @@ abstract final class MigrateConvert {
 
   /// 表の 1 列だけを変換する
   static List<List<String>> applyColumn(
+      List<List<String>> table, int col, String kind, List<String> params, String options) {
+    try {
+      return _origApplyColumn(table, col, kind, params, options);
+    } catch (lookErr) {
+      lookAt(lookErr, MigrateErrorLook.convertApplyColumn, [null, col, kind, params, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origApplyColumn(
       List<List<String>> table, int col, String kind, List<String> params, String options) {
     final (header, onError) = _convOpts(options);
     needCol(col);
@@ -317,6 +364,15 @@ abstract final class MigrateConvert {
 
   /// 桁あふれ・文字数あふれのセルを探す
   static List<List<String>> findOverflow(List<List<String>> table, List<List<String>> limits, String options) {
+    try {
+      return _origFindOverflow(table, limits, options);
+    } catch (lookErr) {
+      lookAt(lookErr, MigrateErrorLook.convertFindOverflow, [null, limits, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origFindOverflow(List<List<String>> table, List<List<String>> limits, String options) {
     final o = parseOpts(options, const ['header']);
     final header = optInt(o, 'header', 0, 1, 0);
     final lim = _prepLimits(limits);

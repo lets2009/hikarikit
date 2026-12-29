@@ -11,6 +11,8 @@ use MileageTechno\HikariKit\Migrate\Core;
 use MileageTechno\HikariKit\Number\CheckDigits;
 use MileageTechno\HikariKit\Number\PhoneNumbers;
 use MileageTechno\HikariKit\Validate\ErrorCodes as ValidateErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Validate\ErrorCodes as LookCodes;
 
 /**
  * 検査の種類（規則）の一覧と、理由の番号・日本語、値 1 つの検査（関数 id `validate.rule.*`）。
@@ -364,22 +366,26 @@ final class RuleCheck
      */
     public static function checkValue(string $text, string $kind, array $params): int
     {
-        $p = self::normRuleParams($kind, $params);
-        if ($kind === 'required') {
-            return Core::strip($text) === '' ? 101 : 0;
-        }
-        if (Core::strip($text) === '') {
-            return 0;
-        }
         try {
-            $ok = self::runRule($kind, $text, $p);
-        } catch (\Throwable $e) {
-            if (!Core::isCatch($e)) {
-                throw $e;
+            $p = self::normRuleParams($kind, $params);
+            if ($kind === 'required') {
+                return Core::strip($text) === '' ? 101 : 0;
             }
-            $ok = false;
+            if (Core::strip($text) === '') {
+                return 0;
+            }
+            try {
+                $ok = self::runRule($kind, $text, $p);
+            } catch (\Throwable $e) {
+                if (!Core::isCatch($e)) {
+                    throw $e;
+                }
+                $ok = false;
+            }
+            return $ok ? 0 : self::rules()[$kind][1];
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_RULE_CHECK_VALUE, [$text, $kind, $params]);
         }
-        return $ok ? 0 : self::rules()[$kind][1];
     }
 
     /**
@@ -389,7 +395,11 @@ final class RuleCheck
      */
     public static function checkRules(array $rules): int
     {
-        self::prepRules($rules);
-        return count($rules);
+        try {
+            self::prepRules($rules);
+            return count($rules);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_RULE_CHECK_RULES, [$rules]);
+        }
     }
 }

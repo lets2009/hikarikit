@@ -266,61 +266,85 @@ Namespace MileageTechno.HikariKit.ReconcileTotals
 
         ''' <summary>列のハッシュ（行の順によらない）</summary>
         Public Shared Function ColumnHash(table As IList(Of String()), col As Integer, options As String) As String
-            MigrateCore.NeedCol(col)
-            Dim h, t, n As Boolean
-            ColOpts(options, h, t, n)
-            Dim vals As List(Of String) = ColNorm(MigrateCore.DataRows(table, h), col, t, n)
-            Dim ds As New List(Of Byte())()
-            For Each v As String In vals
-                ds.Add(CellDigest(v))
-            Next
-            Return SetHash(ds)
+            Try
+                MigrateCore.NeedCol(col)
+                Dim h, t, n As Boolean
+                ColOpts(options, h, t, n)
+                Dim vals As List(Of String) = ColNorm(MigrateCore.DataRows(table, h), col, t, n)
+                Dim ds As New List(Of Byte())()
+                For Each v As String In vals
+                    ds.Add(CellDigest(v))
+                Next
+                Return SetHash(ds)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReconcileTotalsErrorCodes.LookTotalColumnHash, New Object() {table, col, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>列のハッシュ（行の順を含む）</summary>
         Public Shared Function ColumnHashOrdered(table As IList(Of String()), col As Integer, options As String) As String
-            MigrateCore.NeedCol(col)
-            Dim h, t, n As Boolean
-            ColOpts(options, h, t, n)
-            Dim vals As List(Of String) = ColNorm(MigrateCore.DataRows(table, h), col, t, n)
-            Dim ds As New List(Of Byte())()
-            For Each v As String In vals
-                ds.Add(CellDigest(v))
-            Next
-            Return OrderedHash(ds)
+            Try
+                MigrateCore.NeedCol(col)
+                Dim h, t, n As Boolean
+                ColOpts(options, h, t, n)
+                Dim vals As List(Of String) = ColNorm(MigrateCore.DataRows(table, h), col, t, n)
+                Dim ds As New List(Of Byte())()
+                For Each v As String In vals
+                    ds.Add(CellDigest(v))
+                Next
+                Return OrderedHash(ds)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReconcileTotalsErrorCodes.LookTotalColumnHashOrdered, New Object() {table, col, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>1 行のハッシュ</summary>
         Public Shared Function RowHash(cells As IList(Of String), options As String) As String
-            Dim o As Spec = MigrateCore.ParseOpts(options, New String() {"trim", "num"})
-            Dim t As Boolean = MigrateCore.OptInt(o, "trim", 0, 1, 0) <> 0
-            Dim num As List(Of Integer) = If(MigrateCore.OptCols(o, "num", MigrateCore.MaxCols), New List(Of Integer)())
-            If cells.Count > MigrateCore.MaxCols Then Throw Fail.Range("範囲の外です", ReconcileTotalsErrorCodes.RowTooWide)
-            Dim row As String() = New String(cells.Count - 1) {}
-            cells.CopyTo(row, 0)
-            Return Hex(RowDigest(RowCells(row, Nothing, row.Length, t, num, 1)), 16)
+            Try
+                Dim o As Spec = MigrateCore.ParseOpts(options, New String() {"trim", "num"})
+                Dim t As Boolean = MigrateCore.OptInt(o, "trim", 0, 1, 0) <> 0
+                Dim num As List(Of Integer) = If(MigrateCore.OptCols(o, "num", MigrateCore.MaxCols), New List(Of Integer)())
+                If cells.Count > MigrateCore.MaxCols Then Throw Fail.Range("範囲の外です", ReconcileTotalsErrorCodes.RowTooWide)
+                Dim row As String() = New String(cells.Count - 1) {}
+                cells.CopyTo(row, 0)
+                Return Hex(RowDigest(RowCells(row, Nothing, row.Length, t, num, 1)), 16)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReconcileTotalsErrorCodes.LookTotalRowHash, New Object() {cells, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>表のハッシュ（行の順によらない）</summary>
         Public Shared Function TableHash(table As IList(Of String()), options As String) As String
-            Dim o As RowOpts = ReadRowOpts(options, RowAllowed)
-            Return SetHash(Digests(table, o.Header, o.Trim, o.Num, o.Cols))
+            Try
+                Dim o As RowOpts = ReadRowOpts(options, RowAllowed)
+                Return SetHash(Digests(table, o.Header, o.Trim, o.Num, o.Cols))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReconcileTotalsErrorCodes.LookTotalTableHash, New Object() {table, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>表のハッシュ（行の順を含む）</summary>
         Public Shared Function TableHashOrdered(table As IList(Of String()), options As String) As String
-            Dim o As RowOpts = ReadRowOpts(options, RowAllowed)
-            Return OrderedHash(Digests(table, o.Header, o.Trim, o.Num, o.Cols))
+            Try
+                Dim o As RowOpts = ReadRowOpts(options, RowAllowed)
+                Return OrderedHash(Digests(table, o.Header, o.Trim, o.Num, o.Cols))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReconcileTotalsErrorCodes.LookTotalTableHashOrdered, New Object() {table, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>列の合計（小数も正確に）</summary>
         Public Shared Function ColumnSum(table As IList(Of String()), col As Integer, options As String) As String
-            MigrateCore.NeedCol(col)
-            Dim o As Spec = MigrateCore.ParseOpts(options, New String() {"header", "blank"})
-            Dim h As Boolean = MigrateCore.OptInt(o, "header", 0, 1, 0) <> 0
-            Dim b As Integer = CInt(MigrateCore.OptInt(o, "blank", 0, 1, 0))
-            Dim t As DecNum = MigrateCore.SumScaled(ReadColNums(MigrateCore.DataRows(table, h), col, b))
-            Return MigrateCore.FmtDec(t.V, t.S)
+            Try
+                MigrateCore.NeedCol(col)
+                Dim o As Spec = MigrateCore.ParseOpts(options, New String() {"header", "blank"})
+                Dim h As Boolean = MigrateCore.OptInt(o, "header", 0, 1, 0) <> 0
+                Dim b As Integer = CInt(MigrateCore.OptInt(o, "blank", 0, 1, 0))
+                Dim t As DecNum = MigrateCore.SumScaled(ReadColNums(MigrateCore.DataRows(table, h), col, b))
+                Return MigrateCore.FmtDec(t.V, t.S)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReconcileTotalsErrorCodes.LookTotalColumnSum, New Object() {table, col, options})
+                Throw
+            End Try
         End Function
 
         Private NotInheritable Class TotGroup
@@ -330,141 +354,153 @@ Namespace MileageTechno.HikariKit.ReconcileTotals
 
         ''' <summary>キーごとの件数と合計（キー|件数|合計。キーの順）</summary>
         Public Shared Function GroupTotals(table As IList(Of String()), kcol As Integer, vcol As Integer, options As String) As List(Of String())
-            MigrateCore.NeedCol(kcol)
-            MigrateCore.NeedCol(vcol)
-            Dim o As Spec = MigrateCore.ParseOpts(options, New String() {"header", "trim"})
-            Dim h As Boolean = MigrateCore.OptInt(o, "header", 0, 1, 0) <> 0
-            Dim tr As Boolean = MigrateCore.OptInt(o, "trim", 0, 1, 0) <> 0
-            Dim rows As List(Of NumberedRow) = MigrateCore.DataRows(table, h)
-            Dim groups As New Dictionary(Of String, TotGroup)(StringComparer.Ordinal)
-            Dim sc As Integer = 0
-            For Each r As NumberedRow In rows
-                Dim k As String = MigrateCore.Cell(r.Row, kcol)
-                If tr Then k = MigrateCore.Strip(k)
-                Dim g As TotGroup = Nothing
-                If Not groups.TryGetValue(k, g) Then
-                    g = New TotGroup()
-                    groups(k) = g
-                End If
-                g.Count += 1
-                Dim c As String = MigrateCore.Cell(r.Row, vcol)
-                If MigrateCore.Strip(c).Length <> 0 Then
-                    Dim v As DecNum
-                    Try
-                        v = MigrateCore.ReadNumber(c, 0)
-                    Catch e As Exception When MigrateCore.IsCaught(e)
-                        Throw MigrateCore.At(e, S(r.Index))
-                    End Try
-                    g.Vals.Add(v)
-                    If v.S > sc Then sc = v.S
-                End If
-            Next
-            If sc > MigrateCore.MaxScaleSum Then Throw Fail.Range("範囲の外です", MigrateErrorCodes.ScaleTooLarge)
-            Dim output As New List(Of String())()
-            For Each k As String In MigrateCore.SortedCp(groups.Keys)
-                Dim g As TotGroup = groups(k)
-                Dim vs As New List(Of DecNum)(g.Vals)
-                vs.Add(New DecNum(BigInteger.Zero, sc))
-                Dim tot As DecNum = MigrateCore.SumScaled(vs)
-                output.Add(New String() {k, S(g.Count), MigrateCore.FmtDec(tot.V, sc)})
-            Next
-            Return output
+            Try
+                MigrateCore.NeedCol(kcol)
+                MigrateCore.NeedCol(vcol)
+                Dim o As Spec = MigrateCore.ParseOpts(options, New String() {"header", "trim"})
+                Dim h As Boolean = MigrateCore.OptInt(o, "header", 0, 1, 0) <> 0
+                Dim tr As Boolean = MigrateCore.OptInt(o, "trim", 0, 1, 0) <> 0
+                Dim rows As List(Of NumberedRow) = MigrateCore.DataRows(table, h)
+                Dim groups As New Dictionary(Of String, TotGroup)(StringComparer.Ordinal)
+                Dim sc As Integer = 0
+                For Each r As NumberedRow In rows
+                    Dim k As String = MigrateCore.Cell(r.Row, kcol)
+                    If tr Then k = MigrateCore.Strip(k)
+                    Dim g As TotGroup = Nothing
+                    If Not groups.TryGetValue(k, g) Then
+                        g = New TotGroup()
+                        groups(k) = g
+                    End If
+                    g.Count += 1
+                    Dim c As String = MigrateCore.Cell(r.Row, vcol)
+                    If MigrateCore.Strip(c).Length <> 0 Then
+                        Dim v As DecNum
+                        Try
+                            v = MigrateCore.ReadNumber(c, 0)
+                        Catch e As Exception When MigrateCore.IsCaught(e)
+                            Throw MigrateCore.At(e, S(r.Index))
+                        End Try
+                        g.Vals.Add(v)
+                        If v.S > sc Then sc = v.S
+                    End If
+                Next
+                If sc > MigrateCore.MaxScaleSum Then Throw Fail.Range("範囲の外です", MigrateErrorCodes.ScaleTooLarge)
+                Dim output As New List(Of String())()
+                For Each k As String In MigrateCore.SortedCp(groups.Keys)
+                    Dim g As TotGroup = groups(k)
+                    Dim vs As New List(Of DecNum)(g.Vals)
+                    vs.Add(New DecNum(BigInteger.Zero, sc))
+                    Dim tot As DecNum = MigrateCore.SumScaled(vs)
+                    output.Add(New String() {k, S(g.Count), MigrateCore.FmtDec(tot.V, sc)})
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReconcileTotalsErrorCodes.LookTotalGroupTotals, New Object() {table, kcol, vcol, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>コントロールトータル（件数・合計・ハッシュ）を出す。列|種類|値</summary>
         Public Shared Function ControlTotals(table As IList(Of String()), spec As String, options As String) As List(Of String())
-            Dim tk As String = Nothing
-            Dim items As List(Of CtItem) = ParseCtSpec(spec, tk)
-            Dim ro As RowOpts = ReadRowOpts(options, New String() {"header", "trim", "num"})
-            Dim rows As List(Of NumberedRow) = MigrateCore.DataRows(table, ro.Header)
-            Dim output As New List(Of String())()
-            output.Add(New String() {"0", "rows", S(rows.Count)})
-            For Each it As CtItem In items
-                Dim col As Integer = it.Col
-                Dim k As String = it.Kind
-                If k = "sum" Then
-                    Dim ts As DecNum = MigrateCore.SumScaled(ReadColNums(rows, col, 0))
-                    output.Add(New String() {S(col), k, MigrateCore.FmtDec(ts.V, ts.S)})
-                    Continue For
+            Try
+                Dim tk As String = Nothing
+                Dim items As List(Of CtItem) = ParseCtSpec(spec, tk)
+                Dim ro As RowOpts = ReadRowOpts(options, New String() {"header", "trim", "num"})
+                Dim rows As List(Of NumberedRow) = MigrateCore.DataRows(table, ro.Header)
+                Dim output As New List(Of String())()
+                output.Add(New String() {"0", "rows", S(rows.Count)})
+                For Each it As CtItem In items
+                    Dim col As Integer = it.Col
+                    Dim k As String = it.Kind
+                    If k = "sum" Then
+                        Dim ts As DecNum = MigrateCore.SumScaled(ReadColNums(rows, col, 0))
+                        output.Add(New String() {S(col), k, MigrateCore.FmtDec(ts.V, ts.S)})
+                        Continue For
+                    End If
+                    Dim vals As List(Of String) = ColNorm(rows, col, ro.Trim, ro.Num.Contains(col))
+                    If k = "hash" OrElse k = "ordhash" Then
+                        Dim ds As New List(Of Byte())()
+                        For Each v As String In vals
+                            ds.Add(CellDigest(v))
+                        Next
+                        output.Add(New String() {S(col), k, If(k = "hash", SetHash(ds), OrderedHash(ds))})
+                    ElseIf k = "nonblank" OrElse k = "blank" Then
+                        Dim n As Integer = 0
+                        For Each v As String In vals
+                            If (MigrateCore.Strip(v).Length <> 0) = (k = "nonblank") Then n += 1
+                        Next
+                        output.Add(New String() {S(col), k, S(n)})
+                    Else
+                        Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
+                        For Each v As String In vals
+                            If MigrateCore.Strip(v).Length <> 0 Then seen.Add(v)
+                        Next
+                        output.Add(New String() {S(col), k, S(seen.Count)})
+                    End If
+                Next
+                If tk IsNot Nothing Then
+                    Dim ds As List(Of Byte()) = Digests(table, ro.Header, ro.Trim, ro.Num, Nothing)
+                    output.Add(New String() {"0", "table" & tk, If(tk = "hash", SetHash(ds), OrderedHash(ds))})
                 End If
-                Dim vals As List(Of String) = ColNorm(rows, col, ro.Trim, ro.Num.Contains(col))
-                If k = "hash" OrElse k = "ordhash" Then
-                    Dim ds As New List(Of Byte())()
-                    For Each v As String In vals
-                        ds.Add(CellDigest(v))
-                    Next
-                    output.Add(New String() {S(col), k, If(k = "hash", SetHash(ds), OrderedHash(ds))})
-                ElseIf k = "nonblank" OrElse k = "blank" Then
-                    Dim n As Integer = 0
-                    For Each v As String In vals
-                        If (MigrateCore.Strip(v).Length <> 0) = (k = "nonblank") Then n += 1
-                    Next
-                    output.Add(New String() {S(col), k, S(n)})
-                Else
-                    Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
-                    For Each v As String In vals
-                        If MigrateCore.Strip(v).Length <> 0 Then seen.Add(v)
-                    Next
-                    output.Add(New String() {S(col), k, S(seen.Count)})
-                End If
-            Next
-            If tk IsNot Nothing Then
-                Dim ds As List(Of Byte()) = Digests(table, ro.Header, ro.Trim, ro.Num, Nothing)
-                output.Add(New String() {"0", "table" & tk, If(tk = "hash", SetHash(ds), OrderedHash(ds))})
-            End If
-            Return output
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReconcileTotalsErrorCodes.LookTotalControlTotals, New Object() {table, spec, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>移行の前後のコントロールトータルを突き合わせる（列|種類|前|後|判定）。表は 列|種類|値 の 3 列</summary>
         Public Shared Function CompareTotals(a As IList(Of String()), b As IList(Of String())) As List(Of String())
-            Dim all As New List(Of String())(a)
-            all.AddRange(b)
-            For Each r As String() In all
-                If r.Length <> 3 Then Throw Fail.Shape()
-            Next
-            For Each r As String() In all
-                If Not MigrateCore.IsDig(r(0)) Then Throw Fail.Invalid(Nothing, "不正な値です", ReconcileTotalsErrorCodes.BadTotalColumn)
-            Next
-            Dim da As New Dictionary(Of String, String)(StringComparer.Ordinal)
-            Dim db As New Dictionary(Of String, String)(StringComparer.Ordinal)
-            Dim keys As New Dictionary(Of String, TotKey)(StringComparer.Ordinal)
-            For Each r As String() In a
-                Dim k As TotKey = MakeKey(r)
-                da(k.Id) = r(2)
-                keys(k.Id) = k
-            Next
-            For Each r As String() In b
-                Dim k As TotKey = MakeKey(r)
-                db(k.Id) = r(2)
-                keys(k.Id) = k
-            Next
-            Dim sorted As New List(Of TotKey)(keys.Values)
-            sorted.Sort(AddressOf CompareTotKeys)
-            Dim output As New List(Of String())()
-            For Each k As TotKey In sorted
-                Dim x As String = Nothing
-                Dim y As String = Nothing
-                Dim ina As Boolean = da.TryGetValue(k.Id, x)
-                Dim inb As Boolean = db.TryGetValue(k.Id, y)
-                Dim cs As String = k.Col.ToString(CultureInfo.InvariantCulture)
-                If ina AndAlso inb Then
-                    y = db(k.Id)
-                    Dim same As Boolean = x = y
-                    If Not same AndAlso k.Kind = "sum" Then
-                        Try
-                            same = MigrateCore.DecCmp(MigrateCore.ReadNumber(x), MigrateCore.ReadNumber(y)) = 0
-                        Catch e As Exception When MigrateCore.IsCaught(e)
-                            same = False
-                        End Try
+            Try
+                Dim all As New List(Of String())(a)
+                all.AddRange(b)
+                For Each r As String() In all
+                    If r.Length <> 3 Then Throw Fail.Shape()
+                Next
+                For Each r As String() In all
+                    If Not MigrateCore.IsDig(r(0)) Then Throw Fail.Invalid(Nothing, "不正な値です", ReconcileTotalsErrorCodes.BadTotalColumn)
+                Next
+                Dim da As New Dictionary(Of String, String)(StringComparer.Ordinal)
+                Dim db As New Dictionary(Of String, String)(StringComparer.Ordinal)
+                Dim keys As New Dictionary(Of String, TotKey)(StringComparer.Ordinal)
+                For Each r As String() In a
+                    Dim k As TotKey = MakeKey(r)
+                    da(k.Id) = r(2)
+                    keys(k.Id) = k
+                Next
+                For Each r As String() In b
+                    Dim k As TotKey = MakeKey(r)
+                    db(k.Id) = r(2)
+                    keys(k.Id) = k
+                Next
+                Dim sorted As New List(Of TotKey)(keys.Values)
+                sorted.Sort(AddressOf CompareTotKeys)
+                Dim output As New List(Of String())()
+                For Each k As TotKey In sorted
+                    Dim x As String = Nothing
+                    Dim y As String = Nothing
+                    Dim ina As Boolean = da.TryGetValue(k.Id, x)
+                    Dim inb As Boolean = db.TryGetValue(k.Id, y)
+                    Dim cs As String = k.Col.ToString(CultureInfo.InvariantCulture)
+                    If ina AndAlso inb Then
+                        y = db(k.Id)
+                        Dim same As Boolean = x = y
+                        If Not same AndAlso k.Kind = "sum" Then
+                            Try
+                                same = MigrateCore.DecCmp(MigrateCore.ReadNumber(x), MigrateCore.ReadNumber(y)) = 0
+                            Catch e As Exception When MigrateCore.IsCaught(e)
+                                same = False
+                            End Try
+                        End If
+                        output.Add(New String() {cs, k.Kind, x, y, If(same, "OK", "NG")})
+                    ElseIf ina Then
+                        output.Add(New String() {cs, k.Kind, x, "", "前のみ"})
+                    Else
+                        output.Add(New String() {cs, k.Kind, "", db(k.Id), "後のみ"})
                     End If
-                    output.Add(New String() {cs, k.Kind, x, y, If(same, "OK", "NG")})
-                ElseIf ina Then
-                    output.Add(New String() {cs, k.Kind, x, "", "前のみ"})
-                Else
-                    output.Add(New String() {cs, k.Kind, "", db(k.Id), "後のみ"})
-                End If
-            Next
-            Return output
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReconcileTotalsErrorCodes.LookTotalCompareTotals, New Object() {a, b})
+                Throw
+            End Try
         End Function
 
         Private NotInheritable Class HashRow
@@ -486,77 +522,85 @@ Namespace MileageTechno.HikariKit.ReconcileTotals
 
         ''' <summary>移行の前後で、相手のない行を特定する（前後|行|ハッシュ）</summary>
         Public Shared Function UnmatchedRows(before As IList(Of String()), after As IList(Of String()), options As String) As List(Of String())
-            Dim o As Spec = MigrateCore.ParseOpts(options, New String() {"header", "trim", "num", "cols", "cols_b"})
-            Dim h As Boolean = MigrateCore.OptInt(o, "header", 0, 1, 0) <> 0
-            Dim t As Boolean = MigrateCore.OptInt(o, "trim", 0, 1, 0) <> 0
-            Dim num As List(Of Integer) = If(MigrateCore.OptCols(o, "num", MigrateCore.MaxCols), New List(Of Integer)())
-            Dim ca As List(Of Integer) = MigrateCore.OptCols(o, "cols", MigrateCore.MaxCols)
-            Dim cb As List(Of Integer) = If(MigrateCore.OptCols(o, "cols_b", MigrateCore.MaxCols), ca)
-            Dim da As List(Of HashRow) = RowHashes(before, h, ca, t, num)
-            Dim db As List(Of HashRow) = RowHashes(after, h, cb, t, num)
-            Dim cmp As Comparison(Of HashRow) =
-                Function(p As HashRow, q As HashRow) As Integer
-                    Dim c As Integer = String.CompareOrdinal(p.Hex, q.Hex)
-                    Return If(c <> 0, c, p.I.CompareTo(q.I))
-                End Function
-            da.Sort(cmp)
-            db.Sort(cmp)
-            Dim i As Integer = 0
-            Dim j As Integer = 0
-            Dim ua As New List(Of HashRow)()
-            Dim ub As New List(Of HashRow)()
-            While i < da.Count AndAlso j < db.Count
-                Dim c As Integer = String.CompareOrdinal(da(i).Hex, db(j).Hex)
-                If c = 0 Then
-                    i += 1
-                    j += 1
-                ElseIf c < 0 Then
+            Try
+                Dim o As Spec = MigrateCore.ParseOpts(options, New String() {"header", "trim", "num", "cols", "cols_b"})
+                Dim h As Boolean = MigrateCore.OptInt(o, "header", 0, 1, 0) <> 0
+                Dim t As Boolean = MigrateCore.OptInt(o, "trim", 0, 1, 0) <> 0
+                Dim num As List(Of Integer) = If(MigrateCore.OptCols(o, "num", MigrateCore.MaxCols), New List(Of Integer)())
+                Dim ca As List(Of Integer) = MigrateCore.OptCols(o, "cols", MigrateCore.MaxCols)
+                Dim cb As List(Of Integer) = If(MigrateCore.OptCols(o, "cols_b", MigrateCore.MaxCols), ca)
+                Dim da As List(Of HashRow) = RowHashes(before, h, ca, t, num)
+                Dim db As List(Of HashRow) = RowHashes(after, h, cb, t, num)
+                Dim cmp As Comparison(Of HashRow) =
+                    Function(p As HashRow, q As HashRow) As Integer
+                        Dim c As Integer = String.CompareOrdinal(p.Hex, q.Hex)
+                        Return If(c <> 0, c, p.I.CompareTo(q.I))
+                    End Function
+                da.Sort(cmp)
+                db.Sort(cmp)
+                Dim i As Integer = 0
+                Dim j As Integer = 0
+                Dim ua As New List(Of HashRow)()
+                Dim ub As New List(Of HashRow)()
+                While i < da.Count AndAlso j < db.Count
+                    Dim c As Integer = String.CompareOrdinal(da(i).Hex, db(j).Hex)
+                    If c = 0 Then
+                        i += 1
+                        j += 1
+                    ElseIf c < 0 Then
+                        ua.Add(da(i))
+                        i += 1
+                    Else
+                        ub.Add(db(j))
+                        j += 1
+                    End If
+                End While
+                While i < da.Count
                     ua.Add(da(i))
                     i += 1
-                Else
+                End While
+                While j < db.Count
                     ub.Add(db(j))
                     j += 1
-                End If
-            End While
-            While i < da.Count
-                ua.Add(da(i))
-                i += 1
-            End While
-            While j < db.Count
-                ub.Add(db(j))
-                j += 1
-            End While
-            ua.Sort(Function(p As HashRow, q As HashRow) p.I.CompareTo(q.I))
-            ub.Sort(Function(p As HashRow, q As HashRow) p.I.CompareTo(q.I))
-            Dim output As New List(Of String())()
-            For Each r As HashRow In ua
-                output.Add(New String() {"前", S(r.I), r.Hex})
-            Next
-            For Each r As HashRow In ub
-                output.Add(New String() {"後", S(r.I), r.Hex})
-            Next
-            Return output
+                End While
+                ua.Sort(Function(p As HashRow, q As HashRow) p.I.CompareTo(q.I))
+                ub.Sort(Function(p As HashRow, q As HashRow) p.I.CompareTo(q.I))
+                Dim output As New List(Of String())()
+                For Each r As HashRow In ua
+                    output.Add(New String() {"前", S(r.I), r.Hex})
+                Next
+                For Each r As HashRow In ub
+                    output.Add(New String() {"後", S(r.I), r.Hex})
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReconcileTotalsErrorCodes.LookTotalUnmatchedRows, New Object() {before, after, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る）。先頭の行|最後の行|ハッシュ</summary>
         Public Shared Function BlockHashes(table As IList(Of String()), size As Integer, options As String) As List(Of String())
-            If size < 1 Then Throw Fail.Invalid(Nothing, "不正な値です", ReconcileTotalsErrorCodes.BadBlockSize)
-            If size > MigrateCore.MaxLen * 10 Then Throw Fail.Range("範囲の外です", ReconcileTotalsErrorCodes.BlockSizeTooLarge)
-            Dim o As RowOpts = ReadRowOpts(options, RowAllowed)
-            Dim rows As List(Of NumberedRow) = MigrateCore.DataRows(table, o.Header)
-            Dim w As Integer = MigrateCore.Width(table)
-            Dim output As New List(Of String())()
-            Dim st As Integer = 0
-            While st < rows.Count
-                Dim [end] As Integer = CInt(Math.Min(CLng(st) + size, CLng(rows.Count)))
-                Dim ds As New List(Of Byte())()
-                For x As Integer = st To [end] - 1
-                    ds.Add(RowDigest(RowCells(rows(x).Row, o.Cols, w, o.Trim, o.Num, rows(x).Index)))
-                Next
-                output.Add(New String() {S(rows(st).Index), S(rows([end] - 1).Index), OrderedHash(ds)})
-                st += size
-            End While
-            Return output
+            Try
+                If size < 1 Then Throw Fail.Invalid(Nothing, "不正な値です", ReconcileTotalsErrorCodes.BadBlockSize)
+                If size > MigrateCore.MaxLen * 10 Then Throw Fail.Range("範囲の外です", ReconcileTotalsErrorCodes.BlockSizeTooLarge)
+                Dim o As RowOpts = ReadRowOpts(options, RowAllowed)
+                Dim rows As List(Of NumberedRow) = MigrateCore.DataRows(table, o.Header)
+                Dim w As Integer = MigrateCore.Width(table)
+                Dim output As New List(Of String())()
+                Dim st As Integer = 0
+                While st < rows.Count
+                    Dim [end] As Integer = CInt(Math.Min(CLng(st) + size, CLng(rows.Count)))
+                    Dim ds As New List(Of Byte())()
+                    For x As Integer = st To [end] - 1
+                        ds.Add(RowDigest(RowCells(rows(x).Row, o.Cols, w, o.Trim, o.Num, rows(x).Index)))
+                    Next
+                    output.Add(New String() {S(rows(st).Index), S(rows([end] - 1).Index), OrderedHash(ds)})
+                    st += size
+                End While
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, ReconcileTotalsErrorCodes.LookTotalBlockHashes, New Object() {table, size, options})
+                Throw
+            End Try
         End Function
     End Class
 

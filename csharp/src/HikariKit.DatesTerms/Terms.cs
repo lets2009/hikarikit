@@ -209,138 +209,208 @@ namespace MileageTechno.HikariKit.DatesTerms
         /// <summary>締めと支払いの書き方を spec（<c>close=20;after=1;pay=10</c>）にする</summary>
         public static string Parse(string text)
         {
-            return ReadTerms(text).Spec();
+            try
+            {
+                return ReadTerms(text).Spec();
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsParse, new object[] { text }))
+            {
+                throw;
+            }
         }
 
         /// <summary>書き方か spec を日本語の書き方（<c>20日締め翌月10日払い</c>）にする</summary>
         public static string Format(string text)
         {
-            return ReadTerms(text).Japanese();
+            try
+            {
+                return ReadTerms(text).Japanese();
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsFormat, new object[] { text }))
+            {
+                throw;
+            }
         }
 
         /// <summary>date を含む締めの期間の締め日</summary>
         public static DateTime ClosingDate(DateTime date, long closingDay)
         {
-            NeedClose(closingDay);
-            return DateCore.DateOf(TermsUtil.ClosingOrd(DateCore.OrdOf(date), closingDay));
+            try
+            {
+                NeedClose(closingDay);
+                return DateCore.DateOf(TermsUtil.ClosingOrd(DateCore.OrdOf(date), closingDay));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsClosingDate, new object[] { date, closingDay }))
+            {
+                throw;
+            }
         }
 
         /// <summary>date を含む締めの期間 [初日, 締め日]</summary>
         public static List<DateTime> ClosingPeriod(DateTime date, long closingDay)
         {
-            NeedClose(closingDay);
-            long e = TermsUtil.ClosingOrd(DateCore.OrdOf(date), closingDay);
-            Ymd p = DateCore.FromOrd(e);
-            return new List<DateTime> { DateCore.DateOf(PrevCloseNextDay(p.Year, p.Month, closingDay)), DateCore.DateOf(e) };
+            try
+            {
+                NeedClose(closingDay);
+                long e = TermsUtil.ClosingOrd(DateCore.OrdOf(date), closingDay);
+                Ymd p = DateCore.FromOrd(e);
+                return new List<DateTime> { DateCore.DateOf(PrevCloseNextDay(p.Year, p.Month, closingDay)), DateCore.DateOf(e) };
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsClosingPeriod, new object[] { date, closingDay }))
+            {
+                throw;
+            }
         }
 
         /// <summary>年月 fromYm〜toYm（<c>YYYY-MM</c>）の月ごとの締め日の一覧。1,200 か月まで</summary>
         public static List<DateTime> ClosingDates(string fromYm, string toYm, int closingDay)
         {
-            Ymd a = DateCore.ParseYm(fromYm);
-            Ymd b = DateCore.ParseYm(toYm);
-            NeedClose(closingDay);
-            long cnt = ((long)b.Year * 12 + b.Month) - ((long)a.Year * 12 + a.Month) + 1;
-            if (cnt > TermsUtil.MonthLimit) throw Fail.Range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TooManyMonths);
-            var outl = new List<DateTime>();
-            for (long k = 0; k < cnt; k++)
+            try
             {
-                Ymd p = DateCore.YmAdd(a.Year, a.Month, k);
-                outl.Add(DateCore.DateOf(TermsUtil.CloseOf(p.Year, p.Month, closingDay)));
+                Ymd a = DateCore.ParseYm(fromYm);
+                Ymd b = DateCore.ParseYm(toYm);
+                NeedClose(closingDay);
+                long cnt = ((long)b.Year * 12 + b.Month) - ((long)a.Year * 12 + a.Month) + 1;
+                if (cnt > TermsUtil.MonthLimit) throw Fail.Range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TooManyMonths);
+                var outl = new List<DateTime>();
+                for (long k = 0; k < cnt; k++)
+                {
+                    Ymd p = DateCore.YmAdd(a.Year, a.Month, k);
+                    outl.Add(DateCore.DateOf(TermsUtil.CloseOf(p.Year, p.Month, closingDay)));
+                }
+                return outl;
             }
-            return outl;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsClosingDates, new object[] { fromYm, toYm, closingDay }))
+            {
+                throw;
+            }
         }
 
         /// <summary>date の月度（<c>YYYY-MM</c>）。naming 0 は期間の終わりの月、1 は期間の始まりの月（締め日 0〜28 だけ）</summary>
         public static string FiscalMonth(DateTime date, int closingDay, int naming)
         {
-            TermsUtil.NeedEnum(naming, 0, 1);
-            NeedClose(closingDay);
-            NeedNaming(closingDay, naming);
-            Ymd p = DateCore.FromOrd(TermsUtil.ClosingOrd(DateCore.OrdOf(date), closingDay));
-            if (naming == 1 && closingDay != 0) p = DateCore.YmAdd(p.Year, p.Month, -1);
-            return DateCore.FmtYm(p.Year, p.Month);
+            try
+            {
+                TermsUtil.NeedEnum(naming, 0, 1);
+                NeedClose(closingDay);
+                NeedNaming(closingDay, naming);
+                Ymd p = DateCore.FromOrd(TermsUtil.ClosingOrd(DateCore.OrdOf(date), closingDay));
+                if (naming == 1 && closingDay != 0) p = DateCore.YmAdd(p.Year, p.Month, -1);
+                return DateCore.FmtYm(p.Year, p.Month);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsFiscalMonth, new object[] { date, closingDay, naming }))
+            {
+                throw;
+            }
         }
 
         /// <summary>月度 ym（<c>YYYY-MM</c>）の期間 [初日, 末日]</summary>
         public static List<DateTime> FiscalMonthRange(string ym, int closingDay, int naming)
         {
-            TermsUtil.NeedEnum(naming, 0, 1);
-            Ymd p = DateCore.ParseYm(ym);
-            NeedClose(closingDay);
-            NeedNaming(closingDay, naming);
-            if (naming == 1 && closingDay != 0)
+            try
             {
-                Ymd q = DateCore.YmAdd(p.Year, p.Month, 1);
+                TermsUtil.NeedEnum(naming, 0, 1);
+                Ymd p = DateCore.ParseYm(ym);
+                NeedClose(closingDay);
+                NeedNaming(closingDay, naming);
+                if (naming == 1 && closingDay != 0)
+                {
+                    Ymd q = DateCore.YmAdd(p.Year, p.Month, 1);
+                    return new List<DateTime>
+                    {
+                        DateCore.DateOf(TermsUtil.CloseOf(p.Year, p.Month, closingDay) + 1),
+                        DateCore.DateOf(TermsUtil.CloseOf(q.Year, q.Month, closingDay))
+                    };
+                }
                 return new List<DateTime>
                 {
-                    DateCore.DateOf(TermsUtil.CloseOf(p.Year, p.Month, closingDay) + 1),
-                    DateCore.DateOf(TermsUtil.CloseOf(q.Year, q.Month, closingDay))
+                    DateCore.DateOf(PrevCloseNextDay(p.Year, p.Month, closingDay)),
+                    DateCore.DateOf(TermsUtil.CloseOf(p.Year, p.Month, closingDay))
                 };
             }
-            return new List<DateTime>
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsFiscalMonthRange, new object[] { ym, closingDay, naming }))
             {
-                DateCore.DateOf(PrevCloseNextDay(p.Year, p.Month, closingDay)),
-                DateCore.DateOf(TermsUtil.CloseOf(p.Year, p.Month, closingDay))
-            };
+                throw;
+            }
         }
 
         /// <summary>取引日 date の支払日。terms は締めと支払いの書き方、calendar は会社のカレンダーの定義、adjust は休みの日の寄せ方（0〜4）</summary>
         public static DateTime PaymentDate(DateTime date, string terms, string calendar, int adjust)
         {
-            TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4);
-            TermRule t = ReadTerms(terms);
-            CompanyCalendar.Cal cal = CompanyCalendar.ParseCalendar(calendar);
-            return DateCore.DateOf(TermsUtil.AdjustDay(cal, PayOrd(DateCore.OrdOf(date), t), adjust));
+            try
+            {
+                TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4);
+                TermRule t = ReadTerms(terms);
+                CompanyCalendar.Cal cal = CompanyCalendar.ParseCalendar(calendar);
+                return DateCore.DateOf(TermsUtil.AdjustDay(cal, PayOrd(DateCore.OrdOf(date), t), adjust));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsPaymentDate, new object[] { date, terms, calendar, adjust }))
+            {
+                throw;
+            }
         }
 
         /// <summary>年月 fromYm〜toYm の月ごとの支払日の一覧（その月の締め日の分）。1,200 か月まで</summary>
         public static List<DateTime> PaymentDates(string fromYm, string toYm, string terms, string calendar, int adjust)
         {
-            TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4);
-            Ymd a = DateCore.ParseYm(fromYm);
-            Ymd b = DateCore.ParseYm(toYm);
-            TermRule t = ReadTerms(terms);
-            CompanyCalendar.Cal cal = CompanyCalendar.ParseCalendar(calendar);
-            long cnt = ((long)b.Year * 12 + b.Month) - ((long)a.Year * 12 + a.Month) + 1;
-            if (cnt > TermsUtil.MonthLimit) throw Fail.Range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TooManyMonths);
-            var outl = new List<DateTime>();
-            for (long k = 0; k < cnt; k++)
+            try
             {
-                Ymd p = DateCore.YmAdd(a.Year, a.Month, k);
-                outl.Add(DateCore.DateOf(TermsUtil.AdjustDay(cal, PayOrd(TermsUtil.CloseOf(p.Year, p.Month, t.Close), t), adjust)));
+                TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4);
+                Ymd a = DateCore.ParseYm(fromYm);
+                Ymd b = DateCore.ParseYm(toYm);
+                TermRule t = ReadTerms(terms);
+                CompanyCalendar.Cal cal = CompanyCalendar.ParseCalendar(calendar);
+                long cnt = ((long)b.Year * 12 + b.Month) - ((long)a.Year * 12 + a.Month) + 1;
+                if (cnt > TermsUtil.MonthLimit) throw Fail.Range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TooManyMonths);
+                var outl = new List<DateTime>();
+                for (long k = 0; k < cnt; k++)
+                {
+                    Ymd p = DateCore.YmAdd(a.Year, a.Month, k);
+                    outl.Add(DateCore.DateOf(TermsUtil.AdjustDay(cal, PayOrd(TermsUtil.CloseOf(p.Year, p.Month, t.Close), t), adjust)));
+                }
+                return outl;
             }
-            return outl;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsPaymentDates, new object[] { fromYm, toYm, terms, calendar, adjust }))
+            {
+                throw;
+            }
         }
 
         /// <summary>手形のサイト（<c>90日</c>・<c>3か月</c>・<c>90d</c>・<c>3m</c>）の満期日。休みの日は adjust で寄せる</summary>
         public static DateTime BillDueDate(DateTime date, string site, string calendar, int adjust)
         {
-            TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4);
-            string s = TermsUtil.Squash(site);
-            if (s.Length == 0) throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
-            int j;
-            long v = TermsUtil.DigitsAt(s, 0, 6, out j);
-            string rest = s.Substring(j);
-            char kind;
-            if (rest == "日" || rest == "d" || rest == "日間") kind = 'd';
-            else if (Array.IndexOf(new[] { "m", "か月", "ヶ月", "ケ月", "カ月", "ヵ月", "箇月", "月" }, rest) >= 0) kind = 'm';
-            else throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
-            if (v < 1) throw Fail.Invalid(null, "サイトは 1 以上です", DatesTermsErrorCodes.BadTermLength);
-            CompanyCalendar.Cal cal = CompanyCalendar.ParseCalendar(calendar);
-            long b = DateCore.OrdOf(date);
-            long d;
-            if (kind == 'd')
+            try
             {
-                if (v > TermsUtil.SiteDaysMax) throw Fail.Range("日数は 3650 までです", DatesTermsErrorCodes.TermTooLong);
-                d = DateCore.Chk(b + v);
+                TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4);
+                string s = TermsUtil.Squash(site);
+                if (s.Length == 0) throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
+                int j;
+                long v = TermsUtil.DigitsAt(s, 0, 6, out j);
+                string rest = s.Substring(j);
+                char kind;
+                if (rest == "日" || rest == "d" || rest == "日間") kind = 'd';
+                else if (Array.IndexOf(new[] { "m", "か月", "ヶ月", "ケ月", "カ月", "ヵ月", "箇月", "月" }, rest) >= 0) kind = 'm';
+                else throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
+                if (v < 1) throw Fail.Invalid(null, "サイトは 1 以上です", DatesTermsErrorCodes.BadTermLength);
+                CompanyCalendar.Cal cal = CompanyCalendar.ParseCalendar(calendar);
+                long b = DateCore.OrdOf(date);
+                long d;
+                if (kind == 'd')
+                {
+                    if (v > TermsUtil.SiteDaysMax) throw Fail.Range("日数は 3650 までです", DatesTermsErrorCodes.TermTooLong);
+                    d = DateCore.Chk(b + v);
+                }
+                else
+                {
+                    if (v > TermsUtil.SiteMonthsMax) throw Fail.Range("月数は 120 までです", DatesTermsErrorCodes.TermTooLong);
+                    d = DateCalc.AddMonthsOrd(b, v, 0);
+                }
+                return DateCore.DateOf(TermsUtil.AdjustDay(cal, d, adjust));
             }
-            else
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsBillDueDate, new object[] { date, site, calendar, adjust }))
             {
-                if (v > TermsUtil.SiteMonthsMax) throw Fail.Range("月数は 120 までです", DatesTermsErrorCodes.TermTooLong);
-                d = DateCalc.AddMonthsOrd(b, v, 0);
+                throw;
             }
-            return DateCore.DateOf(TermsUtil.AdjustDay(cal, d, adjust));
         }
     }
 }

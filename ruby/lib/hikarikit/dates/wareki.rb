@@ -26,7 +26,7 @@ module HikariKit
 
       # 日付の元号。範囲外は DateError（:range）。
       def era_of(date)
-        raise DateError.new(:range, "1873-01-01 より前は扱えません: #{date}", error_code: ErrorCodes::WAREKI_OUT_OF_RANGE) if date < MIN_DATE
+        raise DateError.new(:range, "1873-01-01 より前は扱えません", error_code: ErrorCodes::WAREKI_OUT_OF_RANGE) if date < MIN_DATE
 
         Era.values.reverse_each do |e|
           return e if date >= e.start
@@ -42,17 +42,17 @@ module HikariKit
       # 元号・和暦年・月・日 → 日付。
       # その元号の期間に無い日付（平成31年5月1日 など）は DateError（:invalid）。
       def to_date(era, era_year, month, day)
-        raise DateError.new(:invalid, "和暦の年が不正です: #{era_year}", error_code: ErrorCodes::BAD_ERA_YEAR) if era_year < 1 || era_year > 9999 - era.start.year + 1
+        raise DateError.new(:invalid, "和暦の年が不正です", error_code: ErrorCodes::BAD_ERA_YEAR) if era_year < 1 || era_year > 9999 - era.start.year + 1
 
         y = era.start.year + era_year - 1
         if month < 1 || month > 12 || day < 1 || day > days_in_month(y, month)
-          raise DateError.new(:invalid, "存在しない日付です: #{era.kanji}#{era_year}年#{month}月#{day}日", error_code: ComErrorCodes::NO_SUCH_DATE)
+          raise DateError.new(:invalid, "存在しない日付です", error_code: ComErrorCodes::NO_SUCH_DATE)
         end
 
         d = Date.new(y, month, day, Date::GREGORIAN)
-        raise DateError.new(:range, "1873-01-01 より前は扱えません: #{d}", error_code: ErrorCodes::WAREKI_OUT_OF_RANGE) if d < MIN_DATE
+        raise DateError.new(:range, "1873-01-01 より前は扱えません", error_code: ErrorCodes::WAREKI_OUT_OF_RANGE) if d < MIN_DATE
         if era_of(d) != era
-          raise DateError.new(:invalid, "#{era.kanji}の期間外です: #{era.kanji}#{era_year}年#{month}月#{day}日", error_code: ErrorCodes::OUTSIDE_ERA)
+          raise DateError.new(:invalid, "#{era.kanji}の期間外です", error_code: ErrorCodes::OUTSIDE_ERA)
         end
 
         d
@@ -76,6 +76,9 @@ module HikariKit
         else
           raise ArgumentError, "書式が不正です: #{style.inspect}"
         end
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WAREKI_FORMAT, [date, style])
+        raise
       end
 
       # 和暦の文字列を読む。
@@ -141,6 +144,9 @@ module HikariKit
         raise parse_error(text) if pos[0] != s.length
 
         to_date(era, ey, m, d)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WAREKI_PARSE, [text])
+        raise
       end
 
       # 全角英数記号→半角、空白を除く
@@ -190,7 +196,7 @@ module HikariKit
       end
 
       def parse_error(text)
-        DateError.new(:parse, "和暦として読めません: #{text}", error_code: ErrorCodes::WAREKI_UNREADABLE)
+        DateError.new(:parse, "和暦として読めません", error_code: ErrorCodes::WAREKI_UNREADABLE)
       end
 
       def days_in_month(y, m)

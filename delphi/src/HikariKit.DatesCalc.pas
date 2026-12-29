@@ -718,15 +718,23 @@ class function TDateCalc.Weekday(const ADate: TUniDate; Style: Int64): Int64;
 var
   W: Integer;
 begin
-  W := DxIsoWd(DxOrdOf(ADate));
-  if Style = 0 then
-    Result := W
-  else if Style = 1 then
-    Result := W mod 7
-  else
-  begin
-    Result := 0;
-    DxRaiseInvalid('style は 0 か 1 です', COM_E_BAD_ENUM);
+  try
+    W := DxIsoWd(DxOrdOf(ADate));
+    if Style = 0 then
+      Result := W
+    else if Style = 1 then
+      Result := W mod 7
+    else
+    begin
+      Result := 0;
+      DxRaiseInvalid('style は 0 か 1 です', COM_E_BAD_ENUM);
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_WEEKDAY, [LkDate, Style]);
+      raise;
+    end;
   end;
 end;
 
@@ -734,47 +742,79 @@ class function TDateCalc.WeekdayName(const ADate: TUniDate; Style: Int64): Unico
 var
   W: Integer;
 begin
-  W := DxIsoWd(DxOrdOf(ADate)) - 1;
-  case Style of
-    0: Result := DxWdKanji(W);
-    1: Result := DxWdKanji(W) + '曜日';
-    2: Result := DxWdEn3(W);
-    3: Result := DxWdEn(W);
-  else
-    Result := '';
-    DxRaiseInvalid('style は 0〜3 です', COM_E_BAD_ENUM);
+  try
+    W := DxIsoWd(DxOrdOf(ADate)) - 1;
+    case Style of
+      0: Result := DxWdKanji(W);
+      1: Result := DxWdKanji(W) + '曜日';
+      2: Result := DxWdEn3(W);
+      3: Result := DxWdEn(W);
+    else
+      Result := '';
+      DxRaiseInvalid('style は 0〜3 です', COM_E_BAD_ENUM);
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_WEEKDAY_NAME, [LkDate, Style]);
+      raise;
+    end;
   end;
 end;
 
 class function TDateCalc.IsWeekend(const ADate: TUniDate): Boolean;
 begin
-  Result := DxIsoWd(DxOrdOf(ADate)) >= 6;
+  try
+    Result := DxIsoWd(DxOrdOf(ADate)) >= 6;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_IS_WEEKEND, [LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.NextWeekday(const ADate: TUniDate; AWeekday: Int64; AInclude: Boolean): TUniDate;
 var
   N, Delta: Int64;
 begin
-  N := DxOrdOf(ADate);
-  if (AWeekday < 1) or (AWeekday > 7) then
-    DxRaiseInvalid('曜日は 1〜7 です', COM_E_BAD_ENUM);
-  Delta := DxFloorMod(AWeekday - DxIsoWd(N), 7);
-  if (Delta = 0) and not AInclude then
-    Delta := 7;
-  Result := DxDateOf(N + Delta);
+  try
+    N := DxOrdOf(ADate);
+    if (AWeekday < 1) or (AWeekday > 7) then
+      DxRaiseInvalid('曜日は 1〜7 です', COM_E_BAD_ENUM);
+    Delta := DxFloorMod(AWeekday - DxIsoWd(N), 7);
+    if (Delta = 0) and not AInclude then
+      Delta := 7;
+    Result := DxDateOf(N + Delta);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_NEXT_WEEKDAY, [LkDate, AWeekday, AInclude]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.PrevWeekday(const ADate: TUniDate; AWeekday: Int64; AInclude: Boolean): TUniDate;
 var
   N, Delta: Int64;
 begin
-  N := DxOrdOf(ADate);
-  if (AWeekday < 1) or (AWeekday > 7) then
-    DxRaiseInvalid('曜日は 1〜7 です', COM_E_BAD_ENUM);
-  Delta := DxFloorMod(DxIsoWd(N) - AWeekday, 7);
-  if (Delta = 0) and not AInclude then
-    Delta := 7;
-  Result := DxDateOf(N - Delta);
+  try
+    N := DxOrdOf(ADate);
+    if (AWeekday < 1) or (AWeekday > 7) then
+      DxRaiseInvalid('曜日は 1〜7 です', COM_E_BAD_ENUM);
+    Delta := DxFloorMod(DxIsoWd(N) - AWeekday, 7);
+    if (Delta = 0) and not AInclude then
+      Delta := 7;
+    Result := DxDateOf(N - Delta);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_PREV_WEEKDAY, [LkDate, AWeekday, AInclude]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.NthWeekday(Year, Month, N, AWeekday: Int64): TUniDate;
@@ -782,39 +822,71 @@ var
   First, Day: Int64;
   Dm: Integer;
 begin
-  DxNeedMonth(Month);
-  if (AWeekday < 1) or (AWeekday > 7) or (N = 0) or (N > 5) or (N < -5) then
-    DxRaiseInvalid('n か曜日が範囲外です', DATES_CALC_E_BAD_NTH_OR_WEEKDAY);
-  DxNeedYear(Year);
-  First := DxToOrd(Year, Integer(Month), 1);
-  Dm := DxDim(Year, Integer(Month));
-  if N > 0 then
-    Day := 1 + DxFloorMod(AWeekday - DxIsoWd(First), 7) + 7 * (N - 1)
-  else
-    Day := Dm - DxFloorMod(DxIsoWd(First + Dm - 1) - AWeekday, 7) - 7 * (-N - 1);
-  if (Day < 1) or (Day > Dm) then
-    DxRaiseInvalid('その月に該当の日がありません', DATES_CALC_E_NO_SUCH_WEEKDAY_IN_MONTH);
-  Result := DxDateOf(First + Day - 1);
+  try
+    DxNeedMonth(Month);
+    if (AWeekday < 1) or (AWeekday > 7) or (N = 0) or (N > 5) or (N < -5) then
+      DxRaiseInvalid('n か曜日が範囲外です', DATES_CALC_E_BAD_NTH_OR_WEEKDAY);
+    DxNeedYear(Year);
+    First := DxToOrd(Year, Integer(Month), 1);
+    Dm := DxDim(Year, Integer(Month));
+    if N > 0 then
+      Day := 1 + DxFloorMod(AWeekday - DxIsoWd(First), 7) + 7 * (N - 1)
+    else
+      Day := Dm - DxFloorMod(DxIsoWd(First + Dm - 1) - AWeekday, 7) - 7 * (-N - 1);
+    if (Day < 1) or (Day > Dm) then
+      DxRaiseInvalid('その月に該当の日がありません', DATES_CALC_E_NO_SUCH_WEEKDAY_IN_MONTH);
+    Result := DxDateOf(First + Day - 1);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_NTH_WEEKDAY, [Year, Month, N, AWeekday]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.AddDays(const ADate: TUniDate; N: Int64): TUniDate;
 begin
-  Result := DxDateOf(AddOrd(DxOrdOf(ADate), N));
+  try
+    Result := DxDateOf(AddOrd(DxOrdOf(ADate), N));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_ADD_DAYS, [LkDate, N]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.AddWeeks(const ADate: TUniDate; N: Int64): TUniDate;
 var
   O: Int64;
 begin
-  O := DxOrdOf(ADate);
-  if (N > BIG div 7) or (N < -(BIG div 7)) then
-    DxRaiseRange('日付が範囲外です', DATES_E_DATE_OUT_OF_RANGE);
-  Result := DxDateOf(O + 7 * N);
+  try
+    O := DxOrdOf(ADate);
+    if (N > BIG div 7) or (N < -(BIG div 7)) then
+      DxRaiseRange('日付が範囲外です', DATES_E_DATE_OUT_OF_RANGE);
+    Result := DxDateOf(O + 7 * N);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_ADD_WEEKS, [LkDate, N]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.AddMonths(const ADate: TUniDate; N: Int64; EndMode: Int64): TUniDate;
 begin
-  Result := DxDateOf(DxAddMonthsOrd(DxOrdOf(ADate), N, EndMode));
+  try
+    Result := DxDateOf(DxAddMonthsOrd(DxOrdOf(ADate), N, EndMode));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_ADD_MONTHS, [LkDate, N, EndMode]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.AddYears(const ADate: TUniDate; N: Int64; LeapMode: Int64): TUniDate;
@@ -822,86 +894,142 @@ var
   Y, Y2: Int64;
   M, D: Integer;
 begin
-  if (LeapMode < 0) or (LeapMode > 1) then
-    DxRaiseInvalid('leap_mode は 0 か 1 です', COM_E_BAD_ENUM);
-  DxFromOrd(DxOrdOf(ADate), Y, M, D);
-  if (N > BIG) or (N < -BIG) then
-    DxRaiseRange('年は 1〜9999 です', DATES_E_YEAR_OUT_OF_RANGE);
-  Y2 := Y + N;
-  DxNeedYear(Y2);
-  if (M = 2) and (D = 29) and not DxIsLeap(Y2) then
-  begin
-    if LeapMode = 0 then
-      Result := DxDateOf(DxToOrd(Y2, 2, 28))
-    else
-      Result := DxDateOf(DxToOrd(Y2, 3, 1));
-    Exit;
+  try
+    if (LeapMode < 0) or (LeapMode > 1) then
+      DxRaiseInvalid('leap_mode は 0 か 1 です', COM_E_BAD_ENUM);
+    DxFromOrd(DxOrdOf(ADate), Y, M, D);
+    if (N > BIG) or (N < -BIG) then
+      DxRaiseRange('年は 1〜9999 です', DATES_E_YEAR_OUT_OF_RANGE);
+    Y2 := Y + N;
+    DxNeedYear(Y2);
+    if (M = 2) and (D = 29) and not DxIsLeap(Y2) then
+    begin
+      if LeapMode = 0 then
+        Result := DxDateOf(DxToOrd(Y2, 2, 28))
+      else
+        Result := DxDateOf(DxToOrd(Y2, 3, 1));
+      Exit;
+    end;
+    Result := DxDateOf(DxToOrd(Y2, M, D));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_ADD_YEARS, [LkDate, N, LeapMode]);
+      raise;
+    end;
   end;
-  Result := DxDateOf(DxToOrd(Y2, M, D));
 end;
 
 class function TDateCalc.AddYmd(const ADate: TUniDate; Years, Months, Days: Int64; EndMode: Int64): TUniDate;
 var
   O, R: Int64;
 begin
-  O := DxOrdOf(ADate);
-  if (Years > BIG div 100) or (Years < -(BIG div 100)) or (Months > BIG div 2) or (Months < -(BIG div 2)) then
-    DxRaiseRange('日付が範囲外です', DATES_E_DATE_OUT_OF_RANGE);
-  R := DxAddMonthsOrd(O, Years * 12 + Months, EndMode);
-  Result := DxDateOf(AddOrd(R, Days));
+  try
+    O := DxOrdOf(ADate);
+    if (Years > BIG div 100) or (Years < -(BIG div 100)) or (Months > BIG div 2) or (Months < -(BIG div 2)) then
+      DxRaiseRange('日付が範囲外です', DATES_E_DATE_OUT_OF_RANGE);
+    R := DxAddMonthsOrd(O, Years * 12 + Months, EndMode);
+    Result := DxDateOf(AddOrd(R, Days));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_ADD_YMD, [LkDate, Years, Months, Days, EndMode]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.DiffDays(const AFrom, ATo: TUniDate): Int64;
 var
   A, B: Int64;
 begin
-  A := DxOrdOf(AFrom);
-  B := DxOrdOf(ATo);
-  Result := B - A;
+  try
+    A := DxOrdOf(AFrom);
+    B := DxOrdOf(ATo);
+    Result := B - A;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_DIFF_DAYS, [LkDate, LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.DiffWeeks(const AFrom, ATo: TUniDate): Int64;
 var
   A, B: Int64;
 begin
-  A := DxOrdOf(AFrom);
-  B := DxOrdOf(ATo);
-  Result := DxTruncDiv(B - A, 7);
+  try
+    A := DxOrdOf(AFrom);
+    B := DxOrdOf(ATo);
+    Result := DxTruncDiv(B - A, 7);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_DIFF_WEEKS, [LkDate, LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.DiffMonths(const AFrom, ATo: TUniDate): Int64;
 var
   A, B: Int64;
 begin
-  A := DxOrdOf(AFrom);
-  B := DxOrdOf(ATo);
-  Result := DiffMonthsOrd(A, B);
+  try
+    A := DxOrdOf(AFrom);
+    B := DxOrdOf(ATo);
+    Result := DiffMonthsOrd(A, B);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_DIFF_MONTHS, [LkDate, LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.DiffYears(const AFrom, ATo: TUniDate): Int64;
 var
   A, B: Int64;
 begin
-  A := DxOrdOf(AFrom);
-  B := DxOrdOf(ATo);
-  Result := DxTruncDiv(DiffMonthsOrd(A, B), 12);
+  try
+    A := DxOrdOf(AFrom);
+    B := DxOrdOf(ATo);
+    Result := DxTruncDiv(DiffMonthsOrd(A, B), 12);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_DIFF_YEARS, [LkDate, LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.DiffYmd(const AFrom, ATo: TUniDate): TCalcInt64Array;
 var
   A, B, M, Base: Int64;
 begin
-  A := DxOrdOf(AFrom);
-  B := DxOrdOf(ATo);
-  if B < A then
-    DxRaiseInvalid('終了日が開始日より前です', DATES_CALC_E_END_BEFORE_START);
-  M := DiffMonthsOrd(A, B);
-  Base := DxAddMonthsOrd(A, M, 0);
-  Result := nil;
-  SetLength(Result, 3);
-  Result[0] := M div 12;
-  Result[1] := M mod 12;
-  Result[2] := B - Base;
+  try
+    A := DxOrdOf(AFrom);
+    B := DxOrdOf(ATo);
+    if B < A then
+      DxRaiseInvalid('終了日が開始日より前です', DATES_CALC_E_END_BEFORE_START);
+    M := DiffMonthsOrd(A, B);
+    Base := DxAddMonthsOrd(A, M, 0);
+    Result := nil;
+    SetLength(Result, 3);
+    Result[0] := M div 12;
+    Result[1] := M mod 12;
+    Result[2] := B - Base;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_DIFF_YMD, [LkDate, LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.FirstOfMonth(const ADate: TUniDate): TUniDate;
@@ -909,8 +1037,16 @@ var
   Y: Int64;
   M, D: Integer;
 begin
-  DxFromOrd(DxOrdOf(ADate), Y, M, D);
-  Result := DxDateOf(DxToOrd(Y, M, 1));
+  try
+    DxFromOrd(DxOrdOf(ADate), Y, M, D);
+    Result := DxDateOf(DxToOrd(Y, M, 1));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_FIRST_OF_MONTH, [LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.EndOfMonth(const ADate: TUniDate): TUniDate;
@@ -918,29 +1054,61 @@ var
   Y: Int64;
   M, D: Integer;
 begin
-  DxFromOrd(DxOrdOf(ADate), Y, M, D);
-  Result := DxDateOf(DxToOrd(Y, M, DxDim(Y, M)));
+  try
+    DxFromOrd(DxOrdOf(ADate), Y, M, D);
+    Result := DxDateOf(DxToOrd(Y, M, DxDim(Y, M)));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_END_OF_MONTH, [LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.DaysInMonth(Year, Month: Int64): Int64;
 begin
-  DxNeedMonth(Month);
-  DxNeedYear(Year);
-  Result := DxDim(Year, Integer(Month));
+  try
+    DxNeedMonth(Month);
+    DxNeedYear(Year);
+    Result := DxDim(Year, Integer(Month));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_DAYS_IN_MONTH, [Year, Month]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.IsLeapYear(Year: Int64): Boolean;
 begin
-  DxNeedYear(Year);
-  Result := DxIsLeap(Year);
+  try
+    DxNeedYear(Year);
+    Result := DxIsLeap(Year);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_IS_LEAP_YEAR, [Year]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.DayOfYear(const ADate: TUniDate): Int64;
 var
   N: Int64;
 begin
-  N := DxOrdOf(ADate);
-  Result := N - DxToOrd(DxYearOf(N), 1, 1) + 1;
+  try
+    N := DxOrdOf(ADate);
+    Result := N - DxToOrd(DxYearOf(N), 1, 1) + 1;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_DAY_OF_YEAR, [LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.AddYearMonth(const YM: UnicodeString; N: Int64): UnicodeString;
@@ -948,9 +1116,17 @@ var
   Y, Y2: Int64;
   M, M2: Integer;
 begin
-  DxParseYm(YM, Y, M);
-  DxYmAdd(Y, M, N, Y2, M2);
-  Result := DxFmtYm(Y2, M2);
+  try
+    DxParseYm(YM, Y, M);
+    DxYmAdd(Y, M, N, Y2, M2);
+    Result := DxFmtYm(Y2, M2);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_ADD_YEAR_MONTH, [YM, N]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.DiffYearMonth(const FromYM, ToYM: UnicodeString): Int64;
@@ -958,9 +1134,17 @@ var
   Fy, Ty: Int64;
   Fm, Tm: Integer;
 begin
-  DxParseYm(FromYM, Fy, Fm);
-  DxParseYm(ToYM, Ty, Tm);
-  Result := (Ty * 12 + Tm) - (Fy * 12 + Fm);
+  try
+    DxParseYm(FromYM, Fy, Fm);
+    DxParseYm(ToYM, Ty, Tm);
+    Result := (Ty * 12 + Tm) - (Fy * 12 + Fm);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_DIFF_YEAR_MONTH, [FromYM, ToYM]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.ListYearMonths(const FromYM, ToYM: UnicodeString): TUniStringArray;
@@ -969,19 +1153,27 @@ var
   Fm, Tm, M2: Integer;
   Cnt, I: Int64;
 begin
-  DxParseYm(FromYM, Fy, Fm);
-  DxParseYm(ToYM, Ty, Tm);
-  Cnt := (Ty * 12 + Tm) - (Fy * 12 + Fm) + 1;
-  Result := nil;
-  if Cnt <= 0 then
-    Exit;
-  if Cnt > DX_LIST_LIMIT then
-    DxRaiseRange('一覧が 3,700 個を超えます', DATES_CALC_E_LIST_TOO_LONG);
-  SetLength(Result, Integer(Cnt));
-  for I := 0 to Cnt - 1 do
-  begin
-    DxYmAdd(Fy, Fm, I, Y2, M2);
-    Result[Integer(I)] := DxFmtYm(Y2, M2);
+  try
+    DxParseYm(FromYM, Fy, Fm);
+    DxParseYm(ToYM, Ty, Tm);
+    Cnt := (Ty * 12 + Tm) - (Fy * 12 + Fm) + 1;
+    Result := nil;
+    if Cnt <= 0 then
+      Exit;
+    if Cnt > DX_LIST_LIMIT then
+      DxRaiseRange('一覧が 3,700 個を超えます', DATES_CALC_E_LIST_TOO_LONG);
+    SetLength(Result, Integer(Cnt));
+    for I := 0 to Cnt - 1 do
+    begin
+      DxYmAdd(Fy, Fm, I, Y2, M2);
+      Result[Integer(I)] := DxFmtYm(Y2, M2);
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_LIST_YEAR_MONTHS, [FromYM, ToYM]);
+      raise;
+    end;
   end;
 end;
 
@@ -989,34 +1181,66 @@ class function TDateCalc.WeekStart(const ADate: TUniDate; Start: Int64): TUniDat
 var
   N: Int64;
 begin
-  N := DxOrdOf(ADate);
-  Result := DxDateOf(N - WeekOffset(N, Start));
+  try
+    N := DxOrdOf(ADate);
+    Result := DxDateOf(N - WeekOffset(N, Start));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_WEEK_START, [LkDate, Start]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.WeekEnd(const ADate: TUniDate; Start: Int64): TUniDate;
 var
   N: Int64;
 begin
-  N := DxOrdOf(ADate);
-  Result := DxDateOf(N - WeekOffset(N, Start) + 6);
+  try
+    N := DxOrdOf(ADate);
+    Result := DxDateOf(N - WeekOffset(N, Start) + 6);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_WEEK_END, [LkDate, Start]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.IsoWeek(const ADate: TUniDate): Int64;
 var
   N, Th: Int64;
 begin
-  N := DxOrdOf(ADate);
-  Th := N - DxIsoWd(N) + 4;          // その週の木曜日
-  Result := DxFloorDiv(Th - DxToOrd(DxYearOf(Th), 1, 1), 7) + 1;
+  try
+    N := DxOrdOf(ADate);
+    Th := N - DxIsoWd(N) + 4;          // その週の木曜日
+    Result := DxFloorDiv(Th - DxToOrd(DxYearOf(Th), 1, 1), 7) + 1;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_ISO_WEEK, [LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.IsoWeekYear(const ADate: TUniDate): Int64;
 var
   N, Th: Int64;
 begin
-  N := DxOrdOf(ADate);
-  Th := N - DxIsoWd(N) + 4;
-  Result := DxYearOf(Th);
+  try
+    N := DxOrdOf(ADate);
+    Th := N - DxIsoWd(N) + 4;
+    Result := DxYearOf(Th);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_ISO_WEEK_YEAR, [LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.WeekOfMonth(const ADate: TUniDate; Start: Int64): Int64;
@@ -1025,9 +1249,17 @@ var
   M, D: Integer;
   Off: Int64;
 begin
-  DxFromOrd(DxOrdOf(ADate), Y, M, D);
-  Off := WeekOffset(DxToOrd(Y, M, 1), Start);
-  Result := (Off + D - 1) div 7 + 1;
+  try
+    DxFromOrd(DxOrdOf(ADate), Y, M, D);
+    Off := WeekOffset(DxToOrd(Y, M, 1), Start);
+    Result := (Off + D - 1) div 7 + 1;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_WEEK_OF_MONTH, [LkDate, Start]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.FiscalYear(const ADate: TUniDate; StartMonth: Int64): Int64;
@@ -1035,32 +1267,56 @@ var
   Y: Int64;
   M, D: Integer;
 begin
-  NeedStart(StartMonth);
-  DxFromOrd(DxOrdOf(ADate), Y, M, D);
-  if M >= StartMonth then
-    Result := Y
-  else
-    Result := Y - 1;
+  try
+    NeedStart(StartMonth);
+    DxFromOrd(DxOrdOf(ADate), Y, M, D);
+    if M >= StartMonth then
+      Result := Y
+    else
+      Result := Y - 1;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_FISCAL_YEAR, [LkDate, StartMonth]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.FiscalYearStart(AFiscalYear: Int64; StartMonth: Int64): TUniDate;
 begin
-  NeedStart(StartMonth);
-  DxNeedYear(AFiscalYear);
-  Result := DxDateOf(DxToOrd(AFiscalYear, Integer(StartMonth), 1));
+  try
+    NeedStart(StartMonth);
+    DxNeedYear(AFiscalYear);
+    Result := DxDateOf(DxToOrd(AFiscalYear, Integer(StartMonth), 1));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_FISCAL_YEAR_START, [AFiscalYear, StartMonth]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.FiscalYearEnd(AFiscalYear: Int64; StartMonth: Int64): TUniDate;
 begin
-  NeedStart(StartMonth);
-  DxNeedYear(AFiscalYear);
-  if StartMonth = 1 then
-  begin
-    Result := DxDateOf(DxToOrd(AFiscalYear, 12, 31));
-    Exit;
+  try
+    NeedStart(StartMonth);
+    DxNeedYear(AFiscalYear);
+    if StartMonth = 1 then
+    begin
+      Result := DxDateOf(DxToOrd(AFiscalYear, 12, 31));
+      Exit;
+    end;
+    DxNeedYear(AFiscalYear + 1);
+    Result := DxDateOf(DxToOrd(AFiscalYear + 1, Integer(StartMonth), 1) - 1);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_FISCAL_YEAR_END, [AFiscalYear, StartMonth]);
+      raise;
+    end;
   end;
-  DxNeedYear(AFiscalYear + 1);
-  Result := DxDateOf(DxToOrd(AFiscalYear + 1, Integer(StartMonth), 1) - 1);
 end;
 
 class function TDateCalc.FiscalQuarter(const ADate: TUniDate; StartMonth: Int64): Int64;
@@ -1068,9 +1324,17 @@ var
   Y: Int64;
   M, K: Integer;
 begin
-  NeedStart(StartMonth);
-  FiscalK(DxOrdOf(ADate), StartMonth, Y, M, K);
-  Result := K div 3 + 1;
+  try
+    NeedStart(StartMonth);
+    FiscalK(DxOrdOf(ADate), StartMonth, Y, M, K);
+    Result := K div 3 + 1;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_FISCAL_QUARTER, [LkDate, StartMonth]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.QuarterStart(const ADate: TUniDate; StartMonth: Int64): TUniDate;
@@ -1078,10 +1342,18 @@ var
   Y, Y2: Int64;
   M, K, M2: Integer;
 begin
-  NeedStart(StartMonth);
-  FiscalK(DxOrdOf(ADate), StartMonth, Y, M, K);
-  DxYmAdd(Y, M, -(K mod 3), Y2, M2);
-  Result := DxDateOf(DxToOrd(Y2, M2, 1));
+  try
+    NeedStart(StartMonth);
+    FiscalK(DxOrdOf(ADate), StartMonth, Y, M, K);
+    DxYmAdd(Y, M, -(K mod 3), Y2, M2);
+    Result := DxDateOf(DxToOrd(Y2, M2, 1));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_QUARTER_START, [LkDate, StartMonth]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.QuarterEnd(const ADate: TUniDate; StartMonth: Int64): TUniDate;
@@ -1089,10 +1361,18 @@ var
   Y, Y2: Int64;
   M, K, M2: Integer;
 begin
-  NeedStart(StartMonth);
-  FiscalK(DxOrdOf(ADate), StartMonth, Y, M, K);
-  DxYmAdd(Y, M, 3 - (K mod 3), Y2, M2);          // 次の四半期の最初の月
-  Result := DxDateOf(DxToOrd(Y2, M2, 1) - 1);
+  try
+    NeedStart(StartMonth);
+    FiscalK(DxOrdOf(ADate), StartMonth, Y, M, K);
+    DxYmAdd(Y, M, 3 - (K mod 3), Y2, M2);          // 次の四半期の最初の月
+    Result := DxDateOf(DxToOrd(Y2, M2, 1) - 1);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_QUARTER_END, [LkDate, StartMonth]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.FiscalHalf(const ADate: TUniDate; StartMonth: Int64): Int64;
@@ -1100,56 +1380,80 @@ var
   Y: Int64;
   M, K: Integer;
 begin
-  NeedStart(StartMonth);
-  FiscalK(DxOrdOf(ADate), StartMonth, Y, M, K);
-  if K < 6 then
-    Result := 1
-  else
-    Result := 2;
+  try
+    NeedStart(StartMonth);
+    FiscalK(DxOrdOf(ADate), StartMonth, Y, M, K);
+    if K < 6 then
+      Result := 1
+    else
+      Result := 2;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_FISCAL_HALF, [LkDate, StartMonth]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.Overlaps(const AFrom, ATo, BFrom, BTo: TUniDate): Boolean;
 var
   Af, At, Bf, Bt, Lo, Hi: Int64;
 begin
-  Af := DxOrdOf(AFrom);
-  At := DxOrdOf(ATo);
-  Bf := DxOrdOf(BFrom);
-  Bt := DxOrdOf(BTo);
-  if (Af > At) or (Bf > Bt) then
-    DxRaiseInvalid('期間の始めが終わりより後です', DATES_CALC_E_PERIOD_REVERSED);
-  if Af > Bf then
-    Lo := Af
-  else
-    Lo := Bf;
-  if At < Bt then
-    Hi := At
-  else
-    Hi := Bt;
-  Result := Lo <= Hi;
+  try
+    Af := DxOrdOf(AFrom);
+    At := DxOrdOf(ATo);
+    Bf := DxOrdOf(BFrom);
+    Bt := DxOrdOf(BTo);
+    if (Af > At) or (Bf > Bt) then
+      DxRaiseInvalid('期間の始めが終わりより後です', DATES_CALC_E_PERIOD_REVERSED);
+    if Af > Bf then
+      Lo := Af
+    else
+      Lo := Bf;
+    if At < Bt then
+      Hi := At
+    else
+      Hi := Bt;
+    Result := Lo <= Hi;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_OVERLAPS, [LkDate, LkDate, LkDate, LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.OverlapDays(const AFrom, ATo, BFrom, BTo: TUniDate): Int64;
 var
   Af, At, Bf, Bt, Lo, Hi: Int64;
 begin
-  Af := DxOrdOf(AFrom);
-  At := DxOrdOf(ATo);
-  Bf := DxOrdOf(BFrom);
-  Bt := DxOrdOf(BTo);
-  if (Af > At) or (Bf > Bt) then
-    DxRaiseInvalid('期間の始めが終わりより後です', DATES_CALC_E_PERIOD_REVERSED);
-  if Af > Bf then
-    Lo := Af
-  else
-    Lo := Bf;
-  if At < Bt then
-    Hi := At
-  else
-    Hi := Bt;
-  Result := Hi - Lo + 1;
-  if Result < 0 then
-    Result := 0;
+  try
+    Af := DxOrdOf(AFrom);
+    At := DxOrdOf(ATo);
+    Bf := DxOrdOf(BFrom);
+    Bt := DxOrdOf(BTo);
+    if (Af > At) or (Bf > Bt) then
+      DxRaiseInvalid('期間の始めが終わりより後です', DATES_CALC_E_PERIOD_REVERSED);
+    if Af > Bf then
+      Lo := Af
+    else
+      Lo := Bf;
+    if At < Bt then
+      Hi := At
+    else
+      Hi := Bt;
+    Result := Hi - Lo + 1;
+    if Result < 0 then
+      Result := 0;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_OVERLAP_DAYS, [LkDate, LkDate, LkDate, LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.ListDays(const AFrom, ATo: TUniDate; Weekdays: Int64): TUniDateArray;
@@ -1157,27 +1461,35 @@ var
   F, T, N: Int64;
   Cnt: Integer;
 begin
-  F := DxOrdOf(AFrom);
-  T := DxOrdOf(ATo);
-  if (Weekdays < 1) or (Weekdays > 127) then
-    DxRaiseInvalid('weekdays は 1〜127 です', DATES_CALC_E_BAD_WEEKDAY_MASK);
-  Result := nil;
-  Cnt := 0;
-  N := F;
-  while N <= T do
-  begin
-    if (Weekdays and (Int64(1) shl (DxIsoWd(N) - 1))) <> 0 then
+  try
+    F := DxOrdOf(AFrom);
+    T := DxOrdOf(ATo);
+    if (Weekdays < 1) or (Weekdays > 127) then
+      DxRaiseInvalid('weekdays は 1〜127 です', DATES_CALC_E_BAD_WEEKDAY_MASK);
+    Result := nil;
+    Cnt := 0;
+    N := F;
+    while N <= T do
     begin
-      if Cnt >= Length(Result) then
-        SetLength(Result, Cnt * 2 + 16);
-      Result[Cnt] := DxDateOf(N);
-      Inc(Cnt);
-      if Cnt > DX_LIST_LIMIT then
-        DxRaiseRange('一覧が 3,700 個を超えます', DATES_CALC_E_LIST_TOO_LONG);
+      if (Weekdays and (Int64(1) shl (DxIsoWd(N) - 1))) <> 0 then
+      begin
+        if Cnt >= Length(Result) then
+          SetLength(Result, Cnt * 2 + 16);
+        Result[Cnt] := DxDateOf(N);
+        Inc(Cnt);
+        if Cnt > DX_LIST_LIMIT then
+          DxRaiseRange('一覧が 3,700 個を超えます', DATES_CALC_E_LIST_TOO_LONG);
+      end;
+      Inc(N);
     end;
-    Inc(N);
+    SetLength(Result, Cnt);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_LIST_DAYS, [LkDate, LkDate, Weekdays]);
+      raise;
+    end;
   end;
-  SetLength(Result, Cnt);
 end;
 
 class function TDateCalc.IsValidDate(const AText: UnicodeString): Boolean;
@@ -1276,23 +1588,47 @@ end;
 
 class function TDateCalc.EraOf(const ADate: TUniDate): UnicodeString;
 begin
-  Result := DxEra(DxEraIndexOfOrd(DxOrdOf(ADate))).Name;
+  try
+    Result := DxEra(DxEraIndexOfOrd(DxOrdOf(ADate))).Name;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WAREKI_ERA_OF, [LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.EraYear(const ADate: TUniDate): Int64;
 var
   Idx: Integer;
 begin
-  DxEraParts(DxOrdOf(ADate), Idx, Result);
+  try
+    DxEraParts(DxOrdOf(ADate), Idx, Result);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WAREKI_ERA_YEAR, [LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.YearFromCode(const Text: UnicodeString; Rule: Int64): Int64;
 var
   G, YY: Integer;
 begin
-  SplitCode(Text, 3, G, YY);
-  NeedRule(Rule);
-  Result := CodeYear(G, YY, Rule);
+  try
+    SplitCode(Text, 3, G, YY);
+    NeedRule(Rule);
+    Result := CodeYear(G, YY, Rule);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WAREKI_YEAR_FROM_CODE, [Text, Rule]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.FromCode(const Text: UnicodeString; Rule: Int64): TUniDate;
@@ -1300,17 +1636,25 @@ var
   G, YY, M, D: Integer;
   Y, N: Int64;
 begin
-  SplitCode(Text, 7, G, YY);
-  NeedRule(Rule);
-  Y := CodeYear(G, YY, Rule);
-  M := (Ord(Text[4]) - Ord('0')) * 10 + (Ord(Text[5]) - Ord('0'));
-  D := (Ord(Text[6]) - Ord('0')) * 10 + (Ord(Text[7]) - Ord('0'));
-  if (M < 1) or (M > 12) or (D < 1) or (D > DxDim(Y, M)) then
-    DxRaiseInvalid('存在しない日です', COM_E_NO_SUCH_DATE);
-  N := DxToOrd(Y, M, D);
-  if CodeEraIndex(N, Rule) <> G - 1 then
-    DxRaiseInvalid('その元号の期間にない日です', DATES_E_OUTSIDE_ERA);
-  Result := DxDateOf(N);
+  try
+    SplitCode(Text, 7, G, YY);
+    NeedRule(Rule);
+    Y := CodeYear(G, YY, Rule);
+    M := (Ord(Text[4]) - Ord('0')) * 10 + (Ord(Text[5]) - Ord('0'));
+    D := (Ord(Text[6]) - Ord('0')) * 10 + (Ord(Text[7]) - Ord('0'));
+    if (M < 1) or (M > 12) or (D < 1) or (D > DxDim(Y, M)) then
+      DxRaiseInvalid('存在しない日です', COM_E_NO_SUCH_DATE);
+    N := DxToOrd(Y, M, D);
+    if CodeEraIndex(N, Rule) <> G - 1 then
+      DxRaiseInvalid('その元号の期間にない日です', DATES_E_OUTSIDE_ERA);
+    Result := DxDateOf(N);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WAREKI_FROM_CODE, [Text, Rule]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.ToCode(const ADate: TUniDate; Rule: Int64): UnicodeString;
@@ -1318,12 +1662,20 @@ var
   N, Y: Int64;
   G, M, D: Integer;
 begin
-  N := DxOrdOf(ADate);
-  DxEraIndexOfOrd(N);                              // 1873〜2099 年の外は RANGE（Rule より先）
-  NeedRule(Rule);
-  G := CodeEraIndex(N, Rule);
-  DxFromOrd(N, Y, M, D);
-  Result := IntStr(G + 1) + PadInt(Y - DxYearOf(DxEra(G).First) + 1, 2) + PadInt(M, 2) + PadInt(D, 2);
+  try
+    N := DxOrdOf(ADate);
+    DxEraIndexOfOrd(N);                              // 1873〜2099 年の外は RANGE（Rule より先）
+    NeedRule(Rule);
+    G := CodeEraIndex(N, Rule);
+    DxFromOrd(N, Y, M, D);
+    Result := IntStr(G + 1) + PadInt(Y - DxYearOf(DxEra(G).First) + 1, 2) + PadInt(M, 2) + PadInt(D, 2);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WAREKI_TO_CODE, [LkDate, Rule]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.CodeToYmd(const Text: UnicodeString; Rule: Int64): UnicodeString;
@@ -1331,24 +1683,40 @@ var
   Y: Int64;
   M, D: Integer;
 begin
-  DxFromOrd(DxOrdOf(FromCode(Text, Rule)), Y, M, D);
-  Result := PadInt(Y, 4) + PadInt(M, 2) + PadInt(D, 2);
+  try
+    DxFromOrd(DxOrdOf(FromCode(Text, Rule)), Y, M, D);
+    Result := PadInt(Y, 4) + PadInt(M, 2) + PadInt(D, 2);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WAREKI_CODE_TO_YMD, [Text, Rule]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.YmdToCode(const Text: UnicodeString; Rule: Int64): UnicodeString;
 var
   Y, M, D, I: Integer;
 begin
-  if (Length(Text) <> 8) or not DxIsDig(Text) then
-    DxRaiseParse('半角数字 8 けたで書いてください', DATES_CALC_E_CODE_DIGITS);
-  Y := 0;
-  for I := 1 to 4 do
-    Y := Y * 10 + (Ord(Text[I]) - Ord('0'));
-  M := (Ord(Text[5]) - Ord('0')) * 10 + (Ord(Text[6]) - Ord('0'));
-  D := (Ord(Text[7]) - Ord('0')) * 10 + (Ord(Text[8]) - Ord('0'));
-  if (Y < 1) or (M < 1) or (M > 12) or (D < 1) or (D > DxDim(Y, M)) then
-    DxRaiseInvalid('存在しない日です', COM_E_NO_SUCH_DATE);
-  Result := ToCode(DxDateOf(DxToOrd(Y, M, D)), Rule);
+  try
+    if (Length(Text) <> 8) or not DxIsDig(Text) then
+      DxRaiseParse('半角数字 8 けたで書いてください', DATES_CALC_E_CODE_DIGITS);
+    Y := 0;
+    for I := 1 to 4 do
+      Y := Y * 10 + (Ord(Text[I]) - Ord('0'));
+    M := (Ord(Text[5]) - Ord('0')) * 10 + (Ord(Text[6]) - Ord('0'));
+    D := (Ord(Text[7]) - Ord('0')) * 10 + (Ord(Text[8]) - Ord('0'));
+    if (Y < 1) or (M < 1) or (M > 12) or (D < 1) or (D > DxDim(Y, M)) then
+      DxRaiseInvalid('存在しない日です', COM_E_NO_SUCH_DATE);
+    Result := ToCode(DxDateOf(DxToOrd(Y, M, D)), Rule);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WAREKI_YMD_TO_CODE, [Text, Rule]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.FormatWithRule(const ADate: TUniDate; Style, Rule: Int64): UnicodeString;
@@ -1357,25 +1725,33 @@ var
   G, M, D: Integer;
   E: TDxEra;
 begin
-  N := DxOrdOf(ADate);
-  DxEraIndexOfOrd(N);                              // 1873〜2099 年の外は RANGE（Style・Rule より先）
-  if (Style < 0) or (Style > 3) then
-    DxRaiseInvalid('style は 0〜3 です', COM_E_BAD_ENUM);
-  NeedRule(Rule);
-  G := CodeEraIndex(N, Rule);
-  E := DxEra(G);
-  DxFromOrd(N, Y, M, D);
-  EY := Y - DxYearOf(E.First) + 1;
-  case Style of
-    0:
-      if EY = 1 then
-        Result := E.Name + '元年' + IntStr(M) + '月' + IntStr(D) + '日'
-      else
-        Result := E.Name + IntStr(EY) + '年' + IntStr(M) + '月' + IntStr(D) + '日';
-    1: Result := E.Name + IntStr(EY) + '年' + IntStr(M) + '月' + IntStr(D) + '日';
-    2: Result := E.Letter + IntStr(EY) + '.' + IntStr(M) + '.' + IntStr(D);
-  else
-    Result := E.Letter + PadInt(EY, 2) + '.' + PadInt(M, 2) + '.' + PadInt(D, 2);
+  try
+    N := DxOrdOf(ADate);
+    DxEraIndexOfOrd(N);                              // 1873〜2099 年の外は RANGE（Style・Rule より先）
+    if (Style < 0) or (Style > 3) then
+      DxRaiseInvalid('style は 0〜3 です', COM_E_BAD_ENUM);
+    NeedRule(Rule);
+    G := CodeEraIndex(N, Rule);
+    E := DxEra(G);
+    DxFromOrd(N, Y, M, D);
+    EY := Y - DxYearOf(E.First) + 1;
+    case Style of
+      0:
+        if EY = 1 then
+          Result := E.Name + '元年' + IntStr(M) + '月' + IntStr(D) + '日'
+        else
+          Result := E.Name + IntStr(EY) + '年' + IntStr(M) + '月' + IntStr(D) + '日';
+      1: Result := E.Name + IntStr(EY) + '年' + IntStr(M) + '月' + IntStr(D) + '日';
+      2: Result := E.Letter + IntStr(EY) + '.' + IntStr(M) + '.' + IntStr(D);
+    else
+      Result := E.Letter + PadInt(EY, 2) + '.' + PadInt(M, 2) + '.' + PadInt(D, 2);
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WAREKI_FORMAT_WITH_RULE, [LkDate, Style, Rule]);
+      raise;
+    end;
   end;
 end;
 
@@ -1405,35 +1781,59 @@ var
   Idx: Integer;
   E: TDxEra;
 begin
-  Idx := EraByName(Era);
-  if (Idx < 0) or (Year < 1) then
-    DxRaiseInvalid('元号か年が不正です', DATES_CALC_E_BAD_ERA_NAME_OR_YEAR);
-  E := DxEra(Idx);
-  if Year > BIG then
-    DxRaiseRange('和暦は 1873〜2099 年だけです', DATES_E_WAREKI_OUT_OF_RANGE);
-  Result := DxYearOf(E.First) + Year - 1;
-  if E.HasLast and (Result > DxYearOf(E.Last)) then
-    DxRaiseInvalid('その元号にない年です', DATES_CALC_E_NO_SUCH_ERA_YEAR);
-  if (Result < DX_WAREKI_MIN_YEAR) or (Result > DX_WAREKI_MAX_YEAR) then
-    DxRaiseRange('和暦は 1873〜2099 年だけです', DATES_E_WAREKI_OUT_OF_RANGE);
+  try
+    Idx := EraByName(Era);
+    if (Idx < 0) or (Year < 1) then
+      DxRaiseInvalid('元号か年が不正です', DATES_CALC_E_BAD_ERA_NAME_OR_YEAR);
+    E := DxEra(Idx);
+    if Year > BIG then
+      DxRaiseRange('和暦は 1873〜2099 年だけです', DATES_E_WAREKI_OUT_OF_RANGE);
+    Result := DxYearOf(E.First) + Year - 1;
+    if E.HasLast and (Result > DxYearOf(E.Last)) then
+      DxRaiseInvalid('その元号にない年です', DATES_CALC_E_NO_SUCH_ERA_YEAR);
+    if (Result < DX_WAREKI_MIN_YEAR) or (Result > DX_WAREKI_MAX_YEAR) then
+      DxRaiseRange('和暦は 1873〜2099 年だけです', DATES_E_WAREKI_OUT_OF_RANGE);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WAREKI_TO_SEIREKI, [Era, Year]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.EtoOfYear(Year: Int64): UnicodeString;
 var
   I: Integer;
 begin
-  DxNeedYear(Year);
-  I := Integer(DxFloorMod(Year - 4, 60));          // 4 年が甲子
-  Result := Copy(STEMS, I mod 10 + 1, 1) + Copy(BRANCHES, I mod 12 + 1, 1);
+  try
+    DxNeedYear(Year);
+    I := Integer(DxFloorMod(Year - 4, 60));          // 4 年が甲子
+    Result := Copy(STEMS, I mod 10 + 1, 1) + Copy(BRANCHES, I mod 12 + 1, 1);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_ETO_OF_YEAR, [Year]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.EtoOfDay(const ADate: TUniDate): UnicodeString;
 var
   I: Integer;
 begin
-  // 通日 + 1721425 = ユリウス通日。(JDN + 49) mod 60 が 0 なら甲子
-  I := Integer((DxOrdOf(ADate) + 1721425 + 49) mod 60);
-  Result := Copy(STEMS, I mod 10 + 1, 1) + Copy(BRANCHES, I mod 12 + 1, 1);
+  try
+    // 通日 + 1721425 = ユリウス通日。(JDN + 49) mod 60 が 0 なら甲子
+    I := Integer((DxOrdOf(ADate) + 1721425 + 49) mod 60);
+    Result := Copy(STEMS, I mod 10 + 1, 1) + Copy(BRANCHES, I mod 12 + 1, 1);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CALC_ETO_OF_DAY, [LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateCalc.SchoolGrade(const Birth, OnDate: TUniDate): Int64;
@@ -1441,27 +1841,35 @@ var
   B, O, SchoolYear, Entry, G, By, Oy: Int64;
   Bm, Bd, Om, Od: Integer;
 begin
-  B := DxOrdOf(Birth);
-  O := DxOrdOf(OnDate);
-  if O < B then
-    DxRaiseInvalid('基準日が生年月日より前です', DATES_E_BASE_BEFORE_BIRTH);
-  DxFromOrd(B, By, Bm, Bd);
-  DxFromOrd(O, Oy, Om, Od);
-  if Om >= 4 then
-    SchoolYear := Oy
-  else
-    SchoolYear := Oy - 1;
-  if (Bm < 4) or ((Bm = 4) and (Bd <= 1)) then
-    Entry := By + 6
-  else
-    Entry := By + 7;
-  G := SchoolYear - Entry + 1;
-  if G < 1 then
-    Result := 0
-  else if G > 12 then
-    Result := 13
-  else
-    Result := G;
+  try
+    B := DxOrdOf(Birth);
+    O := DxOrdOf(OnDate);
+    if O < B then
+      DxRaiseInvalid('基準日が生年月日より前です', DATES_E_BASE_BEFORE_BIRTH);
+    DxFromOrd(B, By, Bm, Bd);
+    DxFromOrd(O, Oy, Om, Od);
+    if Om >= 4 then
+      SchoolYear := Oy
+    else
+      SchoolYear := Oy - 1;
+    if (Bm < 4) or ((Bm = 4) and (Bd <= 1)) then
+      Entry := By + 6
+    else
+      Entry := By + 7;
+    G := SchoolYear - Entry + 1;
+    if G < 1 then
+      Result := 0
+    else if G > 12 then
+      Result := 13
+    else
+      Result := G;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_AGES_SCHOOL_GRADE, [LkDate, LkDate]);
+      raise;
+    end;
+  end;
 end;
 
 initialization

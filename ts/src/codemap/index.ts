@@ -5,6 +5,7 @@ import { MAX_LIST, at, cell, checkTable, cmpStr, foldKey, isCatch, needCol, optI
 import type { Caught } from '../migrate/core.js';
 import * as ec from './error_codes.js';
 import * as com from '../com_error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 const REASONS_MAP: Record<number, string> = {
   1: '旧コードが空です', 2: '新コードが空です', 3: '同じ行が重複しています',
@@ -159,245 +160,293 @@ const MAP_ALL = ['missing', 'default', 'dup', 'fold', 'header', 'blank'];
 export class CodeMap {
   /** 変換表のキーのゆれをそろえる */
   static normalizeKey(code: string, fold: number): string {
-    if (fold < 0 || fold > 7) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
-    return foldKey(code, fold);
+    try {
+      if (fold < 0 || fold > 7) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
+      return foldKey(code, fold);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_MAP_NORMALIZE_KEY, [code, fold]);
+    }
   }
 
   /** 旧コードを新コードに変える（見つからないときの扱いを選ぶ） */
   static apply(code: string, mp: readonly (readonly string[])[], options: string): string {
-    const o = mapOpts(options, MAP_ALL);
-    return lookup(code, indexOf(loadMap(mp, o.header), o.fold), o);
+    try {
+      const o = mapOpts(options, MAP_ALL);
+      return lookup(code, indexOf(loadMap(mp, o.header), o.fold), o);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_MAP_APPLY, [code, mp, options]);
+    }
   }
 
   /** コードの一覧をまとめて変える */
   static applyAll(codes: readonly string[], mp: readonly (readonly string[])[], options: string): string[] {
-    const o = mapOpts(options, MAP_ALL);
-    if (codes.length > MAX_LIST) throw rangeError('コードの一覧が多すぎます', ec.LIST_TOO_LONG);
-    const idx = indexOf(loadMap(mp, o.header), o.fold);
-    const out: string[] = [];
-    codes.forEach((c, k) => {
-      try {
-        out.push(lookup(c, idx, o));
-      } catch (e) {
-        /* node:coverage ignore next 4 */
-        if (isCatch(e)) throw at(e as Caught, String(k + 1));
-        throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
-      }
-    });
-    return out;
+    try {
+      const o = mapOpts(options, MAP_ALL);
+      if (codes.length > MAX_LIST) throw rangeError('コードの一覧が多すぎます', ec.LIST_TOO_LONG);
+      const idx = indexOf(loadMap(mp, o.header), o.fold);
+      const out: string[] = [];
+      codes.forEach((c, k) => {
+        try {
+          out.push(lookup(c, idx, o));
+        } catch (e) {
+          /* node:coverage ignore next 4 */
+          if (isCatch(e)) throw at(e as Caught, String(k + 1));
+          throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
+        }
+      });
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_MAP_APPLY_ALL, [codes, mp, options]);
+    }
   }
 
   /** 表の 1 列のコードを変える */
   static applyColumn(table: readonly (readonly string[])[], col: number, mp: readonly (readonly string[])[], options: string): string[][] {
-    const o = mapOpts(options, MAP_ALL);
-    needCol(col);
-    // 変換表には header を付けない（header オプションはデータ表の見出し行）
-    const idx = indexOf(loadMap(mp, 0), o.fold);
-    checkTable(table);
-    const out: string[][] = [];
-    table.forEach((row0, k) => {
-      const ri = k + 1;
-      const row = [...row0];
-      if (!(o.header && ri === 1)) {
-        let v: string;
-        try {
-          v = lookup(cell(row, col), idx, o);
-        } catch (e) {
-          /* node:coverage ignore next 4 */
-          if (isCatch(e)) throw at(e as Caught, `${ri}:${col}`);
-          throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
+    try {
+      const o = mapOpts(options, MAP_ALL);
+      needCol(col);
+      // 変換表には header を付けない（header オプションはデータ表の見出し行）
+      const idx = indexOf(loadMap(mp, 0), o.fold);
+      checkTable(table);
+      const out: string[][] = [];
+      table.forEach((row0, k) => {
+        const ri = k + 1;
+        const row = [...row0];
+        if (!(o.header && ri === 1)) {
+          let v: string;
+          try {
+            v = lookup(cell(row, col), idx, o);
+          } catch (e) {
+            /* node:coverage ignore next 4 */
+            if (isCatch(e)) throw at(e as Caught, `${ri}:${col}`);
+            throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
+          }
+          while (row.length < col) row.push('');
+          row[col - 1] = v;
         }
-        while (row.length < col) row.push('');
-        row[col - 1] = v;
-      }
-      out.push(row);
-    });
-    return out;
+        out.push(row);
+      });
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_MAP_APPLY_COLUMN, [table, col, mp, options]);
+    }
   }
 
   /** 変換表の誤りを調べる（空・重複・1 対多・旧=新・循環・連鎖） */
   static check(mp: readonly (readonly string[])[], options: string): string[][] {
-    const o = mapOpts(options, ['fold', 'header']);
-    const ent = loadMap(mp, o.header);
-    const fold = o.fold;
-    const problems: Array<[number, number, string, string]> = [];
-    const seen = new Map<string, number>();
-    const newsOf = new Map<string, Set<string>>();
-    for (const [, old, nw] of ent) {
-      const k = foldKey(old, fold);
-      let s = newsOf.get(k);
-      if (s === undefined) {
-        s = new Set();
-        newsOf.set(k, s);
+    try {
+      const o = mapOpts(options, ['fold', 'header']);
+      const ent = loadMap(mp, o.header);
+      const fold = o.fold;
+      const problems: Array<[number, number, string, string]> = [];
+      const seen = new Map<string, number>();
+      const newsOf = new Map<string, Set<string>>();
+      for (const [, old, nw] of ent) {
+        const k = foldKey(old, fold);
+        let s = newsOf.get(k);
+        if (s === undefined) {
+          s = new Set();
+          newsOf.set(k, s);
+        }
+        s.add(foldKey(nw, fold));
       }
-      s.add(foldKey(nw, fold));
+      const edges = graph(ent, fold);
+      const [comp, sizes] = scc(edges);
+      const outgoing = new Set<string>();
+      for (const [, a] of edges) outgoing.add(a);
+      for (const [i, old, nw] of ent) {
+        const ko = foldKey(old, fold);
+        const kn = foldKey(nw, fold);
+        const blankO = strip(old) === '';
+        const blankN = strip(nw) === '';
+        if (blankO) problems.push([i, 1, old, nw]);
+        if (blankN) problems.push([i, 2, old, nw]);
+        if (!blankO) {
+          const key = JSON.stringify([ko, kn]);
+          if (seen.has(key)) problems.push([i, 3, old, nw]);
+          if (!seen.has(key)) seen.set(key, i);
+          if (newsOf.get(ko)!.size > 1) problems.push([i, 4, old, nw]);
+        }
+        if (!blankO && !blankN && ko === kn) problems.push([i, 5, old, nw]);
+        if (!blankO && !blankN && ko !== kn) {
+          if (sizes.get(comp.get(ko)!)! >= 2 && comp.get(ko) === comp.get(kn)) problems.push([i, 6, old, nw]);
+          else if (outgoing.has(kn)) problems.push([i, 7, old, nw]);
+        }
+      }
+      problems.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+      return problems.map(([i, c, old, nw]) => [String(i), old, nw, String(c), REASONS_MAP[c]!]);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_MAP_CHECK, [mp, options]);
     }
-    const edges = graph(ent, fold);
-    const [comp, sizes] = scc(edges);
-    const outgoing = new Set<string>();
-    for (const [, a] of edges) outgoing.add(a);
-    for (const [i, old, nw] of ent) {
-      const ko = foldKey(old, fold);
-      const kn = foldKey(nw, fold);
-      const blankO = strip(old) === '';
-      const blankN = strip(nw) === '';
-      if (blankO) problems.push([i, 1, old, nw]);
-      if (blankN) problems.push([i, 2, old, nw]);
-      if (!blankO) {
-        const key = JSON.stringify([ko, kn]);
-        if (seen.has(key)) problems.push([i, 3, old, nw]);
-        if (!seen.has(key)) seen.set(key, i);
-        if (newsOf.get(ko)!.size > 1) problems.push([i, 4, old, nw]);
-      }
-      if (!blankO && !blankN && ko === kn) problems.push([i, 5, old, nw]);
-      if (!blankO && !blankN && ko !== kn) {
-        if (sizes.get(comp.get(ko)!)! >= 2 && comp.get(ko) === comp.get(kn)) problems.push([i, 6, old, nw]);
-        else if (outgoing.has(kn)) problems.push([i, 7, old, nw]);
-      }
-    }
-    problems.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
-    return problems.map(([i, c, old, nw]) => [String(i), old, nw, String(c), REASONS_MAP[c]!]);
   }
 
   /** 変換表の循環を見つける */
   static findCycles(mp: readonly (readonly string[])[], options: string): string[][] {
-    const o = mapOpts(options, ['fold', 'header']);
-    const edges = graph(loadMap(mp, o.header), o.fold);
-    const [comp, sizes] = scc(edges);
-    const groups = new Map<number, string[]>();
-    for (const [node, c] of comp) {
-      if (sizes.get(c)! >= 2) {
-        const l = groups.get(c);
-        if (l === undefined) groups.set(c, [node]);
-        else l.push(node);
+    try {
+      const o = mapOpts(options, ['fold', 'header']);
+      const edges = graph(loadMap(mp, o.header), o.fold);
+      const [comp, sizes] = scc(edges);
+      const groups = new Map<number, string[]>();
+      for (const [node, c] of comp) {
+        if (sizes.get(c)! >= 2) {
+          const l = groups.get(c);
+          if (l === undefined) groups.set(c, [node]);
+          else l.push(node);
+        }
       }
+      const ordered = [...groups.values()].map((v) => sortedStr(v)).sort((a, b) => cmpStr(a[0]!, b[0]!));
+      const out: string[][] = [];
+      ordered.forEach((mem, n) => {
+        for (const m of mem) out.push([String(n + 1), m]);
+      });
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_MAP_FIND_CYCLES, [mp, options]);
     }
-    const ordered = [...groups.values()].map((v) => sortedStr(v)).sort((a, b) => cmpStr(a[0]!, b[0]!));
-    const out: string[][] = [];
-    ordered.forEach((mem, n) => {
-      for (const m of mem) out.push([String(n + 1), m]);
-    });
-    return out;
   }
 
   /** 多対 1（別の旧コードが同じ新コードになる）を見つける */
   static manyToOne(mp: readonly (readonly string[])[], options: string): string[][] {
-    const o = mapOpts(options, ['fold', 'header']);
-    const byNew = new Map<string, Set<string>>();
-    for (const [, old, nw] of loadMap(mp, o.header)) {
-      let s = byNew.get(nw);
-      if (s === undefined) {
-        s = new Set();
-        byNew.set(nw, s);
+    try {
+      const o = mapOpts(options, ['fold', 'header']);
+      const byNew = new Map<string, Set<string>>();
+      for (const [, old, nw] of loadMap(mp, o.header)) {
+        let s = byNew.get(nw);
+        if (s === undefined) {
+          s = new Set();
+          byNew.set(nw, s);
+        }
+        s.add(foldKey(old, o.fold));
       }
-      s.add(foldKey(old, o.fold));
+      const out: string[][] = [];
+      for (const n of sortedStr(byNew.keys())) {
+        const s = byNew.get(n)!;
+        if (s.size >= 2) for (const old of sortedStr(s)) out.push([n, old]);
+      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_MAP_MANY_TO_ONE, [mp, options]);
     }
-    const out: string[][] = [];
-    for (const n of sortedStr(byNew.keys())) {
-      const s = byNew.get(n)!;
-      if (s.size >= 2) for (const old of sortedStr(s)) out.push([n, old]);
-    }
-    return out;
   }
 
   /** 1 対多（同じ旧コードに別の新コードがある）を見つける */
   static oneToMany(mp: readonly (readonly string[])[], options: string): string[][] {
-    const o = mapOpts(options, ['fold', 'header']);
-    const byOld = new Map<string, Set<string>>();
-    for (const [, old, nw] of loadMap(mp, o.header)) {
-      const k = foldKey(old, o.fold);
-      let s = byOld.get(k);
-      if (s === undefined) {
-        s = new Set();
-        byOld.set(k, s);
+    try {
+      const o = mapOpts(options, ['fold', 'header']);
+      const byOld = new Map<string, Set<string>>();
+      for (const [, old, nw] of loadMap(mp, o.header)) {
+        const k = foldKey(old, o.fold);
+        let s = byOld.get(k);
+        if (s === undefined) {
+          s = new Set();
+          byOld.set(k, s);
+        }
+        s.add(nw);
       }
-      s.add(nw);
+      const out: string[][] = [];
+      for (const k of sortedStr(byOld.keys())) {
+        const s = byOld.get(k)!;
+        if (s.size >= 2) for (const n of sortedStr(s)) out.push([k, n]);
+      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_MAP_ONE_TO_MANY, [mp, options]);
     }
-    const out: string[][] = [];
-    for (const k of sortedStr(byOld.keys())) {
-      const s = byOld.get(k)!;
-      if (s.size >= 2) for (const n of sortedStr(s)) out.push([k, n]);
-    }
-    return out;
   }
 
   /** 新から旧への表にひっくり返す */
   static invert(mp: readonly (readonly string[])[], options: string): string[][] {
-    const o = mapOpts(options, ['dup', 'header']);
-    const order: string[] = [];
-    const olds = new Map<string, string[]>();
-    for (const [i, old, nw] of loadMap(mp, o.header)) {
-      if (strip(old) === '' || strip(nw) === '') throw invalid(`map:${i}`, '空のコードがあります', ec.BLANK_CODE_IN_MAP);
-      let l = olds.get(nw);
-      if (l === undefined) {
-        l = [];
-        olds.set(nw, l);
-        order.push(nw);
+    try {
+      const o = mapOpts(options, ['dup', 'header']);
+      const order: string[] = [];
+      const olds = new Map<string, string[]>();
+      for (const [i, old, nw] of loadMap(mp, o.header)) {
+        if (strip(old) === '' || strip(nw) === '') throw invalid(`map:${i}`, '空のコードがあります', ec.BLANK_CODE_IN_MAP);
+        let l = olds.get(nw);
+        if (l === undefined) {
+          l = [];
+          olds.set(nw, l);
+          order.push(nw);
+        }
+        if (!l.includes(old)) {
+          l.push(old);
+          if (l.length > 1 && o.dup === 0) throw invalid(`map:${i}`, '同じコードに別のコードが対応しています', ec.CONFLICTING_MAPPING);
+        }
       }
-      if (!l.includes(old)) {
-        l.push(old);
-        if (l.length > 1 && o.dup === 0) throw invalid(`map:${i}`, '同じコードに別のコードが対応しています', ec.CONFLICTING_MAPPING);
-      }
+      return order.map((n) => [n, o.dup !== 2 ? olds.get(n)![0]! : olds.get(n)![olds.get(n)!.length - 1]!]);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_MAP_INVERT, [mp, options]);
     }
-    return order.map((n) => [n, o.dup !== 2 ? olds.get(n)![0]! : olds.get(n)![olds.get(n)!.length - 1]!]);
   }
 
   /** 変換表に無いコード（抜け）を探す */
   static unmapped(codes: readonly string[], mp: readonly (readonly string[])[], options: string): string[] {
-    const o = mapOpts(options, ['fold', 'header']);
-    if (codes.length > MAX_LIST) throw rangeError('コードの一覧が多すぎます', ec.LIST_TOO_LONG);
-    const keys = new Set(loadMap(mp, o.header).map(([, old]) => foldKey(old, o.fold)));
-    const out: string[] = [];
-    const seen = new Set<string>();
-    for (const c of codes) {
-      const k = foldKey(c, o.fold);
-      if (!keys.has(k) && !seen.has(k)) {
-        seen.add(k);
-        out.push(k);
+    try {
+      const o = mapOpts(options, ['fold', 'header']);
+      if (codes.length > MAX_LIST) throw rangeError('コードの一覧が多すぎます', ec.LIST_TOO_LONG);
+      const keys = new Set(loadMap(mp, o.header).map(([, old]) => foldKey(old, o.fold)));
+      const out: string[] = [];
+      const seen = new Set<string>();
+      for (const c of codes) {
+        const k = foldKey(c, o.fold);
+        if (!keys.has(k) && !seen.has(k)) {
+          seen.add(k);
+          out.push(k);
+        }
       }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_MAP_UNMAPPED, [codes, mp, options]);
     }
-    return out;
   }
 
   /** 使われていない旧コードを探す */
   static unused(codes: readonly string[], mp: readonly (readonly string[])[], options: string): string[] {
-    const o = mapOpts(options, ['fold', 'header']);
-    if (codes.length > MAX_LIST) throw rangeError('コードの一覧が多すぎます', ec.LIST_TOO_LONG);
-    const used = new Set(codes.map((c) => foldKey(c, o.fold)));
-    const out: string[] = [];
-    const seen = new Set<string>();
-    for (const [, old] of loadMap(mp, o.header)) {
-      const k = foldKey(old, o.fold);
-      if (!used.has(k) && !seen.has(k)) {
-        seen.add(k);
-        out.push(k);
+    try {
+      const o = mapOpts(options, ['fold', 'header']);
+      if (codes.length > MAX_LIST) throw rangeError('コードの一覧が多すぎます', ec.LIST_TOO_LONG);
+      const used = new Set(codes.map((c) => foldKey(c, o.fold)));
+      const out: string[] = [];
+      const seen = new Set<string>();
+      for (const [, old] of loadMap(mp, o.header)) {
+        const k = foldKey(old, o.fold);
+        if (!used.has(k) && !seen.has(k)) {
+          seen.add(k);
+          out.push(k);
+        }
       }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_MAP_UNUSED, [codes, mp, options]);
     }
-    return out;
   }
 
   /** 2 つの変換表をつなぐ（旧→中間→新） */
   static compose(a: readonly (readonly string[])[], b: readonly (readonly string[])[], options: string): string[][] {
-    const o = mapOpts(options, ['unmatched', 'dup', 'fold']);
-    const idx = indexOf(loadMap(b, 0, 'b'), o.fold);
-    const out: string[][] = [];
-    for (const [i, old, mid] of loadMap(a, 0, 'a')) {
-      const news = idx.get(foldKey(mid, o.fold));
-      if (news === undefined) {
-        if (o.unmatched === 0) continue;
-        if (o.unmatched === 1) {
-          out.push([old, mid]);
-          continue;
+    try {
+      const o = mapOpts(options, ['unmatched', 'dup', 'fold']);
+      const idx = indexOf(loadMap(b, 0, 'b'), o.fold);
+      const out: string[][] = [];
+      for (const [i, old, mid] of loadMap(a, 0, 'a')) {
+        const news = idx.get(foldKey(mid, o.fold));
+        if (news === undefined) {
+          if (o.unmatched === 0) continue;
+          if (o.unmatched === 1) {
+            out.push([old, mid]);
+            continue;
+          }
+          throw invalid(`a:${i}`, 'つなぐ相手がありません', ec.UNMATCHED_MIDDLE);
         }
-        throw invalid(`a:${i}`, 'つなぐ相手がありません', ec.UNMATCHED_MIDDLE);
+        if (new Set(news).size > 1) {
+          if (o.dup === 0) throw invalid(`a:${i}`, '同じコードに別のコードが対応しています', ec.CONFLICTING_MAPPING);
+          out.push([old, o.dup === 1 ? news[0]! : news[news.length - 1]!]);
+        } else {
+          out.push([old, news[0]!]);
+        }
       }
-      if (new Set(news).size > 1) {
-        if (o.dup === 0) throw invalid(`a:${i}`, '同じコードに別のコードが対応しています', ec.CONFLICTING_MAPPING);
-        out.push([old, o.dup === 1 ? news[0]! : news[news.length - 1]!]);
-      } else {
-        out.push([old, news[0]!]);
-      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_MAP_COMPOSE, [a, b, options]);
     }
-    return out;
   }
 }

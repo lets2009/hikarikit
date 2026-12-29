@@ -28,15 +28,19 @@ Namespace MileageTechno.HikariKit.Number
         ''' <summary>個人番号の検査用数字（番号法施行令 第 8 条）</summary>
         ''' <param name="body">先頭 11 桁</param>
         Public Shared Function MyNumberCheckDigit(body As String) As Integer
-            RequireDigits(body, 11, "個人番号の先頭 11 桁")
-            Dim sum As Integer = 0
-            For n As Integer = 1 To 11
-                Dim p As Integer = Digit(body(11 - n))
-                Dim q As Integer = If(n <= 6, n + 1, n - 5)
-                sum += p * q
-            Next
-            Dim r As Integer = sum Mod 11
-            Return If(r <= 1, 0, 11 - r)
+            Try
+                RequireDigits(body, 11, "個人番号の先頭 11 桁")
+                Dim sum As Integer = 0
+                For n As Integer = 1 To 11
+                    Dim p As Integer = Digit(body(11 - n))
+                    Dim q As Integer = If(n <= 6, n + 1, n - 5)
+                    sum += p * q
+                Next
+                Dim r As Integer = sum Mod 11
+                Return If(r <= 1, 0, 11 - r)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumberErrorCodes.LookCheckDigitsMyNumberCheckDigit, New Object() {body})
+                Throw
+            End Try
         End Function
 
         ''' <summary>個人番号（12 桁）として正しいか</summary>
@@ -49,13 +53,17 @@ Namespace MileageTechno.HikariKit.Number
         ''' <summary>法人番号の検査用数字（法人番号の指定等に関する省令 第 2 条）。法人番号では先頭の 1 桁になる</summary>
         ''' <param name="body">基礎番号 12 桁</param>
         Public Shared Function CorporateNumberCheckDigit(body As String) As Integer
-            RequireDigits(body, 12, "法人番号の基礎番号 12 桁")
-            Dim sum As Integer = 0
-            For n As Integer = 1 To 12
-                Dim p As Integer = Digit(body(12 - n))
-                sum += p * If(n Mod 2 = 1, 1, 2)
-            Next
-            Return 9 - (sum Mod 9)
+            Try
+                RequireDigits(body, 12, "法人番号の基礎番号 12 桁")
+                Dim sum As Integer = 0
+                For n As Integer = 1 To 12
+                    Dim p As Integer = Digit(body(12 - n))
+                    sum += p * If(n Mod 2 = 1, 1, 2)
+                Next
+                Return 9 - (sum Mod 9)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumberErrorCodes.LookCheckDigitsCorporateNumberCheckDigit, New Object() {body})
+                Throw
+            End Try
         End Function
 
         ''' <summary>法人番号（13 桁）として正しいか</summary>
@@ -73,17 +81,21 @@ Namespace MileageTechno.HikariKit.Number
         ''' <summary>GTIN（JAN・EAN-13 / EAN-8 / UPC-A / ITF-14）の検査用数字</summary>
         ''' <param name="body">検査用数字を除いた 7・11・12・13 桁</param>
         Public Shared Function GtinCheckDigit(body As String) As Integer
-            RequireDigits(body, -1, "GTIN")
-            Dim length As Integer = body.Length
-            If length <> 7 AndAlso length <> 11 AndAlso length <> 12 AndAlso length <> 13 Then
-                Throw New HikariKitNumberException("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: " & length, NumberErrorCodes.BadGtinLength)
-            End If
-            Dim sum As Integer = 0
-            For n As Integer = 1 To length
-                Dim p As Integer = Digit(body(length - n))
-                sum += p * If(n Mod 2 = 1, 3, 1)
-            Next
-            Return (10 - (sum Mod 10)) Mod 10
+            Try
+                RequireDigits(body, -1, "GTIN")
+                Dim length As Integer = body.Length
+                If length <> 7 AndAlso length <> 11 AndAlso length <> 12 AndAlso length <> 13 Then
+                    Throw New HikariKitNumberException("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）", NumberErrorCodes.BadGtinLength)
+                End If
+                Dim sum As Integer = 0
+                For n As Integer = 1 To length
+                    Dim p As Integer = Digit(body(length - n))
+                    sum += p * If(n Mod 2 = 1, 3, 1)
+                Next
+                Return (10 - (sum Mod 10)) Mod 10
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumberErrorCodes.LookCheckDigitsGtinCheckDigit, New Object() {body})
+                Throw
+            End Try
         End Function
 
         ''' <summary>GTIN（8・12・13・14 桁）として正しいか</summary>
@@ -102,20 +114,24 @@ Namespace MileageTechno.HikariKit.Number
 
         ''' <summary>Luhn（クレジットカード番号など）の検査用数字。body は 1 桁以上</summary>
         Public Shared Function LuhnCheckDigit(body As String) As Integer
-            RequireDigits(body, -1, "Luhn")
-            Dim length As Integer = body.Length
-            Dim sum As Integer = 0
-            For n As Integer = 1 To length
-                Dim x As Integer = Digit(body(length - n))
-                If n Mod 2 = 1 Then
-                    x *= 2
-                    If x > 9 Then
-                        x -= 9
+            Try
+                RequireDigits(body, -1, "Luhn")
+                Dim length As Integer = body.Length
+                Dim sum As Integer = 0
+                For n As Integer = 1 To length
+                    Dim x As Integer = Digit(body(length - n))
+                    If n Mod 2 = 1 Then
+                        x *= 2
+                        If x > 9 Then
+                            x -= 9
+                        End If
                     End If
-                End If
-                sum += x
-            Next
-            Return (10 - (sum Mod 10)) Mod 10
+                    sum += x
+                Next
+                Return (10 - (sum Mod 10)) Mod 10
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumberErrorCodes.LookCheckDigitsLuhnCheckDigit, New Object() {body})
+                Throw
+            End Try
         End Function
 
         ''' <summary>Luhn で正しいか（2 桁以上）</summary>
@@ -165,7 +181,7 @@ Namespace MileageTechno.HikariKit.Number
 
         Private Shared Sub RequireDigits(s As String, len As Integer, what As String)
             If Not IsDigits(s, len) Then
-                Throw New HikariKitNumberException(what & "は半角数字" & If(len >= 0, len & " 桁", "") & "で指定してください: " & s, NumberErrorCodes.BadDigits)
+                Throw New HikariKitNumberException(what & "は半角数字" & If(len >= 0, len & " 桁", "") & "で指定してください", NumberErrorCodes.BadDigits)
             End If
         End Sub
 

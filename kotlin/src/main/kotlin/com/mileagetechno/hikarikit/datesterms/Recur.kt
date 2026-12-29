@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datesterms
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Spec
@@ -314,6 +315,14 @@ object Recur {
      */
     @JvmStatic
     fun recurNext(rule: String, anchor: LocalDate, fromDate: LocalDate, n: Int, calendar: String): List<LocalDate> {
+        try {
+            return recurNextImpl(rule, anchor, fromDate, n, calendar)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_RECUR_NEXT, arrayOf<Any?>(rule, anchor, fromDate, n, calendar))
+        }
+    }
+
+    private fun recurNextImpl(rule: String, anchor: LocalDate, fromDate: LocalDate, n: Int, calendar: String): List<LocalDate> {
         val r = parseRule(rule)
         if (n < 1) throw HikariKitError.invalidMsg("個数は 1 以上です", DatesTermsErrorCodes.BAD_COUNT)
         if (n > TermsUtil.LIST_LIMIT) throw HikariKitError.range("個数は 3700 までです", BizcoreErrorCodes.TOO_MANY_ITEMS)

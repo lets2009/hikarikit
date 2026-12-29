@@ -29,3 +29,19 @@ const (
 	// CodeNotEnoughBusinessDays は「その月に、指定した番目の営業日はありません」。
 	CodeNotEnoughBusinessDays = "HK-DATE-0012"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookWarekiFormat                          = "date,style=|HK-COM-0001=1 HK-COM-0002=0 HK-DATE-0003=0"
+	lookWarekiParse                           = "text|HK-DATE-0006=0"
+	lookHolidaysNameOf                        = "date|HK-COM-0002=0 HK-DATE-0001=0"
+	lookHolidaysIsHoliday                     = "date|HK-COM-0002=0 HK-DATE-0001=0"
+	lookBusinessCalendarIsBusinessDay         = "date|HK-COM-0002=0 HK-DATE-0001=0"
+	lookBusinessCalendarAddBusinessDays       = "date,n=|HK-COM-0002=0 HK-DATE-0001=0.1 HK-DATE-0002=0"
+	lookBusinessCalendarAdjust                = "date,mode=|HK-COM-0001=1 HK-COM-0002=0 HK-DATE-0001=0"
+	lookBusinessCalendarCountBusinessDays     = "from,to|HK-COM-0002=0.1 HK-DATE-0001=0.1"
+	lookBusinessCalendarPaymentDate           = "date,closing_day=,months_after=,pay_day=,mode=|HK-COM-0001=4 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0 HK-DATE-0009=1.2.3"
+	lookBusinessCalendarNthBusinessDayOfMonth = "year=,month=,n=|HK-DATE-0010=1.2 HK-DATE-0011=0 HK-DATE-0012=2"
+	lookAgesAge                               = "birth,on|HK-COM-0002=0.1 HK-DATE-0007=0.1"
+	lookAgesSchoolEntryYear                   = "birth|HK-COM-0002=0"
+)

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datescalendar;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.HOL_MAX;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.HOL_MIN;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.LIST_LIMIT;
@@ -551,47 +552,111 @@ public final class CompanyCalendar {
     // ---------------------------------------------------------------- 公開 API
     /** 定義を検査して決まった形に並べ直す。誤りは {@link HikariKitCalendarException}（getWhere に場所）。 */
     public static String normalize(String calendar) {
+        try {
+            return implNormalize(calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_NORMALIZE, new Object[] {calendar});
+        }
+    }
+
+    private static String implNormalize(String calendar) {
         return parseCalendar(calendar).text;
     }
 
     /** 営業日か。 */
     public static boolean isBusinessDay(LocalDate date, String calendar) {
+        try {
+            return implIsBusinessDay(date, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_IS_BUSINESS_DAY, new Object[] {date, calendar});
+        }
+    }
+
+    private static boolean implIsBusinessDay(LocalDate date, String calendar) {
         int n = ordOf(date);
         return isBd(parseCalendar(calendar), n);
     }
 
     /** 休みの理由（土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日）。営業日なら null。 */
     public static String closedReason(LocalDate date, String calendar) {
+        try {
+            return implClosedReason(date, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_CLOSED_REASON, new Object[] {date, calendar});
+        }
+    }
+
+    private static String implClosedReason(LocalDate date, String calendar) {
         int n = ordOf(date);
         return closedReason(parseCalendar(calendar), n);
     }
 
     /** 翌営業日。 */
     public static LocalDate nextBusinessDay(LocalDate date, String calendar) {
+        try {
+            return implNextBusinessDay(date, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_NEXT_BUSINESS_DAY, new Object[] {date, calendar});
+        }
+    }
+
+    private static LocalDate implNextBusinessDay(LocalDate date, String calendar) {
         int n = ordOf(date);
         return dateOf(step(parseCalendar(calendar), n, 1));
     }
 
     /** 前営業日。 */
     public static LocalDate prevBusinessDay(LocalDate date, String calendar) {
+        try {
+            return implPrevBusinessDay(date, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_PREV_BUSINESS_DAY, new Object[] {date, calendar});
+        }
+    }
+
+    private static LocalDate implPrevBusinessDay(LocalDate date, String calendar) {
         int n = ordOf(date);
         return dateOf(step(parseCalendar(calendar), n, -1));
     }
 
     /** n 営業日後（起点は数えない。n=0 は起点のまま、負なら前）。 */
     public static LocalDate addBusinessDays(LocalDate date, int n, String calendar) {
+        try {
+            return implAddBusinessDays(date, n, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_ADD_BUSINESS_DAYS, new Object[] {date, n, calendar});
+        }
+    }
+
+    private static LocalDate implAddBusinessDays(LocalDate date, int n, String calendar) {
         int o = ordOf(date);
         return dateOf(addBusinessDaysOrd(o, n, calendar));
     }
 
     /** 営業日に寄せる（mode は ADJUST_*）。 */
     public static LocalDate adjust(LocalDate date, int mode, String calendar) {
+        try {
+            return implAdjust(date, mode, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_ADJUST, new Object[] {date, mode, calendar});
+        }
+    }
+
+    private static LocalDate implAdjust(LocalDate date, int mode, String calendar) {
         int o = ordOf(date);
         return dateOf(adjustOrd(o, mode, calendar));
     }
 
     /** 両端を含む営業日数。from が後なら負。 */
     public static int countBusinessDays(LocalDate from, LocalDate to, String calendar) {
+        try {
+            return implCountBusinessDays(from, to, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_COUNT_BUSINESS_DAYS, new Object[] {from, to, calendar});
+        }
+    }
+
+    private static int implCountBusinessDays(LocalDate from, LocalDate to, String calendar) {
         int a = ordOf(from);
         int b = ordOf(to);
         Cal cal = parseCalendar(calendar);
@@ -613,6 +678,14 @@ public final class CompanyCalendar {
 
     /** 営業日の一覧。3,700 個を超えると RANGE。 */
     public static List<LocalDate> listBusinessDays(LocalDate from, LocalDate to, String calendar) {
+        try {
+            return implListBusinessDays(from, to, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_LIST_BUSINESS_DAYS, new Object[] {from, to, calendar});
+        }
+    }
+
+    private static List<LocalDate> implListBusinessDays(LocalDate from, LocalDate to, String calendar) {
         int a = ordOf(from);
         int b = ordOf(to);
         Cal cal = parseCalendar(calendar);
@@ -630,6 +703,14 @@ public final class CompanyCalendar {
 
     /** 休みの日と理由の表 {@code [[YYYY-MM-DD, 理由], ...]}。3,700 行を超えると RANGE。 */
     public static List<List<String>> listClosedDays(LocalDate from, LocalDate to, String calendar) {
+        try {
+            return implListClosedDays(from, to, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_LIST_CLOSED_DAYS, new Object[] {from, to, calendar});
+        }
+    }
+
+    private static List<List<String>> implListClosedDays(LocalDate from, LocalDate to, String calendar) {
         int a = ordOf(from);
         int b = ordOf(to);
         Cal cal = parseCalendar(calendar);
@@ -648,6 +729,14 @@ public final class CompanyCalendar {
 
     /** 月の営業日数。 */
     public static int businessDaysInMonth(int year, int month, String calendar) {
+        try {
+            return implBusinessDaysInMonth(year, month, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_BUSINESS_DAYS_IN_MONTH, new Object[] {year, month, calendar});
+        }
+    }
+
+    private static int implBusinessDaysInMonth(int year, int month, String calendar) {
         Cal cal = parseCalendar(calendar);
         needMonth(month);
         needYear(year);
@@ -664,12 +753,28 @@ public final class CompanyCalendar {
 
     /** 月の n 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID。 */
     public static LocalDate nthBusinessDay(int year, int month, int n, String calendar) {
+        try {
+            return implNthBusinessDay(year, month, n, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_NTH_BUSINESS_DAY, new Object[] {year, month, n, calendar});
+        }
+    }
+
+    private static LocalDate implNthBusinessDay(int year, int month, int n, String calendar) {
         Cal cal = parseCalendar(calendar);
         return dateOf(nthBd(cal, year, month, n));
     }
 
     /** 月の最後の営業日。 */
     public static LocalDate lastBusinessDay(int year, int month, String calendar) {
+        try {
+            return implLastBusinessDay(year, month, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_LAST_BUSINESS_DAY, new Object[] {year, month, calendar});
+        }
+    }
+
+    private static LocalDate implLastBusinessDay(int year, int month, String calendar) {
         Cal cal = parseCalendar(calendar);
         return dateOf(nthBd(cal, year, month, -1));
     }
@@ -679,6 +784,14 @@ public final class CompanyCalendar {
      * 日時は文字列で受け渡す（秒なし・24 時間表記）。返す日付が 9999-12-31 を超えるなら RANGE。
      */
     public static String addBusinessMinutes(String datetime, int minutes, String hours, String calendar) {
+        try {
+            return implAddBusinessMinutes(datetime, minutes, hours, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_ADD_BUSINESS_MINUTES, new Object[] {datetime, minutes, hours, calendar});
+        }
+    }
+
+    private static String implAddBusinessMinutes(String datetime, int minutes, String hours, String calendar) {
         int[] dt = parseDt(datetime);
         if (minutes < 0) {
             throw invalidAtMsg("分は 0 以上です", DatesCalendarErrorCodes.NEGATIVE_MINUTES);
@@ -710,6 +823,14 @@ public final class CompanyCalendar {
 
     /** 2 つの日時の間の営業時間（分）。from が後なら負。 */
     public static long businessMinutesBetween(String fromDatetime, String toDatetime, String hours, String calendar) {
+        try {
+            return implBusinessMinutesBetween(fromDatetime, toDatetime, hours, calendar);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_CALENDAR_BUSINESS_MINUTES_BETWEEN, new Object[] {fromDatetime, toDatetime, hours, calendar});
+        }
+    }
+
+    private static long implBusinessMinutesBetween(String fromDatetime, String toDatetime, String hours, String calendar) {
         int[] a = parseDt(fromDatetime);
         int[] b = parseDt(toDatetime);
         int[][] periods = parseHours(hours);

@@ -2,6 +2,7 @@ package HikariKit::Text;
 # JP Hikari Kit 文字モジュール（Java 版 text パッケージ: Kana・Zengin・Cp932 の Perl 版）。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::Text::ErrorCodes;
 use utf8;
 
@@ -499,5 +500,12 @@ sub to_cp932_safe {
     my ($s) = @_;
     return join '', map { $UNSAFE_TO_SAFE{$_} // $_ } split //, $s;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Text',
+    account_name => [HikariKit::Text::ErrorCodes::LOOK_ZENGIN_ACCOUNT_NAME, HikariKit::Text::ErrorCodes::LOOK_ZENGIN_ACCOUNT_NAME_T],
+    to_zengin => [HikariKit::Text::ErrorCodes::LOOK_ZENGIN_TO_ZENGIN, HikariKit::Text::ErrorCodes::LOOK_ZENGIN_TO_ZENGIN_T],
+    to_zengin_bytes => [HikariKit::Text::ErrorCodes::LOOK_ZENGIN_TO_ZENGIN_BYTES, HikariKit::Text::ErrorCodes::LOOK_ZENGIN_TO_ZENGIN_BYTES_T],
+);
 
 1;

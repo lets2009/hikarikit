@@ -9,6 +9,8 @@
 #include "uf_encoding.h"
 #include "uf_com_errors.h"
 #include "uf_text_check_errors.h"
+#include "uf_look.h"
+#include "uf_text_check_look.h"
 
 #define SPACE_FULL 0x3000u
 #define SPACE_HALF 0x20u
@@ -93,7 +95,7 @@ static char *out_cps(uf_ctx *c, const unsigned *cps, size_t n)
 
 /* ---------------------------------------------------------------- Kind */
 
-int uf_text_check_kind_is_zenkaku_kana(uf_err *err, const char *s, int flags, int *out)
+static int uf_text_check_kind_is_zenkaku_kana_body(uf_err *err, const char *s, int flags, int *out)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -114,7 +116,14 @@ int uf_text_check_kind_is_zenkaku_kana(uf_err *err, const char *s, int flags, in
     return UF_END(c, err);
 }
 
-int uf_text_check_kind_is_hankaku_kana(uf_err *err, const char *s, int flags, int *out)
+int uf_text_check_kind_is_zenkaku_kana(uf_err *err, const char *s, int flags, int *out)
+{
+    int rc = uf_text_check_kind_is_zenkaku_kana_body(err, s, flags, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_KIND_IS_ZENKAKU_KANA, "si", s, (int)flags);
+    return rc;
+}
+
+static int uf_text_check_kind_is_hankaku_kana_body(uf_err *err, const char *s, int flags, int *out)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -136,7 +145,14 @@ int uf_text_check_kind_is_hankaku_kana(uf_err *err, const char *s, int flags, in
     return UF_END(c, err);
 }
 
-int uf_text_check_kind_is_hiragana(uf_err *err, const char *s, int flags, int *out)
+int uf_text_check_kind_is_hankaku_kana(uf_err *err, const char *s, int flags, int *out)
+{
+    int rc = uf_text_check_kind_is_hankaku_kana_body(err, s, flags, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_KIND_IS_HANKAKU_KANA, "si", s, (int)flags);
+    return rc;
+}
+
+static int uf_text_check_kind_is_hiragana_body(uf_err *err, const char *s, int flags, int *out)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -157,6 +173,13 @@ int uf_text_check_kind_is_hiragana(uf_err *err, const char *s, int flags, int *o
     return UF_END(c, err);
 }
 
+int uf_text_check_kind_is_hiragana(uf_err *err, const char *s, int flags, int *out)
+{
+    int rc = uf_text_check_kind_is_hiragana_body(err, s, flags, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_KIND_IS_HIRAGANA, "si", s, (int)flags);
+    return rc;
+}
+
 static void alnum_common(uf_ctx *c, const char *s, int width, int letters, int *out)
 {
     unsigned *cps;
@@ -170,18 +193,32 @@ static void alnum_common(uf_ctx *c, const char *s, int width, int letters, int *
     *out = ok;
 }
 
-int uf_text_check_kind_is_alnum(uf_err *err, const char *s, int width, int *out)
+static int uf_text_check_kind_is_alnum_body(uf_err *err, const char *s, int width, int *out)
 {
     UF_BEGIN(c, err);
     alnum_common(&c, s, width, 1, out);
     return UF_END(c, err);
 }
 
-int uf_text_check_kind_is_digits(uf_err *err, const char *s, int width, int *out)
+int uf_text_check_kind_is_alnum(uf_err *err, const char *s, int width, int *out)
+{
+    int rc = uf_text_check_kind_is_alnum_body(err, s, width, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_KIND_IS_ALNUM, "si", s, (int)width);
+    return rc;
+}
+
+static int uf_text_check_kind_is_digits_body(uf_err *err, const char *s, int width, int *out)
 {
     UF_BEGIN(c, err);
     alnum_common(&c, s, width, 0, out);
     return UF_END(c, err);
+}
+
+int uf_text_check_kind_is_digits(uf_err *err, const char *s, int width, int *out)
+{
+    int rc = uf_text_check_kind_is_digits_body(err, s, width, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_KIND_IS_DIGITS, "si", s, (int)width);
+    return rc;
 }
 
 int uf_text_check_kind_find_platform_dependent(uf_err *err, const char *s, long long *out)
@@ -198,7 +235,7 @@ int uf_text_check_kind_find_platform_dependent(uf_err *err, const char *s, long 
     return UF_END(c, err);
 }
 
-int uf_text_check_kind_jis_level(uf_err *err, const char *ch, int *out)
+static int uf_text_check_kind_jis_level_body(uf_err *err, const char *ch, int *out)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -210,7 +247,14 @@ int uf_text_check_kind_jis_level(uf_err *err, const char *ch, int *out)
     return UF_END(c, err);
 }
 
-int uf_text_check_kind_is_jis_x0208(uf_err *err, const char *s, int max_level, int single_byte, int *out)
+int uf_text_check_kind_jis_level(uf_err *err, const char *ch, int *out)
+{
+    int rc = uf_text_check_kind_jis_level_body(err, ch, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_KIND_JIS_LEVEL, "s", ch);
+    return rc;
+}
+
+static int uf_text_check_kind_is_jis_x0208_body(uf_err *err, const char *s, int max_level, int single_byte, int *out)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -229,6 +273,13 @@ int uf_text_check_kind_is_jis_x0208(uf_err *err, const char *s, int max_level, i
     }
     *out = ok;
     return UF_END(c, err);
+}
+
+int uf_text_check_kind_is_jis_x0208(uf_err *err, const char *s, int max_level, int single_byte, int *out)
+{
+    int rc = uf_text_check_kind_is_jis_x0208_body(err, s, max_level, single_byte, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_KIND_IS_JIS_X0208, "siB", s, (int)max_level, (int)single_byte);
+    return rc;
 }
 
 int uf_text_check_kind_find_nonbmp(uf_err *err, const char *s, long long *out)
@@ -257,7 +308,7 @@ int uf_text_check_kind_count_nonbmp(uf_err *err, const char *s, long long *out)
     return UF_END(c, err);
 }
 
-int uf_text_check_kind_find_control(uf_err *err, const char *s, int flags, long long *out)
+static int uf_text_check_kind_find_control_body(uf_err *err, const char *s, int flags, long long *out)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -268,6 +319,13 @@ int uf_text_check_kind_find_control(uf_err *err, const char *s, int flags, long 
     for (i = 0; i < n; i++)
         if (is_ctl(cps[i], flags)) { *out = (long long)i; break; }
     return UF_END(c, err);
+}
+
+int uf_text_check_kind_find_control(uf_err *err, const char *s, int flags, long long *out)
+{
+    int rc = uf_text_check_kind_find_control_body(err, s, flags, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_KIND_FIND_CONTROL, "si", s, (int)flags);
+    return rc;
 }
 
 /* 郵便番号の数字だけ（7 桁。形が違えば NULL）。style の誤りは INVALID */
@@ -292,7 +350,7 @@ static char *postal_digits(uf_ctx *c, const char *s, int style)
     return d;
 }
 
-int uf_text_check_kind_is_postal_code(uf_err *err, const char *s, int style, int *out)
+static int uf_text_check_kind_is_postal_code_body(uf_err *err, const char *s, int style, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
@@ -300,7 +358,14 @@ int uf_text_check_kind_is_postal_code(uf_err *err, const char *s, int style, int
     return UF_END(c, err);
 }
 
-int uf_text_check_kind_format_postal_code(uf_err *err, const char *s, int hyphen, char **out)
+int uf_text_check_kind_is_postal_code(uf_err *err, const char *s, int style, int *out)
+{
+    int rc = uf_text_check_kind_is_postal_code_body(err, s, style, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_KIND_IS_POSTAL_CODE, "si", s, (int)style);
+    return rc;
+}
+
+static int uf_text_check_kind_format_postal_code_body(uf_err *err, const char *s, int hyphen, char **out)
 {
     UF_BEGIN(c, err);
     char *d;
@@ -310,6 +375,13 @@ int uf_text_check_kind_format_postal_code(uf_err *err, const char *s, int hyphen
     if (hyphen) *out = uf_xstrdup(&c, uf_sprintf(&c, "%.3s-%s", d, d + 3));
     else *out = uf_xstrdup(&c, d);
     return UF_END(c, err);
+}
+
+int uf_text_check_kind_format_postal_code(uf_err *err, const char *s, int hyphen, char **out)
+{
+    int rc = uf_text_check_kind_format_postal_code_body(err, s, hyphen, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_KIND_FORMAT_POSTAL_CODE, "sB", s, (int)hyphen);
+    return rc;
 }
 
 static int is_atext(unsigned char ch)
@@ -385,7 +457,7 @@ static int kana_part(const unsigned *p, size_t n, int kind)
     return 1;
 }
 
-int uf_text_check_kind_is_kana_name(uf_err *err, const char *s, int kind, int sep, int *out)
+static int uf_text_check_kind_is_kana_name_body(uf_err *err, const char *s, int kind, int sep, int *out)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -401,9 +473,16 @@ int uf_text_check_kind_is_kana_name(uf_err *err, const char *s, int kind, int se
     return UF_END(c, err);
 }
 
+int uf_text_check_kind_is_kana_name(uf_err *err, const char *s, int kind, int sep, int *out)
+{
+    int rc = uf_text_check_kind_is_kana_name_body(err, s, kind, sep, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_KIND_IS_KANA_NAME, "sii", s, (int)kind, (int)sep);
+    return rc;
+}
+
 /* ---------------------------------------------------------------- Clean */
 
-int uf_text_check_clean_trim(uf_err *err, const char *s, int scope, int mode, char **out)
+static int uf_text_check_clean_trim_body(uf_err *err, const char *s, int scope, int mode, char **out)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -421,7 +500,14 @@ int uf_text_check_clean_trim(uf_err *err, const char *s, int scope, int mode, ch
     return UF_END(c, err);
 }
 
-int uf_text_check_clean_squeeze_spaces(uf_err *err, const char *s, int scope, int keep, char **out)
+int uf_text_check_clean_trim(uf_err *err, const char *s, int scope, int mode, char **out)
+{
+    int rc = uf_text_check_clean_trim_body(err, s, scope, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_CLEAN_TRIM, "sii", s, (int)scope, (int)mode);
+    return rc;
+}
+
+static int uf_text_check_clean_squeeze_spaces_body(uf_err *err, const char *s, int scope, int keep, char **out)
 {
     UF_BEGIN(c, err);
     unsigned *cps, *res;
@@ -445,7 +531,14 @@ int uf_text_check_clean_squeeze_spaces(uf_err *err, const char *s, int scope, in
     return UF_END(c, err);
 }
 
-int uf_text_check_clean_normalize_newline(uf_err *err, const char *s, int style, char **out)
+int uf_text_check_clean_squeeze_spaces(uf_err *err, const char *s, int scope, int keep, char **out)
+{
+    int rc = uf_text_check_clean_squeeze_spaces_body(err, s, scope, keep, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_CLEAN_SQUEEZE_SPACES, "sii", s, (int)scope, (int)keep);
+    return rc;
+}
+
+static int uf_text_check_clean_normalize_newline_body(uf_err *err, const char *s, int style, char **out)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -474,6 +567,13 @@ int uf_text_check_clean_normalize_newline(uf_err *err, const char *s, int style,
     return UF_END(c, err);
 }
 
+int uf_text_check_clean_normalize_newline(uf_err *err, const char *s, int style, char **out)
+{
+    int rc = uf_text_check_clean_normalize_newline_body(err, s, style, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_CLEAN_NORMALIZE_NEWLINE, "si", s, (int)style);
+    return rc;
+}
+
 static int starts_bom(const char *s) { return strncmp(s, "\xEF\xBB\xBF", 3) == 0; }
 
 int uf_text_check_clean_has_bom(uf_err *err, const char *s, int *out)
@@ -499,7 +599,7 @@ int uf_text_check_clean_add_bom(uf_err *err, const char *s, char **out)
     return UF_END(c, err);
 }
 
-int uf_text_check_clean_remove_control(uf_err *err, const char *s, int flags, char **out)
+static int uf_text_check_clean_remove_control_body(uf_err *err, const char *s, int flags, char **out)
 {
     UF_BEGIN(c, err);
     unsigned *cps, *res;
@@ -512,4 +612,11 @@ int uf_text_check_clean_remove_control(uf_err *err, const char *s, int flags, ch
         if (!is_ctl(cps[i], flags)) res[k++] = cps[i];
     *out = out_cps(&c, res, k);
     return UF_END(c, err);
+}
+
+int uf_text_check_clean_remove_control(uf_err *err, const char *s, int flags, char **out)
+{
+    int rc = uf_text_check_clean_remove_control_body(err, s, flags, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_TEXT_CHECK_LOOK_CLEAN_REMOVE_CONTROL, "si", s, (int)flags);
+    return rc;
 }

@@ -145,12 +145,18 @@ module HikariKit
         raise B.invalid(error_code: ComErrorCodes::BAD_ENUM) if fold.negative? || fold > 7
 
         K.fold_key(code, fold)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MAP_NORMALIZE_KEY, [code, fold])
+        raise
       end
 
       # 旧コードを新コードに変える（見つからないときの扱いを選ぶ）
       def apply(code, mp, options)
         o = map_opts(options, APPLY_OPTS)
         lookup(code, index_of(load_map(mp, o['header']), o['fold']), o)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MAP_APPLY, [code, mp, options])
+        raise
       end
 
       # コードの一覧をまとめて変える
@@ -168,6 +174,9 @@ module HikariKit
           end
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MAP_APPLY_ALL, [codes, mp, options])
+        raise
       end
 
       # 表の 1 列のコードを変える
@@ -192,6 +201,9 @@ module HikariKit
           out << row
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MAP_APPLY_COLUMN, [table, col, mp, options])
+        raise
       end
 
       # 変換表の誤りを調べる（空・重複・1 対多・旧=新・循環・連鎖）
@@ -232,6 +244,9 @@ module HikariKit
         end
         problems.sort_by! { |p| [p[0], p[1]] }
         problems.map { |i, c, old, new| [i.to_s, old, new, c.to_s, REASONS_MAP[c]] }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MAP_CHECK, [mp, options])
+        raise
       end
 
       # 変換表の循環を見つける
@@ -245,6 +260,9 @@ module HikariKit
         out = []
         ordered.each_with_index { |mem, n| mem.each { |m| out << [(n + 1).to_s, m] } }
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MAP_FIND_CYCLES, [mp, options])
+        raise
       end
 
       # 多対 1（別の旧コードが同じ新コードになる）を見つける
@@ -259,6 +277,9 @@ module HikariKit
           by_new[n].keys.sort.each { |old| out << [n, old] }
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MAP_MANY_TO_ONE, [mp, options])
+        raise
       end
 
       # 1 対多（同じ旧コードに別の新コードがある）を見つける
@@ -273,6 +294,9 @@ module HikariKit
           by_old[k].keys.sort.each { |n| out << [k, n] }
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MAP_ONE_TO_MANY, [mp, options])
+        raise
       end
 
       # 新から旧への表にひっくり返す
@@ -293,6 +317,9 @@ module HikariKit
           raise B.invalid("map:#{i}", error_code: ErrorCodes::CONFLICTING_MAPPING) if olds[new].length > 1 && o['dup'].zero?
         end
         order.map { |n| [n, o['dup'] != 2 ? olds[n][0] : olds[n][-1]] }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MAP_INVERT, [mp, options])
+        raise
       end
 
       # 変換表に無いコード（抜け）を探す
@@ -311,6 +338,9 @@ module HikariKit
           out << k
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MAP_UNMAPPED, [codes, mp, options])
+        raise
       end
 
       # 使われていない旧コードを探す
@@ -329,6 +359,9 @@ module HikariKit
           out << k
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MAP_UNUSED, [codes, mp, options])
+        raise
       end
 
       # 2 つの変換表をつなぐ（旧→中間→新）
@@ -356,6 +389,9 @@ module HikariKit
           end
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_MAP_COMPOSE, [a, b, options])
+        raise
       end
     end
   end

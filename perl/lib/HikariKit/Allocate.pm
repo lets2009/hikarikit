@@ -4,6 +4,7 @@ package HikariKit::Allocate;
 # 依存: HikariKit::Bizcore・HikariKit::Money（消費税 tax_of_net）。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::Allocate::ErrorCodes;
 use HikariKit::Bizcore::ErrorCodes;
 use HikariKit::ComErrorCodes;
@@ -379,5 +380,22 @@ sub average_total {
     my $pay = $iq > 0 ? _pay($iq, $Q, $A, $price, $ps, $rounding) : 0;
     return [ _fmt_dec_checked($price, $ps), "$pay", format_decimal($Q - $iq, QTY_SCALE), '' . ($A - $pay) ];
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Allocate',
+    average_moving => [HikariKit::Allocate::ErrorCodes::LOOK_AVERAGE_MOVING, HikariKit::Allocate::ErrorCodes::LOOK_AVERAGE_MOVING_T],
+    average_total => [HikariKit::Allocate::ErrorCodes::LOOK_AVERAGE_TOTAL, HikariKit::Allocate::ErrorCodes::LOOK_AVERAGE_TOTAL_T],
+    average_weighted => [HikariKit::Allocate::ErrorCodes::LOOK_AVERAGE_WEIGHTED, HikariKit::Allocate::ErrorCodes::LOOK_AVERAGE_WEIGHTED_T],
+    price_apply_rate => [HikariKit::Allocate::ErrorCodes::LOOK_PRICE_APPLY_RATE, HikariKit::Allocate::ErrorCodes::LOOK_PRICE_APPLY_RATE_T],
+    price_discount => [HikariKit::Allocate::ErrorCodes::LOOK_PRICE_DISCOUNT, HikariKit::Allocate::ErrorCodes::LOOK_PRICE_DISCOUNT_T],
+    price_line_total => [HikariKit::Allocate::ErrorCodes::LOOK_PRICE_LINE_TOTAL, HikariKit::Allocate::ErrorCodes::LOOK_PRICE_LINE_TOTAL_T],
+    price_margin_to_markup => [HikariKit::Allocate::ErrorCodes::LOOK_PRICE_MARGIN_TO_MARKUP, HikariKit::Allocate::ErrorCodes::LOOK_PRICE_MARGIN_TO_MARKUP_T],
+    price_markup_to_margin => [HikariKit::Allocate::ErrorCodes::LOOK_PRICE_MARKUP_TO_MARGIN, HikariKit::Allocate::ErrorCodes::LOOK_PRICE_MARKUP_TO_MARGIN_T],
+    price_price_from_cost => [HikariKit::Allocate::ErrorCodes::LOOK_PRICE_PRICE_FROM_COST, HikariKit::Allocate::ErrorCodes::LOOK_PRICE_PRICE_FROM_COST_T],
+    split_by_ratio => [HikariKit::Allocate::ErrorCodes::LOOK_SPLIT_BY_RATIO, HikariKit::Allocate::ErrorCodes::LOOK_SPLIT_BY_RATIO_T],
+    split_discount => [HikariKit::Allocate::ErrorCodes::LOOK_SPLIT_DISCOUNT, HikariKit::Allocate::ErrorCodes::LOOK_SPLIT_DISCOUNT_T],
+    split_equal => [HikariKit::Allocate::ErrorCodes::LOOK_SPLIT_EQUAL, HikariKit::Allocate::ErrorCodes::LOOK_SPLIT_EQUAL_T],
+    split_tax_to_lines => [HikariKit::Allocate::ErrorCodes::LOOK_SPLIT_TAX_TO_LINES, HikariKit::Allocate::ErrorCodes::LOOK_SPLIT_TAX_TO_LINES_T],
+);
 
 1;

@@ -11,6 +11,8 @@ import datetime
 from ._util import to_date
 from . import error_codes as ec
 from .errors import DateErrorKind, HikariKitDateError
+from . import error_codes as ek
+from ..com_error_detail import look
 
 _FURIKAE_START = datetime.date(1973, 4, 12)
 _KOKUMIN_START = datetime.date(1985, 12, 27)
@@ -38,6 +40,7 @@ class Holidays:
     MAX_YEAR = 2099
 
     @staticmethod
+    @look(ek.LOOK_HOLIDAYS_NAME_OF)
     def name_of(date):
         """祝日・休日の名称。祝日でなければ None。範囲外は RANGE。"""
         date = to_date(date)
@@ -63,6 +66,7 @@ class Holidays:
         return None
 
     @staticmethod
+    @look(ek.LOOK_HOLIDAYS_IS_HOLIDAY)
     def is_holiday(date):
         """祝日・休日なら True。範囲外は RANGE。"""
         return Holidays.name_of(date) is not None
@@ -72,7 +76,7 @@ def _check_range(date):
     if date.year < Holidays.MIN_YEAR or date.year > Holidays.MAX_YEAR:
         raise HikariKitDateError(
             DateErrorKind.RANGE,
-            "祝日は %d〜%d 年だけ扱えます: %s" % (Holidays.MIN_YEAR, Holidays.MAX_YEAR, date.isoformat()),
+            "祝日は %d〜%d 年だけ扱えます" % (Holidays.MIN_YEAR, Holidays.MAX_YEAR),
             ec.HOLIDAY_YEAR_OUT_OF_RANGE)
 
 

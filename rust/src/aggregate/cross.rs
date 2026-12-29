@@ -1,5 +1,6 @@
 //! aggregate.cross: クロス集計。
 
+use crate::com_error_detail::Look;
 use crate::aggregate::error_codes as ec;
 use super::util::col_dec;
 use crate::bizcore::scaled::{ck128, fmt_dec, need_rows, N_MAX};
@@ -30,6 +31,12 @@ fn order_idx(keys: &[String], order: &str) -> Vec<usize> {
 
 /// aggregate.cross.crosstab: 行キー × 列キーの合計（agg=sum）か件数（agg=count）
 pub fn crosstab(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
+    crosstab_body(table, spec)
+        .map_err(|e| e.look(crate::aggregate::error_codes::LOOK_CROSS_CROSSTAB, &[&table, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn crosstab_body(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
     need_rows(table.len(), N_MAX)?;
     let rows = table;
     let sp = parse_spec(spec, &CROSS_KNOWN, &[])?;

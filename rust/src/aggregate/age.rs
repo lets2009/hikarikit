@@ -1,5 +1,6 @@
 //! aggregate.age: 年齢階級。
 
+use crate::com_error_detail::Look;
 use crate::aggregate::error_codes as ec;
 use super::util::pdate;
 use crate::bizcore::scaled::{need_list, N_MAX};
@@ -36,6 +37,12 @@ fn need_band(width: i64, open_from: i64) -> Res<()> {
 
 /// aggregate.age.age_band: 年齢の階級名（`0-4`・`65+` など）
 pub fn age_band(age: i64, width: i64, open_from: i64) -> Res<String> {
+    age_band_body(age, width, open_from)
+        .map_err(|e| e.look(crate::aggregate::error_codes::LOOK_AGE_AGE_BAND, &[&age, &width, &open_from]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn age_band_body(age: i64, width: i64, open_from: i64) -> Res<String> {
     if age < 0 {
         return Err(invalid("年齢が負です").with_code(ec::AGE_NEGATIVE));
     }
@@ -52,6 +59,12 @@ pub fn age_band(age: i64, width: i64, open_from: i64) -> Res<String> {
 
 /// aggregate.age.by_age_band: 生年月日の一覧の年齢階級ごとの人数（間の階級は 0 で補う）
 pub fn by_age_band(births: &[String], asof: &str, width: i64, open_from: i64) -> Res<Vec<Vec<String>>> {
+    by_age_band_body(births, asof, width, open_from)
+        .map_err(|e| e.look(crate::aggregate::error_codes::LOOK_AGE_BY_AGE_BAND, &[&births, &asof, &width, &open_from]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn by_age_band_body(births: &[String], asof: &str, width: i64, open_from: i64) -> Res<Vec<Vec<String>>> {
     need_list(births.len(), N_MAX)?;
     let on = pdate(asof)?;
     need_band(width, open_from)?;

@@ -44,6 +44,8 @@ impl NayoseError {
     }
 }
 
+crate::com_error_detail::impl_look!(NayoseError);
+
 impl fmt::Display for NayoseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.message)

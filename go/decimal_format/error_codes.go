@@ -23,3 +23,16 @@ const (
 	// CodePictureOverflow は「値が PICTURE の桁数に収まりません」。
 	CodePictureOverflow = "HK-DEC-0009"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookPackedEncode  = "value,digits=,signed=,positive_sign=,overflow=|HK-COM-0001=3.4 HK-COM-0005=0 HK-DEC-0001=1 HK-DEC-0002=0"
+	lookPackedDecode  = "data,style=,signed=|HK-COM-0001=1 HK-DEC-0003=0 HK-DEC-0004=0 HK-DEC-0005=0"
+	lookPackedIsValid = "data,style=,signed=|HK-COM-0001=1"
+	lookZonedEncode   = "value,digits=,signed=,style=,positive_sign=,overflow=|HK-COM-0001=3.4.5 HK-COM-0005=0 HK-DEC-0001=1 HK-DEC-0002=0"
+	lookZonedDecode   = "data,style=,signed=|HK-COM-0001=1 HK-DEC-0003=0 HK-DEC-0004=0 HK-DEC-0005=0"
+	lookZonedIsValid  = "data,style=,signed=|HK-COM-0001=1"
+	lookBinarySize    = "digits=,table=|HK-COM-0001=1 HK-DEC-0001=0"
+	lookBinaryEncode  = "value,digits=,signed=,endian=,table=,overflow=|HK-COM-0001=3.4.5 HK-COM-0005=0 HK-DEC-0001=1 HK-DEC-0002=0"
+	lookBinaryDecode  = "data,digits=,signed=,endian=,table=,check=|HK-COM-0001=3.4 HK-DEC-0001=1 HK-DEC-0008=0"
+)

@@ -38,3 +38,10 @@ abstract final class TsugoErrorCodes {
   /// 金額が範囲の外です
   static const String amountOutOfRange = 'HK-TSUGO-0012';
 }
+
+/// エラーの文に足す引数の指定（内部用。公開しない。lib/hikarikit.dart の export で hide する。com_error_detail.dart の lookAt に渡す）
+abstract final class TsugoErrorLook {
+  static const String matchReconcile = 'left,right,spec|HK-TSUGO-0001=2 HK-TSUGO-0002=2 HK-TSUGO-0004=2 HK-TSUGO-0005=2 HK-TSUGO-0007=2 HK-TSUGO-0008=0.1';
+  static const String matchSummary = 'result|HK-TSUGO-0009=0';
+  static const String combinationFind = 'amounts,target,spec|HK-TSUGO-0001=2 HK-TSUGO-0010=2 HK-TSUGO-0012=0.1';
+}

@@ -271,49 +271,65 @@ var
   P, K: Integer;
   HasDot: Boolean;
 begin
-  if (Prec < 1) or (Prec > 38) or (Scale < 0) or (Scale > Prec) then
-    RaiseInvalid('不正な値です', VALIDATE_E_BAD_DECIMAL_SPEC);
-  if (T <> '') and ((T[1] = '+') or (T[1] = '-')) then
-    Body := Copy(T, 2, MaxInt)
-  else
-    Body := T;
-  P := Pos('.', Body);
-  HasDot := P > 0;
-  if HasDot then
-  begin
-    Ip := Copy(Body, 1, P - 1);
-    Fp := Copy(Body, P + 1, MaxInt);
-  end
-  else
-  begin
-    Ip := Body;
-    Fp := '';
+  try
+    if (Prec < 1) or (Prec > 38) or (Scale < 0) or (Scale > Prec) then
+      RaiseInvalid('不正な値です', VALIDATE_E_BAD_DECIMAL_SPEC);
+    if (T <> '') and ((T[1] = '+') or (T[1] = '-')) then
+      Body := Copy(T, 2, MaxInt)
+    else
+      Body := T;
+    P := Pos('.', Body);
+    HasDot := P > 0;
+    if HasDot then
+    begin
+      Ip := Copy(Body, 1, P - 1);
+      Fp := Copy(Body, P + 1, MaxInt);
+    end
+    else
+    begin
+      Ip := Body;
+      Fp := '';
+    end;
+    Result := False;
+    if (not IsAsciiDigits(Ip)) or (HasDot and not IsAsciiDigits(Fp)) then
+      Exit;
+    K := 1;
+    while (K <= Length(Ip)) and (Ip[K] = '0') do
+      Inc(K);
+    Ip := Copy(Ip, K, MaxInt);
+    Result := (Length(Fp) <= Scale) and (Length(Ip) <= Prec - Scale);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_IS_DECIMAL, [T, Prec, Scale]);
+      raise;
+    end;
   end;
-  Result := False;
-  if (not IsAsciiDigits(Ip)) or (HasDot and not IsAsciiDigits(Fp)) then
-    Exit;
-  K := 1;
-  while (K <= Length(Ip)) and (Ip[K] = '0') do
-    Inc(K);
-  Ip := Copy(Ip, K, MaxInt);
-  Result := (Length(Fp) <= Scale) and (Length(Ip) <= Prec - Scale);
 end;
 
 class function TValueCheck.IsDate(const T: UnicodeString; Mode: Int64): Boolean;
 begin
-  if (Mode < 0) or (Mode > 2) then
-    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
-  if Mode = 2 then
-  begin
-    Result := DateTextOk(T);
-    Exit;
+  try
+    if (Mode < 0) or (Mode > 2) then
+      RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
+    if Mode = 2 then
+    begin
+      Result := DateTextOk(T);
+      Exit;
+    end;
+    if DateOk(T, '-') then
+    begin
+      Result := True;
+      Exit;
+    end;
+    Result := (Mode = 1) and (DateOk(T, '/') or DateOk(T, #0));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_IS_DATE, [T, Mode]);
+      raise;
+    end;
   end;
-  if DateOk(T, '-') then
-  begin
-    Result := True;
-    Exit;
-  end;
-  Result := (Mode = 1) and (DateOk(T, '/') or DateOk(T, #0));
 end;
 
 class function TValueCheck.IsTime(const T: UnicodeString; Mode: Int64): Boolean;
@@ -322,32 +338,40 @@ var
   Hh, Mm, Ss: UnicodeString;
   H, M, S: Int64;
 begin
-  if (Mode < 0) or (Mode > 2) then
-    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
-  Result := False;
-  if Mode = 2 then
-    N := 8
-  else
-    N := 5;
-  if (Length(T) <> N) or (T[3] <> ':') or ((Mode = 2) and (T[6] <> ':')) then
-    Exit;
-  Hh := Copy(T, 1, 2);
-  Mm := Copy(T, 4, 2);
-  if Mode = 2 then
-    Ss := Copy(T, 7, MaxInt)
-  else
-    Ss := '00';
-  if not (IsAsciiDigits(Hh) and IsAsciiDigits(Mm) and IsAsciiDigits(Ss)) then
-    Exit;
-  H := DigitsToInt(Hh);
-  M := DigitsToInt(Mm);
-  S := DigitsToInt(Ss);
-  if (Mode = 1) and (H = 24) then
-  begin
-    Result := M = 0;
-    Exit;
+  try
+    if (Mode < 0) or (Mode > 2) then
+      RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
+    Result := False;
+    if Mode = 2 then
+      N := 8
+    else
+      N := 5;
+    if (Length(T) <> N) or (T[3] <> ':') or ((Mode = 2) and (T[6] <> ':')) then
+      Exit;
+    Hh := Copy(T, 1, 2);
+    Mm := Copy(T, 4, 2);
+    if Mode = 2 then
+      Ss := Copy(T, 7, MaxInt)
+    else
+      Ss := '00';
+    if not (IsAsciiDigits(Hh) and IsAsciiDigits(Mm) and IsAsciiDigits(Ss)) then
+      Exit;
+    H := DigitsToInt(Hh);
+    M := DigitsToInt(Mm);
+    S := DigitsToInt(Ss);
+    if (Mode = 1) and (H = 24) then
+    begin
+      Result := M = 0;
+      Exit;
+    end;
+    Result := (H <= 23) and (M <= 59) and (S <= 59);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_IS_TIME, [T, Mode]);
+      raise;
+    end;
   end;
-  Result := (H <= 23) and (M <= 59) and (S <= 59);
 end;
 
 class function TValueCheck.IsYearMonth(const T: UnicodeString): Boolean;
@@ -361,14 +385,22 @@ end;
 
 class function TValueCheck.IsPostal(const T: UnicodeString; Mode: Int64): Boolean;
 begin
-  if (Mode < 0) or (Mode > 1) then
-    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
-  if (Length(T) = 8) and (T[4] = '-') then
-  begin
-    Result := IsAsciiDigits(Copy(T, 1, 3)) and IsAsciiDigits(Copy(T, 5, MaxInt));
-    Exit;
+  try
+    if (Mode < 0) or (Mode > 1) then
+      RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
+    if (Length(T) = 8) and (T[4] = '-') then
+    begin
+      Result := IsAsciiDigits(Copy(T, 1, 3)) and IsAsciiDigits(Copy(T, 5, MaxInt));
+      Exit;
+    end;
+    Result := (Mode = 1) and (Length(T) = 7) and IsAsciiDigits(T);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_IS_POSTAL, [T, Mode]);
+      raise;
+    end;
   end;
-  Result := (Mode = 1) and (Length(T) = 7) and IsAsciiDigits(T);
 end;
 
 class function TValueCheck.IsEmail(const T: UnicodeString; Mode: Int64): Boolean;
@@ -377,41 +409,49 @@ var
   Local, Domain, Lb: UnicodeString;
   Labels: TUniStringArray;
 begin
-  if (Mode < 0) or (Mode > 1) then
-    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
-  Result := False;
-  Cnt := 0;
-  At := 0;
-  for I := 1 to Length(T) do
-    if T[I] = '@' then
-    begin
-      Inc(Cnt);
-      At := I;
-    end;
-  if (CodePointCount(T) > 254) or (Cnt <> 1) then
-    Exit;
-  Local := Copy(T, 1, At - 1);
-  Domain := Copy(T, At + 1, MaxInt);
-  if (CodePointCount(Local) < 1) or (CodePointCount(Local) > 64) then
-    Exit;
-  for I := 1 to Length(Local) do
-    if not IsAtext(Local[I]) then
+  try
+    if (Mode < 0) or (Mode > 1) then
+      RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
+    Result := False;
+    Cnt := 0;
+    At := 0;
+    for I := 1 to Length(T) do
+      if T[I] = '@' then
+      begin
+        Inc(Cnt);
+        At := I;
+      end;
+    if (CodePointCount(T) > 254) or (Cnt <> 1) then
       Exit;
-  if (Mode = 0) and ((Local[1] = '.') or (Local[Length(Local)] = '.') or (Pos('..', Local) > 0)) then
-    Exit;
-  Labels := SplitChar(Domain, '.');
-  if Length(Labels) < 2 then
-    Exit;
-  for J := 0 to High(Labels) do
-  begin
-    Lb := Labels[J];
-    if (CodePointCount(Lb) < 1) or (CodePointCount(Lb) > 63) or (Lb[1] = '-') or (Lb[Length(Lb)] = '-') then
+    Local := Copy(T, 1, At - 1);
+    Domain := Copy(T, At + 1, MaxInt);
+    if (CodePointCount(Local) < 1) or (CodePointCount(Local) > 64) then
       Exit;
-    for I := 1 to Length(Lb) do
-      if (not IsAlnumCh(Lb[I])) and (Lb[I] <> '-') then
+    for I := 1 to Length(Local) do
+      if not IsAtext(Local[I]) then
         Exit;
+    if (Mode = 0) and ((Local[1] = '.') or (Local[Length(Local)] = '.') or (Pos('..', Local) > 0)) then
+      Exit;
+    Labels := SplitChar(Domain, '.');
+    if Length(Labels) < 2 then
+      Exit;
+    for J := 0 to High(Labels) do
+    begin
+      Lb := Labels[J];
+      if (CodePointCount(Lb) < 1) or (CodePointCount(Lb) > 63) or (Lb[1] = '-') or (Lb[Length(Lb)] = '-') then
+        Exit;
+      for I := 1 to Length(Lb) do
+        if (not IsAlnumCh(Lb[I])) and (Lb[I] <> '-') then
+          Exit;
+    end;
+    Result := not IsAsciiDigits(Labels[High(Labels)]);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_IS_EMAIL, [T, Mode]);
+      raise;
+    end;
   end;
-  Result := not IsAsciiDigits(Labels[High(Labels)]);
 end;
 
 class function TValueCheck.IsCharset(const T: UnicodeString; Classes: Int64): Boolean;
@@ -420,27 +460,35 @@ var
   I, B: Integer;
   Ok: Boolean;
 begin
-  if (Classes < 1) or (Classes > 2047) then
-    RaiseInvalid('不正な値です', VALIDATE_E_BAD_CHARSET_CLASSES);
-  Cps := ToCodePoints(T);
-  Result := True;
-  for I := 0 to High(Cps) do
-  begin
-    Ok := False;
-    B := 1;
-    while B <= 1024 do
+  try
+    if (Classes < 1) or (Classes > 2047) then
+      RaiseInvalid('不正な値です', VALIDATE_E_BAD_CHARSET_CLASSES);
+    Cps := ToCodePoints(T);
+    Result := True;
+    for I := 0 to High(Cps) do
     begin
-      if ((Classes and B) <> 0) and ClassHas(B, Cps[I]) then
+      Ok := False;
+      B := 1;
+      while B <= 1024 do
       begin
-        Ok := True;
-        Break;
+        if ((Classes and B) <> 0) and ClassHas(B, Cps[I]) then
+        begin
+          Ok := True;
+          Break;
+        end;
+        B := B * 2;
       end;
-      B := B * 2;
+      if not Ok then
+      begin
+        Result := False;
+        Exit;
+      end;
     end;
-    if not Ok then
+  except
+    on LookE: Exception do
     begin
-      Result := False;
-      Exit;
+      LookDetail(LookE, LOOK_VALUE_IS_CHARSET, [T, Classes]);
+      raise;
     end;
   end;
 end;
@@ -451,17 +499,25 @@ var
   Cps: TUniCodePoints;
   I: Integer;
 begin
-  M := MaskParse(Mask);
-  if Length(M) = 0 then
-    RaiseInvalid('不正な値です', VALIDATE_E_BAD_MASK);
-  Cps := ToCodePoints(T);
-  Result := False;
-  if Length(Cps) <> Length(M) then
-    Exit;
-  for I := 0 to High(M) do
-    if not MaskOk(M[I], Cps[I]) then
+  try
+    M := MaskParse(Mask);
+    if Length(M) = 0 then
+      RaiseInvalid('不正な値です', VALIDATE_E_BAD_MASK);
+    Cps := ToCodePoints(T);
+    Result := False;
+    if Length(Cps) <> Length(M) then
       Exit;
-  Result := True;
+    for I := 0 to High(M) do
+      if not MaskOk(M[I], Cps[I]) then
+        Exit;
+    Result := True;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_MATCHES_MASK, [T, Mask]);
+      raise;
+    end;
+  end;
 end;
 
 class function TValueCheck.CompareDecimal(const A, B: UnicodeString): Int64;
@@ -469,9 +525,17 @@ var
   Va, Vb: TBig;
   Sa, Sb: Integer;
 begin
-  MigReadNumber(A, 0, Va, Sa);
-  MigReadNumber(B, 0, Vb, Sb);
-  Result := MigDecCmp(Va, Sa, Vb, Sb);
+  try
+    MigReadNumber(A, 0, Va, Sa);
+    MigReadNumber(B, 0, Vb, Sb);
+    Result := MigDecCmp(Va, Sa, Vb, Sb);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_VALUE_COMPARE_DECIMAL, [A, B]);
+      raise;
+    end;
+  end;
 end;
 
 { ---- 検査の種類（規則） ---- }
@@ -900,32 +964,48 @@ var
   P: TRuleParams;
   Ok: Boolean;
 begin
-  Idx := FindRule(Kind);
-  P := NormRuleParams(Idx, Params);
-  if RULE_NAMES[Idx].Kind = rkRequired then
-  begin
+  try
+    Idx := FindRule(Kind);
+    P := NormRuleParams(Idx, Params);
+    if RULE_NAMES[Idx].Kind = rkRequired then
+    begin
+      if MigStrip(Text) = '' then
+        Result := 101
+      else
+        Result := 0;
+      Exit;
+    end;
     if MigStrip(Text) = '' then
-      Result := 101
-    else
+    begin
       Result := 0;
-    Exit;
+      Exit;
+    end;
+    Ok := RunRuleSafe(Idx, Text, P);
+    if Ok then
+      Result := 0
+    else
+      Result := RULE_NAMES[Idx].Reason;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_RULE_CHECK_VALUE, [Text, Kind, LkCount(Length(Params))]);
+      raise;
+    end;
   end;
-  if MigStrip(Text) = '' then
-  begin
-    Result := 0;
-    Exit;
-  end;
-  Ok := RunRuleSafe(Idx, Text, P);
-  if Ok then
-    Result := 0
-  else
-    Result := RULE_NAMES[Idx].Reason;
 end;
 
 class function TRuleCheck.CheckRules(const Rules: TBizTable): Int64;
 begin
-  PrepRules(Rules);
-  Result := Length(Rules);
+  try
+    PrepRules(Rules);
+    Result := Length(Rules);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_RULE_CHECK_RULES, [LkCount(Length(Rules))]);
+      raise;
+    end;
+  end;
 end;
 
 { ---- 表の検査 ---- }
@@ -951,61 +1031,69 @@ var
   Raw, V: UnicodeString;
   Row: TUniStringArray;
 begin
-  CheckOpts(Options, Header, Trim, Nulls, AllF, MaxE);
-  Cols := PrepRules(Rules);
-  MigCheckTable(Table);
-  Result := nil;
-  N := 0;
-  for RI := 1 to Length(Table) do
-  begin
-    if Header and (RI = 1) then
-      Continue;
-    Row := Table[RI - 1];
-    for CI := 0 to High(Cols) do
+  try
+    CheckOpts(Options, Header, Trim, Nulls, AllF, MaxE);
+    Cols := PrepRules(Rules);
+    MigCheckTable(Table);
+    Result := nil;
+    N := 0;
+    for RI := 1 to Length(Table) do
     begin
-      Raw := MigCell(Row, Cols[CI].Col);
-      if Trim then
-        V := MigStrip(Raw)
-      else
-        V := Raw;
-      if Nulls then
-        Blank := MigIsBlank(V)
-      else
-        Blank := MigStrip(V) = '';
-      for K := 0 to High(Cols[CI].Rules) do
+      if Header and (RI = 1) then
+        Continue;
+      Row := Table[RI - 1];
+      for CI := 0 to High(Cols) do
       begin
-        Code := RULE_NAMES[Cols[CI].Rules[K].Idx].Reason;
-        if RULE_NAMES[Cols[CI].Rules[K].Idx].Kind = rkRequired then
-          Bad := Blank
-        else if Blank then
-          Continue
+        Raw := MigCell(Row, Cols[CI].Col);
+        if Trim then
+          V := MigStrip(Raw)
         else
-          Bad := not RunRuleSafe(Cols[CI].Rules[K].Idx, V, Cols[CI].Rules[K].P);
-        if Bad then
+          V := Raw;
+        if Nulls then
+          Blank := MigIsBlank(V)
+        else
+          Blank := MigStrip(V) = '';
+        for K := 0 to High(Cols[CI].Rules) do
         begin
-          if N >= Length(Result) then
-            SetLength(Result, N * 2 + 8);
-          SetLength(Result[N], 5);
-          Result[N][0] := IntStr(RI);
-          Result[N][1] := IntStr(Cols[CI].Col);
-          Result[N][2] := IntStr(Code);
-          Result[N][3] := ReasonOf(Code);
-          Result[N][4] := Raw;
-          Inc(N);
-          if N >= MaxE then
-          begin
-            SetLength(Result, N);
-            Exit;
-          end;
-          if not AllF then
-            Break;
+          Code := RULE_NAMES[Cols[CI].Rules[K].Idx].Reason;
           if RULE_NAMES[Cols[CI].Rules[K].Idx].Kind = rkRequired then
-            Break;
+            Bad := Blank
+          else if Blank then
+            Continue
+          else
+            Bad := not RunRuleSafe(Cols[CI].Rules[K].Idx, V, Cols[CI].Rules[K].P);
+          if Bad then
+          begin
+            if N >= Length(Result) then
+              SetLength(Result, N * 2 + 8);
+            SetLength(Result[N], 5);
+            Result[N][0] := IntStr(RI);
+            Result[N][1] := IntStr(Cols[CI].Col);
+            Result[N][2] := IntStr(Code);
+            Result[N][3] := ReasonOf(Code);
+            Result[N][4] := Raw;
+            Inc(N);
+            if N >= MaxE then
+            begin
+              SetLength(Result, N);
+              Exit;
+            end;
+            if not AllF then
+              Break;
+            if RULE_NAMES[Cols[CI].Rules[K].Idx].Kind = rkRequired then
+              Break;
+          end;
         end;
       end;
     end;
+    SetLength(Result, N);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TABLE_CHECK, [LkCount(Length(Table)), LkCount(Length(Rules)), Options]);
+      raise;
+    end;
   end;
-  SetLength(Result, N);
 end;
 
 function NumNorm(const S: UnicodeString): UnicodeString;
@@ -1045,37 +1133,45 @@ var
   Added: Boolean;
   Order: TIntList;
 begin
-  NeedColumns(Errors, 5);
-  for I := 0 to High(Errors) do
-    if not IsAsciiDigits(Errors[I][2]) then
-      RaiseInvalid('不正な値です', VALIDATE_E_BAD_ERROR_LIST);
-  Idx := TStrIndex.Create;
   try
+    NeedColumns(Errors, 5);
     for I := 0 to High(Errors) do
-    begin
-      K := Idx.Add(NumNorm(Errors[I][2]), Added);
-      if Added then
-        SetLength(Cnt, K + 1);
-      Inc(Cnt[K]);
+      if not IsAsciiDigits(Errors[I][2]) then
+        RaiseInvalid('不正な値です', VALIDATE_E_BAD_ERROR_LIST);
+    Idx := TStrIndex.Create;
+    try
+      for I := 0 to High(Errors) do
+      begin
+        K := Idx.Add(NumNorm(Errors[I][2]), Added);
+        if Added then
+          SetLength(Cnt, K + 1);
+        Inc(Cnt[K]);
+      end;
+      Order := IdentityList(Idx.Count);
+      StableSort(Order, Idx, CmpNumKey);
+      Result := nil;
+      SetLength(Result, Idx.Count);
+      for N := 0 to High(Order) do
+      begin
+        K := Order[N];
+        SetLength(Result[N], 3);
+        Result[N][0] := Idx.Key(K);
+        if Length(Idx.Key(K)) <= 4 then
+          Code := Integer(DigitsToInt(Idx.Key(K)))
+        else
+          Code := -1;
+        Result[N][1] := ReasonOf(Code);
+        Result[N][2] := IntStr(Cnt[K]);
+      end;
+    finally
+      Idx.Free;
     end;
-    Order := IdentityList(Idx.Count);
-    StableSort(Order, Idx, CmpNumKey);
-    Result := nil;
-    SetLength(Result, Idx.Count);
-    for N := 0 to High(Order) do
+  except
+    on LookE: Exception do
     begin
-      K := Order[N];
-      SetLength(Result[N], 3);
-      Result[N][0] := Idx.Key(K);
-      if Length(Idx.Key(K)) <= 4 then
-        Code := Integer(DigitsToInt(Idx.Key(K)))
-      else
-        Code := -1;
-      Result[N][1] := ReasonOf(Code);
-      Result[N][2] := IntStr(Cnt[K]);
+      LookDetail(LookE, LOOK_TABLE_SUMMARY, [LkCount(Length(Errors))]);
+      raise;
     end;
-  finally
-    Idx.Free;
   end;
 end;
 
@@ -1138,42 +1234,50 @@ var
   Cs: TUniStringArray;
   Added: Boolean;
 begin
-  O := ParseSpec(Options, ['header', 'fold', 'skip_blank'], []);
-  Header := MigOptInt(O, 'header', 0, 1, 0) = 1;
-  Fold := MigOptInt(O, 'fold', 0, 7, 0);
-  Skip := MigOptInt(O, 'skip_blank', 0, 1, 0) = 1;
-  Kc := KeyCols(Keys);
-  Rows := MigDataRows(Table, Header);
-  Seen := TStrIndex.Create;
   try
-    Result := nil;
-    N := 0;
-    for I := 0 to High(Rows) do
-    begin
-      SetLength(Cs, Length(Kc));
-      for J := 0 to High(Kc) do
-        Cs[J] := MigCell(Table[Rows[I]], Kc[J]);
-      if Skip and AllBlank(Cs) then
-        Continue;
-      K := Seen.Add(TupleKey(Cs, Integer(Fold)), Added);
-      if Added then
+    O := ParseSpec(Options, ['header', 'fold', 'skip_blank'], []);
+    Header := MigOptInt(O, 'header', 0, 1, 0) = 1;
+    Fold := MigOptInt(O, 'fold', 0, 7, 0);
+    Skip := MigOptInt(O, 'skip_blank', 0, 1, 0) = 1;
+    Kc := KeyCols(Keys);
+    Rows := MigDataRows(Table, Header);
+    Seen := TStrIndex.Create;
+    try
+      Result := nil;
+      N := 0;
+      for I := 0 to High(Rows) do
       begin
-        SetLength(FirstRow, K + 1);
-        FirstRow[K] := Rows[I] + 1;
-      end
-      else
-      begin
-        SetLength(Result, N + 1);
-        SetLength(Result[N], 2 + Length(Cs));
-        Result[N][0] := IntStr(Rows[I] + 1);
-        Result[N][1] := IntStr(FirstRow[K]);
-        for J := 0 to High(Cs) do
-          Result[N][2 + J] := Cs[J];
-        Inc(N);
+        SetLength(Cs, Length(Kc));
+        for J := 0 to High(Kc) do
+          Cs[J] := MigCell(Table[Rows[I]], Kc[J]);
+        if Skip and AllBlank(Cs) then
+          Continue;
+        K := Seen.Add(TupleKey(Cs, Integer(Fold)), Added);
+        if Added then
+        begin
+          SetLength(FirstRow, K + 1);
+          FirstRow[K] := Rows[I] + 1;
+        end
+        else
+        begin
+          SetLength(Result, N + 1);
+          SetLength(Result[N], 2 + Length(Cs));
+          Result[N][0] := IntStr(Rows[I] + 1);
+          Result[N][1] := IntStr(FirstRow[K]);
+          for J := 0 to High(Cs) do
+            Result[N][2 + J] := Cs[J];
+          Inc(N);
+        end;
       end;
+    finally
+      Seen.Free;
     end;
-  finally
-    Seen.Free;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TABLE_FIND_DUPLICATES, [LkCount(Length(Table)), LkCount(Length(Keys)), Options]);
+      raise;
+    end;
   end;
 end;
 
@@ -1215,49 +1319,57 @@ var
   Cs: TUniStringArray;
   Added: Boolean;
 begin
-  O := ParseSpec(Options, ['header', 'ref_header', 'fold', 'skip_blank'], []);
-  Header := MigOptInt(O, 'header', 0, 1, 0) = 1;
-  RHeader := MigOptInt(O, 'ref_header', 0, 1, 0) = 1;
-  Fold := MigOptInt(O, 'fold', 0, 7, 0);
-  Skip := MigOptInt(O, 'skip_blank', 0, 1, 1) = 1;
-  Kc := KeyCols(Cols);
-  Rc := KeyCols(RefCols);
-  if Length(Kc) <> Length(Rc) then
-    RaiseInvalid('不正な値です', VALIDATE_E_KEY_COLUMN_COUNT_MISMATCH);
-  Keys := TStrIndex.Create;
   try
-    RRows := MigDataRows(Ref, RHeader);
-    for I := 0 to High(RRows) do
-    begin
-      SetLength(Cs, Length(Rc));
-      for J := 0 to High(Rc) do
-        Cs[J] := MigCell(Ref[RRows[I]], Rc[J]);
-      Keys.Add(TupleKey(Cs, Integer(Fold)), Added);
-    end;
-    Rows := MigDataRows(Table, Header);
-    Result := nil;
-    N := 0;
-    for I := 0 to High(Rows) do
-    begin
-      SetLength(Cs, Length(Kc));
-      for J := 0 to High(Kc) do
-        Cs[J] := MigCell(Table[Rows[I]], Kc[J]);
-      if Skip and AllBlank(Cs) then
-        Continue;
-      if Keys.Find(TupleKey(Cs, Integer(Fold))) < 0 then
+    O := ParseSpec(Options, ['header', 'ref_header', 'fold', 'skip_blank'], []);
+    Header := MigOptInt(O, 'header', 0, 1, 0) = 1;
+    RHeader := MigOptInt(O, 'ref_header', 0, 1, 0) = 1;
+    Fold := MigOptInt(O, 'fold', 0, 7, 0);
+    Skip := MigOptInt(O, 'skip_blank', 0, 1, 1) = 1;
+    Kc := KeyCols(Cols);
+    Rc := KeyCols(RefCols);
+    if Length(Kc) <> Length(Rc) then
+      RaiseInvalid('不正な値です', VALIDATE_E_KEY_COLUMN_COUNT_MISMATCH);
+    Keys := TStrIndex.Create;
+    try
+      RRows := MigDataRows(Ref, RHeader);
+      for I := 0 to High(RRows) do
       begin
-        SetLength(Result, N + 1);
-        SetLength(Result[N], 5);
-        Result[N][0] := IntStr(Rows[I] + 1);
-        Result[N][1] := JoinInts(Kc, '+');
-        Result[N][2] := '191';
-        Result[N][3] := ReasonOf(191);
-        Result[N][4] := JoinStrs(Cs, ',');
-        Inc(N);
+        SetLength(Cs, Length(Rc));
+        for J := 0 to High(Rc) do
+          Cs[J] := MigCell(Ref[RRows[I]], Rc[J]);
+        Keys.Add(TupleKey(Cs, Integer(Fold)), Added);
       end;
+      Rows := MigDataRows(Table, Header);
+      Result := nil;
+      N := 0;
+      for I := 0 to High(Rows) do
+      begin
+        SetLength(Cs, Length(Kc));
+        for J := 0 to High(Kc) do
+          Cs[J] := MigCell(Table[Rows[I]], Kc[J]);
+        if Skip and AllBlank(Cs) then
+          Continue;
+        if Keys.Find(TupleKey(Cs, Integer(Fold))) < 0 then
+        begin
+          SetLength(Result, N + 1);
+          SetLength(Result[N], 5);
+          Result[N][0] := IntStr(Rows[I] + 1);
+          Result[N][1] := JoinInts(Kc, '+');
+          Result[N][2] := '191';
+          Result[N][3] := ReasonOf(191);
+          Result[N][4] := JoinStrs(Cs, ',');
+          Inc(N);
+        end;
+      end;
+    finally
+      Keys.Free;
     end;
-  finally
-    Keys.Free;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TABLE_CHECK_REF, [LkCount(Length(Table)), LkCount(Length(Cols)), LkCount(Length(Ref)), LkCount(Length(RefCols)), Options]);
+      raise;
+    end;
   end;
 end;
 
@@ -1387,160 +1499,168 @@ var
   end;
 
 begin
-  O := ParseSpec(Options, ['header', 'trim'], []);
-  Header := MigOptInt(O, 'header', 0, 1, 0) = 1;
-  Trim := MigOptInt(O, 'trim', 0, 1, 0) = 1;
-  Rules := PrepRowRules(Rr);
-  Rows := MigDataRows(Table, Header);
-  Result := nil;
-  N := 0;
-  for I := 0 to High(Rows) do
-  begin
-    RN := Rows[I] + 1;
-    for K := 0 to High(Rules) do
+  try
+    O := ParseSpec(Options, ['header', 'trim'], []);
+    Header := MigOptInt(O, 'header', 0, 1, 0) = 1;
+    Trim := MigOptInt(O, 'trim', 0, 1, 0) = 1;
+    Rules := PrepRowRules(Rr);
+    Rows := MigDataRows(Table, Header);
+    Result := nil;
+    N := 0;
+    for I := 0 to High(Rows) do
     begin
-      Rl := Rules[K];
-      SetLength(Vals, Length(Rl.Cols));
-      for J := 0 to High(Rl.Cols) do
+      RN := Rows[I] + 1;
+      for K := 0 to High(Rules) do
       begin
-        Vals[J] := MigCell(Table[Rows[I]], Rl.Cols[J]);
-        if Trim then
-          Vals[J] := MigStrip(Vals[J]);
-      end;
-      if (Rl.Kind = 'le') or (Rl.Kind = 'lt') or (Rl.Kind = 'eq') or (Rl.Kind = 'ne') then
-      begin
-        if (MigStrip(Vals[0]) = '') or (MigStrip(Vals[1]) = '') then
-          Continue;
-        Okx := True;
-        Oky := True;
-        Cmp := 0;
-        if Rl.Extra = 'n' then
+        Rl := Rules[K];
+        SetLength(Vals, Length(Rl.Cols));
+        for J := 0 to High(Rl.Cols) do
         begin
-          try
-            MigReadNumber(Vals[0], 0, X, Sx);
-          except
-            on E: Exception do
-              if MigIsCatch(E) then Okx := False else raise;
-          end;
-          try
-            MigReadNumber(Vals[1], 0, Y, Sy);
-          except
-            on E: Exception do
-              if MigIsCatch(E) then Oky := False else raise;
-          end;
-          if Okx and Oky then
-            Cmp := MigDecCmp(X, Sx, Y, Sy);
-        end
-        else if Rl.Extra = 'd' then
-        begin
-          Okx := DateIso(Vals[0], Xs);
-          Oky := DateIso(Vals[1], Ys);
-          if Okx and Oky then
-            Cmp := CmpStr(Xs, Ys);
-        end
-        else
-          Cmp := CmpStr(Vals[0], Vals[1]);
-        if not (Okx and Oky) then
-        begin
-          Err(185);
-          Continue;
+          Vals[J] := MigCell(Table[Rows[I]], Rl.Cols[J]);
+          if Trim then
+            Vals[J] := MigStrip(Vals[J]);
         end;
-        if Rl.Kind = 'le' then
-          Bad := Cmp > 0
-        else if Rl.Kind = 'lt' then
-          Bad := Cmp >= 0
-        else if Rl.Kind = 'eq' then
-          Bad := Cmp <> 0
-        else
-          Bad := Cmp = 0;
-        if Bad then
+        if (Rl.Kind = 'le') or (Rl.Kind = 'lt') or (Rl.Kind = 'eq') or (Rl.Kind = 'ne') then
         begin
-          if Rl.Kind = 'le' then Code := 181
-          else if Rl.Kind = 'lt' then Code := 182
-          else if Rl.Kind = 'eq' then Code := 183
-          else Code := 184;
-          Err(Code);
-        end;
-      end
-      else if Rl.Kind = 'sumeq' then
-      begin
-        if MigStrip(Vals[0]) = '' then
-          Continue;
-        Fail := False;
-        Parts := nil;
-        PScales := nil;
-        NP := 0;
-        try
-          MigReadNumber(Vals[0], 0, Tot, St);
-          SetLength(Parts, Length(Vals));
-          SetLength(PScales, Length(Vals));
-          for J := 1 to High(Vals) do
-            if MigStrip(Vals[J]) <> '' then
-            begin
-              MigReadNumber(Vals[J], 0, Parts[NP], PScales[NP]);
-              Inc(NP);
+          if (MigStrip(Vals[0]) = '') or (MigStrip(Vals[1]) = '') then
+            Continue;
+          Okx := True;
+          Oky := True;
+          Cmp := 0;
+          if Rl.Extra = 'n' then
+          begin
+            try
+              MigReadNumber(Vals[0], 0, X, Sx);
+            except
+              on E: Exception do
+                if MigIsCatch(E) then Okx := False else raise;
             end;
-        except
-          on E: Exception do
-            if MigIsCatch(E) then Fail := True else raise;
-        end;
-        if Fail then
+            try
+              MigReadNumber(Vals[1], 0, Y, Sy);
+            except
+              on E: Exception do
+                if MigIsCatch(E) then Oky := False else raise;
+            end;
+            if Okx and Oky then
+              Cmp := MigDecCmp(X, Sx, Y, Sy);
+          end
+          else if Rl.Extra = 'd' then
+          begin
+            Okx := DateIso(Vals[0], Xs);
+            Oky := DateIso(Vals[1], Ys);
+            if Okx and Oky then
+              Cmp := CmpStr(Xs, Ys);
+          end
+          else
+            Cmp := CmpStr(Vals[0], Vals[1]);
+          if not (Okx and Oky) then
+          begin
+            Err(185);
+            Continue;
+          end;
+          if Rl.Kind = 'le' then
+            Bad := Cmp > 0
+          else if Rl.Kind = 'lt' then
+            Bad := Cmp >= 0
+          else if Rl.Kind = 'eq' then
+            Bad := Cmp <> 0
+          else
+            Bad := Cmp = 0;
+          if Bad then
+          begin
+            if Rl.Kind = 'le' then Code := 181
+            else if Rl.Kind = 'lt' then Code := 182
+            else if Rl.Kind = 'eq' then Code := 183
+            else Code := 184;
+            Err(Code);
+          end;
+        end
+        else if Rl.Kind = 'sumeq' then
         begin
-          Err(185);
-          Continue;
-        end;
-        SetLength(Parts, NP + 1);
-        SetLength(PScales, NP + 1);
-        Parts[NP] := BigOf(0);
-        PScales[NP] := 0;
-        MigSumScaled(Parts, PScales, False, Sum, Ssum);
-        if MigDecCmp(Tot, St, Sum, Ssum) <> 0 then
-          Err(186);
-      end
-      else if Rl.Kind = 'prodeq' then
-      begin
-        Fail := False;
-        for J := 0 to High(Vals) do
-          if MigStrip(Vals[J]) = '' then
-            Fail := True;
-        if Fail then
-          Continue;
-        try
-          MigReadNumber(Vals[0], 0, Tot, St);
-          MigReadNumber(Vals[1], 0, Va, Sa);
-          MigReadNumber(Vals[2], 0, Vb, Sb);
-        except
-          on E: Exception do
-            if MigIsCatch(E) then Fail := True else raise;
-        end;
-        if Fail then
+          if MigStrip(Vals[0]) = '' then
+            Continue;
+          Fail := False;
+          Parts := nil;
+          PScales := nil;
+          NP := 0;
+          try
+            MigReadNumber(Vals[0], 0, Tot, St);
+            SetLength(Parts, Length(Vals));
+            SetLength(PScales, Length(Vals));
+            for J := 1 to High(Vals) do
+              if MigStrip(Vals[J]) <> '' then
+              begin
+                MigReadNumber(Vals[J], 0, Parts[NP], PScales[NP]);
+                Inc(NP);
+              end;
+          except
+            on E: Exception do
+              if MigIsCatch(E) then Fail := True else raise;
+          end;
+          if Fail then
+          begin
+            Err(185);
+            Continue;
+          end;
+          SetLength(Parts, NP + 1);
+          SetLength(PScales, NP + 1);
+          Parts[NP] := BigOf(0);
+          PScales[NP] := 0;
+          MigSumScaled(Parts, PScales, False, Sum, Ssum);
+          if MigDecCmp(Tot, St, Sum, Ssum) <> 0 then
+            Err(186);
+        end
+        else if Rl.Kind = 'prodeq' then
         begin
-          Err(185);
-          Continue;
+          Fail := False;
+          for J := 0 to High(Vals) do
+            if MigStrip(Vals[J]) = '' then
+              Fail := True;
+          if Fail then
+            Continue;
+          try
+            MigReadNumber(Vals[0], 0, Tot, St);
+            MigReadNumber(Vals[1], 0, Va, Sa);
+            MigReadNumber(Vals[2], 0, Vb, Sb);
+          except
+            on E: Exception do
+              if MigIsCatch(E) then Fail := True else raise;
+          end;
+          if Fail then
+          begin
+            Err(185);
+            Continue;
+          end;
+          Prod := Va * Vb;
+          if MigDecCmp(Tot, St, Prod, Sa + Sb) <> 0 then
+            Err(187);
+        end
+        else if Rl.Kind = 'reqif' then
+        begin
+          if (Vals[0] = Rl.Extra) and (MigStrip(Vals[1]) = '') then
+            Err(188);
+        end
+        else
+        begin
+          Fail := True;
+          for J := 0 to High(Vals) do
+            if MigStrip(Vals[J]) <> '' then
+              Fail := False;
+          if Fail then
+            Err(189);
         end;
-        Prod := Va * Vb;
-        if MigDecCmp(Tot, St, Prod, Sa + Sb) <> 0 then
-          Err(187);
-      end
-      else if Rl.Kind = 'reqif' then
-      begin
-        if (Vals[0] = Rl.Extra) and (MigStrip(Vals[1]) = '') then
-          Err(188);
-      end
-      else
-      begin
-        Fail := True;
-        for J := 0 to High(Vals) do
-          if MigStrip(Vals[J]) <> '' then
-            Fail := False;
-        if Fail then
-          Err(189);
       end;
     end;
+    A := 0;
+    B := 0;
+    if A + B = 1 then;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TABLE_CHECK_ROWS, [LkCount(Length(Table)), LkCount(Length(Rr)), Options]);
+      raise;
+    end;
   end;
-  A := 0;
-  B := 0;
-  if A + B = 1 then;
 end;
 
 class function TTableCheck.CheckSum(const Detail, Totals: TBizTable; const Spec: UnicodeString): TBizTable;
@@ -1583,115 +1703,123 @@ var
   end;
 
 begin
-  O := ParseSpec(Spec, ['key', 'value', 'tkey', 'tvalue', 'header', 'total_header', 'trim'],
-    ['key', 'value', 'tkey', 'tvalue']);
-  Names[0] := 'key'; Names[1] := 'value'; Names[2] := 'tkey'; Names[3] := 'tvalue';
-  for I := 0 to 3 do
-  begin
-    V := SpecGet(O, Names[I]);
-    if (not IsAsciiDigits(V)) or (Length(V) > 4) or (V[1] = '0') or (DigitsToInt(V) > MIG_MAX_COLS) then
-      RaiseInvalidAt(Names[I], '不正な値です', VALIDATE_E_BAD_SUM_COLUMN);
-    Cs[I] := Integer(DigitsToInt(V));
-  end;
-  KCol := Cs[0]; VCol := Cs[1]; TKCol := Cs[2]; TVCol := Cs[3];
-  H := MigOptInt(O, 'header', 0, 1, 0) = 1;
-  Th := MigOptInt(O, 'total_header', 0, 1, 0) = 1;
-  Trim := MigOptInt(O, 'trim', 0, 1, 0) = 1;
-  Sums := TStrIndex.Create;
-  Tkeys := TStrIndex.Create;
   try
-    BadRows := nil;
-    Rows := MigDataRows(Detail, H);
-    for I := 0 to High(Rows) do
+    O := ParseSpec(Spec, ['key', 'value', 'tkey', 'tvalue', 'header', 'total_header', 'trim'],
+      ['key', 'value', 'tkey', 'tvalue']);
+    Names[0] := 'key'; Names[1] := 'value'; Names[2] := 'tkey'; Names[3] := 'tvalue';
+    for I := 0 to 3 do
     begin
-      Key := KeyOf(Detail[Rows[I]], KCol);
-      K := Sums.Add(Key, Added);
-      if Added then
-      begin
-        SetLength(SVals, K + 1);
-        SetLength(SScales, K + 1);
-      end;
-      V := MigCell(Detail[Rows[I]], VCol);
-      if MigStrip(V) = '' then
-        Continue;
-      Fail := False;
-      try
-        MigReadNumber(V, 0, Val, Sc);
-      except
-        on E: Exception do
-          if MigIsCatch(E) then Fail := True else raise;
-      end;
-      if Fail then
-      begin
-        SetLength(BadRows, Length(BadRows) + 1);
-        BadRows[High(BadRows)] := Rows[I] + 1;
-      end
-      else
-      begin
-        SetLength(SVals[K], Length(SVals[K]) + 1);
-        SetLength(SScales[K], Length(SScales[K]) + 1);
-        SVals[K][High(SVals[K])] := Val;
-        SScales[K][High(SScales[K])] := Sc;
-      end;
+      V := SpecGet(O, Names[I]);
+      if (not IsAsciiDigits(V)) or (Length(V) > 4) or (V[1] = '0') or (DigitsToInt(V) > MIG_MAX_COLS) then
+        RaiseInvalidAt(Names[I], '不正な値です', VALIDATE_E_BAD_SUM_COLUMN);
+      Cs[I] := Integer(DigitsToInt(V));
     end;
-    O203 := nil;
-    for I := 0 to High(BadRows) do
-      Push(O203, [IntStr(BadRows[I]), IntStr(VCol), '203', ReasonOf(203), MigCell(Detail[BadRows[I] - 1], VCol)]);
-    E201 := nil;
-    T203 := nil;
-    TRows := MigDataRows(Totals, Th);
-    for I := 0 to High(TRows) do
+    KCol := Cs[0]; VCol := Cs[1]; TKCol := Cs[2]; TVCol := Cs[3];
+    H := MigOptInt(O, 'header', 0, 1, 0) = 1;
+    Th := MigOptInt(O, 'total_header', 0, 1, 0) = 1;
+    Trim := MigOptInt(O, 'trim', 0, 1, 0) = 1;
+    Sums := TStrIndex.Create;
+    Tkeys := TStrIndex.Create;
+    try
+      BadRows := nil;
+      Rows := MigDataRows(Detail, H);
+      for I := 0 to High(Rows) do
+      begin
+        Key := KeyOf(Detail[Rows[I]], KCol);
+        K := Sums.Add(Key, Added);
+        if Added then
+        begin
+          SetLength(SVals, K + 1);
+          SetLength(SScales, K + 1);
+        end;
+        V := MigCell(Detail[Rows[I]], VCol);
+        if MigStrip(V) = '' then
+          Continue;
+        Fail := False;
+        try
+          MigReadNumber(V, 0, Val, Sc);
+        except
+          on E: Exception do
+            if MigIsCatch(E) then Fail := True else raise;
+        end;
+        if Fail then
+        begin
+          SetLength(BadRows, Length(BadRows) + 1);
+          BadRows[High(BadRows)] := Rows[I] + 1;
+        end
+        else
+        begin
+          SetLength(SVals[K], Length(SVals[K]) + 1);
+          SetLength(SScales[K], Length(SScales[K]) + 1);
+          SVals[K][High(SVals[K])] := Val;
+          SScales[K][High(SScales[K])] := Sc;
+        end;
+      end;
+      O203 := nil;
+      for I := 0 to High(BadRows) do
+        Push(O203, [IntStr(BadRows[I]), IntStr(VCol), '203', ReasonOf(203), MigCell(Detail[BadRows[I] - 1], VCol)]);
+      E201 := nil;
+      T203 := nil;
+      TRows := MigDataRows(Totals, Th);
+      for I := 0 to High(TRows) do
+      begin
+        Key := KeyOf(Totals[TRows[I]], TKCol);
+        Tkeys.Add(Key, Added);
+        Tv := MigCell(Totals[TRows[I]], TVCol);
+        if MigStrip(Tv) = '' then
+          Continue;
+        Fail := False;
+        try
+          MigReadNumber(Tv, 0, T, St);
+        except
+          on E: Exception do
+            if MigIsCatch(E) then Fail := True else raise;
+        end;
+        if Fail then
+        begin
+          Push(T203, [IntStr(TRows[I] + 1), IntStr(TVCol), '203', ReasonOf(203), Tv]);
+          Continue;
+        end;
+        K := Sums.Find(Key);
+        N := 0;
+        if K >= 0 then
+          N := Length(SVals[K]);
+        SetLength(Vs, N + 1);
+        SetLength(Ss, N + 1);
+        for J := 0 to N - 1 do
+        begin
+          Vs[J] := SVals[K][J];
+          Ss[J] := SScales[K][J];
+        end;
+        Vs[N] := BigOf(0);
+        Ss[N] := 0;
+        MigSumScaled(Vs, Ss, False, Sum, Ssum);
+        if MigDecCmp(T, St, Sum, Ssum) <> 0 then
+          Push(E201, [IntStr(TRows[I] + 1), IntStr(TVCol), '201', ReasonOf(201), Tv + '/' + MigFmtDec(Sum, Ssum)]);
+      end;
+      E202 := nil;
+      for I := 0 to High(Rows) do
+        if Tkeys.Find(KeyOf(Detail[Rows[I]], KCol)) < 0 then
+          Push(E202, [IntStr(Rows[I] + 1), IntStr(KCol), '202', ReasonOf(202), MigCell(Detail[Rows[I]], KCol)]);
+      Result := nil;
+      for I := 0 to High(E201) do
+        Push(Result, E201[I]);
+      for I := 0 to High(E202) do
+        Push(Result, E202[I]);
+      for I := 0 to High(O203) do
+        Push(Result, O203[I]);
+      for I := 0 to High(T203) do
+        Push(Result, T203[I]);
+    finally
+      Sums.Free;
+      Tkeys.Free;
+    end;
+  except
+    on LookE: Exception do
     begin
-      Key := KeyOf(Totals[TRows[I]], TKCol);
-      Tkeys.Add(Key, Added);
-      Tv := MigCell(Totals[TRows[I]], TVCol);
-      if MigStrip(Tv) = '' then
-        Continue;
-      Fail := False;
-      try
-        MigReadNumber(Tv, 0, T, St);
-      except
-        on E: Exception do
-          if MigIsCatch(E) then Fail := True else raise;
-      end;
-      if Fail then
-      begin
-        Push(T203, [IntStr(TRows[I] + 1), IntStr(TVCol), '203', ReasonOf(203), Tv]);
-        Continue;
-      end;
-      K := Sums.Find(Key);
-      N := 0;
-      if K >= 0 then
-        N := Length(SVals[K]);
-      SetLength(Vs, N + 1);
-      SetLength(Ss, N + 1);
-      for J := 0 to N - 1 do
-      begin
-        Vs[J] := SVals[K][J];
-        Ss[J] := SScales[K][J];
-      end;
-      Vs[N] := BigOf(0);
-      Ss[N] := 0;
-      MigSumScaled(Vs, Ss, False, Sum, Ssum);
-      if MigDecCmp(T, St, Sum, Ssum) <> 0 then
-        Push(E201, [IntStr(TRows[I] + 1), IntStr(TVCol), '201', ReasonOf(201), Tv + '/' + MigFmtDec(Sum, Ssum)]);
+      LookDetail(LookE, LOOK_TABLE_CHECK_SUM, [LkCount(Length(Detail)), LkCount(Length(Totals)), Spec]);
+      raise;
     end;
-    E202 := nil;
-    for I := 0 to High(Rows) do
-      if Tkeys.Find(KeyOf(Detail[Rows[I]], KCol)) < 0 then
-        Push(E202, [IntStr(Rows[I] + 1), IntStr(KCol), '202', ReasonOf(202), MigCell(Detail[Rows[I]], KCol)]);
-    Result := nil;
-    for I := 0 to High(E201) do
-      Push(Result, E201[I]);
-    for I := 0 to High(E202) do
-      Push(Result, E202[I]);
-    for I := 0 to High(O203) do
-      Push(Result, O203[I]);
-    for I := 0 to High(T203) do
-      Push(Result, T203[I]);
-  finally
-    Sums.Free;
-    Tkeys.Free;
   end;
 end;
 

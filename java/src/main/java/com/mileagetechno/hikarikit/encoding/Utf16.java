@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import java.io.ByteArrayOutputStream;
@@ -21,6 +22,14 @@ public final class Utf16 {
 
     /** 文字列 → UTF-16 のバイト列。bom が true なら先頭に BOM（U+FEFF）を付ける。 */
     public static byte[] encode(String s, int endian, boolean bom) {
+        try {
+            return implEncode(s, endian, bom);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_UTF16_ENCODE, new Object[] {s, endian, bom});
+        }
+    }
+
+    private static byte[] implEncode(String s, int endian, boolean bom) {
         if (endian != 0 && endian != 1) {
             throw HikariKitError.invalidMsg("バイト順が不正です", ComErrorCodes.BAD_ENUM);
         }
@@ -52,6 +61,14 @@ public final class Utf16 {
      * endian 2 は先頭の BOM で判定して取り除く（無ければ !INVALID@0）。
      */
     public static String decode(byte[] d, int endian) {
+        try {
+            return implDecode(d, endian);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_UTF16_DECODE, new Object[] {d, endian});
+        }
+    }
+
+    private static String implDecode(byte[] d, int endian) {
         if (endian < 0 || endian > 2) {
             throw HikariKitError.invalidMsg("バイト順が不正です", ComErrorCodes.BAD_ENUM);
         }

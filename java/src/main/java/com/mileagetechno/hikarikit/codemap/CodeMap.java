@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.codemap;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_LIST;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.cell;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.foldKey;
@@ -253,6 +254,14 @@ public final class CodeMap {
 
     /** 変換表のキーのゆれをそろえる。 */
     public static String normalizeKey(String code, int fold) {
+        try {
+            return implNormalizeKey(code, fold);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_NORMALIZE_KEY, new Object[] {code, fold});
+        }
+    }
+
+    private static String implNormalizeKey(String code, int fold) {
         if (fold < 0 || fold > 7) {
             throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM);
         }
@@ -261,12 +270,28 @@ public final class CodeMap {
 
     /** 旧コードを新コードに変える（見つからないときの扱いを選ぶ）。 */
     public static String apply(String code, List<List<String>> mp, String options) {
+        try {
+            return implApply(code, mp, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_APPLY, new Object[] {code, mp, options});
+        }
+    }
+
+    private static String implApply(String code, List<List<String>> mp, String options) {
         Opts o = mapOpts(options, APPLY_OPTS);
         return lookup(code, index(loadMap(mp, o.header, "map"), o.fold), o);
     }
 
     /** コードの一覧をまとめて変える。 */
     public static List<String> applyAll(List<String> codes, List<List<String>> mp, String options) {
+        try {
+            return implApplyAll(codes, mp, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_APPLY_ALL, new Object[] {codes, mp, options});
+        }
+    }
+
+    private static List<String> implApplyAll(List<String> codes, List<List<String>> mp, String options) {
         Opts o = mapOpts(options, APPLY_OPTS);
         if (codes.size() > MAX_LIST) {
             throw HikariKitError.range("範囲の外です", CodemapErrorCodes.LIST_TOO_LONG);
@@ -287,6 +312,14 @@ public final class CodeMap {
 
     /** 表の 1 列のコードを変える。 */
     public static List<List<String>> applyColumn(List<List<String>> table, int col, List<List<String>> mp, String options) {
+        try {
+            return implApplyColumn(table, col, mp, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_APPLY_COLUMN, new Object[] {table, col, mp, options});
+        }
+    }
+
+    private static List<List<String>> implApplyColumn(List<List<String>> table, int col, List<List<String>> mp, String options) {
         Opts o = mapOpts(options, APPLY_OPTS);
         MigrateCore.needCol(col);
         // 変換表には header を付けない（header オプションはデータ表の見出し行）
@@ -328,6 +361,14 @@ public final class CodeMap {
 
     /** 変換表の誤りを調べる（空・重複・1 対多・旧=新・循環・連鎖）。 */
     public static List<List<String>> check(List<List<String>> mp, String options) {
+        try {
+            return implCheck(mp, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_CHECK, new Object[] {mp, options});
+        }
+    }
+
+    private static List<List<String>> implCheck(List<List<String>> mp, String options) {
         Opts o = mapOpts(options, "fold", "header");
         List<Ent> ent = loadMap(mp, o.header, "map");
         int fold = o.fold;
@@ -396,6 +437,14 @@ public final class CodeMap {
 
     /** 変換表の循環を見つける（番号|コード）。 */
     public static List<List<String>> findCycles(List<List<String>> mp, String options) {
+        try {
+            return implFindCycles(mp, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_FIND_CYCLES, new Object[] {mp, options});
+        }
+    }
+
+    private static List<List<String>> implFindCycles(List<List<String>> mp, String options) {
         Opts o = mapOpts(options, "fold", "header");
         List<Edge> edges = graph(loadMap(mp, o.header, "map"), o.fold);
         Scc sc = scc(edges);
@@ -433,6 +482,14 @@ public final class CodeMap {
 
     /** 多対 1（別の旧コードが同じ新コードになる）を見つける（新|旧）。 */
     public static List<List<String>> manyToOne(List<List<String>> mp, String options) {
+        try {
+            return implManyToOne(mp, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_MANY_TO_ONE, new Object[] {mp, options});
+        }
+    }
+
+    private static List<List<String>> implManyToOne(List<List<String>> mp, String options) {
         Opts o = mapOpts(options, "fold", "header");
         Map<String, TreeSet<String>> byNew = new TreeMap<String, TreeSet<String>>(MigrateCore.CP_ORDER);
         for (Ent e : loadMap(mp, o.header, "map")) {
@@ -456,6 +513,14 @@ public final class CodeMap {
 
     /** 1 対多（同じ旧コードに別の新コードがある）を見つける（旧|新）。 */
     public static List<List<String>> oneToMany(List<List<String>> mp, String options) {
+        try {
+            return implOneToMany(mp, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_ONE_TO_MANY, new Object[] {mp, options});
+        }
+    }
+
+    private static List<List<String>> implOneToMany(List<List<String>> mp, String options) {
         Opts o = mapOpts(options, "fold", "header");
         Map<String, TreeSet<String>> byOld = new TreeMap<String, TreeSet<String>>(MigrateCore.CP_ORDER);
         for (Ent e : loadMap(mp, o.header, "map")) {
@@ -480,6 +545,14 @@ public final class CodeMap {
 
     /** 新から旧への表にひっくり返す。 */
     public static List<List<String>> invert(List<List<String>> mp, String options) {
+        try {
+            return implInvert(mp, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_INVERT, new Object[] {mp, options});
+        }
+    }
+
+    private static List<List<String>> implInvert(List<List<String>> mp, String options) {
         Opts o = mapOpts(options, "dup", "header");
         List<String> order = new ArrayList<String>();
         Map<String, List<String>> olds = new HashMap<String, List<String>>();
@@ -510,6 +583,14 @@ public final class CodeMap {
 
     /** 変換表に無いコード（抜け）を探す。 */
     public static List<String> unmapped(List<String> codes, List<List<String>> mp, String options) {
+        try {
+            return implUnmapped(codes, mp, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_UNMAPPED, new Object[] {codes, mp, options});
+        }
+    }
+
+    private static List<String> implUnmapped(List<String> codes, List<List<String>> mp, String options) {
         Opts o = mapOpts(options, "fold", "header");
         if (codes.size() > MAX_LIST) {
             throw HikariKitError.range("範囲の外です", CodemapErrorCodes.LIST_TOO_LONG);
@@ -532,6 +613,14 @@ public final class CodeMap {
 
     /** 使われていない旧コードを探す。 */
     public static List<String> unused(List<String> codes, List<List<String>> mp, String options) {
+        try {
+            return implUnused(codes, mp, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_UNUSED, new Object[] {codes, mp, options});
+        }
+    }
+
+    private static List<String> implUnused(List<String> codes, List<List<String>> mp, String options) {
         Opts o = mapOpts(options, "fold", "header");
         if (codes.size() > MAX_LIST) {
             throw HikariKitError.range("範囲の外です", CodemapErrorCodes.LIST_TOO_LONG);
@@ -554,6 +643,14 @@ public final class CodeMap {
 
     /** 2 つの変換表をつなぐ（旧→中間→新）。 */
     public static List<List<String>> compose(List<List<String>> a, List<List<String>> b, String options) {
+        try {
+            return implCompose(a, b, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CodemapErrorCodes.LOOK_MAP_COMPOSE, new Object[] {a, b, options});
+        }
+    }
+
+    private static List<List<String>> implCompose(List<List<String>> a, List<List<String>> b, String options) {
         Opts o = mapOpts(options, "unmatched", "dup", "fold");
         Map<String, List<String>> idx = index(loadMap(b, 0, "b"), o.fold);
         List<List<String>> out = new ArrayList<List<String>>();

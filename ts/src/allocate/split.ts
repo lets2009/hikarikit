@@ -3,6 +3,7 @@ import { invalid, rangeError, roundDiv } from '../bizcore/index.js';
 import { Tax, roundingOfCode } from '../money/index.js';
 import { AMOUNT_LIMIT, amountOk, babs, checkEnum, checkLongs, needItems } from './dec.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 /** 0 最大剰余法・1 先頭に寄せる・2 最後に寄せる・3 四捨五入して最後で調整 */
 const REMAINDER_MODES = 4;
@@ -93,11 +94,15 @@ export class Split {
    * 重みが空・負・合計 0 は !INVALID。|total| ≥ 10^15・重みの合計 ≥ 10^15・要素 1000 超は !RANGE（3 は調整が負になっても !RANGE）。
    */
   static byRatio(total: bigint, weights: readonly bigint[], remainder: number): bigint[] {
-    checkEnum(remainder, REMAINDER_MODES);
-    checkLongs([total]);
-    checkLongs(weights);
-    needItems(weights);
-    return byRatio(total, weights, remainder);
+    try {
+      checkEnum(remainder, REMAINDER_MODES);
+      checkLongs([total]);
+      checkLongs(weights);
+      needItems(weights);
+      return byRatio(total, weights, remainder);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_SPLIT_BY_RATIO, [total, weights, remainder]);
+    }
   }
 
   /**
@@ -105,24 +110,28 @@ export class Split {
    * n < 1 は !INVALID、n > 1000・|total| ≥ 10^15 は !RANGE。負の total は符号を戻す。
    */
   static equal(total: bigint, n: number, remainder: number): bigint[] {
-    checkEnum(remainder, 4);
-    checkLongs([total]);
-    if (n < 1) throw invalid(null, '人数が 1 未満です', ec.PEOPLE_LESS_THAN_1);
-    amountOk(total);
-    if (n > 1000) throw rangeError('人数が多すぎます', ec.PEOPLE_TOO_MANY);
-    const q = babs(total) / BigInt(n);
-    const r = Number(babs(total) % BigInt(n));
-    const out: bigint[] = new Array<bigint>(n).fill(q);
-    if (remainder === 0) {
-      for (let i = 0; i < r; i++) out[i] = out[i]! + 1n;
-    } else if (remainder === 1) {
-      for (let i = 0; i < r; i++) out[n - 1 - i] = out[n - 1 - i]! + 1n;
-    } else if (remainder === 2) {
-      out[0] = out[0]! + BigInt(r);
-    } else {
-      out[n - 1] = out[n - 1]! + BigInt(r);
+    try {
+      checkEnum(remainder, 4);
+      checkLongs([total]);
+      if (n < 1) throw invalid(null, '人数が 1 未満です', ec.PEOPLE_LESS_THAN_1);
+      amountOk(total);
+      if (n > 1000) throw rangeError('人数が多すぎます', ec.PEOPLE_TOO_MANY);
+      const q = babs(total) / BigInt(n);
+      const r = Number(babs(total) % BigInt(n));
+      const out: bigint[] = new Array<bigint>(n).fill(q);
+      if (remainder === 0) {
+        for (let i = 0; i < r; i++) out[i] = out[i]! + 1n;
+      } else if (remainder === 1) {
+        for (let i = 0; i < r; i++) out[n - 1 - i] = out[n - 1 - i]! + 1n;
+      } else if (remainder === 2) {
+        out[0] = out[0]! + BigInt(r);
+      } else {
+        out[n - 1] = out[n - 1]! + BigInt(r);
+      }
+      return total < 0n ? out.map((x) => -x) : out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_SPLIT_EQUAL, [total, n, remainder]);
     }
-    return total < 0n ? out.map((x) => -x) : out;
   }
 
   /**
@@ -149,18 +158,22 @@ export class Split {
    * 値引き ≥ 10^15・明細の合計 ≥ 10^15・明細 1000 超は !RANGE。
    */
   static discount(amounts: readonly bigint[], discount: bigint, remainder: number): bigint[] {
-    checkEnum(remainder, REMAINDER_MODES);
-    checkLongs(amounts);
-    checkLongs([discount]);
-    needItems(amounts);
-    if (amounts.length === 0 || amounts.some((x) => x < 0n) || discount < 0n || discount > sum(amounts)) {
-      throw invalid(null, '明細・値引きが不正です', ec.LINES_DISCOUNT_INVALID);
+    try {
+      checkEnum(remainder, REMAINDER_MODES);
+      checkLongs(amounts);
+      checkLongs([discount]);
+      needItems(amounts);
+      if (amounts.length === 0 || amounts.some((x) => x < 0n) || discount < 0n || discount > sum(amounts)) {
+        throw invalid(null, '明細・値引きが不正です', ec.LINES_DISCOUNT_INVALID);
+      }
+      if (discount === 0n) return [...amounts];
+      amountOk(discount);
+      if (sum(amounts) >= AMOUNT_LIMIT) throw rangeError('明細の合計が範囲の外です', ec.SUM_OUT_OF_RANGE);
+      const sh = discountSharesOf([...amounts], discount, remainder);
+      return amounts.map((a, i) => a - sh[i]!);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_SPLIT_DISCOUNT, [amounts, discount, remainder]);
     }
-    if (discount === 0n) return [...amounts];
-    amountOk(discount);
-    if (sum(amounts) >= AMOUNT_LIMIT) throw rangeError('明細の合計が範囲の外です', ec.SUM_OUT_OF_RANGE);
-    const sh = discountSharesOf([...amounts], discount, remainder);
-    return amounts.map((a, i) => a - sh[i]!);
   }
 
   /**
@@ -168,15 +181,19 @@ export class Split {
    * 行は `[税抜, 消費税, 税込]`（文字列）。税率 0〜100 以外・明細が空・負の金額は !INVALID、合計 ≥ 10^15 は !RANGE。合計 0 なら全行 0。
    */
   static taxToLines(nets: readonly bigint[], rate: number, rounding: number, remainder: number): string[][] {
-    checkEnum(rounding, 4);
-    checkEnum(remainder, REMAINDER_MODES);
-    checkLongs(nets);
-    needItems(nets);
-    if (nets.length === 0 || nets.some((x) => x < 0n) || rate < 0 || rate > 100) throw invalid(null, '明細・税率が不正です', ec.LINES_TAX_INVALID);
-    const total = sum(nets);
-    amountOk(total);
-    const tax = Tax.taxOfNet(total, rate, roundingOfCode(rounding));
-    const sh = total > 0n ? byRatio(tax, nets, remainder) : new Array<bigint>(nets.length).fill(0n);
-    return nets.map((n, i) => [n.toString(), sh[i]!.toString(), (n + sh[i]!).toString()]);
+    try {
+      checkEnum(rounding, 4);
+      checkEnum(remainder, REMAINDER_MODES);
+      checkLongs(nets);
+      needItems(nets);
+      if (nets.length === 0 || nets.some((x) => x < 0n) || rate < 0 || rate > 100) throw invalid(null, '明細・税率が不正です', ec.LINES_TAX_INVALID);
+      const total = sum(nets);
+      amountOk(total);
+      const tax = Tax.taxOfNet(total, rate, roundingOfCode(rounding));
+      const sh = total > 0n ? byRatio(tax, nets, remainder) : new Array<bigint>(nets.length).fill(0n);
+      return nets.map((n, i) => [n.toString(), sh[i]!.toString(), (n + sh[i]!).toString()]);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_SPLIT_TAX_TO_LINES, [nets, rate, rounding, remainder]);
+    }
   }
 }

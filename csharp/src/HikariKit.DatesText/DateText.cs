@@ -568,31 +568,66 @@ namespace MileageTechno.HikariKit.DatesText
         /// <summary>西暦・和暦・漢数字・曜日つきの日付を読んで <see cref="DateTime"/> にする</summary>
         public static DateTime ParseDate(string text)
         {
-            return DateCore.DateOf(ParseDateOrd(text));
+            try
+            {
+                return DateCore.DateOf(ParseDateOrd(text));
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTextErrorCodes.LookTextParseDate, new object[] { text }))
+            {
+                throw;
+            }
         }
 
         /// <summary>Excel の表示形式の日付の記号（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd "…"）で書く</summary>
         public static string FormatDate(DateTime date, string pattern)
         {
-            return FormatDateOrd(DateCore.OrdOf(date), pattern);
+            try
+            {
+                return FormatDateOrd(DateCore.OrdOf(date), pattern);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTextErrorCodes.LookTextFormatDate, new object[] { date, pattern }))
+            {
+                throw;
+            }
         }
 
         /// <summary>期間を文字にする。from が後なら Invalid</summary>
         public static string FormatRange(DateTime fromDate, DateTime toDate, int style = 0)
         {
-            return FormatRangeOrd(DateCore.OrdOf(fromDate), DateCore.OrdOf(toDate), style);
+            try
+            {
+                return FormatRangeOrd(DateCore.OrdOf(fromDate), DateCore.OrdOf(toDate), style);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTextErrorCodes.LookTextFormatRange, new object[] { fromDate, toDate, style }))
+            {
+                throw;
+            }
         }
 
         /// <summary>年月を読んで <c>YYYY-MM</c> にする</summary>
         public static string ParseYearMonth(string text)
         {
-            return ParseYearMonthText(text);
+            try
+            {
+                return ParseYearMonthText(text);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTextErrorCodes.LookTextParseYearMonth, new object[] { text }))
+            {
+                throw;
+            }
         }
 
         /// <summary><c>YYYY-MM</c> を文字にする（元号をまたぐ月は月末の日の元号）</summary>
         public static string FormatYearMonth(string ym, int style = 0)
         {
-            return FormatYearMonthText(ym, style);
+            try
+            {
+                return FormatYearMonthText(ym, style);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesTextErrorCodes.LookTextFormatYearMonth, new object[] { ym, style }))
+            {
+                throw;
+            }
         }
     }
 }

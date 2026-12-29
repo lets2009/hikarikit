@@ -148,6 +148,15 @@ func packedRead(data []byte, style int, signed bool) (string, bool, string) {
 // PackedEncode は値をパック 10 進にする。positiveSign: 0 は C・1 は F（符号つきの正）。overflow: 0 は入らなければ !RANGE・1 は桁数で上位を切り捨てる。
 // 符号なしは符号の半バイトが F。
 func PackedEncode(value int64, digits int, signed bool, positiveSign, overflow int) (r []byte, err error) {
+	r, err = packedEncodeRaw(value, digits, signed, positiveSign, overflow)
+	if err != nil {
+		err = comcodes.Look(err, lookPackedEncode, value, digits, signed, positiveSign, overflow)
+	}
+	return
+}
+
+// packedEncodeRaw は PackedEncode の本体（エラーの文に「見る引数」を付ける前）。
+func packedEncodeRaw(value int64, digits int, signed bool, positiveSign, overflow int) (r []byte, err error) {
 	defer bz.Catch(&err)
 	checkEnum(positiveSign, 2)
 	checkEnum(overflow, 2)
@@ -181,6 +190,15 @@ func PackedEncode(value int64, digits int, signed bool, positiveSign, overflow i
 // PackedDecode はパック 10 進を読む。style: 0 IBM（C・D・F）・1 IBM 拡張（A〜F）・2 GnuCOBOL（D だけ負）。
 // 読めなければ !PARSE。16 バイトを超える・18 桁を超える値は !RANGE。
 func PackedDecode(data []byte, style int, signed bool) (r int64, err error) {
+	r, err = packedDecodeRaw(data, style, signed)
+	if err != nil {
+		err = comcodes.Look(err, lookPackedDecode, data, style, signed)
+	}
+	return
+}
+
+// packedDecodeRaw は PackedDecode の本体（エラーの文に「見る引数」を付ける前）。
+func packedDecodeRaw(data []byte, style int, signed bool) (r int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(style, 3)
 	digits, neg, why := packedRead(data, style, signed)
@@ -199,6 +217,15 @@ func PackedDecode(data []byte, style int, signed bool) (r int64, err error) {
 
 // PackedIsValid はパック 10 進として正しいか（数値クラステスト）。形が読めなければ偽。style の番号の誤りは !INVALID。
 func PackedIsValid(data []byte, style int, signed bool) (r bool, err error) {
+	r, err = packedIsValidRaw(data, style, signed)
+	if err != nil {
+		err = comcodes.Look(err, lookPackedIsValid, data, style, signed)
+	}
+	return
+}
+
+// packedIsValidRaw は PackedIsValid の本体（エラーの文に「見る引数」を付ける前）。
+func packedIsValidRaw(data []byte, style int, signed bool) (r bool, err error) {
 	defer bz.Catch(&err)
 	checkEnum(style, 3)
 	_, _, why := packedRead(data, style, signed)
@@ -287,6 +314,15 @@ func zonedRead(data []byte, style int, signed bool) (string, bool, string) {
 // ZonedEncode は値をゾーン 10 進にする。style: 0 EBCDIC（F0〜F9・符号は最後のゾーン C/D/F）・1 EBCDIC 拡張・2 ASCII（負は 0x70〜0x79）・
 // 3 ASCII の文字の符号（正 { A〜I・負 } J〜R）。positiveSign は EBCDIC だけ（0 C・1 F）。
 func ZonedEncode(value int64, digits int, signed bool, style, positiveSign, overflow int) (r []byte, err error) {
+	r, err = zonedEncodeRaw(value, digits, signed, style, positiveSign, overflow)
+	if err != nil {
+		err = comcodes.Look(err, lookZonedEncode, value, digits, signed, style, positiveSign, overflow)
+	}
+	return
+}
+
+// zonedEncodeRaw は ZonedEncode の本体（エラーの文に「見る引数」を付ける前）。
+func zonedEncodeRaw(value int64, digits int, signed bool, style, positiveSign, overflow int) (r []byte, err error) {
 	defer bz.Catch(&err)
 	checkEnum(style, 4)
 	checkEnum(positiveSign, 2)
@@ -337,6 +373,15 @@ func ZonedEncode(value int64, digits int, signed bool, style, positiveSign, over
 
 // ZonedDecode はゾーン 10 進を読む。読めなければ !PARSE。31 バイトを超える・18 桁を超える値は !RANGE。
 func ZonedDecode(data []byte, style int, signed bool) (r int64, err error) {
+	r, err = zonedDecodeRaw(data, style, signed)
+	if err != nil {
+		err = comcodes.Look(err, lookZonedDecode, data, style, signed)
+	}
+	return
+}
+
+// zonedDecodeRaw は ZonedDecode の本体（エラーの文に「見る引数」を付ける前）。
+func zonedDecodeRaw(data []byte, style int, signed bool) (r int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(style, 4)
 	digits, neg, why := zonedRead(data, style, signed)
@@ -355,6 +400,15 @@ func ZonedDecode(data []byte, style int, signed bool) (r int64, err error) {
 
 // ZonedIsValid はゾーン 10 進として正しいか。形が読めなければ偽。style の番号の誤りは !INVALID。
 func ZonedIsValid(data []byte, style int, signed bool) (r bool, err error) {
+	r, err = zonedIsValidRaw(data, style, signed)
+	if err != nil {
+		err = comcodes.Look(err, lookZonedIsValid, data, style, signed)
+	}
+	return
+}
+
+// zonedIsValidRaw は ZonedIsValid の本体（エラーの文に「見る引数」を付ける前）。
+func zonedIsValidRaw(data []byte, style int, signed bool) (r bool, err error) {
 	defer bz.Catch(&err)
 	checkEnum(style, 4)
 	_, _, why := zonedRead(data, style, signed)
@@ -386,6 +440,15 @@ func binSize(digits, table int) int {
 
 // BinarySize は桁数 → バイト数。
 func BinarySize(digits, table int) (r int, err error) {
+	r, err = binarySizeRaw(digits, table)
+	if err != nil {
+		err = comcodes.Look(err, lookBinarySize, digits, table)
+	}
+	return
+}
+
+// binarySizeRaw は BinarySize の本体（エラーの文に「見る引数」を付ける前）。
+func binarySizeRaw(digits, table int) (r int, err error) {
 	defer bz.Catch(&err)
 	checkEnum(table, 2)
 	checkDigits(digits)
@@ -395,6 +458,15 @@ func BinarySize(digits, table int) (r int, err error) {
 // BinaryEncode は値をバイナリにする。endian: 0 ビッグ・1 リトル。overflow: 0 入らなければ !RANGE・1 桁数で上位を切り捨てる・
 // 2 TRUNC(BIN)（バイト数の境界で切る・2 の補数）。
 func BinaryEncode(value int64, digits int, signed bool, endian, table, overflow int) (r []byte, err error) {
+	r, err = binaryEncodeRaw(value, digits, signed, endian, table, overflow)
+	if err != nil {
+		err = comcodes.Look(err, lookBinaryEncode, value, digits, signed, endian, table, overflow)
+	}
+	return
+}
+
+// binaryEncodeRaw は BinaryEncode の本体（エラーの文に「見る引数」を付ける前）。
+func binaryEncodeRaw(value int64, digits int, signed bool, endian, table, overflow int) (r []byte, err error) {
 	defer bz.Catch(&err)
 	checkEnum(endian, 2)
 	checkEnum(table, 2)
@@ -426,6 +498,15 @@ func BinaryEncode(value int64, digits int, signed bool, endian, table, overflow 
 
 // BinaryDecode はバイナリを読む。長さが合わなければ !PARSE。check なら PICTURE の桁数に収まらない値は !RANGE。
 func BinaryDecode(data []byte, digits int, signed bool, endian, table int, check bool) (r int64, err error) {
+	r, err = binaryDecodeRaw(data, digits, signed, endian, table, check)
+	if err != nil {
+		err = comcodes.Look(err, lookBinaryDecode, data, digits, signed, endian, table, check)
+	}
+	return
+}
+
+// binaryDecodeRaw は BinaryDecode の本体（エラーの文に「見る引数」を付ける前）。
+func binaryDecodeRaw(data []byte, digits int, signed bool, endian, table int, check bool) (r int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(endian, 2)
 	checkEnum(table, 2)

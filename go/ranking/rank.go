@@ -117,6 +117,15 @@ func ss(xs []int64) (*big.Int, *big.Int) {
 
 // Rank は順位づけ（order 0 は大きい順・1 は小さい順。ties 0 は同順位は先頭の順位・1 は詰める・2 は平均・3 は入力の順）。
 func Rank(values []string, order, ties int) (res []string, err error) {
+	res, err = rankRaw(values, order, ties)
+	if err != nil {
+		err = comcodes.Look(err, lookRankRank, values, order, ties)
+	}
+	return
+}
+
+// rankRaw は Rank の本体（エラーの文に「見る引数」を付ける前）。
+func rankRaw(values []string, order, ties int) (res []string, err error) {
 	defer bz.Catch(&err)
 	xs, _ := bz.ParseDList(values, bz.NMax)
 	o, t := need01(order), needTies(ties)
@@ -126,6 +135,15 @@ func Rank(values []string, order, ties int) (res []string, err error) {
 
 // RankTable は表（0 列目が名前・1 列目が値）の順位づけ。結果は 名前|値|順位 の行を順位の順に。
 func RankTable(table [][]string, order, ties int) (res [][]string, err error) {
+	res, err = rankTableRaw(table, order, ties)
+	if err != nil {
+		err = comcodes.Look(err, lookRankRankTable, table, order, ties)
+	}
+	return
+}
+
+// rankTableRaw は RankTable の本体（エラーの文に「見る引数」を付ける前）。
+func rankTableRaw(table [][]string, order, ties int) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)
@@ -141,6 +159,15 @@ func RankTable(table [][]string, order, ties int) (res [][]string, err error) {
 
 // TopN は上位 n 件（同順位を含めるなら withTies）。結果は 順位|名前|値 の行。
 func TopN(table [][]string, n int, order int, withTies bool) (res [][]string, err error) {
+	res, err = topNRaw(table, n, order, withTies)
+	if err != nil {
+		err = comcodes.Look(err, lookRankTopN, table, n, order, withTies)
+	}
+	return
+}
+
+// topNRaw は TopN の本体（エラーの文に「見る引数」を付ける前）。
+func topNRaw(table [][]string, n int, order int, withTies bool) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)
@@ -174,6 +201,15 @@ func TopN(table [][]string, n int, order int, withTies bool) (res [][]string, er
 
 // PercentRank は百分位順位。一覧が 2 件未満・値が一覧に無いときは (空文字, false, nil)。
 func PercentRank(values []string, value string, digits, mode int) (res string, ok bool, err error) {
+	res, ok, err = percentRankRaw(values, value, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookRankPercentRank, values, value, digits, mode)
+	}
+	return
+}
+
+// percentRankRaw は PercentRank の本体（エラーの文に「見る引数」を付ける前）。
+func percentRankRaw(values []string, value string, digits, mode int) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	vm, vs := bz.ParseDec(value)
@@ -206,6 +242,15 @@ func PercentRank(values []string, value string, digits, mode int) (res string, o
 
 // DeviationScore は偏差値（50 + 10 × (x − 平均) ÷ 標準偏差）。
 func DeviationScore(values []string, digits, mode int) (res []string, err error) {
+	res, err = deviationScoreRaw(values, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookRankDeviationScore, values, digits, mode)
+	}
+	return
+}
+
+// deviationScoreRaw は DeviationScore の本体（エラーの文に「見る引数」を付ける前）。
+func deviationScoreRaw(values []string, digits, mode int) (res []string, err error) {
 	defer bz.Catch(&err)
 	xs, _ := bz.ParseDList(values, bz.NMax)
 	d, m := bz.PDigits(digits), bz.PMode(mode)
@@ -255,6 +300,15 @@ var abcKnown = []string{"a", "b", "edge", "digits", "mode"}
 // AbcClassify は ABC 分析（表は 名前|金額。spec は a・b（累積構成比の境目 %）・edge・digits・mode）。
 // 結果は 順位|名前|金額|構成比|累積構成比|区分 の行を金額の大きい順に。
 func AbcClassify(table [][]string, spec string) (res [][]string, err error) {
+	res, err = abcClassifyRaw(table, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookAbcClassify, table, spec)
+	}
+	return
+}
+
+// abcClassifyRaw は AbcClassify の本体（エラーの文に「見る引数」を付ける前）。
+func abcClassifyRaw(table [][]string, spec string) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)
@@ -330,6 +384,15 @@ func AbcClassify(table [][]string, spec string) (res [][]string, err error) {
 
 // AbcSummary は classify の結果の区分ごとの集計（件数・金額・構成比）。合計が 0 なら (nil, false, nil)。
 func AbcSummary(result [][]string, digits, mode int) (res [][]string, ok bool, err error) {
+	res, ok, err = abcSummaryRaw(result, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookAbcSummary, result, digits, mode)
+	}
+	return
+}
+
+// abcSummaryRaw は AbcSummary の本体（エラーの文に「見る引数」を付ける前）。
+func abcSummaryRaw(result [][]string, digits, mode int) (res [][]string, ok bool, err error) {
 	defer bz.Catch(&err)
 	rows := result
 	bz.NeedRows(len(rows), bz.NMax)
@@ -361,6 +424,15 @@ func AbcSummary(result [][]string, digits, mode int) (res [][]string, ok bool, e
 
 // AbcParetoCount は累積構成比が pct（%）に達するまでの件数。合計が 0 なら (0, false, nil)。
 func AbcParetoCount(values []string, pct string) (res int, ok bool, err error) {
+	res, ok, err = abcParetoCountRaw(values, pct)
+	if err != nil {
+		err = comcodes.Look(err, lookAbcParetoCount, values, pct)
+	}
+	return
+}
+
+// abcParetoCountRaw は AbcParetoCount の本体（エラーの文に「見る引数」を付ける前）。
+func abcParetoCountRaw(values []string, pct string) (res int, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, _ := bz.ParseDList(values, bz.NMax)
 	p := pct2Arg(pct)

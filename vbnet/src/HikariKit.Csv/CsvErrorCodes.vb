@@ -49,6 +49,22 @@ Namespace MileageTechno.HikariKit.Csv
         ''' <summary>範囲の書き方が不正です</summary>
         Public Const BadRange As String = "HK-CSV-0014"
 
+        ' エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        Friend Const LookLineQuoteField As String = "input,delim=,mode=|HK-COM-0001=1.2"
+        Friend Const LookLineParseRecord As String = "text,delim=|HK-COM-0001=1 HK-CSV-0001=0 HK-CSV-0004=0"
+        Friend Const LookLineFormatRecord As String = "fields,delim=,mode=|HK-COM-0001=1.2 HK-CSV-0005=0"
+        Friend Const LookSheetParse As String = "text,delim=,bom=|HK-COM-0001=1"
+        Friend Const LookSheetFormat As String = "table,delim=,newline=,mode=,flags=|HK-COM-0001=1.2.3 HK-CSV-0006=4"
+        Friend Const LookSheetRecordCount As String = "text,delim=|HK-COM-0001=1 HK-CSV-0002=0"
+        Friend Const LookSheetColumnCounts As String = "text,delim=|HK-COM-0001=1"
+        Friend Const LookSheetCheckColumns As String = "text,delim=,expected|HK-COM-0001=1 HK-COM-0005=2 HK-CSV-0007=2"
+        Friend Const LookSheetGetCell As String = "text,delim=,row,col|HK-COM-0001=1 HK-COM-0005=2.3 HK-CSV-0008=2.3"
+        Friend Const LookCellColumnToNumber As String = "name|HK-CSV-0009=0 HK-CSV-0010=0"
+        Friend Const LookCellNumberToColumn As String = "n|HK-COM-0005=0 HK-CSV-0009=0 HK-CSV-0011=0"
+        Friend Const LookCellParseRef As String = "ref|HK-CSV-0010=0 HK-CSV-0012=0"
+        Friend Const LookCellFormatRef As String = "col,row,absolute=|HK-COM-0001=2 HK-COM-0005=0.1 HK-CSV-0009=0 HK-CSV-0011=0 HK-CSV-0012=1 HK-CSV-0013=1"
+        Friend Const LookCellParseRange As String = "range|HK-CSV-0010=0 HK-CSV-0012=0 HK-CSV-0014=0"
+
     End Module
 
 End Namespace

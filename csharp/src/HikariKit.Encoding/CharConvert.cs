@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using MileageTechno.HikariKit.Bizcore;
@@ -61,18 +62,25 @@ namespace MileageTechno.HikariKit.CharEncoding
         /// <summary>置き換え表（<c>U+301C=U+FF5E</c> を <c>;</c> でつなぐ。右が空なら削除）を 1 回だけ適用する。誤りは !INVALID@map:何番目</summary>
         public static string ApplyReplaceTable(string s, string replaceMap)
         {
-            Dictionary<int, int[]> mp = ParseMap(replaceMap);
-            var sb = new StringBuilder();
-            foreach (int c in CodePoints.ToArray(s))
+            try
             {
-                int[] r;
-                if (mp.TryGetValue(c, out r))
+                Dictionary<int, int[]> mp = ParseMap(replaceMap);
+                var sb = new StringBuilder();
+                foreach (int c in CodePoints.ToArray(s))
                 {
-                    foreach (int x in r) sb.Append(CodePoints.ToStr(x));
+                    int[] r;
+                    if (mp.TryGetValue(c, out r))
+                    {
+                        foreach (int x in r) sb.Append(CodePoints.ToStr(x));
+                    }
+                    else sb.Append(CodePoints.ToStr(c));
                 }
-                else sb.Append(CodePoints.ToStr(c));
+                return sb.ToString();
             }
-            return sb.ToString();
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, EncodingErrorCodes.LookConvertApplyReplaceTable, new object[] { s, replaceMap }))
+            {
+                throw;
+            }
         }
     }
 }

@@ -216,6 +216,15 @@ func segStr(v int64, w int, c *cfg) string {
 
 // Validate はコードが定義どおりか。コードの書き方の誤りは false（spec の誤りは !INVALID@名前）。
 func Validate(code, spec string) (res bool, err error) {
+	res, err = validateRaw(code, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookCodeValidate, code, spec)
+	}
+	return
+}
+
+// validateRaw は Validate の本体（エラーの文に「見る引数」を付ける前）。
+func validateRaw(code, spec string) (res bool, err error) {
 	defer bz.Catch(&err)
 	c := newCfg(spec)
 	// parseCode が投げる誤りは場所なしの !INVALID だけ。
@@ -224,6 +233,15 @@ func Validate(code, spec string) (res bool, err error) {
 
 // Level はコードの段数。
 func Level(code, spec string) (res int, err error) {
+	res, err = levelRaw(code, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookCodeLevel, code, spec)
+	}
+	return
+}
+
+// levelRaw は Level の本体（エラーの文に「見る引数」を付ける前）。
+func levelRaw(code, spec string) (res int, err error) {
 	defer bz.Catch(&err)
 	c := newCfg(spec)
 	return len(parseCode(code, c)), nil
@@ -231,6 +249,15 @@ func Level(code, spec string) (res int, err error) {
 
 // Segments はコードを段ごとに分けたもの。
 func Segments(code, spec string) (res []string, err error) {
+	res, err = segmentsRaw(code, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookCodeSegments, code, spec)
+	}
+	return
+}
+
+// segmentsRaw は Segments の本体（エラーの文に「見る引数」を付ける前）。
+func segmentsRaw(code, spec string) (res []string, err error) {
 	defer bz.Catch(&err)
 	c := newCfg(spec)
 	return parseCode(code, c), nil
@@ -238,6 +265,15 @@ func Segments(code, spec string) (res []string, err error) {
 
 // Join は段ごとの文字列からコードを組み立てる。
 func Join(segments []string, spec string) (res string, err error) {
+	res, err = joinRaw(segments, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookCodeJoin, segments, spec)
+	}
+	return
+}
+
+// joinRaw は Join の本体（エラーの文に「見る引数」を付ける前）。
+func joinRaw(segments []string, spec string) (res string, err error) {
 	defer bz.Catch(&err)
 	c := newCfg(spec)
 	bz.NeedList(len(segments), bz.NMax)
@@ -254,6 +290,15 @@ func Join(segments []string, spec string) (res string, err error) {
 
 // Parent は親のコード。最上位なら (空文字, false, nil)。
 func Parent(code, spec string) (res string, ok bool, err error) {
+	res, ok, err = parentRaw(code, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookCodeParent, code, spec)
+	}
+	return
+}
+
+// parentRaw は Parent の本体（エラーの文に「見る引数」を付ける前）。
+func parentRaw(code, spec string) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	c := newCfg(spec)
 	segs := parseCode(code, c)
@@ -265,6 +310,15 @@ func Parent(code, spec string) (res string, ok bool, err error) {
 
 // Ancestors は祖先のコード（親から最上位へ）。
 func Ancestors(code, spec string) (res []string, err error) {
+	res, err = ancestorsRaw(code, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookCodeAncestors, code, spec)
+	}
+	return
+}
+
+// ancestorsRaw は Ancestors の本体（エラーの文に「見る引数」を付ける前）。
+func ancestorsRaw(code, spec string) (res []string, err error) {
 	defer bz.Catch(&err)
 	c := newCfg(spec)
 	segs := parseCode(code, c)
@@ -277,6 +331,15 @@ func Ancestors(code, spec string) (res []string, err error) {
 
 // IsAncestor は a が b の祖先か。
 func IsAncestor(a, b, spec string) (res bool, err error) {
+	res, err = isAncestorRaw(a, b, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookCodeIsAncestor, a, b, spec)
+	}
+	return
+}
+
+// isAncestorRaw は IsAncestor の本体（エラーの文に「見る引数」を付ける前）。
+func isAncestorRaw(a, b, spec string) (res bool, err error) {
 	defer bz.Catch(&err)
 	c := newCfg(spec)
 	sa, sb := parseCode(a, c), parseCode(b, c)
@@ -302,6 +365,15 @@ func lessSegs(a, b []string) bool {
 
 // Sort はコードを階層の順（親が先・同じ段は昇順）に並べる。
 func Sort(codes []string, spec string) (res []string, err error) {
+	res, err = sortRaw(codes, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookCodeSort, codes, spec)
+	}
+	return
+}
+
+// sortRaw は Sort の本体（エラーの文に「見る引数」を付ける前）。
+func sortRaw(codes []string, spec string) (res []string, err error) {
 	defer bz.Catch(&err)
 	c := newCfg(spec)
 	bz.NeedList(len(codes), bz.NMax)
@@ -324,6 +396,15 @@ func Sort(codes []string, spec string) (res []string, err error) {
 
 // ToTable はコードの一覧を 子|親 の表にする。
 func ToTable(codes []string, spec string) (res [][]string, err error) {
+	res, err = toTableRaw(codes, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookCodeToTable, codes, spec)
+	}
+	return
+}
+
+// toTableRaw は ToTable の本体（エラーの文に「見る引数」を付ける前）。
+func toTableRaw(codes []string, spec string) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	c := newCfg(spec)
 	bz.NeedList(len(codes), bz.NMax)
@@ -341,6 +422,15 @@ func ToTable(codes []string, spec string) (res [][]string, err error) {
 
 // FromTable は親子の表（子|親|…）から、兄弟の順にコードを振る。結果は id|コード の行。
 func FromTable(table [][]string, spec string) (res [][]string, err error) {
+	res, err = fromTableRaw(table, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookCodeFromTable, table, spec)
+	}
+	return
+}
+
+// fromTableRaw は FromTable の本体（エラーの文に「見る引数」を付ける前）。
+func fromTableRaw(table [][]string, spec string) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	c := newCfg(spec)
 	bz.NeedRows(len(table), bz.NMax)
@@ -374,6 +464,15 @@ func FromTable(table [][]string, spec string) (res [][]string, err error) {
 
 // NextSibling は parent（空なら最上位）の下の次の兄弟のコード（fill 0 は最大の次・1 は空いている最小）。
 func NextSibling(codes []string, parent, spec string, fill int) (res string, err error) {
+	res, err = nextSiblingRaw(codes, parent, spec, fill)
+	if err != nil {
+		err = comcodes.Look(err, lookCodeNextSibling, codes, parent, spec, fill)
+	}
+	return
+}
+
+// nextSiblingRaw は NextSibling の本体（エラーの文に「見る引数」を付ける前）。
+func nextSiblingRaw(codes []string, parent, spec string, fill int) (res string, err error) {
 	defer bz.Catch(&err)
 	c := newCfg(spec)
 	if fill < 0 || fill > 1 {

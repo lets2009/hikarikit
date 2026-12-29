@@ -2,6 +2,7 @@ package HikariKit::Money;
 # JP Hikari Kit 金額モジュール（Java 版 money パッケージ: Rounding・Tax・KanjiNumbers の Perl 版）。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Money::ErrorCodes;
 use utf8;
@@ -52,7 +53,7 @@ sub _int {
     my ($neg, $digits) = $v =~ /\A(-?)0*([0-9]*)\z/;
     $digits = '0' if $digits eq '';
     my $max = $neg ? '9223372036854775808' : '9223372036854775807';
-    _invalid("$name が範囲外です: $v")
+    _invalid("$name が範囲外です")
         if length $digits > 19 || (length $digits == 19 && $digits gt $max);
     # 文字列に単項マイナスをかけると、古い Perl（5.16）は浮動小数点で否定して桁が丸まるので、数にしてから否定する
     return $neg ? -($digits + 0) : $digits + 0;
@@ -61,14 +62,14 @@ sub _int {
 sub _check_amount {
     my ($a) = @_;
     $a = _int($a, '金額');
-    _invalid("金額が範囲外です（絶対値 1,000 兆円未満）: $a", HikariKit::Money::ErrorCodes::AMOUNT_OUT_OF_RANGE) if $a <= -(LIMIT) || $a >= LIMIT;
+    _invalid("金額が範囲外です（絶対値 1,000 兆円未満）", HikariKit::Money::ErrorCodes::AMOUNT_OUT_OF_RANGE) if $a <= -(LIMIT) || $a >= LIMIT;
     return $a;
 }
 
 sub _check_rate {
     my ($r) = @_;
     $r = _int($r, '税率');
-    _invalid("税率が範囲外です（0〜100）: $r", HikariKit::Money::ErrorCodes::RATE_OUT_OF_RANGE) if $r < 0 || $r > 100;
+    _invalid("税率が範囲外です（0〜100）", HikariKit::Money::ErrorCodes::RATE_OUT_OF_RANGE) if $r < 0 || $r > 100;
     return $r;
 }
 
@@ -85,7 +86,7 @@ sub round {
     my ($num, $den, $mode) = @_;
     $num = _int($num, '分子');
     $den = _int($den, '分母');
-    _invalid("割る数は正にしてください: $den", HikariKit::Money::ErrorCodes::DENOMINATOR_NOT_POSITIVE) if $den <= 0;
+    _invalid("割る数は正にしてください", HikariKit::Money::ErrorCodes::DENOMINATOR_NOT_POSITIVE) if $den <= 0;
     _invalid('範囲外です', HikariKit::ComErrorCodes::INT64_MIN) if $num == -9223372036854775807 - 1;
     $mode = rounding_of_code($mode);
     my ($q, $r);
@@ -204,7 +205,7 @@ sub to_daiji { return _build($_[0], 1) }
 
 sub receipt_amount {
     my $n = _int($_[0], '金額');
-    _invalid("金額が範囲外です（1 以上 1 京未満）: $n", HikariKit::Money::ErrorCodes::RECEIPT_AMOUNT_OUT_OF_RANGE) if $n <= 0 || $n >= KANJI_MAX;
+    _invalid("金額が範囲外です（1 以上 1 京未満）", HikariKit::Money::ErrorCodes::RECEIPT_AMOUNT_OUT_OF_RANGE) if $n <= 0 || $n >= KANJI_MAX;
     return '金' . to_daiji($n) . '円也';
 }
 
@@ -229,7 +230,7 @@ sub _digit {
 sub _build {
     my ($n, $daiji) = @_;
     $n = _int($n, '数');
-    _invalid("範囲外です（0 以上 1 京未満）: $n", HikariKit::Money::ErrorCodes::KANJI_OUT_OF_RANGE) if $n < 0 || $n >= KANJI_MAX;
+    _invalid("範囲外です（0 以上 1 京未満）", HikariKit::Money::ErrorCodes::KANJI_OUT_OF_RANGE) if $n < 0 || $n >= KANJI_MAX;
     return '零' if $n == 0;
     my @pow = (1, 10_000, 100_000_000, 1_000_000_000_000);
     my @vals = (1000, 100, 10, 1);
@@ -249,5 +250,19 @@ sub _build {
     }
     return $out;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Money',
+    gross_of_net => [HikariKit::Money::ErrorCodes::LOOK_TAX_GROSS_OF_NET, HikariKit::Money::ErrorCodes::LOOK_TAX_GROSS_OF_NET_T],
+    invoice => [HikariKit::Money::ErrorCodes::LOOK_TAX_INVOICE, HikariKit::Money::ErrorCodes::LOOK_TAX_INVOICE_T],
+    net_of_gross => [HikariKit::Money::ErrorCodes::LOOK_TAX_NET_OF_GROSS, HikariKit::Money::ErrorCodes::LOOK_TAX_NET_OF_GROSS_T],
+    receipt_amount => [HikariKit::Money::ErrorCodes::LOOK_KANJI_NUMBERS_RECEIPT_AMOUNT, HikariKit::Money::ErrorCodes::LOOK_KANJI_NUMBERS_RECEIPT_AMOUNT_T],
+    round => [HikariKit::Money::ErrorCodes::LOOK_TAX_ROUND, HikariKit::Money::ErrorCodes::LOOK_TAX_ROUND_T],
+    tax_in_gross => [HikariKit::Money::ErrorCodes::LOOK_TAX_TAX_IN_GROSS, HikariKit::Money::ErrorCodes::LOOK_TAX_TAX_IN_GROSS_T],
+    tax_of_net => [HikariKit::Money::ErrorCodes::LOOK_TAX_TAX_OF_NET, HikariKit::Money::ErrorCodes::LOOK_TAX_TAX_OF_NET_T],
+    to_daiji => [HikariKit::Money::ErrorCodes::LOOK_KANJI_NUMBERS_TO_DAIJI, HikariKit::Money::ErrorCodes::LOOK_KANJI_NUMBERS_TO_DAIJI_T],
+    to_kanji => [HikariKit::Money::ErrorCodes::LOOK_KANJI_NUMBERS_TO_KANJI, HikariKit::Money::ErrorCodes::LOOK_KANJI_NUMBERS_TO_KANJI_T],
+    with_commas => [HikariKit::Money::ErrorCodes::LOOK_KANJI_NUMBERS_WITH_COMMAS, HikariKit::Money::ErrorCodes::LOOK_KANJI_NUMBERS_WITH_COMMAS_T],
+);
 
 1;

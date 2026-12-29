@@ -1,0 +1,29 @@
+# ありえない値の正解表（encoding）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+encoding.convert.apply_replace_table	あいう							!INVALID@map:1
+encoding.cp932.decode	41	3						!INVALID
+encoding.cp932.decode	ff	0						!INVALID@0
+encoding.cp932.encode		0						!INVALID@map:1
+encoding.cp932.encode		4						!INVALID
+encoding.cp932.encode	😀	0						!INVALID@0
+encoding.cp932.find_unconvertible	≒							!INVALID@map:1
+encoding.custom.check_table								!INVALID@table:1
+encoding.custom.decode	00	s:41=U+FF21	0					!INVALID@0
+encoding.custom.decode	41		0					!INVALID@table:1
+encoding.custom.decode	41		0					!INVALID@0
+encoding.custom.decode	41	s:41=U+FF21	3					!INVALID
+encoding.custom.encode	A		1					!INVALID@table:1
+encoding.custom.encode	A	s:41=U+FF21	3					!INVALID
+encoding.ebcdic.decode	40	-1	0					!INVALID
+encoding.ebcdic.decode	40	37	3					!INVALID
+encoding.ebcdic.encode	 	-1	0					!INVALID
+encoding.ebcdic.encode	 	37	3					!INVALID
+encoding.ebcdic.encode	　	37	0					!INVALID@0
+encoding.ebcdic.find_unconvertible	 	-1						!INVALID
+encoding.ebcdic.is_valid	40	-1						!INVALID
+encoding.utf16.decode		2						!INVALID@0
+encoding.utf16.decode	00	0						!INVALID@0
+encoding.utf16.decode	feff	3						!INVALID
+encoding.utf16.encode	A	2	true					!INVALID
+encoding.utf8.decode	ff							!INVALID@0

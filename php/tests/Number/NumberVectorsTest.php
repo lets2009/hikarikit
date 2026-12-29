@@ -160,7 +160,7 @@ class NumberVectorsTest extends TestCase
                 $f();
                 $this->fail('例外になるはずです');
             } catch (HikariKitNumberException $e) {
-                $this->assertStringContainsString('null', $e->getMessage());
+                $this->assertStringContainsString('値なし', $e->getMessage());   // null は文の本体ではなく「（引数 body: 値なし）」で伝える
             }
         }
     }

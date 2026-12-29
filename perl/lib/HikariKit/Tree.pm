@@ -2,6 +2,7 @@ package HikariKit::Tree::Load;
 # 親子の表の読み込み（Tree と Hiercode が使う内部の部品）。再帰を使わない。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Tree::ErrorCodes;
 use utf8;
@@ -308,5 +309,27 @@ sub rollup {
     }
     return \@out;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Tree',
+    ancestors => [HikariKit::Tree::ErrorCodes::LOOK_TREE_ANCESTORS, HikariKit::Tree::ErrorCodes::LOOK_TREE_ANCESTORS_T],
+    check => [HikariKit::Tree::ErrorCodes::LOOK_TREE_CHECK, HikariKit::Tree::ErrorCodes::LOOK_TREE_CHECK_T],
+    children => [HikariKit::Tree::ErrorCodes::LOOK_TREE_CHILDREN, HikariKit::Tree::ErrorCodes::LOOK_TREE_CHILDREN_T],
+    cycle_members => [HikariKit::Tree::ErrorCodes::LOOK_TREE_CYCLE_MEMBERS, HikariKit::Tree::ErrorCodes::LOOK_TREE_CYCLE_MEMBERS_T],
+    depth => [HikariKit::Tree::ErrorCodes::LOOK_TREE_DEPTH, HikariKit::Tree::ErrorCodes::LOOK_TREE_DEPTH_T],
+    descendants => [HikariKit::Tree::ErrorCodes::LOOK_TREE_DESCENDANTS, HikariKit::Tree::ErrorCodes::LOOK_TREE_DESCENDANTS_T],
+    dfs_order => [HikariKit::Tree::ErrorCodes::LOOK_TREE_DFS_ORDER, HikariKit::Tree::ErrorCodes::LOOK_TREE_DFS_ORDER_T],
+    has_cycle => [HikariKit::Tree::ErrorCodes::LOOK_TREE_HAS_CYCLE, HikariKit::Tree::ErrorCodes::LOOK_TREE_HAS_CYCLE_T],
+    is_descendant => [HikariKit::Tree::ErrorCodes::LOOK_TREE_IS_DESCENDANT, HikariKit::Tree::ErrorCodes::LOOK_TREE_IS_DESCENDANT_T],
+    is_leaf => [HikariKit::Tree::ErrorCodes::LOOK_TREE_IS_LEAF, HikariKit::Tree::ErrorCodes::LOOK_TREE_IS_LEAF_T],
+    leaves => [HikariKit::Tree::ErrorCodes::LOOK_TREE_LEAVES, HikariKit::Tree::ErrorCodes::LOOK_TREE_LEAVES_T],
+    lowest_common_ancestor => [HikariKit::Tree::ErrorCodes::LOOK_TREE_LOWEST_COMMON_ANCESTOR, HikariKit::Tree::ErrorCodes::LOOK_TREE_LOWEST_COMMON_ANCESTOR_T],
+    orphans => [HikariKit::Tree::ErrorCodes::LOOK_TREE_ORPHANS, HikariKit::Tree::ErrorCodes::LOOK_TREE_ORPHANS_T],
+    path => [HikariKit::Tree::ErrorCodes::LOOK_TREE_PATH, HikariKit::Tree::ErrorCodes::LOOK_TREE_PATH_T],
+    rollup => [HikariKit::Tree::ErrorCodes::LOOK_TREE_ROLLUP, HikariKit::Tree::ErrorCodes::LOOK_TREE_ROLLUP_T],
+    roots => [HikariKit::Tree::ErrorCodes::LOOK_TREE_ROOTS, HikariKit::Tree::ErrorCodes::LOOK_TREE_ROOTS_T],
+    subtree_size => [HikariKit::Tree::ErrorCodes::LOOK_TREE_SUBTREE_SIZE, HikariKit::Tree::ErrorCodes::LOOK_TREE_SUBTREE_SIZE_T],
+    would_cycle => [HikariKit::Tree::ErrorCodes::LOOK_TREE_WOULD_CYCLE, HikariKit::Tree::ErrorCodes::LOOK_TREE_WOULD_CYCLE_T],
+);
 
 1;

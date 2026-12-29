@@ -34,61 +34,68 @@ namespace MileageTechno.HikariKit.Tsugo
         /// <exception cref="HikariKitTsugoException">spec が不正、金額が 0〜10^15 の外のとき</exception>
         public static IReadOnlyList<int> Find(IReadOnlyList<long> amounts, long target, string spec = "")
         {
-            if (amounts == null) throw new ArgumentNullException(nameof(amounts));
-            if (spec == null) throw new ArgumentNullException(nameof(spec));
-            long mx = 5;
-            long tol = 0;
-            long limit = 1000000L;
-            if (spec.Length > 0)
+            try
             {
-                bool seenMax = false;
-                bool seenTol = false;
-                bool seenLimit = false;
-                foreach (string part in spec.Split(';'))
+                if (amounts == null) throw new ArgumentNullException(nameof(amounts));
+                if (spec == null) throw new ArgumentNullException(nameof(spec));
+                long mx = 5;
+                long tol = 0;
+                long limit = 1000000L;
+                if (spec.Length > 0)
                 {
-                    int i = part.IndexOf('=');
-                    if (i < 0) throw new HikariKitTsugoException("spec は 名前=値 を ; でつなぐ", TsugoErrorCodes.SpecSyntax);
-                    string name = part.Substring(0, i);
-                    string v = part.Substring(i + 1);
-                    if (name == "max" && !seenMax && ReadNumber(v, 3, false, out mx)) seenMax = true;
-                    else if (name == "tol" && !seenTol && ReadNumber(v, 15, true, out tol)) seenTol = true;
-                    else if (name == "limit" && !seenLimit && ReadNumber(v, 12, false, out limit)) seenLimit = true;
-                    else throw new HikariKitTsugoException("spec が不正です: " + part, TsugoErrorCodes.BadFindSpec);
-                }
-                if (mx > 100) throw new HikariKitTsugoException("max は 1〜100", TsugoErrorCodes.MaxTooLarge);
-            }
-            if (target < 0 || target > AmountMax) throw new HikariKitTsugoException("金額は 0〜10^15", TsugoErrorCodes.AmountOutOfRange);
-            foreach (long a in amounts)
-            {
-                if (a < 0 || a > AmountMax) throw new HikariKitTsugoException("金額は 0〜10^15", TsugoErrorCodes.AmountOutOfRange);
-            }
-            int n = amounts.Count;
-            long examined = 0;
-            int kmax = (int)Math.Min(mx, (long)n);
-            for (int k = 1; k <= kmax; k++)
-            {
-                var idx = new int[k];
-                for (int i = 0; i < k; i++) idx[i] = i;
-                while (true)
-                {
-                    examined++;
-                    long total = 0;
-                    foreach (int i in idx) total += amounts[i];
-                    if (Math.Abs(total - target) <= tol)
+                    bool seenMax = false;
+                    bool seenTol = false;
+                    bool seenLimit = false;
+                    foreach (string part in spec.Split(';'))
                     {
-                        var found = new List<int>(k);
-                        foreach (int i in idx) found.Add(i + 1);
-                        return found;
+                        int i = part.IndexOf('=');
+                        if (i < 0) throw new HikariKitTsugoException("spec は 名前=値 を ; でつなぐ", TsugoErrorCodes.SpecSyntax);
+                        string name = part.Substring(0, i);
+                        string v = part.Substring(i + 1);
+                        if (name == "max" && !seenMax && ReadNumber(v, 3, false, out mx)) seenMax = true;
+                        else if (name == "tol" && !seenTol && ReadNumber(v, 15, true, out tol)) seenTol = true;
+                        else if (name == "limit" && !seenLimit && ReadNumber(v, 12, false, out limit)) seenLimit = true;
+                        else throw new HikariKitTsugoException("spec が不正です: " + part, TsugoErrorCodes.BadFindSpec);
                     }
-                    if (examined >= limit) return new List<int>();
-                    int p = k - 1;
-                    while (p >= 0 && idx[p] == n - k + p) p--;
-                    if (p < 0) break;
-                    idx[p]++;
-                    for (int q = p + 1; q < k; q++) idx[q] = idx[q - 1] + 1;
+                    if (mx > 100) throw new HikariKitTsugoException("max は 1〜100", TsugoErrorCodes.MaxTooLarge);
                 }
+                if (target < 0 || target > AmountMax) throw new HikariKitTsugoException("金額は 0〜10^15", TsugoErrorCodes.AmountOutOfRange);
+                foreach (long a in amounts)
+                {
+                    if (a < 0 || a > AmountMax) throw new HikariKitTsugoException("金額は 0〜10^15", TsugoErrorCodes.AmountOutOfRange);
+                }
+                int n = amounts.Count;
+                long examined = 0;
+                int kmax = (int)Math.Min(mx, (long)n);
+                for (int k = 1; k <= kmax; k++)
+                {
+                    var idx = new int[k];
+                    for (int i = 0; i < k; i++) idx[i] = i;
+                    while (true)
+                    {
+                        examined++;
+                        long total = 0;
+                        foreach (int i in idx) total += amounts[i];
+                        if (Math.Abs(total - target) <= tol)
+                        {
+                            var found = new List<int>(k);
+                            foreach (int i in idx) found.Add(i + 1);
+                            return found;
+                        }
+                        if (examined >= limit) return new List<int>();
+                        int p = k - 1;
+                        while (p >= 0 && idx[p] == n - k + p) p--;
+                        if (p < 0) break;
+                        idx[p]++;
+                        for (int q = p + 1; q < k; q++) idx[q] = idx[q - 1] + 1;
+                    }
+                }
+                return new List<int>();
             }
-            return new List<int>();
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TsugoErrorCodes.LookCombinationFind, new object[] { amounts, target, spec }))
+            {
+                throw;
+            }
         }
     }
 }

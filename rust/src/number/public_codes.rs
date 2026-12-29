@@ -3,6 +3,7 @@
 //! `is_valid_*` は形式の検査だけ（実在するかは分からない）。不正な入力は false。
 //! `*_check_digit` は不正な入力に [`NumberError`]。
 
+use crate::com_error_detail::Look;
 use crate::number::error_codes as ec;
 use super::{is_digits, NumberError};
 
@@ -39,11 +40,14 @@ pub fn prefecture_name(code: &str) -> Option<&'static str> {
 /// 全国地方公共団体コードの検査数字（総務省「全国地方公共団体コード仕様」第 11 項）。
 /// `body` は第 1〜5 桁。
 pub fn local_government_code_check_digit(body: &str) -> Result<u32, NumberError> {
+    local_government_code_check_digit_body(body)
+        .map_err(|e| e.look(crate::number::error_codes::LOOK_PUBLIC_CODES_LOCAL_GOVERNMENT_CODE_CHECK_DIGIT, &[&body]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn local_government_code_check_digit_body(body: &str) -> Result<u32, NumberError> {
     if !is_digits(body, Some(5)) {
-        return Err(NumberError::new(format!(
-            "地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: {}",
-            body
-        )).with_code(ec::BAD_PUBLIC_CODE_BODY));
+        return Err(NumberError::new("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください").with_code(ec::BAD_PUBLIC_CODE_BODY));
     }
     let w = [6, 5, 4, 3, 2];
     let sum: u32 = body.bytes().zip(w).map(|(b, w)| digit(b) * w).sum();
@@ -64,12 +68,15 @@ pub fn is_valid_local_government_code(code: &str) -> bool {
 /// 計算に使うのは形（先頭が A〜H の英大文字、残り 11 桁が数字）だけで、学校種や都道府県番号の範囲は見ない。
 /// `body` は先頭 12 桁（例 `"B14821234567"`）。
 pub fn school_code_check_digit(body: &str) -> Result<u32, NumberError> {
+    school_code_check_digit_body(body)
+        .map_err(|e| e.look(crate::number::error_codes::LOOK_PUBLIC_CODES_SCHOOL_CODE_CHECK_DIGIT, &[&body]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn school_code_check_digit_body(body: &str) -> Result<u32, NumberError> {
     let b = body.as_bytes();
     if b.len() != 12 || !(b'A'..=b'H').contains(&b[0]) || !is_digits(&body[1..], Some(11)) {
-        return Err(NumberError::new(format!(
-            "学校コードの先頭 12 桁が不正です: {}",
-            body
-        )).with_code(ec::BAD_PUBLIC_CODE_BODY));
+        return Err(NumberError::new("学校コードの先頭 12 桁が不正です").with_code(ec::BAD_PUBLIC_CODE_BODY));
     }
     Ok(school_cd(b, true))
 }
@@ -132,11 +139,14 @@ fn school_cd(code: &[u8], split: bool) -> u32 {
 /// 保険者番号の検証番号（法別番号・都道府県番号・保険者別番号の末尾から 2・1 を交互に掛け、積の桁を足す）。
 /// `body` は検証番号を除いた 7 桁（国民健康保険は 5 桁）。
 pub fn insurer_number_check_digit(body: &str) -> Result<u32, NumberError> {
+    insurer_number_check_digit_body(body)
+        .map_err(|e| e.look(crate::number::error_codes::LOOK_PUBLIC_CODES_INSURER_NUMBER_CHECK_DIGIT, &[&body]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn insurer_number_check_digit_body(body: &str) -> Result<u32, NumberError> {
     if !is_digits(body, Some(7)) && !is_digits(body, Some(5)) {
-        return Err(NumberError::new(format!(
-            "保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: {}",
-            body
-        )).with_code(ec::BAD_PUBLIC_CODE_BODY));
+        return Err(NumberError::new("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください").with_code(ec::BAD_PUBLIC_CODE_BODY));
     }
     let b = body.as_bytes();
     let mut sum = 0;

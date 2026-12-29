@@ -10,6 +10,13 @@ Namespace MileageTechno.HikariKit.Nayose
         ''' <summary>flags が 0〜255 の外です</summary>
         Public Const BadFlags As String = "HK-NAYOSE-0001"
 
+        ' エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        Friend Const LookNayoseNormalizeText As String = "input,flags=|HK-NAYOSE-0001=1"
+        Friend Const LookNayoseNormalizeCompany As String = "input,flags=,corp_mode=|HK-COM-0001=2 HK-NAYOSE-0001=1"
+        Friend Const LookNayoseNormalizePerson As String = "input,flags=|HK-NAYOSE-0001=1"
+        Friend Const LookNayoseNormalizeKana As String = "input,flags=|HK-NAYOSE-0001=1"
+        Friend Const LookNayoseNormalizeAddress As String = "input,flags=|HK-NAYOSE-0001=1"
+
     End Module
 
 End Namespace

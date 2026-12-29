@@ -50,7 +50,7 @@ public struct BusinessCalendar {
     }
 
     /// 営業日なら true。祝日を見る設定で範囲外の年は RANGE
-    public func isBusinessDay(_ date: CalendarDate) throws -> Bool {
+    public func isBusinessDay(_ date: CalendarDate) throws -> Bool { do {
         let w = date.weekday
         let m = date.month
         let d = date.day
@@ -60,6 +60,9 @@ public struct BusinessCalendar {
         if flags & BusinessCalendar.offBank != 0 && ((m == 12 && d == 31) || (m == 1 && d <= 3)) { return false }
         if flags & BusinessCalendar.offHoliday != 0, try Holidays.isHoliday(date) { return false }
         return !closedDays.contains(date)
+        } catch let lookError {
+            throw lookAt(lookError, DatesErrorCodes.LOOK_BUSINESS_CALENDAR_IS_BUSINESS_DAY, [date])
+        }
     }
 
     private func step(_ from: CalendarDate, _ dir: Int) throws -> CalendarDate {
@@ -75,7 +78,7 @@ public struct BusinessCalendar {
     }
 
     /// n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）
-    public func addBusinessDays(_ date: CalendarDate, _ n: Int) throws -> CalendarDate {
+    public func addBusinessDays(_ date: CalendarDate, _ n: Int) throws -> CalendarDate { do {
         let s = n >= 0 ? 1 : -1
         var d = date
         var i = 0
@@ -85,10 +88,13 @@ public struct BusinessCalendar {
             i += 1
         }
         return d
+        } catch let lookError {
+            throw lookAt(lookError, DatesErrorCodes.LOOK_BUSINESS_CALENDAR_ADD_BUSINESS_DAYS, [date, n])
+        }
     }
 
     /// 休みの日を営業日に寄せる。営業日ならそのまま
-    public func adjust(_ date: CalendarDate, _ mode: Adjust) throws -> CalendarDate {
+    public func adjust(_ date: CalendarDate, _ mode: Adjust) throws -> CalendarDate { do {
         if mode == .none { return date }
         if try isBusinessDay(date) { return date }
         switch mode {
@@ -103,10 +109,13 @@ public struct BusinessCalendar {
             let p = try step(date, -1)
             return p.month == date.month ? p : try step(date, 1)
         }
+        } catch let lookError {
+            throw lookAt(lookError, DatesErrorCodes.LOOK_BUSINESS_CALENDAR_ADJUST, [date, mode])
+        }
     }
 
     /// from〜to（両端を含む）の営業日数。from が後なら負（Excel の NETWORKDAYS と同じ）
-    public func countBusinessDays(from: CalendarDate, to: CalendarDate) throws -> Int {
+    public func countBusinessDays(from: CalendarDate, to: CalendarDate) throws -> Int { do {
         var a = from
         var b = to
         var sign = 1
@@ -122,19 +131,22 @@ public struct BusinessCalendar {
             d = d.plusDays(1)
         }
         return c * sign
+        } catch let lookError {
+            throw lookAt(lookError, DatesErrorCodes.LOOK_BUSINESS_CALENDAR_COUNT_BUSINESS_DAYS, [from, to])
+        }
     }
 
     /// 締め日・支払日の計算（例: 20日締め翌月10日払い）。
     ///
     /// - Parameters:
     ///   - date: 取引日（納品日・請求日など）
-    ///   - closingDay: 締め日。0 なら月末。月の日数より大きければ月末
+    ///   - closingDay: 締め日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
     ///   - monthsAfter: 締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）
-    ///   - payDay: 支払日。0 なら月末。月の日数より大きければ月末
+    ///   - payDay: 支払日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
     ///   - mode: 支払日が休みのときの寄せ方
     public func paymentDate(_ date: CalendarDate, closingDay: Int, monthsAfter: Int, payDay: Int,
-                            mode: Adjust) throws -> CalendarDate {
-        if closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120 {
+                            mode: Adjust) throws -> CalendarDate { do {
+        if closingDay < 0 || (closingDay > 31 && closingDay != 99) || payDay < 0 || (payDay > 31 && payDay != 99) || monthsAfter < 0 || monthsAfter > 120 {
             throw HikariKitDateError(.invalid, "締め日・支払日の指定が不正です", errorCode: DatesErrorCodes.badPaymentTerms)
         }
         var y = date.year
@@ -152,16 +164,19 @@ public struct BusinessCalendar {
         let ml = CalendarDate.daysInMonth(year: y, month: m)
         let pd = (payDay == 0 || payDay > ml) ? ml : payDay
         return try adjust(CalendarDate(unchecked: y, m, pd), mode)
+        } catch let lookError {
+            throw lookAt(lookError, DatesErrorCodes.LOOK_BUSINESS_CALENDAR_PAYMENT_DATE, [date, closingDay, monthsAfter, payDay, mode])
+        }
     }
 
     /// その月の n 番目の営業日（n=1 で月初の営業日、n=-1 で月末の営業日）。
     /// n=0 や、その月の営業日の数を超える n は INVALID。
-    public func nthBusinessDayOfMonth(year: Int, month: Int, n: Int) throws -> CalendarDate {
+    public func nthBusinessDayOfMonth(year: Int, month: Int, n: Int) throws -> CalendarDate { do {
         if n == 0 || month < 1 || month > 12 {
             throw HikariKitDateError(.invalid, "n または月が不正です", errorCode: DatesErrorCodes.badNthOrMonth)
         }
         if year < 1 || year > 9999 {
-            throw HikariKitDateError(.range, "年が範囲外です（1〜9999）: \(year)", errorCode: DatesErrorCodes.yearOutOfRange)
+            throw HikariKitDateError(.range, "年が範囲外です（1〜9999）", errorCode: DatesErrorCodes.yearOutOfRange)
         }
         let len = CalendarDate.daysInMonth(year: year, month: month)
         var count = 0
@@ -174,6 +189,9 @@ public struct BusinessCalendar {
             }
         }
         throw HikariKitDateError(.invalid, "\(year)年\(month)月の営業日は \(count) 日しかありません", errorCode: DatesErrorCodes.notEnoughBusinessDays)
+        } catch let lookError {
+            throw lookAt(lookError, DatesErrorCodes.LOOK_BUSINESS_CALENDAR_NTH_BUSINESS_DAY_OF_MONTH, [year, month, n])
+        }
     }
 
     /// その月の最初の営業日

@@ -101,25 +101,49 @@ end;
 
 class function TWidth.ByteLength(const S: UnicodeString; Other: Int64): Int64;
 begin
-  OtherOk(Other);
-  Result := ByteLen(ToCodePoints(S), Other);
+  try
+    OtherOk(Other);
+    Result := ByteLen(ToCodePoints(S), Other);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WIDTH_BYTE_LENGTH, [S, Other]);
+      raise;
+    end;
+  end;
 end;
 
 class function TWidth.Fits(const S: UnicodeString; Width, Other: Int64): Boolean;
 begin
-  OtherOk(Other);
-  WidthArg(Width);
-  Result := ByteLen(ToCodePoints(S), Other) <= Width;
+  try
+    OtherOk(Other);
+    WidthArg(Width);
+    Result := ByteLen(ToCodePoints(S), Other) <= Width;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WIDTH_FITS, [S, Width, Other]);
+      raise;
+    end;
+  end;
 end;
 
 class function TWidth.Truncate(const S: UnicodeString; Width, Other: Int64): UnicodeString;
 var
   Cps: TUniCodePoints;
 begin
-  OtherOk(Other);
-  WidthArg(Width);
-  Cps := ToCodePoints(S);
-  Result := FromCodePoints(Cps, 0, TruncCount(Cps, Width, Other));
+  try
+    OtherOk(Other);
+    WidthArg(Width);
+    Cps := ToCodePoints(S);
+    Result := FromCodePoints(Cps, 0, TruncCount(Cps, Width, Other));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_WIDTH_TRUNCATE, [S, Width, Other]);
+      raise;
+    end;
+  end;
 end;
 
 function PadImpl(const S: UnicodeString; Width: Int64; const Fill: UnicodeString; Overflow, Other: Int64;
@@ -165,37 +189,61 @@ end;
 
 class function TPad.Ljust(const S: UnicodeString; Width: Int64; const Fill: UnicodeString; Overflow, Other: Int64): UnicodeString;
 begin
-  Result := PadImpl(S, Width, Fill, Overflow, Other, False);
+  try
+    Result := PadImpl(S, Width, Fill, Overflow, Other, False);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PAD_LJUST, [S, Width, Fill, Overflow, Other]);
+      raise;
+    end;
+  end;
 end;
 
 class function TPad.Rjust(const S: UnicodeString; Width: Int64; const Fill: UnicodeString; Overflow, Other: Int64): UnicodeString;
 begin
-  Result := PadImpl(S, Width, Fill, Overflow, Other, True);
+  try
+    Result := PadImpl(S, Width, Fill, Overflow, Other, True);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PAD_RJUST, [S, Width, Fill, Overflow, Other]);
+      raise;
+    end;
+  end;
 end;
 
 class function TPad.ZeroPad(N, Width, Sign: Int64): UnicodeString;
 var
   D: UnicodeString;
 begin
-  WidthArg(Width);
-  if (Sign <> 0) and (Sign <> 1) then
-    RaiseInvalid('符号の扱いが不正です', COM_E_BAD_ENUM);
-  if Width < 1 then
-    RaiseInvalid('幅は 1 以上です', FIXED_E_BAD_WIDTH);
-  if N < 0 then
-  begin
-    if Sign = 0 then
-      RaiseInvalid('負の数です', FIXED_E_NEGATIVE_NOT_ALLOWED);
-    D := IntStr(-N);
-    if Length(D) + 1 > Width then
+  try
+    WidthArg(Width);
+    if (Sign <> 0) and (Sign <> 1) then
+      RaiseInvalid('符号の扱いが不正です', COM_E_BAD_ENUM);
+    if Width < 1 then
+      RaiseInvalid('幅は 1 以上です', FIXED_E_BAD_WIDTH);
+    if N < 0 then
+    begin
+      if Sign = 0 then
+        RaiseInvalid('負の数です', FIXED_E_NEGATIVE_NOT_ALLOWED);
+      D := IntStr(-N);
+      if Length(D) + 1 > Width then
+        RaiseRange('桁があふれます', FIXED_E_DIGITS_OVERFLOW);
+      Result := '-' + UnicodeString(StringOfChar('0', Integer(Width) - 1 - Length(D))) + D;
+      Exit;
+    end;
+    D := IntStr(N);
+    if Length(D) > Width then
       RaiseRange('桁があふれます', FIXED_E_DIGITS_OVERFLOW);
-    Result := '-' + UnicodeString(StringOfChar('0', Integer(Width) - 1 - Length(D))) + D;
-    Exit;
+    Result := UnicodeString(StringOfChar('0', Integer(Width) - Length(D))) + D;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PAD_ZERO_PAD, [N, Width, Sign]);
+      raise;
+    end;
   end;
-  D := IntStr(N);
-  if Length(D) > Width then
-    RaiseRange('桁があふれます', FIXED_E_DIGITS_OVERFLOW);
-  Result := UnicodeString(StringOfChar('0', Integer(Width) - Length(D))) + D;
 end;
 
 { ---- 項目の定義 ---- }
@@ -628,23 +676,55 @@ end;
 
 class function TRecord.RecordLength(const Spec: UnicodeString): Int64;
 begin
-  Result := RecLen(ParseFieldsSpec(Spec));
+  try
+    Result := RecLen(ParseFieldsSpec(Spec));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_RECORD_RECORD_LENGTH, [Spec]);
+      raise;
+    end;
+  end;
 end;
 
 class function TRecord.Split(const Line, Spec: UnicodeString): TBizTable;
 begin
-  ParseFieldsSpec(Spec);
-  Result := SplitBytes(LineBytes(Line), Spec);
+  try
+    ParseFieldsSpec(Spec);
+    Result := SplitBytes(LineBytes(Line), Spec);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_RECORD_SPLIT, [Line, Spec]);
+      raise;
+    end;
+  end;
 end;
 
 class function TRecord.SplitHex(const Data: TUniBytes; const Spec: UnicodeString): TBizTable;
 begin
-  Result := SplitBytes(Data, Spec);
+  try
+    Result := SplitBytes(Data, Spec);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_RECORD_SPLIT_HEX, [LkBytes(Length(Data)), Spec]);
+      raise;
+    end;
+  end;
 end;
 
 class function TRecord.JoinHex(const Spec: UnicodeString; const Table: TBizTable): TUniBytes;
 begin
-  Result := JoinBytes(Spec, Table);
+  try
+    Result := JoinBytes(Spec, Table);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_RECORD_JOIN_HEX, [Spec, LkCount(Length(Table))]);
+      raise;
+    end;
+  end;
 end;
 
 class function TRecord.Join(const Spec: UnicodeString; const Table: TBizTable): UnicodeString;
@@ -653,19 +733,27 @@ var
   I, CP, Used, N: Integer;
   Cps: TUniCodePoints;
 begin
-  B := JoinBytes(Spec, Table);
-  Cps := nil;
-  SetLength(Cps, Length(B));
-  N := 0;
-  I := 0;
-  while I < Length(B) do
-  begin
-    Cp932DecodeAt(B, I, CP, Used);
-    Cps[N] := CP;
-    Inc(N);
-    Inc(I, Used);
+  try
+    B := JoinBytes(Spec, Table);
+    Cps := nil;
+    SetLength(Cps, Length(B));
+    N := 0;
+    I := 0;
+    while I < Length(B) do
+    begin
+      Cp932DecodeAt(B, I, CP, Used);
+      Cps[N] := CP;
+      Inc(N);
+      Inc(I, Used);
+    end;
+    Result := FromCodePoints(Cps, 0, N);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_RECORD_JOIN, [Spec, LkCount(Length(Table))]);
+      raise;
+    end;
   end;
-  Result := FromCodePoints(Cps, 0, N);
 end;
 
 end.

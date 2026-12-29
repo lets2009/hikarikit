@@ -10,6 +10,8 @@
 #include "uf_encoding.h"
 #include "uf_com_errors.h"
 #include "uf_fixed_errors.h"
+#include "uf_look.h"
+#include "uf_fixed_look.h"
 
 #define MAX_WIDTH 100000       /* 幅・レコードの長さの上限（バイト） */
 #define MAX_FIELDS 1000
@@ -64,7 +66,7 @@ static char *out_cps(uf_ctx *c, const unsigned *cps, size_t n)
     return uf_xstrdup(c, uf_utf8_encode(c, cps, n));
 }
 
-int uf_fixed_width_byte_length(uf_err *err, const char *s, int other, long long *out)
+static int uf_fixed_width_byte_length_body(uf_err *err, const char *s, int other, long long *out)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -76,7 +78,14 @@ int uf_fixed_width_byte_length(uf_err *err, const char *s, int other, long long 
     return UF_END(c, err);
 }
 
-int uf_fixed_width_fits(uf_err *err, const char *s, long long width, int other, int *out)
+int uf_fixed_width_byte_length(uf_err *err, const char *s, int other, long long *out)
+{
+    int rc = uf_fixed_width_byte_length_body(err, s, other, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_FIXED_LOOK_WIDTH_BYTE_LENGTH, "si", s, (int)other);
+    return rc;
+}
+
+static int uf_fixed_width_fits_body(uf_err *err, const char *s, long long width, int other, int *out)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -89,7 +98,14 @@ int uf_fixed_width_fits(uf_err *err, const char *s, long long width, int other, 
     return UF_END(c, err);
 }
 
-int uf_fixed_width_truncate(uf_err *err, const char *s, long long width, int other, char **out)
+int uf_fixed_width_fits(uf_err *err, const char *s, long long width, int other, int *out)
+{
+    int rc = uf_fixed_width_fits_body(err, s, width, other, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_FIXED_LOOK_WIDTH_FITS, "sli", s, (long long)width, (int)other);
+    return rc;
+}
+
+static int uf_fixed_width_truncate_body(uf_err *err, const char *s, long long width, int other, char **out)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -101,6 +117,13 @@ int uf_fixed_width_truncate(uf_err *err, const char *s, long long width, int oth
     k = cps_truncate(&c, cps, n, width, other);
     *out = out_cps(&c, cps, k);
     return UF_END(c, err);
+}
+
+int uf_fixed_width_truncate(uf_err *err, const char *s, long long width, int other, char **out)
+{
+    int rc = uf_fixed_width_truncate_body(err, s, width, other, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_FIXED_LOOK_WIDTH_TRUNCATE, "sli", s, (long long)width, (int)other);
+    return rc;
 }
 
 /* ---------------------------------------------------------------- 埋め */
@@ -136,21 +159,37 @@ static void pad_common(uf_ctx *c, const char *s, long long width, const char *fi
     *out = uf_xstrdup(c, uf_sb_str(c, &sb));
 }
 
-int uf_fixed_pad_ljust(uf_err *err, const char *s, long long width, const char *fill, int overflow, int other, char **out)
+static int uf_fixed_pad_ljust_body(uf_err *err, const char *s, long long width, const char *fill, int overflow, int other, char **out)
 {
     UF_BEGIN(c, err);
     pad_common(&c, s, width, fill, overflow, other, 0, out);
     return UF_END(c, err);
 }
 
-int uf_fixed_pad_rjust(uf_err *err, const char *s, long long width, const char *fill, int overflow, int other, char **out)
+int uf_fixed_pad_ljust(uf_err *err, const char *s, long long width, const char *fill, int overflow, int other,
+                       char **out)
+{
+    int rc = uf_fixed_pad_ljust_body(err, s, width, fill, overflow, other, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_FIXED_LOOK_PAD_LJUST, "slsii", s, (long long)width, fill, (int)overflow, (int)other);
+    return rc;
+}
+
+static int uf_fixed_pad_rjust_body(uf_err *err, const char *s, long long width, const char *fill, int overflow, int other, char **out)
 {
     UF_BEGIN(c, err);
     pad_common(&c, s, width, fill, overflow, other, 1, out);
     return UF_END(c, err);
 }
 
-int uf_fixed_pad_zero_pad(uf_err *err, long long n, long long width, int sign, char **out)
+int uf_fixed_pad_rjust(uf_err *err, const char *s, long long width, const char *fill, int overflow, int other,
+                       char **out)
+{
+    int rc = uf_fixed_pad_rjust_body(err, s, width, fill, overflow, other, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_FIXED_LOOK_PAD_RJUST, "slsii", s, (long long)width, fill, (int)overflow, (int)other);
+    return rc;
+}
+
+static int uf_fixed_pad_zero_pad_body(uf_err *err, long long n, long long width, int sign, char **out)
 {
     UF_BEGIN(c, err);
     char digits[32];
@@ -181,6 +220,13 @@ int uf_fixed_pad_zero_pad(uf_err *err, long long n, long long width, int sign, c
     uf_sb_put(&c, &sb, digits);
     *out = uf_xstrdup(&c, uf_sb_str(&c, &sb));
     return UF_END(c, err);
+}
+
+int uf_fixed_pad_zero_pad(uf_err *err, long long n, long long width, int sign, char **out)
+{
+    int rc = uf_fixed_pad_zero_pad_body(err, n, width, sign, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_FIXED_LOOK_PAD_ZERO_PAD, "lli", (long long)n, (long long)width, (int)sign);
+    return rc;
 }
 
 /* ---------------------------------------------------------------- 項目の定義 */
@@ -295,7 +341,7 @@ static long long reclen(const field *f, size_t n)
     return m;
 }
 
-int uf_fixed_record_record_length(uf_err *err, const char *spec, long long *out)
+static int uf_fixed_record_record_length_body(uf_err *err, const char *spec, long long *out)
 {
     UF_BEGIN(c, err);
     size_t nf;
@@ -304,6 +350,13 @@ int uf_fixed_record_record_length(uf_err *err, const char *spec, long long *out)
     f = parse_spec(&c, spec, &nf);
     *out = reclen(f, nf);
     return UF_END(c, err);
+}
+
+int uf_fixed_record_record_length(uf_err *err, const char *spec, long long *out)
+{
+    int rc = uf_fixed_record_record_length_body(err, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_FIXED_LOOK_RECORD_RECORD_LENGTH, "s", spec);
+    return rc;
 }
 
 /* ---------------------------------------------------------------- 切り出し */
@@ -414,7 +467,7 @@ static unsigned char *line_bytes(uf_ctx *c, const char *line, size_t *outn)
     return buf;
 }
 
-int uf_fixed_record_split(uf_err *err, const char *line, const char *spec, uf_rows *out)
+static int uf_fixed_record_split_body(uf_err *err, const char *line, const char *spec, uf_rows *out)
 {
     UF_BEGIN(c, err);
     size_t nf, n = 0, ni = 0;
@@ -429,7 +482,14 @@ int uf_fixed_record_split(uf_err *err, const char *line, const char *spec, uf_ro
     return UF_END(c, err);
 }
 
-int uf_fixed_record_split_hex_len(uf_err *err, const unsigned char *data, size_t n, const char *spec, uf_rows *out, size_t **vlens)
+int uf_fixed_record_split(uf_err *err, const char *line, const char *spec, uf_rows *out)
+{
+    int rc = uf_fixed_record_split_body(err, line, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_FIXED_LOOK_RECORD_SPLIT, "ss", line, spec);
+    return rc;
+}
+
+static int uf_fixed_record_split_hex_len_body(uf_err *err, const unsigned char *data, size_t n, const char *spec, uf_rows *out, size_t **vlens)
 {
     UF_BEGIN(c, err);
     size_t ni = 0;
@@ -440,6 +500,14 @@ int uf_fixed_record_split_hex_len(uf_err *err, const unsigned char *data, size_t
     it = split_bytes(&c, data, n, spec, &ni);
     items_out(&c, it, ni, out, vlens);
     return UF_END(c, err);
+}
+
+int uf_fixed_record_split_hex_len(uf_err *err, const unsigned char *data, size_t n, const char *spec, uf_rows *out,
+                                  size_t **vlens)
+{
+    int rc = uf_fixed_record_split_hex_len_body(err, data, n, spec, out, vlens);
+    if (rc < 0) UF_LOOK_ERR(err, UF_FIXED_LOOK_RECORD_SPLIT_HEX, "bs", (size_t)n, spec);
+    return rc;
 }
 
 int uf_fixed_record_split_hex(uf_err *err, const unsigned char *data, size_t n, const char *spec, uf_rows *out)
@@ -540,7 +608,7 @@ static unsigned char *join_bytes(uf_ctx *c, const char *spec, const uf_rows *tab
     return buf;
 }
 
-int uf_fixed_record_join_hex(uf_err *err, const char *spec, const uf_rows *table, unsigned char **out, size_t *n)
+static int uf_fixed_record_join_hex_body(uf_err *err, const char *spec, const uf_rows *table, unsigned char **out, size_t *n)
 {
     UF_BEGIN(c, err);
     unsigned char *b;
@@ -556,7 +624,14 @@ int uf_fixed_record_join_hex(uf_err *err, const char *spec, const uf_rows *table
     return UF_END(c, err);
 }
 
-int uf_fixed_record_join(uf_err *err, const char *spec, const uf_rows *table, char **out)
+int uf_fixed_record_join_hex(uf_err *err, const char *spec, const uf_rows *table, unsigned char **out, size_t *n)
+{
+    int rc = uf_fixed_record_join_hex_body(err, spec, table, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_FIXED_LOOK_RECORD_JOIN_HEX, "sn", spec, (table ? table->n : (size_t)0));
+    return rc;
+}
+
+static int uf_fixed_record_join_body(uf_err *err, const char *spec, const uf_rows *table, char **out)
 {
     UF_BEGIN(c, err);
     unsigned char *b;
@@ -573,4 +648,11 @@ int uf_fixed_record_join(uf_err *err, const char *spec, const uf_rows *table, ch
     }
     *out = uf_xstrdup(&c, uf_sb_str(&c, &sb));
     return UF_END(c, err);
+}
+
+int uf_fixed_record_join(uf_err *err, const char *spec, const uf_rows *table, char **out)
+{
+    int rc = uf_fixed_record_join_body(err, spec, table, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_FIXED_LOOK_RECORD_JOIN, "sn", spec, (table ? table->n : (size_t)0));
+    return rc;
 }

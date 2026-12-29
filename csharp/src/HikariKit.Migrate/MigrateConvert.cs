@@ -341,7 +341,14 @@ namespace MileageTechno.HikariKit.Migrate
         /// <summary>値を 1 つ、名前で選んだ変換にかける</summary>
         public static string Value(string text, string kind, IList<string> parameters)
         {
-            return ConvertValue(text, kind, parameters);
+            try
+            {
+                return ConvertValue(text, kind, parameters);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MigrateErrorCodes.LookConvertValue, new object[] { text, kind, parameters }))
+            {
+                throw;
+            }
         }
 
         /// <summary>変換の種類の一覧</summary>
@@ -353,65 +360,93 @@ namespace MileageTechno.HikariKit.Migrate
         /// <summary>表を、定義（新しい列 ← 元の列・種類・引数）で一括変換する</summary>
         public static List<string[]> Apply(IList<string[]> table, IList<string[]> defs, string options)
         {
-            bool header;
-            int onError;
-            ConvOpts(options, out header, out onError);
-            List<Rule> rules = PrepDefs(defs, MigrateCore.Width(table));
-            return ConvertTable(table, rules, header, onError, null);
+            try
+            {
+                bool header;
+                int onError;
+                ConvOpts(options, out header, out onError);
+                List<Rule> rules = PrepDefs(defs, MigrateCore.Width(table));
+                return ConvertTable(table, rules, header, onError, null);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MigrateErrorCodes.LookConvertApply, new object[] { table, defs, options }))
+            {
+                throw;
+            }
         }
 
         /// <summary>変換の定義の誤りを調べる（規則の数を返す）</summary>
         public static int CheckDefs(IList<string[]> defs, int ncols)
         {
-            if (ncols < 0) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.BadArgument);
-            return PrepDefs(defs, ncols).Count;
+            try
+            {
+                if (ncols < 0) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.BadArgument);
+                return PrepDefs(defs, ncols).Count;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MigrateErrorCodes.LookConvertCheckDefs, new object[] { defs, ncols }))
+            {
+                throw;
+            }
         }
 
         /// <summary>変換で誤りになったセルの一覧（移行の報告書の材料）</summary>
         public static List<string[]> Errors(IList<string[]> table, IList<string[]> defs, string options)
         {
-            bool header;
-            int onError;
-            ConvOpts(options, out header, out onError);
-            List<Rule> rules = PrepDefs(defs, MigrateCore.Width(table));
-            var errs = new List<string[]>();
-            ConvertTable(table, rules, header, 1, errs);
-            return errs;
+            try
+            {
+                bool header;
+                int onError;
+                ConvOpts(options, out header, out onError);
+                List<Rule> rules = PrepDefs(defs, MigrateCore.Width(table));
+                var errs = new List<string[]>();
+                ConvertTable(table, rules, header, 1, errs);
+                return errs;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MigrateErrorCodes.LookConvertErrors, new object[] { table, defs, options }))
+            {
+                throw;
+            }
         }
 
         /// <summary>表の 1 列だけを変換する</summary>
         public static List<string[]> ApplyColumn(IList<string[]> table, int col, string kind, IList<string> parameters, string options)
         {
-            bool header;
-            int onError;
-            ConvOpts(options, out header, out onError);
-            MigrateCore.NeedCol(col);
-            NormParams(kind, parameters);
-            if (FindKind(kind).Fn == null) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.ConcatNeedsTable);
-            MigrateCore.CheckTable(table);
-            var output = new List<string[]>();
-            for (int ri = 1; ri <= table.Count; ri++)
+            try
             {
-                var row = new List<string>(table[ri - 1]);
-                if (!(header && ri == 1))
+                bool header;
+                int onError;
+                ConvOpts(options, out header, out onError);
+                MigrateCore.NeedCol(col);
+                NormParams(kind, parameters);
+                if (FindKind(kind).Fn == null) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.ConcatNeedsTable);
+                MigrateCore.CheckTable(table);
+                var output = new List<string[]>();
+                for (int ri = 1; ri <= table.Count; ri++)
                 {
-                    string text = MigrateCore.Cell(table[ri - 1], col);
-                    string v;
-                    try
+                    var row = new List<string>(table[ri - 1]);
+                    if (!(header && ri == 1))
                     {
-                        v = ConvertValue(text, kind, parameters);
+                        string text = MigrateCore.Cell(table[ri - 1], col);
+                        string v;
+                        try
+                        {
+                            v = ConvertValue(text, kind, parameters);
+                        }
+                        catch (Exception e) when (MigrateCore.IsCaught(e))
+                        {
+                            if (onError == 0) throw MigrateCore.At(e, Num.Str(ri) + ":" + Num.Str(col));
+                            v = onError == 2 ? text : "";
+                        }
+                        while (row.Count < col) row.Add("");
+                        row[col - 1] = v;
                     }
-                    catch (Exception e) when (MigrateCore.IsCaught(e))
-                    {
-                        if (onError == 0) throw MigrateCore.At(e, Num.Str(ri) + ":" + Num.Str(col));
-                        v = onError == 2 ? text : "";
-                    }
-                    while (row.Count < col) row.Add("");
-                    row[col - 1] = v;
+                    output.Add(row.ToArray());
                 }
-                output.Add(row.ToArray());
+                return output;
             }
-            return output;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MigrateErrorCodes.LookConvertApplyColumn, new object[] { table, col, kind, parameters, options }))
+            {
+                throw;
+            }
         }
 
         // ---- 桁あふれ・文字数あふれの検出
@@ -466,62 +501,69 @@ namespace MileageTechno.HikariKit.Migrate
         /// <summary>桁あふれ・文字数あふれのセルを探す</summary>
         public static List<string[]> FindOverflow(IList<string[]> table, IList<string[]> limits, string options)
         {
-            Spec o = MigrateCore.ParseOpts(options, new[] { "header" });
-            bool header = MigrateCore.OptInt(o, "header", 0, 1, 0) != 0;
-            List<Limit> lim = PrepLimits(limits);
-            MigrateCore.CheckTable(table);
-            var output = new List<string[]>();
-            for (int ri = 1; ri <= table.Count; ri++)
+            try
             {
-                if (header && ri == 1) continue;
-                string[] row = table[ri - 1];
-                foreach (Limit l in lim)
+                Spec o = MigrateCore.ParseOpts(options, new[] { "header" });
+                bool header = MigrateCore.OptInt(o, "header", 0, 1, 0) != 0;
+                List<Limit> lim = PrepLimits(limits);
+                MigrateCore.CheckTable(table);
+                var output = new List<string[]>();
+                for (int ri = 1; ri <= table.Count; ri++)
                 {
-                    string t = MigrateCore.Cell(row, l.Col);
-                    string k = l.Kind;
-                    bool numeric = k == "decimal" || k == "int";
-                    if (numeric && MigrateCore.IsBlank(t)) continue;
-                    if (!numeric && t.Length == 0) continue;
-                    if (!numeric)
+                    if (header && ri == 1) continue;
+                    string[] row = table[ri - 1];
+                    foreach (Limit l in lim)
                     {
-                        int unit = k == "chars" ? 0 : (k == "cp932" ? 1 : 2);
-                        int n;
-                        try
+                        string t = MigrateCore.Cell(row, l.Col);
+                        string k = l.Kind;
+                        bool numeric = k == "decimal" || k == "int";
+                        if (numeric && MigrateCore.IsBlank(t)) continue;
+                        if (!numeric && t.Length == 0) continue;
+                        if (!numeric)
                         {
-                            n = MigrateCore.TextLength(t, unit);
+                            int unit = k == "chars" ? 0 : (k == "cp932" ? 1 : 2);
+                            int n;
+                            try
+                            {
+                                n = MigrateCore.TextLength(t, unit);
+                            }
+                            catch (Exception e) when (MigrateCore.IsCaught(e))
+                            {
+                                output.Add(new[] { Num.Str(ri), Num.Str(l.Col), k, "-", Num.Str(l.A[0]) });
+                                continue;
+                            }
+                            if (n > l.A[0]) output.Add(new[] { Num.Str(ri), Num.Str(l.Col), k, Num.Str(n), Num.Str(l.A[0]) });
                         }
-                        catch (Exception e) when (MigrateCore.IsCaught(e))
+                        else if (k == "decimal")
                         {
-                            output.Add(new[] { Num.Str(ri), Num.Str(l.Col), k, "-", Num.Str(l.A[0]) });
-                            continue;
+                            try
+                            {
+                                MigrateValue.FitDecimal(t, l.A[0], l.A[1], 0);      // 小数点以下は切り捨てて入るか（整数部の桁あふれ・読めない値を見る）
+                            }
+                            catch (Exception e) when (MigrateCore.IsCaught(e))
+                            {
+                                output.Add(new[] { Num.Str(ri), Num.Str(l.Col), k, t, Num.Str(l.A[0]) + "," + Num.Str(l.A[1]) });
+                            }
                         }
-                        if (n > l.A[0]) output.Add(new[] { Num.Str(ri), Num.Str(l.Col), k, Num.Str(n), Num.Str(l.A[0]) });
-                    }
-                    else if (k == "decimal")
-                    {
-                        try
+                        else
                         {
-                            MigrateValue.FitDecimal(t, l.A[0], l.A[1], 0);      // 小数点以下は切り捨てて入るか（整数部の桁あふれ・読めない値を見る）
-                        }
-                        catch (Exception e) when (MigrateCore.IsCaught(e))
-                        {
-                            output.Add(new[] { Num.Str(ri), Num.Str(l.Col), k, t, Num.Str(l.A[0]) + "," + Num.Str(l.A[1]) });
-                        }
-                    }
-                    else
-                    {
-                        try
-                        {
-                            MigrateValue.FitInt(t, l.A[0], l.A[1] == 1);
-                        }
-                        catch (Exception e) when (MigrateCore.IsCaught(e))
-                        {
-                            output.Add(new[] { Num.Str(ri), Num.Str(l.Col), k, t, (l.A[1] != 0 ? "s" : "u") + Num.Str(l.A[0]) });
+                            try
+                            {
+                                MigrateValue.FitInt(t, l.A[0], l.A[1] == 1);
+                            }
+                            catch (Exception e) when (MigrateCore.IsCaught(e))
+                            {
+                                output.Add(new[] { Num.Str(ri), Num.Str(l.Col), k, t, (l.A[1] != 0 ? "s" : "u") + Num.Str(l.A[0]) });
+                            }
                         }
                     }
                 }
+                return output;
             }
-            return output;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MigrateErrorCodes.LookConvertFindOverflow, new object[] { table, limits, options }))
+            {
+                throw;
+            }
         }
     }
 }

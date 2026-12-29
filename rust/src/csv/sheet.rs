@@ -1,16 +1,29 @@
 //! CSV 全体（`csv.sheet.*`）。
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::csv::error_codes as ec;
 use super::*;
 
 /// CSV 全体 → 表。drop_bom が true なら先頭の BOM を読み飛ばす。閉じていない引用符などは !PARSE
 pub fn parse(text: &str, delim: i64, drop_bom: bool) -> Res<Vec<Vec<String>>> {
+    parse_body(text, delim, drop_bom)
+        .map_err(|e| e.look(crate::csv::error_codes::LOOK_SHEET_PARSE, &[&text, &delim, &drop_bom]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn parse_body(text: &str, delim: i64, drop_bom: bool) -> Res<Vec<Vec<String>>> {
     sheet_parse(text, delim, drop_bom)
 }
 
 /// 表 → CSV 全体。newline 0 CRLF・1 LF・2 CR。flags 1 先頭に BOM・2 最後の行にも改行（0〜3）
 pub fn format(table: &[Vec<String>], delim: i64, newline: i64, mode: i64, flags: i64) -> Res<String> {
+    format_body(table, delim, newline, mode, flags)
+        .map_err(|e| e.look(crate::csv::error_codes::LOOK_SHEET_FORMAT, &[&table, &delim, &newline, &mode, &flags]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn format_body(table: &[Vec<String>], delim: i64, newline: i64, mode: i64, flags: i64) -> Res<String> {
     let d = delim_of(delim)?;
     if !(0..=2).contains(&newline) {
         return Err(invalid("改行の番号が不正です").with_code(com::BAD_ENUM));
@@ -75,6 +88,12 @@ pub fn detect_delimiter(text: &str) -> Res<i64> {
 
 /// 件数（BOM は読み飛ばす）
 pub fn record_count(text: &str, delim: i64) -> Res<i64> {
+    record_count_body(text, delim)
+        .map_err(|e| e.look(crate::csv::error_codes::LOOK_SHEET_RECORD_COUNT, &[&text, &delim]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn record_count_body(text: &str, delim: i64) -> Res<i64> {
     Ok(sheet_parse(text, delim, true)?.len() as i64)
 }
 
@@ -84,11 +103,23 @@ fn column_counts_of(text: &str, delim: i64) -> Res<Vec<usize>> {
 
 /// 各行の項目の数
 pub fn column_counts(text: &str, delim: i64) -> Res<Vec<i64>> {
+    column_counts_body(text, delim)
+        .map_err(|e| e.look(crate::csv::error_codes::LOOK_SHEET_COLUMN_COUNTS, &[&text, &delim]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn column_counts_body(text: &str, delim: i64) -> Res<Vec<i64>> {
     Ok(column_counts_of(text, delim)?.into_iter().map(|x| x as i64).collect())
 }
 
 /// 項目の数が違う最初の行（1 始まり）。全部同じなら 0。expected 0 は 1 行目に合わせる。負は !INVALID
 pub fn check_columns(text: &str, delim: i64, expected: i64) -> Res<i64> {
+    check_columns_body(text, delim, expected)
+        .map_err(|e| e.look(crate::csv::error_codes::LOOK_SHEET_CHECK_COLUMNS, &[&text, &delim, &expected]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn check_columns_body(text: &str, delim: i64, expected: i64) -> Res<i64> {
     if expected < 0 {
         return Err(invalid("項目の数が負です").with_code(ec::NEGATIVE_COLUMN_COUNT));
     }
@@ -107,6 +138,12 @@ pub fn check_columns(text: &str, delim: i64, expected: i64) -> Res<i64> {
 
 /// row 行目（1 始まり）・col 列目の項目。範囲の外は None（`!NULL`）。row・col が 1 未満は !INVALID
 pub fn get_cell(text: &str, delim: i64, row: i64, col: i64) -> Res<Option<String>> {
+    get_cell_body(text, delim, row, col)
+        .map_err(|e| e.look(crate::csv::error_codes::LOOK_SHEET_GET_CELL, &[&text, &delim, &row, &col]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn get_cell_body(text: &str, delim: i64, row: i64, col: i64) -> Res<Option<String>> {
     if row < 1 || col < 1 {
         return Err(invalid("行・列は 1 以上です").with_code(ec::ROW_COL_TOO_SMALL));
     }

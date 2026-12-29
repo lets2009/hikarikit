@@ -1,5 +1,6 @@
 //! ratio.rate: 割合・伸び率。
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::ratio::error_codes as ec;
 use super::dec_ratio;
@@ -68,6 +69,12 @@ fn series_key(s: &str) -> Res<(i64, i64)> {
 
 /// 百分率など（分子 ÷ 分母 × 単位。unit 0 は %・1 は ‰・2 は倍）。分母が 0 なら None
 pub fn percent(numer: &str, denom: &str, unit: i64, digits: i64, mode: i64) -> Res<Option<String>> {
+    percent_body(numer, denom, unit, digits, mode)
+        .map_err(|e| e.look(crate::ratio::error_codes::LOOK_RATE_PERCENT, &[&numer, &denom, &unit, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn percent_body(numer: &str, denom: &str, unit: i64, digits: i64, mode: i64) -> Res<Option<String>> {
     let (nm, ns) = parse_dec(numer)?;
     let (dm, ds) = parse_dec(denom)?;
     if !(0..=2).contains(&unit) {
@@ -84,6 +91,12 @@ pub fn percent(numer: &str, denom: &str, unit: i64, digits: i64, mode: i64) -> R
 
 /// 構成比（%）。合計が 0 なら None
 pub fn share(values: &[String], digits: i64, mode: i64) -> Res<Option<Vec<String>>> {
+    share_body(values, digits, mode)
+        .map_err(|e| e.look(crate::ratio::error_codes::LOOK_RATE_SHARE, &[&values, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn share_body(values: &[String], digits: i64, mode: i64) -> Res<Option<Vec<String>>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;
@@ -103,6 +116,12 @@ pub fn share(values: &[String], digits: i64, mode: i64) -> Res<Option<Vec<String
 
 /// 構成比の丸め合わせ（合計がちょうど 100 になる。最大剰余法）。合計が 0 なら None
 pub fn share_fit(values: &[String], digits: i64) -> Res<Option<Vec<String>>> {
+    share_fit_body(values, digits)
+        .map_err(|e| e.look(crate::ratio::error_codes::LOOK_RATE_SHARE_FIT, &[&values, &digits]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn share_fit_body(values: &[String], digits: i64) -> Res<Option<Vec<String>>> {
     let (xs, _) = parse_dlist(values, N_MAX)?;
     let d = p_digits(digits)?;
     if xs.iter().any(|&x| x < 0) {
@@ -138,6 +157,12 @@ pub fn share_fit(values: &[String], digits: i64) -> Res<Option<Vec<String>>> {
 
 /// 増減率（%）。前期が 0 なら None
 pub fn growth(current: &str, previous: &str, digits: i64, mode: i64) -> Res<Option<String>> {
+    growth_body(current, previous, digits, mode)
+        .map_err(|e| e.look(crate::ratio::error_codes::LOOK_RATE_GROWTH, &[&current, &previous, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn growth_body(current: &str, previous: &str, digits: i64, mode: i64) -> Res<Option<String>> {
     let (cm, cs) = parse_dec(current)?;
     let (pm, ps) = parse_dec(previous)?;
     let d = p_digits(digits)?;
@@ -154,6 +179,12 @@ pub fn growth(current: &str, previous: &str, digits: i64, mode: i64) -> Res<Opti
 
 /// 達成率（%）。cap が空でなければ上限。目標が 0 なら None
 pub fn achievement(actual: &str, target: &str, cap: &str, digits: i64, mode: i64) -> Res<Option<String>> {
+    achievement_body(actual, target, cap, digits, mode)
+        .map_err(|e| e.look(crate::ratio::error_codes::LOOK_RATE_ACHIEVEMENT, &[&actual, &target, &cap, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn achievement_body(actual: &str, target: &str, cap: &str, digits: i64, mode: i64) -> Res<Option<String>> {
     let (am, as_) = parse_dec(actual)?;
     let (tm, ts) = parse_dec(target)?;
     let d = p_digits(digits)?;
@@ -184,6 +215,12 @@ pub fn achievement(actual: &str, target: &str, cap: &str, digits: i64, mode: i64
 
 /// 寄与度（%）。kind 0 は前期の合計・1 は増減の合計に対する割合。分母が 0 なら None
 pub fn contribution(current: &[String], previous: &[String], kind: i64, digits: i64, mode: i64) -> Res<Option<Vec<String>>> {
+    contribution_body(current, previous, kind, digits, mode)
+        .map_err(|e| e.look(crate::ratio::error_codes::LOOK_RATE_CONTRIBUTION, &[&current, &previous, &kind, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn contribution_body(current: &[String], previous: &[String], kind: i64, digits: i64, mode: i64) -> Res<Option<Vec<String>>> {
     let (cs_, sc) = parse_dlist(current, N_MAX)?;
     let (ps_, sp) = parse_dlist(previous, N_MAX)?;
     let k = need_flag(kind)?;
@@ -213,6 +250,12 @@ pub fn contribution(current: &[String], previous: &[String], kind: i64, digits: 
 
 /// 時系列の表（期|値）の前期比・増減率。結果は 期|値|lag 期前|比率|増減率 の行
 pub fn series_change(table: &[Vec<String>], lag: i64, digits: i64, mode: i64) -> Res<Vec<Vec<String>>> {
+    series_change_body(table, lag, digits, mode)
+        .map_err(|e| e.look(crate::ratio::error_codes::LOOK_RATE_SERIES_CHANGE, &[&table, &lag, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn series_change_body(table: &[Vec<String>], lag: i64, digits: i64, mode: i64) -> Res<Vec<Vec<String>>> {
     need_rows(table.len(), N_MAX)?;
     if !(1..=1200).contains(&lag) {
         return Err(invalid("期数は 1〜1200 です").with_code(ec::BAD_LAG));

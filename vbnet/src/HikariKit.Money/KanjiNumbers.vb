@@ -26,42 +26,58 @@ Namespace MileageTechno.HikariKit.Money
 
         ''' <summary>漢数字。0 は「零」</summary>
         Public Shared Function ToKanji(n As Long) As String
-            Return Build(n, False)
+            Try
+                Return Build(n, False)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MoneyErrorCodes.LookKanjiNumbersToKanji, New Object() {n})
+                Throw
+            End Try
         End Function
 
         ''' <summary>大字（壱 弐 参 拾）。0 は「零」</summary>
         Public Shared Function ToDaiji(n As Long) As String
-            Return Build(n, True)
+            Try
+                Return Build(n, True)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MoneyErrorCodes.LookKanjiNumbersToDaiji, New Object() {n})
+                Throw
+            End Try
         End Function
 
         ''' <summary>領収書の金額欄の書き方: 金壱万弐千参百四拾五円也（1 以上）</summary>
         Public Shared Function ReceiptAmount(n As Long) As String
-            If n <= 0 OrElse n >= Max Then
-                Throw New HikariKitMoneyException("金額が範囲外です（1 以上 1 京未満）: " & n.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.ReceiptAmountOutOfRange)
-            End If
-            Return "金" & ToDaiji(n) & "円也"
+            Try
+                If n <= 0 OrElse n >= Max Then
+                    Throw New HikariKitMoneyException("金額が範囲外です（1 以上 1 京未満）", MoneyErrorCodes.ReceiptAmountOutOfRange)
+                End If
+                Return "金" & ToDaiji(n) & "円也"
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MoneyErrorCodes.LookKanjiNumbersReceiptAmount, New Object() {n})
+                Throw
+            End Try
         End Function
 
         ''' <summary>3 桁区切り（-1234567 → -1,234,567）</summary>
         Public Shared Function WithCommas(n As Long) As String
-            If n = Long.MinValue Then
-                Throw New HikariKitMoneyException("範囲外です", ComErrorCodes.Int64Min)
-            End If
-            Dim s As String = (If(n < 0, -n, n)).ToString(CultureInfo.InvariantCulture)
-            Dim sb As New StringBuilder()
-            Dim first As Integer = If(s.Length Mod 3 = 0, 3, s.Length Mod 3)
-            sb.Append(s, 0, first)
-            Dim i As Integer = first
-            Do While i < s.Length
-                sb.Append(","c).Append(s, i, 3)
-                i += 3
-            Loop
-            Return If(n < 0, "-", "") & sb.ToString()
+            Try
+                If n = Long.MinValue Then
+                    Throw New HikariKitMoneyException("範囲外です", ComErrorCodes.Int64Min)
+                End If
+                Dim s As String = (If(n < 0, -n, n)).ToString(CultureInfo.InvariantCulture)
+                Dim sb As New StringBuilder()
+                Dim first As Integer = If(s.Length Mod 3 = 0, 3, s.Length Mod 3)
+                sb.Append(s, 0, first)
+                Dim i As Integer = first
+                Do While i < s.Length
+                    sb.Append(","c).Append(s, i, 3)
+                    i += 3
+                Loop
+                Return If(n < 0, "-", "") & sb.ToString()
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MoneyErrorCodes.LookKanjiNumbersWithCommas, New Object() {n})
+                Throw
+            End Try
         End Function
 
         Private Shared Function Build(n As Long, daiji As Boolean) As String
             If n < 0 OrElse n >= Max Then
-                Throw New HikariKitMoneyException("範囲外です（0 以上 1 京未満）: " & n.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.KanjiOutOfRange)
+                Throw New HikariKitMoneyException("範囲外です（0 以上 1 京未満）", MoneyErrorCodes.KanjiOutOfRange)
             End If
             If n = 0 Then
                 Return "零"

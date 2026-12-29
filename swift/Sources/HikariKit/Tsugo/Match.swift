@@ -196,7 +196,7 @@ public enum Match {
     }
 
     /// left・right（文字列の表）を spec に従って突き合わせる。spec が不正、列の番号が表の幅を超えるときは HikariKitTsugoError。
-    public static func reconcile(_ left: [[String]], _ right: [[String]], _ spec: String) throws -> [MatchRow] {
+    public static func reconcile(_ left: [[String]], _ right: [[String]], _ spec: String) throws -> [MatchRow] { do {
         let sp = try parseSpec(spec)
         for side in 0..<2 {
             let tbl = side == 0 ? left : right
@@ -270,10 +270,13 @@ public enum Match {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, TsugoErrorCodes.LOOK_MATCH_RECONCILE, [left, right, spec])
+        }
     }
 
     /// 結果を数えて `MATCH 件数|DIFF 件数|LEFT 件数|RIGHT 件数|BAD 件数` にする。知らない状態があるときは HikariKitTsugoError。
-    public static func summary(_ result: [MatchRow]) throws -> String {
+    public static func summary(_ result: [MatchRow]) throws -> String { do {
         var counts = [Int](repeating: 0, count: statuses.count)
         for r in result {
             guard let i = statuses.firstIndex(where: { eq($0, r.status) }) else {
@@ -282,5 +285,8 @@ public enum Match {
             counts[i] += 1
         }
         return zip(statuses, counts).map { "\($0) \($1)" }.joined(separator: "|")
+        } catch let lookError {
+            throw lookAt(lookError, TsugoErrorCodes.LOOK_MATCH_SUMMARY, [result])
+        }
     }
 }

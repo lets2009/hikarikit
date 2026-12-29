@@ -4,6 +4,7 @@ import '../bizcore/errors.dart';
 import '../migrate/migrate_core.dart';
 import 'error_codes.dart';
 import '../com_error_codes.dart';
+import '../com_error_detail.dart';
 
 const Map<int, String> _reasonsMap = {
   1: '旧コードが空です',
@@ -147,6 +148,15 @@ List<String> _sortedStrs(Iterable<String> xs) => xs.toList()..sort(cmpStr);
 abstract final class CodemapMap {
   /// 変換表のキーのゆれをそろえる
   static String normalizeKey(String code, int fold) {
+    try {
+      return _origNormalizeKey(code, fold);
+    } catch (lookErr) {
+      lookAt(lookErr, CodemapErrorLook.mapNormalizeKey, [null, fold]);
+      rethrow;
+    }
+  }
+
+  static String _origNormalizeKey(String code, int fold) {
     if (fold < 0 || fold > 7) throw invalid(null, '不正な値です', ComErrorCodes.badEnum);
     return foldKey(code, fold);
   }
@@ -155,12 +165,30 @@ abstract final class CodemapMap {
 
   /// 旧コードを新コードに変える（見つからないときの扱いを選ぶ）
   static String apply(String code, List<List<String>> mp, String options) {
+    try {
+      return _origApply(code, mp, options);
+    } catch (lookErr) {
+      lookAt(lookErr, CodemapErrorLook.mapApply, [code, mp, options]);
+      rethrow;
+    }
+  }
+
+  static String _origApply(String code, List<List<String>> mp, String options) {
     final o = _mapOptsOf(options, _applyOpts);
     return _lookup(code, _index(_loadMap(mp, o.header), o.fold), o);
   }
 
   /// コードの一覧をまとめて変える
   static List<String> applyAll(List<String> codes, List<List<String>> mp, String options) {
+    try {
+      return _origApplyAll(codes, mp, options);
+    } catch (lookErr) {
+      lookAt(lookErr, CodemapErrorLook.mapApplyAll, [null, mp, options]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origApplyAll(List<String> codes, List<List<String>> mp, String options) {
     final o = _mapOptsOf(options, _applyOpts);
     if (codes.length > maxList) throw rangeError('範囲の外です', CodemapErrorCodes.listTooLong);
     final idx = _index(_loadMap(mp, o.header), o.fold);
@@ -178,6 +206,15 @@ abstract final class CodemapMap {
 
   /// 表の 1 列のコードを変える
   static List<List<String>> applyColumn(List<List<String>> table, int col, List<List<String>> mp, String options) {
+    try {
+      return _origApplyColumn(table, col, mp, options);
+    } catch (lookErr) {
+      lookAt(lookErr, CodemapErrorLook.mapApplyColumn, [null, col, mp, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origApplyColumn(List<List<String>> table, int col, List<List<String>> mp, String options) {
     final o = _mapOptsOf(options, _applyOpts);
     needCol(col);
     // 変換表には header を付けない（header オプションはデータ表の見出し行）
@@ -206,6 +243,15 @@ abstract final class CodemapMap {
 
   /// 変換表の誤りを調べる（空・重複・1 対多・旧=新・循環・連鎖）
   static List<List<String>> check(List<List<String>> mp, String options) {
+    try {
+      return _origCheck(mp, options);
+    } catch (lookErr) {
+      lookAt(lookErr, CodemapErrorLook.mapCheck, [mp, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origCheck(List<List<String>> mp, String options) {
     final o = _mapOptsOf(options, const ['fold', 'header']);
     final ent = _loadMap(mp, o.header);
     final fold = o.fold;
@@ -256,6 +302,15 @@ abstract final class CodemapMap {
 
   /// 変換表の循環を見つける
   static List<List<String>> findCycles(List<List<String>> mp, String options) {
+    try {
+      return _origFindCycles(mp, options);
+    } catch (lookErr) {
+      lookAt(lookErr, CodemapErrorLook.mapFindCycles, [mp, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origFindCycles(List<List<String>> mp, String options) {
     final o = _mapOptsOf(options, const ['fold', 'header']);
     final edges = _graph(_loadMap(mp, o.header), o.fold);
     final (comp, sizes) = _scc(edges);
@@ -275,6 +330,15 @@ abstract final class CodemapMap {
 
   /// 多対 1（別の旧コードが同じ新コードになる）を見つける
   static List<List<String>> manyToOne(List<List<String>> mp, String options) {
+    try {
+      return _origManyToOne(mp, options);
+    } catch (lookErr) {
+      lookAt(lookErr, CodemapErrorLook.mapManyToOne, [mp, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origManyToOne(List<List<String>> mp, String options) {
     final o = _mapOptsOf(options, const ['fold', 'header']);
     final byNew = <String, Set<String>>{};
     for (final (_, old, nw) in _loadMap(mp, o.header)) {
@@ -289,6 +353,15 @@ abstract final class CodemapMap {
 
   /// 1 対多（同じ旧コードに別の新コードがある）を見つける
   static List<List<String>> oneToMany(List<List<String>> mp, String options) {
+    try {
+      return _origOneToMany(mp, options);
+    } catch (lookErr) {
+      lookAt(lookErr, CodemapErrorLook.mapOneToMany, [mp, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origOneToMany(List<List<String>> mp, String options) {
     final o = _mapOptsOf(options, const ['fold', 'header']);
     final byOld = <String, Set<String>>{};
     for (final (_, old, nw) in _loadMap(mp, o.header)) {
@@ -303,6 +376,15 @@ abstract final class CodemapMap {
 
   /// 新から旧への表にひっくり返す
   static List<List<String>> invert(List<List<String>> mp, String options) {
+    try {
+      return _origInvert(mp, options);
+    } catch (lookErr) {
+      lookAt(lookErr, CodemapErrorLook.mapInvert, [mp, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origInvert(List<List<String>> mp, String options) {
     final o = _mapOptsOf(options, const ['dup', 'header']);
     final order = <String>[];
     final olds = <String, List<String>>{};
@@ -324,6 +406,15 @@ abstract final class CodemapMap {
 
   /// 変換表に無いコード（抜け）を探す
   static List<String> unmapped(List<String> codes, List<List<String>> mp, String options) {
+    try {
+      return _origUnmapped(codes, mp, options);
+    } catch (lookErr) {
+      lookAt(lookErr, CodemapErrorLook.mapUnmapped, [null, mp, options]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origUnmapped(List<String> codes, List<List<String>> mp, String options) {
     final o = _mapOptsOf(options, const ['fold', 'header']);
     if (codes.length > maxList) throw rangeError('範囲の外です', CodemapErrorCodes.listTooLong);
     final keys = {for (final (_, old, _) in _loadMap(mp, o.header)) foldKey(old, o.fold)};
@@ -341,6 +432,15 @@ abstract final class CodemapMap {
 
   /// 使われていない旧コードを探す
   static List<String> unused(List<String> codes, List<List<String>> mp, String options) {
+    try {
+      return _origUnused(codes, mp, options);
+    } catch (lookErr) {
+      lookAt(lookErr, CodemapErrorLook.mapUnused, [null, mp, options]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origUnused(List<String> codes, List<List<String>> mp, String options) {
     final o = _mapOptsOf(options, const ['fold', 'header']);
     if (codes.length > maxList) throw rangeError('範囲の外です', CodemapErrorCodes.listTooLong);
     final used = {for (final c in codes) foldKey(c, o.fold)};
@@ -358,6 +458,15 @@ abstract final class CodemapMap {
 
   /// 2 つの変換表をつなぐ（旧→中間→新）
   static List<List<String>> compose(List<List<String>> a, List<List<String>> b, String options) {
+    try {
+      return _origCompose(a, b, options);
+    } catch (lookErr) {
+      lookAt(lookErr, CodemapErrorLook.mapCompose, [a, b, options]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origCompose(List<List<String>> a, List<List<String>> b, String options) {
     final o = _mapOptsOf(options, const ['unmatched', 'dup', 'fold']);
     final idx = _index(_loadMap(b, 0, 'b'), o.fold);
     final out = <List<String>>[];

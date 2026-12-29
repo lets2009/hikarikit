@@ -3,6 +3,7 @@ import '../com_error_codes.dart';
 import '../dates/error_codes.dart';
 import '../dates_calc/error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 日付の読み書き：いろいろな書き方の日付・年月を読む／Excel の表示形式の記号で書く／期間・年月を文字にする。
 ///
@@ -490,20 +491,65 @@ abstract final class DateText {
 
   // ---------------------------------------------------------------- 公開
   /// 西暦・和暦・漢数字・曜日つきの日付を読んで [Ymd] にする。
-  static Ymd parseDate(String text) => DatesCore.dateOf(_parseDateOrd(text));
+  static Ymd parseDate(String text) {
+    try {
+      return _origParseDate(text);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTextErrorLook.textParseDate, [text]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origParseDate(String text) => DatesCore.dateOf(_parseDateOrd(text));
 
   /// Excel の表示形式の日付の記号（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd "…"）で書く。
-  static String formatDate(Ymd date, String pattern) => _formatDateOrd(DatesCore.ordOf(date), pattern);
+  static String formatDate(Ymd date, String pattern) {
+    try {
+      return _origFormatDate(date, pattern);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTextErrorLook.textFormatDate, [lookDate(date)]);
+      rethrow;
+    }
+  }
+
+  static String _origFormatDate(Ymd date, String pattern) => _formatDateOrd(DatesCore.ordOf(date), pattern);
 
   /// 期間を文字にする。[from] が後なら INVALID。
-  static String formatRange(Ymd from, Ymd to, [int style = 0]) =>
+  static String formatRange(Ymd from, Ymd to, [int style = 0]) {
+    try {
+      return _origFormatRange(from, to, style);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTextErrorLook.textFormatRange, [lookDate(from), lookDate(to), style]);
+      rethrow;
+    }
+  }
+
+  static String _origFormatRange(Ymd from, Ymd to, [int style = 0]) =>
       _formatRangeOrd(DatesCore.ordOf(from), DatesCore.ordOf(to), style);
 
   /// 年月を読んで `YYYY-MM` にする。
-  static String parseYearMonth(String text) => _parseYearMonthText(text);
+  static String parseYearMonth(String text) {
+    try {
+      return _origParseYearMonth(text);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTextErrorLook.textParseYearMonth, [text]);
+      rethrow;
+    }
+  }
+
+  static String _origParseYearMonth(String text) => _parseYearMonthText(text);
 
   /// `YYYY-MM` を文字にする（元号をまたぐ月は月末の日の元号）。
   static String formatYearMonth(String ym, [int style = 0]) {
+    try {
+      return _origFormatYearMonth(ym, style);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesTextErrorLook.textFormatYearMonth, [ym, style]);
+      rethrow;
+    }
+  }
+
+  static String _origFormatYearMonth(String ym, [int style = 0]) {
     final (y, m) = DatesCore.parseYm(ym);
     if (style == 0) return '$y年$m月';
     if (style < 1 || style > 3) throw DatesCore.invalid('不正な値です', ComErrorCodes.badEnum);

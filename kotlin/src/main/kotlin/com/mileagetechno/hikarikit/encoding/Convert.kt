@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.encoding
 
+import com.mileagetechno.hikarikit.ComErrorDetail
+
 /** 外字の置き換え表の適用。 */
 object Convert {
     /**
@@ -8,6 +10,14 @@ object Convert {
      */
     @JvmStatic
     fun applyReplaceTable(s: String, replaceMap: String): String {
+        try {
+            return applyReplaceTableImpl(s, replaceMap)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_CONVERT_APPLY_REPLACE_TABLE, arrayOf<Any?>(s, replaceMap))
+        }
+    }
+
+    private fun applyReplaceTableImpl(s: String, replaceMap: String): String {
         val mp = ReplaceMap.parse(replaceMap)
         val sb = StringBuilder(s.length)
         for (cp in codePointsOf(s)) {

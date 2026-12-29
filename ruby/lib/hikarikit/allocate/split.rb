@@ -51,6 +51,9 @@ module HikariKit
         Util.check_longs(weights)
         Util.need_items(weights)
         by_ratio_core(total, weights, remainder)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_SPLIT_BY_RATIO, [total, weights, remainder])
+        raise
       end
 
       # total を n 等分する。remainder: 0 先頭から 1 円ずつ・1 最後から 1 円ずつ・2 先頭にまとめる・3 最後にまとめる
@@ -71,6 +74,9 @@ module HikariKit
         else out[-1] += r
         end
         total.negative? ? out.map(&:-@) : out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_SPLIT_EQUAL, [total, n, remainder])
+        raise
       end
 
       # 明細ごとの値引き額（行ごと）を返す。どの行も 0 以上・行の金額以下で、合計は discount に一致する
@@ -97,6 +103,9 @@ module HikariKit
 
         sh = discount_shares_core(amounts.dup, discount, remainder)
         amounts.zip(sh).map { |a, s| a - s }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_SPLIT_DISCOUNT, [amounts, discount, remainder])
+        raise
       end
 
       # 税抜の合計に 1 回だけ消費税を計算し、その税を明細の税抜金額の比で配る。行は [税抜, 消費税, 税込]（文字列）
@@ -112,6 +121,9 @@ module HikariKit
         tax = HikariKit::Money::Tax.tax_of_net(total, rate, HikariKit::Money::Rounding.of_code(rounding))
         sh = total.positive? ? by_ratio_core(tax, nets, remainder) : [0] * nets.length
         nets.zip(sh).map { |n, t| [n.to_s, t.to_s, (n + t).to_s] }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_SPLIT_TAX_TO_LINES, [nets, rate, rounding, remainder])
+        raise
       end
 
       def discount_shares_core(amounts, disc, mode)

@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Text;
 
@@ -20,48 +21,76 @@ namespace MileageTechno.HikariKit.Money
         /// <summary>漢数字。0 は「零」</summary>
         public static string ToKanji(long n)
         {
-            return Build(n, false);
+            try
+            {
+                return Build(n, false);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MoneyErrorCodes.LookKanjiNumbersToKanji, new object[] { n }))
+            {
+                throw;
+            }
         }
 
         /// <summary>大字（壱 弐 参 拾）。0 は「零」</summary>
         public static string ToDaiji(long n)
         {
-            return Build(n, true);
+            try
+            {
+                return Build(n, true);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MoneyErrorCodes.LookKanjiNumbersToDaiji, new object[] { n }))
+            {
+                throw;
+            }
         }
 
         /// <summary>領収書の金額欄の書き方: 金壱万弐千参百四拾五円也（1 以上）</summary>
         public static string ReceiptAmount(long n)
         {
-            if (n <= 0 || n >= Max)
+            try
             {
-                throw new HikariKitMoneyException("金額が範囲外です（1 以上 1 京未満）: " + n.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.ReceiptAmountOutOfRange);
+                if (n <= 0 || n >= Max)
+                {
+                    throw new HikariKitMoneyException("金額が範囲外です（1 以上 1 京未満）", MoneyErrorCodes.ReceiptAmountOutOfRange);
+                }
+                return "金" + ToDaiji(n) + "円也";
             }
-            return "金" + ToDaiji(n) + "円也";
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MoneyErrorCodes.LookKanjiNumbersReceiptAmount, new object[] { n }))
+            {
+                throw;
+            }
         }
 
         /// <summary>3 桁区切り（-1234567 → -1,234,567）</summary>
         public static string WithCommas(long n)
         {
-            if (n == long.MinValue)
+            try
             {
-                throw new HikariKitMoneyException("範囲外です", ComErrorCodes.Int64Min);
+                if (n == long.MinValue)
+                {
+                    throw new HikariKitMoneyException("範囲外です", ComErrorCodes.Int64Min);
+                }
+                string s = (n < 0 ? -n : n).ToString(CultureInfo.InvariantCulture);
+                var sb = new StringBuilder();
+                int first = s.Length % 3 == 0 ? 3 : s.Length % 3;
+                sb.Append(s, 0, first);
+                for (int i = first; i < s.Length; i += 3)
+                {
+                    sb.Append(',').Append(s, i, 3);
+                }
+                return (n < 0 ? "-" : "") + sb.ToString();
             }
-            string s = (n < 0 ? -n : n).ToString(CultureInfo.InvariantCulture);
-            var sb = new StringBuilder();
-            int first = s.Length % 3 == 0 ? 3 : s.Length % 3;
-            sb.Append(s, 0, first);
-            for (int i = first; i < s.Length; i += 3)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, MoneyErrorCodes.LookKanjiNumbersWithCommas, new object[] { n }))
             {
-                sb.Append(',').Append(s, i, 3);
+                throw;
             }
-            return (n < 0 ? "-" : "") + sb.ToString();
         }
 
         private static string Build(long n, bool daiji)
         {
             if (n < 0 || n >= Max)
             {
-                throw new HikariKitMoneyException("範囲外です（0 以上 1 京未満）: " + n.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.KanjiOutOfRange);
+                throw new HikariKitMoneyException("範囲外です（0 以上 1 京未満）", MoneyErrorCodes.KanjiOutOfRange);
             }
             if (n == 0)
             {

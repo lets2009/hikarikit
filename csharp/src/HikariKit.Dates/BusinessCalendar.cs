@@ -95,16 +95,24 @@ namespace MileageTechno.HikariKit.Dates
         /// <summary>営業日なら true。祝日を見る設定で範囲外の年は <see cref="HikariKitDateException"/>（Range）</summary>
         public bool IsBusinessDay(DateTime date)
         {
-            date = date.Date;
-            DayOfWeek w = date.DayOfWeek;
-            int m = date.Month;
-            int d = date.Day;
-            if ((OffDays & OffDays.Saturday) != 0 && w == DayOfWeek.Saturday) return false;
-            if ((OffDays & OffDays.Sunday) != 0 && w == DayOfWeek.Sunday) return false;
-            if ((OffDays & OffDays.YearEnd) != 0 && ((m == 12 && d >= 29) || (m == 1 && d <= 3))) return false;
-            if ((OffDays & OffDays.BankYearEnd) != 0 && ((m == 12 && d == 31) || (m == 1 && d <= 3))) return false;
-            if ((OffDays & OffDays.Holiday) != 0 && Holidays.IsHoliday(date)) return false;
-            return !_closedDays.Contains(date);
+            var lookDate = date;
+            try
+            {
+                date = date.Date;
+                DayOfWeek w = date.DayOfWeek;
+                int m = date.Month;
+                int d = date.Day;
+                if ((OffDays & OffDays.Saturday) != 0 && w == DayOfWeek.Saturday) return false;
+                if ((OffDays & OffDays.Sunday) != 0 && w == DayOfWeek.Sunday) return false;
+                if ((OffDays & OffDays.YearEnd) != 0 && ((m == 12 && d >= 29) || (m == 1 && d <= 3))) return false;
+                if ((OffDays & OffDays.BankYearEnd) != 0 && ((m == 12 && d == 31) || (m == 1 && d <= 3))) return false;
+                if ((OffDays & OffDays.Holiday) != 0 && Holidays.IsHoliday(date)) return false;
+                return !_closedDays.Contains(date);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesErrorCodes.LookBusinessCalendarIsBusinessDay, new object[] { lookDate }))
+            {
+                throw;
+            }
         }
 
         private DateTime Step(DateTime d, int step)
@@ -127,92 +135,122 @@ namespace MileageTechno.HikariKit.Dates
         /// <summary>n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）</summary>
         public DateTime AddBusinessDays(DateTime date, int n)
         {
-            DateTime d = date.Date;
-            int step = n >= 0 ? 1 : -1;
-            long count = Math.Abs((long)n);
-            for (long i = 0; i < count; i++)
+            try
             {
-                d = Step(d, step);
+                DateTime d = date.Date;
+                int step = n >= 0 ? 1 : -1;
+                long count = Math.Abs((long)n);
+                for (long i = 0; i < count; i++)
+                {
+                    d = Step(d, step);
+                }
+                return d;
             }
-            return d;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesErrorCodes.LookBusinessCalendarAddBusinessDays, new object[] { date, n }))
+            {
+                throw;
+            }
         }
 
         /// <summary>休みの日を営業日に寄せる。営業日ならそのまま</summary>
         public DateTime AdjustDate(DateTime date, Adjust mode)
         {
-            date = date.Date;
-            if (mode < Adjust.None || mode > Adjust.ModifiedPreceding)
+            var lookDate = date;
+            try
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "寄せ方が不正です: " + (int)mode, ComErrorCodes.BadEnum);
-            }
-            if (mode == Adjust.None || IsBusinessDay(date))
-            {
-                return date;
-            }
-            switch (mode)
-            {
-                case Adjust.Following:
-                    return Step(date, 1);
-                case Adjust.Preceding:
-                    return Step(date, -1);
-                case Adjust.ModifiedFollowing:
+                date = date.Date;
+                if (mode < Adjust.None || mode > Adjust.ModifiedPreceding)
                 {
-                    DateTime f = Step(date, 1);
-                    return f.Month == date.Month ? f : Step(date, -1);
+                    throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "寄せ方が不正です: " + (int)mode, ComErrorCodes.BadEnum);
                 }
-                default: // ModifiedPreceding
+                if (mode == Adjust.None || IsBusinessDay(date))
                 {
-                    DateTime p = Step(date, -1);
-                    return p.Month == date.Month ? p : Step(date, 1);
+                    return date;
                 }
+                switch (mode)
+                {
+                    case Adjust.Following:
+                        return Step(date, 1);
+                    case Adjust.Preceding:
+                        return Step(date, -1);
+                    case Adjust.ModifiedFollowing:
+                    {
+                        DateTime f = Step(date, 1);
+                        return f.Month == date.Month ? f : Step(date, -1);
+                    }
+                    default: // ModifiedPreceding
+                    {
+                        DateTime p = Step(date, -1);
+                        return p.Month == date.Month ? p : Step(date, 1);
+                    }
+                }
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesErrorCodes.LookBusinessCalendarAdjust, new object[] { lookDate, mode }))
+            {
+                throw;
             }
         }
 
         /// <summary>from〜to（両端を含む）の営業日数。from が後なら負（Excel の NETWORKDAYS と同じ）</summary>
         public long CountBusinessDays(DateTime from, DateTime to)
         {
-            DateTime a = from.Date, b = to.Date;
-            int sign = 1;
-            if (a > b)
+            try
             {
-                DateTime t = a;
-                a = b;
-                b = t;
-                sign = -1;
+                DateTime a = from.Date, b = to.Date;
+                int sign = 1;
+                if (a > b)
+                {
+                    DateTime t = a;
+                    a = b;
+                    b = t;
+                    sign = -1;
+                }
+                long c = 0;
+                for (DateTime d = a; ; d = d.AddDays(1))
+                {
+                    if (IsBusinessDay(d)) c++;
+                    if (d == b) break;
+                }
+                return c * sign;
             }
-            long c = 0;
-            for (DateTime d = a; ; d = d.AddDays(1))
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesErrorCodes.LookBusinessCalendarCountBusinessDays, new object[] { from, to }))
             {
-                if (IsBusinessDay(d)) c++;
-                if (d == b) break;
+                throw;
             }
-            return c * sign;
         }
 
         /// <summary>締め日・支払日の計算（例: 20日締め翌月10日払い）</summary>
         /// <param name="date">取引日（納品日・請求日など）</param>
-        /// <param name="closingDay">締め日。0 なら月末。月の日数より大きければ月末</param>
+        /// <param name="closingDay">締め日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）</param>
         /// <param name="monthsAfter">締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）</param>
-        /// <param name="payDay">支払日。0 なら月末。月の日数より大きければ月末</param>
+        /// <param name="payDay">支払日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）</param>
         /// <param name="mode">支払日が休みのときの寄せ方</param>
         public DateTime PaymentDate(DateTime date, int closingDay, int monthsAfter, int payDay, Adjust mode)
         {
-            date = date.Date;
-            if (closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120)
+            var lookDate = date;
+            try
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "締め日・支払日の指定が不正です", DatesErrorCodes.BadPaymentTerms);
+                date = date.Date;
+                if (closingDay < 0 || (closingDay > 31 && closingDay != 99) || payDay < 0 || (payDay > 31 && payDay != 99) || monthsAfter < 0 || monthsAfter > 120)
+                {
+                    throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "締め日・支払日の指定が不正です", DatesErrorCodes.BadPaymentTerms);
+                }
+                int dim = DateTime.DaysInMonth(date.Year, date.Month);
+                int close = (closingDay == 0 || closingDay > dim) ? dim : closingDay;
+                int idx = date.Year * 12 + (date.Month - 1) + monthsAfter + (date.Day > close ? 1 : 0);
+                int y = idx / 12, m = idx % 12 + 1;
+                if (y > 9999)
+                {
+                    throw new HikariKitDateException(HikariKitDateErrorKind.Range, "日付が範囲外になりました", DatesErrorCodes.DateOutOfRange);
+                }
+                dim = DateTime.DaysInMonth(y, m);
+                int pd = (payDay == 0 || payDay > dim) ? dim : payDay;
+                return AdjustDate(new DateTime(y, m, pd), mode);
             }
-            int dim = DateTime.DaysInMonth(date.Year, date.Month);
-            int close = (closingDay == 0 || closingDay > dim) ? dim : closingDay;
-            int idx = date.Year * 12 + (date.Month - 1) + monthsAfter + (date.Day > close ? 1 : 0);
-            int y = idx / 12, m = idx % 12 + 1;
-            if (y > 9999)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesErrorCodes.LookBusinessCalendarPaymentDate, new object[] { lookDate, closingDay, monthsAfter, payDay, mode }))
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "日付が範囲外になりました", DatesErrorCodes.DateOutOfRange);
+                throw;
             }
-            dim = DateTime.DaysInMonth(y, m);
-            int pd = (payDay == 0 || payDay > dim) ? dim : payDay;
-            return AdjustDate(new DateTime(y, m, pd), mode);
         }
     
         /// <summary>
@@ -221,27 +259,34 @@ namespace MileageTechno.HikariKit.Dates
         /// </summary>
         public DateTime NthBusinessDayOfMonth(int year, int month, int n)
         {
-            if (n == 0 || month < 1 || month > 12)
+            try
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "n または月が不正です", DatesErrorCodes.BadNthOrMonth);
-            }
-            if (year < 1 || year > 9999)
-            {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "年は 1〜9999 だけ扱えます: " + year, DatesErrorCodes.YearOutOfRange);
-            }
-            int dim = DateTime.DaysInMonth(year, month);
-            int count = 0;
-            long target = Math.Abs((long)n);
-            for (int i = 1; i <= dim; i++)
-            {
-                var d = new DateTime(year, month, n > 0 ? i : dim + 1 - i);
-                if (IsBusinessDay(d) && ++count == target)
+                if (n == 0 || month < 1 || month > 12)
                 {
-                    return d;
+                    throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "n または月が不正です", DatesErrorCodes.BadNthOrMonth);
                 }
+                if (year < 1 || year > 9999)
+                {
+                    throw new HikariKitDateException(HikariKitDateErrorKind.Range, "年は 1〜9999 だけ扱えます", DatesErrorCodes.YearOutOfRange);
+                }
+                int dim = DateTime.DaysInMonth(year, month);
+                int count = 0;
+                long target = Math.Abs((long)n);
+                for (int i = 1; i <= dim; i++)
+                {
+                    var d = new DateTime(year, month, n > 0 ? i : dim + 1 - i);
+                    if (IsBusinessDay(d) && ++count == target)
+                    {
+                        return d;
+                    }
+                }
+                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid,
+                    year + "年" + month + "月の営業日は " + count + " 日しかありません", DatesErrorCodes.NotEnoughBusinessDays);
             }
-            throw new HikariKitDateException(HikariKitDateErrorKind.Invalid,
-                year + "年" + month + "月の営業日は " + count + " 日しかありません", DatesErrorCodes.NotEnoughBusinessDays);
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesErrorCodes.LookBusinessCalendarNthBusinessDayOfMonth, new object[] { year, month, n }))
+            {
+                throw;
+            }
         }
 
         /// <summary>その月の最初の営業日</summary>

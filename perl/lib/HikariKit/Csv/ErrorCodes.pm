@@ -45,4 +45,35 @@ use constant ROW_BEYOND_LIMIT => 'HK-CSV-0013';
 # 範囲の書き方が不正です
 use constant BAD_RANGE => 'HK-CSV-0014';
 
+
+# エラーの文に足す引数の指定（内部用。HikariKit::ComErrorDetail に渡す）
+use constant LOOK_LINE_QUOTE_FIELD => 'input,delim=,mode=|HK-COM-0001=1.2';
+use constant LOOK_LINE_QUOTE_FIELD_T => 'sii';
+use constant LOOK_LINE_PARSE_RECORD => 'text,delim=|HK-COM-0001=1 HK-CSV-0001=0 HK-CSV-0004=0';
+use constant LOOK_LINE_PARSE_RECORD_T => 'si';
+use constant LOOK_LINE_FORMAT_RECORD => 'fields,delim=,mode=|HK-COM-0001=1.2 HK-CSV-0005=0';
+use constant LOOK_LINE_FORMAT_RECORD_T => 'aii';
+use constant LOOK_SHEET_PARSE => 'text,delim=,bom=|HK-COM-0001=1';
+use constant LOOK_SHEET_PARSE_T => 'sib';
+use constant LOOK_SHEET_FORMAT => 'table,delim=,newline=,mode=,flags=|HK-COM-0001=1.2.3 HK-CSV-0006=4';
+use constant LOOK_SHEET_FORMAT_T => 'aiiii';
+use constant LOOK_SHEET_RECORD_COUNT => 'text,delim=|HK-COM-0001=1 HK-CSV-0002=0';
+use constant LOOK_SHEET_RECORD_COUNT_T => 'si';
+use constant LOOK_SHEET_COLUMN_COUNTS => 'text,delim=|HK-COM-0001=1';
+use constant LOOK_SHEET_COLUMN_COUNTS_T => 'si';
+use constant LOOK_SHEET_CHECK_COLUMNS => 'text,delim=,expected|HK-COM-0001=1 HK-COM-0005=2 HK-CSV-0007=2';
+use constant LOOK_SHEET_CHECK_COLUMNS_T => 'sii';
+use constant LOOK_SHEET_GET_CELL => 'text,delim=,row,col|HK-COM-0001=1 HK-COM-0005=2.3 HK-CSV-0008=2.3';
+use constant LOOK_SHEET_GET_CELL_T => 'siii';
+use constant LOOK_CELL_COLUMN_TO_NUMBER => 'name|HK-CSV-0009=0 HK-CSV-0010=0';
+use constant LOOK_CELL_COLUMN_TO_NUMBER_T => 's';
+use constant LOOK_CELL_NUMBER_TO_COLUMN => 'n|HK-COM-0005=0 HK-CSV-0009=0 HK-CSV-0011=0';
+use constant LOOK_CELL_NUMBER_TO_COLUMN_T => 'i';
+use constant LOOK_CELL_PARSE_REF => 'ref|HK-CSV-0010=0 HK-CSV-0012=0';
+use constant LOOK_CELL_PARSE_REF_T => 's';
+use constant LOOK_CELL_FORMAT_REF => 'col,row,absolute=|HK-COM-0001=2 HK-COM-0005=0.1 HK-CSV-0009=0 HK-CSV-0011=0 HK-CSV-0012=1 HK-CSV-0013=1';
+use constant LOOK_CELL_FORMAT_REF_T => 'iii';
+use constant LOOK_CELL_PARSE_RANGE => 'range|HK-CSV-0010=0 HK-CSV-0012=0 HK-CSV-0014=0';
+use constant LOOK_CELL_PARSE_RANGE_T => 's';
+
 1;

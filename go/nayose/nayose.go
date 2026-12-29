@@ -354,6 +354,15 @@ func normalizeRunes(cps []rune, flags int) []rune {
 // NormalizeText は汎用のそろえ。順番は Compat → Width → Kanji → Hyphen → KanaLoose → Symbol → Space → Case。
 // flags が 0〜255 でないときは KindInvalid。
 func NormalizeText(s string, flags int) (string, error) {
+	r0, err := normalizeTextRaw(s, flags)
+	if err != nil {
+		err = comcodes.Look(err, lookNayoseNormalizeText, s, flags)
+	}
+	return r0, err
+}
+
+// normalizeTextRaw は NormalizeText の本体（エラーの文に「見る引数」を付ける前）。
+func normalizeTextRaw(s string, flags int) (string, error) {
 	if err := checkFlags(flags); err != nil {
 		return "", err
 	}
@@ -436,6 +445,15 @@ func CompanyPartsOf(s string) CompanyParts {
 // corpMode は 0 そのまま、1 取り除く、2 統一表記（種類ごとの正式名）。
 // flags・corpMode が範囲外のときは KindInvalid。
 func NormalizeCompany(s string, flags, corpMode int) (string, error) {
+	r0, err := normalizeCompanyRaw(s, flags, corpMode)
+	if err != nil {
+		err = comcodes.Look(err, lookNayoseNormalizeCompany, s, flags, corpMode)
+	}
+	return r0, err
+}
+
+// normalizeCompanyRaw は NormalizeCompany の本体（エラーの文に「見る引数」を付ける前）。
+func normalizeCompanyRaw(s string, flags, corpMode int) (string, error) {
 	if err := checkFlags(flags); err != nil {
 		return "", err
 	}
@@ -462,6 +480,15 @@ func NormalizeCompany(s string, flags, corpMode int) (string, error) {
 
 // NormalizePerson は個人の氏名のそろえ。前後の空白を取り除いてから NormalizeText と同じ処理をする。
 func NormalizePerson(s string, flags int) (string, error) {
+	r0, err := normalizePersonRaw(s, flags)
+	if err != nil {
+		err = comcodes.Look(err, lookNayoseNormalizePerson, s, flags)
+	}
+	return r0, err
+}
+
+// normalizePersonRaw は NormalizePerson の本体（エラーの文に「見る引数」を付ける前）。
+func normalizePersonRaw(s string, flags int) (string, error) {
 	if err := checkFlags(flags); err != nil {
 		return "", err
 	}
@@ -470,6 +497,15 @@ func NormalizePerson(s string, flags int) (string, error) {
 
 // NormalizeKana は読みのカナのそろえ。ひらがな→カタカナを行い、Width を必ず付けて NormalizeText と同じ処理をする。
 func NormalizeKana(s string, flags int) (string, error) {
+	r0, err := normalizeKanaRaw(s, flags)
+	if err != nil {
+		err = comcodes.Look(err, lookNayoseNormalizeKana, s, flags)
+	}
+	return r0, err
+}
+
+// normalizeKanaRaw は NormalizeKana の本体（エラーの文に「見る引数」を付ける前）。
+func normalizeKanaRaw(s string, flags int) (string, error) {
 	if err := checkFlags(flags); err != nil {
 		return "", err
 	}
@@ -675,6 +711,15 @@ func addressRules(t []rune) []rune {
 // NormalizeAddress は住所のそろえ。Compat・Width・Hyphen を必ず付けて NormalizeText と同じ処理をし、
 // 漢数字・丁目番地号・ヶ・ノ をそろえる。町字の辞書は使わない。
 func NormalizeAddress(s string, flags int) (string, error) {
+	r0, err := normalizeAddressRaw(s, flags)
+	if err != nil {
+		err = comcodes.Look(err, lookNayoseNormalizeAddress, s, flags)
+	}
+	return r0, err
+}
+
+// normalizeAddressRaw は NormalizeAddress の本体（エラーの文に「見る引数」を付ける前）。
+func normalizeAddressRaw(s string, flags int) (string, error) {
 	if err := checkFlags(flags); err != nil {
 		return "", err
 	}

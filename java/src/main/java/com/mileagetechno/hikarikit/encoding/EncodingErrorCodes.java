@@ -28,4 +28,20 @@ public final class EncodingErrorCodes {
 
     /** 変換表の書き方が不正です */
     public static final String BAD_CONVERSION_TABLE = "HK-ENC-0008";
+
+    // エラーの文に足す引数の指定（内部用。ComErrorDetail.look に渡す。公開しない）
+    static final String LOOK_CONVERT_APPLY_REPLACE_TABLE = "input,map|HK-ENC-0001=1";
+    static final String LOOK_UTF8_DECODE = "data|HK-ENC-0003=0";
+    static final String LOOK_UTF16_ENCODE = "input,endian=,bom=|HK-COM-0001=1";
+    static final String LOOK_UTF16_DECODE = "data,endian=|HK-COM-0001=1 HK-ENC-0004=0 HK-ENC-0005=0";
+    static final String LOOK_CP932_ENCODE = "input,on_error=,map|HK-COM-0001=1 HK-ENC-0001=2 HK-ENC-0006=0";
+    static final String LOOK_CP932_FIND_UNCONVERTIBLE = "input,map|HK-ENC-0001=1";
+    static final String LOOK_CP932_DECODE = "data,on_error=|HK-COM-0001=1 HK-ENC-0007=0";
+    static final String LOOK_EBCDIC_ENCODE = "input,ccsid=,on_error=|HK-COM-0001=1.2 HK-ENC-0006=0";
+    static final String LOOK_EBCDIC_DECODE = "data,ccsid=,on_error=|HK-COM-0001=1.2";
+    static final String LOOK_EBCDIC_FIND_UNCONVERTIBLE = "input,ccsid=|HK-COM-0001=1";
+    static final String LOOK_EBCDIC_IS_VALID = "data,ccsid=|HK-COM-0001=1";
+    static final String LOOK_CUSTOM_CHECK_TABLE = "table|HK-ENC-0008=0";
+    static final String LOOK_CUSTOM_ENCODE = "input,table,on_error=|HK-COM-0001=2 HK-ENC-0008=1";
+    static final String LOOK_CUSTOM_DECODE = "data,table,on_error=|HK-COM-0001=2 HK-ENC-0007=0.1 HK-ENC-0008=1";
 }

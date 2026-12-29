@@ -53,3 +53,23 @@ const (
 	// CodeCellUnreadable は「セルの値が読み取れません」。
 	CodeCellUnreadable = "HK-MIG-0025"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookValueParseBool      = "text|HK-MIG-0008=0"
+	lookValueParseNumber    = "text,mode=|HK-COM-0001=1 HK-MIG-0005=0 HK-MIG-0007=0"
+	lookValueSetScale       = "number,scale=,mode=|HK-COM-0001=2 HK-MIG-0005=0 HK-MIG-0007=0 HK-MIG-0013=1"
+	lookValueFitDecimal     = "number,precision=,scale=,mode=|HK-COM-0001=3 HK-MIG-0005=0 HK-MIG-0007=0 HK-MIG-0013=1.2"
+	lookValueFitInt         = "number,bits=,signed=|HK-COM-0001=1 HK-MIG-0005=0 HK-MIG-0006=0 HK-MIG-0007=0 HK-MIG-0016=0"
+	lookValueLength         = "text,unit=|HK-COM-0001=1 HK-MIG-0009=0"
+	lookValueFitText        = "text,max=,unit=,mode=|HK-COM-0001=2.3 HK-MIG-0013=1 HK-MIG-0014=1 HK-MIG-0017=0"
+	lookValuePad            = "text,width=,fill,side=|HK-MIG-0013=1.2.3 HK-MIG-0014=1"
+	lookValueSubstr         = "text,start=,length=|HK-MIG-0013=1.2 HK-MIG-0014=1.2"
+	lookValueSplitPart      = "text,delimiter,index=|HK-MIG-0013=1.2 HK-MIG-0014=2"
+	lookConvertValue        = "text,kind,params|HK-MIG-0005=0 HK-MIG-0006=0 HK-MIG-0007=0 HK-MIG-0018=1.2"
+	lookConvertApply        = "table,defs,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0018=1 HK-MIG-0021=1 HK-MIG-0022=1 HK-MIG-0023=1"
+	lookConvertApplyColumn  = "table,col=,kind,params,options|HK-BIZ-0005=4 HK-BIZ-0017=4 HK-BIZ-0018=4 HK-MIG-0003=1 HK-MIG-0004=1 HK-MIG-0008=4 HK-MIG-0018=2.3"
+	lookConvertErrors       = "table,defs,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0018=1 HK-MIG-0021=1 HK-MIG-0022=1 HK-MIG-0023=0.1"
+	lookConvertCheckDefs    = "defs,ncols=|HK-MIG-0013=1 HK-MIG-0018=0 HK-MIG-0021=0 HK-MIG-0022=0 HK-MIG-0023=0"
+	lookConvertFindOverflow = "table,limits,options|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-MIG-0024=1"
+)

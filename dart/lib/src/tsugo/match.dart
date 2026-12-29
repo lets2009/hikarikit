@@ -2,6 +2,7 @@ import '../nayose/nayose.dart';
 import 'match_row.dart';
 import 'hikarikit_tsugo_exception.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 class _Cmp {
   final int left;
@@ -162,6 +163,15 @@ class Match {
   ///
   /// spec が不正、列の番号が表の幅を超えるときは [HikariKitTsugoException]。
   static List<MatchRow> reconcile(List<List<String>> left, List<List<String>> right, String spec) {
+    try {
+      return _origReconcile(left, right, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, TsugoErrorLook.matchReconcile, [left, right, spec]);
+      rethrow;
+    }
+  }
+
+  static List<MatchRow> _origReconcile(List<List<String>> left, List<List<String>> right, String spec) {
     final sp = _parseSpec(spec);
     for (var side = 0; side < 2; side++) {
       final tbl = side == 0 ? left : right;
@@ -254,10 +264,19 @@ class Match {
   ///
   /// 知らない状態があるときは [HikariKitTsugoException]。
   static String summary(List<MatchRow> result) {
+    try {
+      return _origSummary(result);
+    } catch (lookErr) {
+      lookAt(lookErr, TsugoErrorLook.matchSummary, [result]);
+      rethrow;
+    }
+  }
+
+  static String _origSummary(List<MatchRow> result) {
     final counts = List<int>.filled(_statuses.length, 0);
     for (final r in result) {
       final i = _statuses.indexOf(r.status);
-      if (i < 0) throw _bad('状態が不正です: ${r.status}', TsugoErrorCodes.badStatus);
+      if (i < 0) throw _bad('状態が不正です', TsugoErrorCodes.badStatus);
       counts[i]++;
     }
     return [for (var i = 0; i < counts.length; i++) '${_statuses[i]} ${counts[i]}'].join('|');

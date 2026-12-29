@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 	m "mileage-techno.com/hikarikit/migrate"
 )
 
@@ -169,6 +170,15 @@ func cmpVals(a, b cmpVal, t string) int {
 
 // TableCheck は表を検査の定義で検査して、誤りの一覧（行・列・理由の番号と日本語・値）を返す。
 func TableCheck(table, rs [][]string, options string) (r [][]string, err error) {
+	r, err = tableCheckRaw(table, rs, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTableCheck, table, rs, options)
+	}
+	return
+}
+
+// tableCheckRaw は TableCheck の本体（エラーの文に「見る引数」を付ける前）。
+func tableCheckRaw(table, rs [][]string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	header, trim, nulls, allf, maxe := optsCheck(options)
 	cols := prepRules(rs)
@@ -234,6 +244,15 @@ func normNum(s string) string {
 
 // TableSummary は誤りの一覧を理由ごとに数える。
 func TableSummary(errors [][]string) (r [][]string, err error) {
+	r, err = tableSummaryRaw(errors)
+	if err != nil {
+		err = comcodes.Look(err, lookTableSummary, errors)
+	}
+	return
+}
+
+// tableSummaryRaw は TableSummary の本体（エラーの文に「見る引数」を付ける前）。
+func tableSummaryRaw(errors [][]string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	for _, row := range errors {
 		if len(row) != 5 {
@@ -270,6 +289,15 @@ func TableSummary(errors [][]string) (r [][]string, err error) {
 
 // TableFindDuplicates はキーの重複を見つける。
 func TableFindDuplicates(table [][]string, keys []string, options string) (r [][]string, err error) {
+	r, err = tableFindDuplicatesRaw(table, keys, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTableFindDuplicates, table, keys, options)
+	}
+	return
+}
+
+// tableFindDuplicatesRaw は TableFindDuplicates の本体（エラーの文に「見る引数」を付ける前）。
+func tableFindDuplicatesRaw(table [][]string, keys []string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	o := m.ParseOpts(options, []string{"header", "fold", "skip_blank"})
 	header := m.OptInt(o, "header", 0, 1, 0) == 1
@@ -319,6 +347,15 @@ func joinInts(xs []int, sep string) string {
 
 // TableCheckRef はコードが別の表にあるか調べる（参照の検査）。
 func TableCheckRef(table [][]string, cols []string, ref [][]string, refcols []string, options string) (r [][]string, err error) {
+	r, err = tableCheckRefRaw(table, cols, ref, refcols, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTableCheckRef, table, cols, ref, refcols, options)
+	}
+	return
+}
+
+// tableCheckRefRaw は TableCheckRef の本体（エラーの文に「見る引数」を付ける前）。
+func tableCheckRefRaw(table [][]string, cols []string, ref [][]string, refcols []string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	o := m.ParseOpts(options, []string{"header", "ref_header", "fold", "skip_blank"})
 	header := m.OptInt(o, "header", 0, 1, 0) == 1
@@ -359,6 +396,15 @@ func TableCheckRef(table [][]string, cols []string, ref [][]string, refcols []st
 
 // TableCheckRows は行の中の列の間を検査する（開始日≦終了日・合計＝和・数量×単価＝金額 など）。
 func TableCheckRows(table, rr [][]string, options string) (r [][]string, err error) {
+	r, err = tableCheckRowsRaw(table, rr, options)
+	if err != nil {
+		err = comcodes.Look(err, lookTableCheckRows, table, rr, options)
+	}
+	return
+}
+
+// tableCheckRowsRaw は TableCheckRows の本体（エラーの文に「見る引数」を付ける前）。
+func tableCheckRowsRaw(table, rr [][]string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	o := m.ParseOpts(options, []string{"header", "trim"})
 	header := m.OptInt(o, "header", 0, 1, 0) == 1
@@ -464,6 +510,15 @@ func TableCheckRows(table, rr [][]string, options string) (r [][]string, err err
 
 // TableCheckSum は合計が明細の和と合うか調べる。
 func TableCheckSum(detail, totals [][]string, spec string) (r [][]string, err error) {
+	r, err = tableCheckSumRaw(detail, totals, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookTableCheckSum, detail, totals, spec)
+	}
+	return
+}
+
+// tableCheckSumRaw は TableCheckSum の本体（エラーの文に「見る引数」を付ける前）。
+func tableCheckSumRaw(detail, totals [][]string, spec string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	o := m.ParseOpts(spec, []string{"key", "value", "tkey", "tvalue", "header", "total_header", "trim"}, "key", "value", "tkey", "tvalue")
 	var cs []int

@@ -2,6 +2,7 @@ import '../nayose/nayose.dart';
 import 'results.dart';
 import 'hikarikit_doitsu_exception.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 項目の指定（列・種類・重み。block では重みの代わりに長さ）。内部用。
 class DoitsuField {
@@ -238,6 +239,15 @@ class Score {
   /// 1 件 [a]・[b]（文字列の並び）を [spec]（`fields=列:種類:重み,…`）で比べる。
   /// spec が不正なら [HikariKitDoitsuException]。
   static PairScore pair(List<String> a, List<String> b, String spec) {
+    try {
+      return _origPair(a, b, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, DoitsuErrorLook.scorePair, [null, null, spec]);
+      rethrow;
+    }
+  }
+
+  static PairScore _origPair(List<String> a, List<String> b, String spec) {
     final sp = DoitsuCore.parseSpec(spec, ['fields']);
     final (s, per) = DoitsuCore.score(DoitsuCore.normRow(a, sp.fields), DoitsuCore.normRow(b, sp.fields), sp.fields);
     return PairScore(s, [for (var i = 0; i < per.length; i++) (sp.fields[i].col, per[i])]);

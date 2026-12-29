@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.bizcore
 
+import com.mileagetechno.hikarikit.ComErrorTarget
+
 /**
  * 拡充の新しいモジュールの例外。[kind] が種類、[where] が場所（無ければ null）。
  * 実行役の取り決めでは `!INVALID@場所` と書く（場所が空文字でも `@` は付ける。null と空を区別する）。
@@ -9,10 +11,24 @@ package com.mileagetechno.hikarikit.bizcore
 open class HikariKitError(
     val kind: ErrorKind,
     message: String?,
-    val where: String?,
+    override val where: String?,
     /** エラー番号（各分野の `XxxErrorCodes`）。番号の無いエラーは null */
-    val errorCode: String? = null,
-) : IllegalArgumentException(withCode(errorCode, if (message == null || message.isEmpty()) kind.name else message)) {
+    override val errorCode: String? = null,
+) : IllegalArgumentException(withCode(errorCode, if (message == null || message.isEmpty()) kind.name else message)), ComErrorTarget {
+    private var look: String? = null
+
+    /** 【内部用】利用者は呼ばない。エラーの文に見る引数を足す（ComErrorDetail が使う）。 */
+    override fun internalSetLook(detail: String?) {
+        look = detail
+    }
+
+    override val message: String?
+        get() {
+            val m = super.message
+            val l = look
+            return if (m == null || l.isNullOrEmpty()) m else m + l
+        }
+
 
     /** 実行役の書き方（`!RANGE`・`!INVALID@spec` など）。 */
     fun code(): String = "!" + kind.name + (if (where != null) "@$where" else "")

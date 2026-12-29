@@ -2,6 +2,7 @@ package HikariKit::Dates::BusinessCalendar;
 # 営業日のカレンダー（Java 版 BusinessCalendar の Perl 版）。作ったあとは変更しない。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use utf8;
 
 use HikariKit::Error;
@@ -85,7 +86,7 @@ sub _is_bd {
     return 0 if ($f & OFF_BANK) && (($m == 12 && $d == 31) || ($m == 1 && $d <= 3));
     if ($f & OFF_HOLIDAY) {
         my ($y) = HikariKit::Dates::civil_from_days($n);
-        _throw('RANGE', '祝日は 1955〜2099 年だけ扱えます: ' . HikariKit::Dates::from_days($n), HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE)
+        _throw('RANGE', '祝日は 1955〜2099 年だけ扱えます', HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE)
             if $y < HikariKit::Dates::MIN_YEAR_HOLIDAYS() || $y > HikariKit::Dates::MAX_YEAR_HOLIDAYS();
         return 0 if defined HikariKit::Dates::holiday_name_of_days($n);
     }
@@ -185,11 +186,11 @@ sub count_business_days {
 
 =item C<$date> 取引日（納品日・請求日など）
 
-=item C<$closing_day> 締め日。0 なら月末。月の日数より大きければ月末
+=item C<$closing_day> 締め日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
 
 =item C<$months_after> 締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）
 
-=item C<$pay_day> 支払日。0 なら月末。月の日数より大きければ月末
+=item C<$pay_day> 支払日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
 
 =item C<$mode> 支払日が休みのときの寄せ方（C<HikariKit::Dates::ADJUST_*>）
 
@@ -201,7 +202,7 @@ sub payment_date {
     my ($self, $date, $closing_day, $months_after, $pay_day, $mode) = @_;
     my $n = HikariKit::Dates::to_days($date);
     _throw('INVALID', '締め日・支払日の指定が不正です', HikariKit::Dates::ErrorCodes::BAD_PAYMENT_TERMS)
-        if $closing_day < 0 || $pay_day < 0 || $months_after < 0 || $months_after > 120;
+        if $closing_day < 0 || ($closing_day > 31 && $closing_day != 99) || $pay_day < 0 || ($pay_day > 31 && $pay_day != 99) || $months_after < 0 || $months_after > 120;
     my ($y, $m, $d) = HikariKit::Dates::civil_from_days($n);
     my $len = HikariKit::Dates::days_in_month($y, $m);
     my $close = ($closing_day == 0 || $closing_day > $len) ? $len : $closing_day;
@@ -227,7 +228,7 @@ sub payment_date {
 sub nth_business_day_of_month {
     my ($self, $year, $month, $n) = @_;
     _throw('INVALID', 'n または月が不正です', HikariKit::Dates::ErrorCodes::BAD_NTH_OR_MONTH) if !$n || $month < 1 || $month > 12;
-    _throw('RANGE', "年が範囲外です（1〜9999）: $year", HikariKit::Dates::ErrorCodes::YEAR_OUT_OF_RANGE) if $year < 1 || $year > 9999;
+    _throw('RANGE', "年が範囲外です（1〜9999）", HikariKit::Dates::ErrorCodes::YEAR_OUT_OF_RANGE) if $year < 1 || $year > 9999;
     my $len = HikariKit::Dates::days_in_month($year, $month);
     my $first = HikariKit::Dates::days_from_civil($year, $month, 1);
     my $count = 0;
@@ -249,5 +250,15 @@ sub nth_business_day_of_month {
 
 sub first_business_day_of_month { return $_[0]->nth_business_day_of_month($_[1], $_[2], 1) }
 sub last_business_day_of_month  { return $_[0]->nth_business_day_of_month($_[1], $_[2], -1) }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Dates::BusinessCalendar',
+    add_business_days => [HikariKit::Dates::ErrorCodes::LOOK_BUSINESS_CALENDAR_ADD_BUSINESS_DAYS, HikariKit::Dates::ErrorCodes::LOOK_BUSINESS_CALENDAR_ADD_BUSINESS_DAYS_T, sub { @_[1 .. $#_] }],
+    adjust => [HikariKit::Dates::ErrorCodes::LOOK_BUSINESS_CALENDAR_ADJUST, HikariKit::Dates::ErrorCodes::LOOK_BUSINESS_CALENDAR_ADJUST_T, sub { @_[1 .. $#_] }],
+    count_business_days => [HikariKit::Dates::ErrorCodes::LOOK_BUSINESS_CALENDAR_COUNT_BUSINESS_DAYS, HikariKit::Dates::ErrorCodes::LOOK_BUSINESS_CALENDAR_COUNT_BUSINESS_DAYS_T, sub { @_[1 .. $#_] }],
+    is_business_day => [HikariKit::Dates::ErrorCodes::LOOK_BUSINESS_CALENDAR_IS_BUSINESS_DAY, HikariKit::Dates::ErrorCodes::LOOK_BUSINESS_CALENDAR_IS_BUSINESS_DAY_T, sub { @_[1 .. $#_] }],
+    nth_business_day_of_month => [HikariKit::Dates::ErrorCodes::LOOK_BUSINESS_CALENDAR_NTH_BUSINESS_DAY_OF_MONTH, HikariKit::Dates::ErrorCodes::LOOK_BUSINESS_CALENDAR_NTH_BUSINESS_DAY_OF_MONTH_T, sub { @_[1 .. $#_] }],
+    payment_date => [HikariKit::Dates::ErrorCodes::LOOK_BUSINESS_CALENDAR_PAYMENT_DATE, HikariKit::Dates::ErrorCodes::LOOK_BUSINESS_CALENDAR_PAYMENT_DATE_T, sub { @_[1 .. $#_] }],
+);
 
 1;

@@ -5,7 +5,7 @@ package com.mileagetechno.hikarikit.bizcore;
  * 実行役の取り決めでは {@code !INVALID@場所} と書く（場所が空文字でも {@code @} は付ける。null と空を区別する）。
  * 場所を付けるのは INVALID だけ（RANGE には付けない。docs/boundary-rules.md §1.2）。
  */
-public class HikariKitError extends IllegalArgumentException {
+public class HikariKitError extends IllegalArgumentException implements com.mileagetechno.hikarikit.ComErrorDetail.Target {
     private static final long serialVersionUID = 1L;
 
     private final ErrorKind kind;
@@ -26,6 +26,21 @@ public class HikariKitError extends IllegalArgumentException {
 
     private static String withCode(String errorCode, String text) {
         return errorCode == null ? text : "[" + errorCode + "] " + text;
+    }
+
+    /** エラーの文の末尾に足す「（引数 名前: 形）」（ComErrorDetail が置く。無ければ null） */
+    private String look;
+
+    /** 【内部用】利用者は呼ばない。エラーの文に見る引数を足す（ComErrorDetail が使う）。 */
+    @Override
+    public void internalSetLook(String detail) {
+        this.look = detail;
+    }
+
+    @Override
+    public String getMessage() {
+        String m = super.getMessage();
+        return look == null || look.isEmpty() ? m : m + look;
     }
 
     /** エラー番号（HK-CSV-0001 など。番号の無いエラーは null。一覧は docs/error-codes.md）。 */

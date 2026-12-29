@@ -1,5 +1,6 @@
 //! 列ごとの検査の規則（`validate.rule.*`）。
 
+use crate::com_error_detail::Look;
 use super::value::*;
 use crate::validate::error_codes as ec;
 use super::{reason, REASON_CODES};
@@ -204,6 +205,12 @@ pub fn reasons() -> Res<Vec<Vec<String>>> {
 
 /// 値を検査の種類 1 つで調べる（0 なら合格、外れたら理由の番号）
 pub fn check_value(text: &str, kind: &str, params: &[String]) -> Res<i64> {
+    check_value_body(text, kind, params)
+        .map_err(|e| e.look(crate::validate::error_codes::LOOK_RULE_CHECK_VALUE, &[&text, &kind, &params]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn check_value_body(text: &str, kind: &str, params: &[String]) -> Res<i64> {
     let p = norm_rule_params(kind, params)?;
     if kind == "required" {
         return Ok(if strip(text).is_empty() { 101 } else { 0 });
@@ -218,6 +225,11 @@ pub fn check_value(text: &str, kind: &str, params: &[String]) -> Res<i64> {
 
 /// 検査の定義の誤りを調べる
 pub fn check_rules(rs: &[Vec<String>]) -> Res<i64> {
+    check_rules_body(rs).map_err(|e| e.look(crate::validate::error_codes::LOOK_RULE_CHECK_RULES, &[&rs]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn check_rules_body(rs: &[Vec<String>]) -> Res<i64> {
     prep_rules(rs)?;
     Ok(rs.len() as i64)
 }

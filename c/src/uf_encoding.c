@@ -9,6 +9,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "uf_com_errors.h"
+#include "uf_look.h"
+#include "uf_encoding_look.h"
 
 #define MAX_MAP 10000          /* 置き換え表の項目数の上限 */
 #define MAX_TABLE 100000       /* 利用者の変換表の項目数の上限 */
@@ -188,7 +190,7 @@ static int piece_next(piece_it *it, unsigned *cp, size_t *pos)
     return 0;
 }
 
-int uf_encoding_convert_apply_replace_table(uf_err *err, const char *s, const char *replace_map, char **out, size_t *outlen)
+static int uf_encoding_convert_apply_replace_table_body(uf_err *err, const char *s, const char *replace_map, char **out, size_t *outlen)
 {
     UF_BEGIN(c, err);
     repl_map *mp;
@@ -207,6 +209,14 @@ int uf_encoding_convert_apply_replace_table(uf_err *err, const char *s, const ch
     }
     *out = out_str(&c, &sb, outlen);
     return UF_END(c, err);
+}
+
+int uf_encoding_convert_apply_replace_table(uf_err *err, const char *s, const char *replace_map, char **out,
+                                            size_t *outlen)
+{
+    int rc = uf_encoding_convert_apply_replace_table_body(err, s, replace_map, out, outlen);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_CONVERT_APPLY_REPLACE_TABLE, "ss", s, replace_map);
+    return rc;
 }
 
 /* ======================================================================
@@ -262,7 +272,7 @@ int uf_encoding_utf8_encode(uf_err *err, const char *s, unsigned char **out, siz
     return UF_END(c, err);
 }
 
-int uf_encoding_utf8_decode(uf_err *err, const unsigned char *data, size_t n, char **out, size_t *outlen)
+static int uf_encoding_utf8_decode_body(uf_err *err, const unsigned char *data, size_t n, char **out, size_t *outlen)
 {
     UF_BEGIN(c, err);
     uf_sb sb;
@@ -273,6 +283,13 @@ int uf_encoding_utf8_decode(uf_err *err, const unsigned char *data, size_t n, ch
     if (!utf8_strict(&c, data, n, &sb, &pos)) where_pos(&c, UF_ENCODING_E_BAD_UTF8, pos);
     *out = out_str(&c, &sb, outlen);
     return UF_END(c, err);
+}
+
+int uf_encoding_utf8_decode(uf_err *err, const unsigned char *data, size_t n, char **out, size_t *outlen)
+{
+    int rc = uf_encoding_utf8_decode_body(err, data, n, out, outlen);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_UTF8_DECODE, "b", (size_t)n);
+    return rc;
 }
 
 int uf_encoding_utf8_is_valid(uf_err *err, const unsigned char *data, size_t n, int *out)
@@ -293,7 +310,7 @@ static void put16(uf_ctx *c, uf_sb *sb, unsigned u, int endian)
     else { sb_byte(c, sb, u); sb_byte(c, sb, u >> 8); }
 }
 
-int uf_encoding_utf16_encode(uf_err *err, const char *s, int endian, int bom, unsigned char **out, size_t *n)
+static int uf_encoding_utf16_encode_body(uf_err *err, const char *s, int endian, int bom, unsigned char **out, size_t *n)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -319,7 +336,14 @@ int uf_encoding_utf16_encode(uf_err *err, const char *s, int endian, int bom, un
     return UF_END(c, err);
 }
 
-int uf_encoding_utf16_decode(uf_err *err, const unsigned char *d, size_t n, int endian, char **out, size_t *outlen)
+int uf_encoding_utf16_encode(uf_err *err, const char *s, int endian, int bom, unsigned char **out, size_t *n)
+{
+    int rc = uf_encoding_utf16_encode_body(err, s, endian, bom, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_UTF16_ENCODE, "siB", s, (int)endian, (int)bom);
+    return rc;
+}
+
+static int uf_encoding_utf16_decode_body(uf_err *err, const unsigned char *d, size_t n, int endian, char **out, size_t *outlen)
 {
     UF_BEGIN(c, err);
     uf_sb sb;
@@ -353,6 +377,13 @@ int uf_encoding_utf16_decode(uf_err *err, const unsigned char *d, size_t n, int 
     }
     *out = out_str(&c, &sb, outlen);
     return UF_END(c, err);
+}
+
+int uf_encoding_utf16_decode(uf_err *err, const unsigned char *d, size_t n, int endian, char **out, size_t *outlen)
+{
+    int rc = uf_encoding_utf16_decode_body(err, d, n, endian, out, outlen);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_UTF16_DECODE, "bi", (size_t)n, (int)endian);
+    return rc;
 }
 
 /* ======================================================================
@@ -470,7 +501,7 @@ static void check_on_error(uf_ctx *c, int on_error, int mx, const char *msg)
     if (on_error < 0 || on_error > mx) uf_invalid_msg_code(c, UF_COM_E_BAD_ENUM, NULL, msg);
 }
 
-int uf_encoding_cp932_encode(uf_err *err, const char *s, int on_error, const char *replace_map, unsigned char **out, size_t *n)
+static int uf_encoding_cp932_encode_body(uf_err *err, const char *s, int on_error, const char *replace_map, unsigned char **out, size_t *n)
 {
     UF_BEGIN(c, err);
     repl_map *mp;
@@ -501,7 +532,15 @@ int uf_encoding_cp932_encode(uf_err *err, const char *s, int on_error, const cha
     return UF_END(c, err);
 }
 
-int uf_encoding_cp932_find_unconvertible(uf_err *err, const char *s, const char *replace_map, long long *out)
+int uf_encoding_cp932_encode(uf_err *err, const char *s, int on_error, const char *replace_map, unsigned char **out,
+                             size_t *n)
+{
+    int rc = uf_encoding_cp932_encode_body(err, s, on_error, replace_map, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_CP932_ENCODE, "sis", s, (int)on_error, replace_map);
+    return rc;
+}
+
+static int uf_encoding_cp932_find_unconvertible_body(uf_err *err, const char *s, const char *replace_map, long long *out)
 {
     UF_BEGIN(c, err);
     repl_map *mp;
@@ -519,7 +558,14 @@ int uf_encoding_cp932_find_unconvertible(uf_err *err, const char *s, const char 
     return UF_END(c, err);
 }
 
-int uf_encoding_cp932_decode(uf_err *err, const unsigned char *d, size_t n, int on_error, char **out, size_t *outlen)
+int uf_encoding_cp932_find_unconvertible(uf_err *err, const char *s, const char *replace_map, long long *out)
+{
+    int rc = uf_encoding_cp932_find_unconvertible_body(err, s, replace_map, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_CP932_FIND_UNCONVERTIBLE, "ss", s, replace_map);
+    return rc;
+}
+
+static int uf_encoding_cp932_decode_body(uf_err *err, const unsigned char *d, size_t n, int on_error, char **out, size_t *outlen)
 {
     UF_BEGIN(c, err);
     uf_sb sb;
@@ -541,6 +587,13 @@ int uf_encoding_cp932_decode(uf_err *err, const unsigned char *d, size_t n, int 
     }
     *out = out_str(&c, &sb, outlen);
     return UF_END(c, err);
+}
+
+int uf_encoding_cp932_decode(uf_err *err, const unsigned char *d, size_t n, int on_error, char **out, size_t *outlen)
+{
+    int rc = uf_encoding_cp932_decode_body(err, d, n, on_error, out, outlen);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_CP932_DECODE, "bi", (size_t)n, (int)on_error);
+    return rc;
 }
 
 /* ======================================================================
@@ -692,7 +745,7 @@ static const uf_enc_codec *ebcdic_codec(uf_ctx *c, int ccsid)
     }
 }
 
-int uf_encoding_ebcdic_encode(uf_err *err, const char *s, int ccsid, int on_error, unsigned char **out, size_t *n)
+static int uf_encoding_ebcdic_encode_body(uf_err *err, const char *s, int ccsid, int on_error, unsigned char **out, size_t *n)
 {
     UF_BEGIN(c, err);
     const uf_enc_codec *k;
@@ -710,7 +763,14 @@ int uf_encoding_ebcdic_encode(uf_err *err, const char *s, int ccsid, int on_erro
     return UF_END(c, err);
 }
 
-int uf_encoding_ebcdic_decode(uf_err *err, const unsigned char *d, size_t n, int ccsid, int on_error, char **out, size_t *outlen)
+int uf_encoding_ebcdic_encode(uf_err *err, const char *s, int ccsid, int on_error, unsigned char **out, size_t *n)
+{
+    int rc = uf_encoding_ebcdic_encode_body(err, s, ccsid, on_error, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_EBCDIC_ENCODE, "sii", s, (int)ccsid, (int)on_error);
+    return rc;
+}
+
+static int uf_encoding_ebcdic_decode_body(uf_err *err, const unsigned char *d, size_t n, int ccsid, int on_error, char **out, size_t *outlen)
 {
     UF_BEGIN(c, err);
     const uf_enc_codec *k;
@@ -726,7 +786,15 @@ int uf_encoding_ebcdic_decode(uf_err *err, const unsigned char *d, size_t n, int
     return UF_END(c, err);
 }
 
-int uf_encoding_ebcdic_find_unconvertible(uf_err *err, const char *s, int ccsid, long long *out)
+int uf_encoding_ebcdic_decode(uf_err *err, const unsigned char *d, size_t n, int ccsid, int on_error, char **out,
+                              size_t *outlen)
+{
+    int rc = uf_encoding_ebcdic_decode_body(err, d, n, ccsid, on_error, out, outlen);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_EBCDIC_DECODE, "bii", (size_t)n, (int)ccsid, (int)on_error);
+    return rc;
+}
+
+static int uf_encoding_ebcdic_find_unconvertible_body(uf_err *err, const char *s, int ccsid, long long *out)
 {
     UF_BEGIN(c, err);
     const uf_enc_codec *k;
@@ -743,7 +811,14 @@ int uf_encoding_ebcdic_find_unconvertible(uf_err *err, const char *s, int ccsid,
     return UF_END(c, err);
 }
 
-int uf_encoding_ebcdic_is_valid(uf_err *err, const unsigned char *d, size_t n, int ccsid, int *out)
+int uf_encoding_ebcdic_find_unconvertible(uf_err *err, const char *s, int ccsid, long long *out)
+{
+    int rc = uf_encoding_ebcdic_find_unconvertible_body(err, s, ccsid, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_EBCDIC_FIND_UNCONVERTIBLE, "si", s, (int)ccsid);
+    return rc;
+}
+
+static int uf_encoding_ebcdic_is_valid_body(uf_err *err, const unsigned char *d, size_t n, int ccsid, int *out)
 {
     UF_BEGIN(c, err);
     const uf_enc_codec *k;
@@ -752,6 +827,13 @@ int uf_encoding_ebcdic_is_valid(uf_err *err, const unsigned char *d, size_t n, i
     k = ebcdic_codec(&c, ccsid);
     *out = codec_decode(&c, k, d, n, 0, NULL, &pos);
     return UF_END(c, err);
+}
+
+int uf_encoding_ebcdic_is_valid(uf_err *err, const unsigned char *d, size_t n, int ccsid, int *out)
+{
+    int rc = uf_encoding_ebcdic_is_valid_body(err, d, n, ccsid, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_EBCDIC_IS_VALID, "bi", (size_t)n, (int)ccsid);
+    return rc;
 }
 
 /* ======================================================================
@@ -937,7 +1019,7 @@ static uf_enc_codec *parse_custom(uf_ctx *c, const char *table, size_t *nitems)
     return kc;
 }
 
-int uf_encoding_custom_check_table(uf_err *err, const char *table, long long *out)
+static int uf_encoding_custom_check_table_body(uf_err *err, const char *table, long long *out)
 {
     UF_BEGIN(c, err);
     size_t n = 0;
@@ -947,7 +1029,14 @@ int uf_encoding_custom_check_table(uf_err *err, const char *table, long long *ou
     return UF_END(c, err);
 }
 
-int uf_encoding_custom_encode(uf_err *err, const char *s, const char *table, int on_error, unsigned char **out, size_t *n)
+int uf_encoding_custom_check_table(uf_err *err, const char *table, long long *out)
+{
+    int rc = uf_encoding_custom_check_table_body(err, table, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_CUSTOM_CHECK_TABLE, "s", table);
+    return rc;
+}
+
+static int uf_encoding_custom_encode_body(uf_err *err, const char *s, const char *table, int on_error, unsigned char **out, size_t *n)
 {
     UF_BEGIN(c, err);
     uf_enc_codec *k;
@@ -965,7 +1054,15 @@ int uf_encoding_custom_encode(uf_err *err, const char *s, const char *table, int
     return UF_END(c, err);
 }
 
-int uf_encoding_custom_decode(uf_err *err, const unsigned char *d, size_t n, const char *table, int on_error, char **out, size_t *outlen)
+int uf_encoding_custom_encode(uf_err *err, const char *s, const char *table, int on_error, unsigned char **out,
+                              size_t *n)
+{
+    int rc = uf_encoding_custom_encode_body(err, s, table, on_error, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_CUSTOM_ENCODE, "ssi", s, table, (int)on_error);
+    return rc;
+}
+
+static int uf_encoding_custom_decode_body(uf_err *err, const unsigned char *d, size_t n, const char *table, int on_error, char **out, size_t *outlen)
 {
     UF_BEGIN(c, err);
     uf_enc_codec *k;
@@ -979,4 +1076,12 @@ int uf_encoding_custom_decode(uf_err *err, const unsigned char *d, size_t n, con
     if (!codec_decode(&c, k, d, n, on_error, &sb, &pos)) where_pos(&c, UF_ENCODING_E_BAD_BYTES, pos);
     *out = out_str(&c, &sb, outlen);
     return UF_END(c, err);
+}
+
+int uf_encoding_custom_decode(uf_err *err, const unsigned char *d, size_t n, const char *table, int on_error,
+                              char **out, size_t *outlen)
+{
+    int rc = uf_encoding_custom_decode_body(err, d, n, table, on_error, out, outlen);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ENCODING_LOOK_CUSTOM_DECODE, "bsi", (size_t)n, table, (int)on_error);
+    return rc;
 }

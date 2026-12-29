@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.reconciletotals
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.migrate.MigrateCore
 import com.mileagetechno.hikarikit.migrate.MigrateCore.Dec
@@ -172,6 +173,14 @@ object Totals {
     /** 列のハッシュ（行の順によらない）。 */
     @JvmStatic
     fun columnHash(table: List<List<String>>, col: Int, options: String): String {
+        try {
+            return columnHashImpl(table, col, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_COLUMN_HASH, arrayOf<Any?>(table, col, options))
+        }
+    }
+
+    private fun columnHashImpl(table: List<List<String>>, col: Int, options: String): String {
         MigrateCore.needCol(col)
         val o = MigrateCore.parseOpts(options, "header", "trim", "num")
         val h = MigrateCore.optInt(o, "header", 0, 1, 0) == 1
@@ -183,6 +192,14 @@ object Totals {
     /** 列のハッシュ（行の順を含む）。 */
     @JvmStatic
     fun columnHashOrdered(table: List<List<String>>, col: Int, options: String): String {
+        try {
+            return columnHashOrderedImpl(table, col, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_COLUMN_HASH_ORDERED, arrayOf<Any?>(table, col, options))
+        }
+    }
+
+    private fun columnHashOrderedImpl(table: List<List<String>>, col: Int, options: String): String {
         MigrateCore.needCol(col)
         val o = MigrateCore.parseOpts(options, "header", "trim", "num")
         val h = MigrateCore.optInt(o, "header", 0, 1, 0) == 1
@@ -194,6 +211,14 @@ object Totals {
     /** 1 行のハッシュ。 */
     @JvmStatic
     fun rowHash(cells: List<String>, options: String): String {
+        try {
+            return rowHashImpl(cells, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_ROW_HASH, arrayOf<Any?>(cells, options))
+        }
+    }
+
+    private fun rowHashImpl(cells: List<String>, options: String): String {
         val o = MigrateCore.parseOpts(options, "trim", "num")
         val t = MigrateCore.optInt(o, "trim", 0, 1, 0) == 1
         val n = MigrateCore.optCols(o, "num", MAX_COLS)
@@ -205,6 +230,14 @@ object Totals {
     /** 表のハッシュ（行の順によらない）。 */
     @JvmStatic
     fun tableHash(table: List<List<String>>, options: String): String {
+        try {
+            return tableHashImpl(table, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_TABLE_HASH, arrayOf<Any?>(table, options))
+        }
+    }
+
+    private fun tableHashImpl(table: List<List<String>>, options: String): String {
         val o = rowOpts(options)
         return setHash(digests(table, o.header, o.trim, o.num, o.cols))
     }
@@ -212,6 +245,14 @@ object Totals {
     /** 表のハッシュ（行の順を含む）。 */
     @JvmStatic
     fun tableHashOrdered(table: List<List<String>>, options: String): String {
+        try {
+            return tableHashOrderedImpl(table, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_TABLE_HASH_ORDERED, arrayOf<Any?>(table, options))
+        }
+    }
+
+    private fun tableHashOrderedImpl(table: List<List<String>>, options: String): String {
         val o = rowOpts(options)
         return orderedHash(digests(table, o.header, o.trim, o.num, o.cols))
     }
@@ -219,6 +260,14 @@ object Totals {
     /** 列の合計（小数も正確に）。 */
     @JvmStatic
     fun columnSum(table: List<List<String>>, col: Int, options: String): String {
+        try {
+            return columnSumImpl(table, col, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_COLUMN_SUM, arrayOf<Any?>(table, col, options))
+        }
+    }
+
+    private fun columnSumImpl(table: List<List<String>>, col: Int, options: String): String {
         MigrateCore.needCol(col)
         val o = MigrateCore.parseOpts(options, "header", "blank")
         val h = MigrateCore.optInt(o, "header", 0, 1, 0) == 1
@@ -235,6 +284,14 @@ object Totals {
     /** キーごとの件数と合計（キー|件数|合計）。 */
     @JvmStatic
     fun groupTotals(table: List<List<String>>, kcol: Int, vcol: Int, options: String): List<List<String>> {
+        try {
+            return groupTotalsImpl(table, kcol, vcol, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_GROUP_TOTALS, arrayOf<Any?>(table, kcol, vcol, options))
+        }
+    }
+
+    private fun groupTotalsImpl(table: List<List<String>>, kcol: Int, vcol: Int, options: String): List<List<String>> {
         MigrateCore.needCol(kcol)
         MigrateCore.needCol(vcol)
         val o = MigrateCore.parseOpts(options, "header", "trim")
@@ -274,6 +331,14 @@ object Totals {
     /** コントロールトータル（件数・合計・ハッシュ）を出す（列|種類|値）。 */
     @JvmStatic
     fun controlTotals(table: List<List<String>>, spec: String, options: String): List<List<String>> {
+        try {
+            return controlTotalsImpl(table, spec, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_CONTROL_TOTALS, arrayOf<Any?>(table, spec, options))
+        }
+    }
+
+    private fun controlTotalsImpl(table: List<List<String>>, spec: String, options: String): List<List<String>> {
         // spec
         val so = MigrateCore.parseOpts(spec, "cols", "table")
         val icol = ArrayList<Int>()
@@ -350,6 +415,14 @@ object Totals {
     /** 移行の前後のコントロールトータルを突き合わせる（列|種類|前|後|結果）。 */
     @JvmStatic
     fun compareTotals(a: List<List<String>>, b: List<List<String>>): List<List<String>> {
+        try {
+            return compareTotalsImpl(a, b)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_COMPARE_TOTALS, arrayOf<Any?>(a, b))
+        }
+    }
+
+    private fun compareTotalsImpl(a: List<List<String>>, b: List<List<String>>): List<List<String>> {
         val all = ArrayList<List<String>>(a)
         all.addAll(b)
         for (r in all) {
@@ -412,6 +485,14 @@ object Totals {
     /** 移行の前後で、相手のない行を特定する（前/後|行|ハッシュ）。 */
     @JvmStatic
     fun unmatchedRows(before: List<List<String>>, after: List<List<String>>, options: String): List<List<String>> {
+        try {
+            return unmatchedRowsImpl(before, after, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_UNMATCHED_ROWS, arrayOf<Any?>(before, after, options))
+        }
+    }
+
+    private fun unmatchedRowsImpl(before: List<List<String>>, after: List<List<String>>, options: String): List<List<String>> {
         val o = MigrateCore.parseOpts(options, "header", "trim", "num", "cols", "cols_b")
         val h = MigrateCore.optInt(o, "header", 0, 1, 0) == 1
         val t = MigrateCore.optInt(o, "trim", 0, 1, 0) == 1
@@ -456,6 +537,14 @@ object Totals {
     /** 行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る。先頭行|末尾行|ハッシュ）。 */
     @JvmStatic
     fun blockHashes(table: List<List<String>>, size: Int, options: String): List<List<String>> {
+        try {
+            return blockHashesImpl(table, size, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReconcileTotalsErrorCodes.LOOK_TOTAL_BLOCK_HASHES, arrayOf<Any?>(table, size, options))
+        }
+    }
+
+    private fun blockHashesImpl(table: List<List<String>>, size: Int, options: String): List<List<String>> {
         if (size < 1) throw HikariKitError.invalid(null, "不正な値です", ReconcileTotalsErrorCodes.BAD_BLOCK_SIZE)
         if (size > MAX_LEN * 10) throw HikariKitError.range("範囲の外です", ReconcileTotalsErrorCodes.BLOCK_SIZE_TOO_LARGE)
         val o = rowOpts(options)

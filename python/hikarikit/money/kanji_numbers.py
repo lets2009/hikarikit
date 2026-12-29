@@ -3,6 +3,8 @@
 from .errors import HikariKitMoneyError
 from .. import com_error_codes as com
 from . import error_codes as ec
+from . import error_codes as ek
+from ..com_error_detail import look
 
 _DIGITS = "〇一二三四五六七八九"
 _GROUP_UNITS = ["", "万", "億", "兆"]
@@ -22,7 +24,7 @@ def _digit(d, daiji):
 
 def _build(n, daiji):
     if n < 0 or n >= _MAX:
-        raise HikariKitMoneyError("範囲外です（0 以上 1 京未満）: %d" % n, ec.KANJI_OUT_OF_RANGE)
+        raise HikariKitMoneyError("範囲外です（0 以上 1 京未満）", ec.KANJI_OUT_OF_RANGE)
     if n == 0:
         return "零"
     out = []
@@ -52,23 +54,27 @@ class KanjiNumbers(object):
     """
 
     @staticmethod
+    @look(ek.LOOK_KANJI_NUMBERS_TO_KANJI)
     def to_kanji(n):
         """漢数字。0 は「零」。"""
         return _build(n, False)
 
     @staticmethod
+    @look(ek.LOOK_KANJI_NUMBERS_TO_DAIJI)
     def to_daiji(n):
         """大字（壱 弐 参 拾）。0 は「零」。"""
         return _build(n, True)
 
     @staticmethod
+    @look(ek.LOOK_KANJI_NUMBERS_RECEIPT_AMOUNT)
     def receipt_amount(n):
         """領収書の金額欄の書き方: 金壱万弐千参百四拾五円也（1 以上）。"""
         if n <= 0 or n >= _MAX:
-            raise HikariKitMoneyError("金額が範囲外です（1 以上 1 京未満）: %d" % n, ec.RECEIPT_AMOUNT_OUT_OF_RANGE)
+            raise HikariKitMoneyError("金額が範囲外です（1 以上 1 京未満）", ec.RECEIPT_AMOUNT_OUT_OF_RANGE)
         return "金" + _build(n, True) + "円也"
 
     @staticmethod
+    @look(ek.LOOK_KANJI_NUMBERS_WITH_COMMAS)
     def with_commas(n):
         """3 桁区切り（-1234567 → -1,234,567）。−(2^63−1)〜2^63−1（−2^63 は範囲外）。"""
         if n < -((1 << 63) - 1):

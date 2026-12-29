@@ -85,7 +85,7 @@ c, err := zengin.Read(data) // 読み込み。トレーラーの件数・合計�
 ### 決まり
 
 - 日付は `time.Time` で受けます。年・月・日だけを使い、時刻とタイムゾーンには左右されません。
-- エラーは `error` で返します。
+- エラーは `error` で返します。エラーの文の末尾には、確かめる引数の名前と値の形が付きます（例 `[HK-LAW-0012] 訴額が不正です（引数 amount: 負の数）`。金額・日付・文字列は値を書かず形だけ。決まりは `docs/error-detail.md`）。
   - `dates`: `*dates.Error`。`dates.KindOf(err)` で `KindRange`（範囲外）・`KindInvalid`（存在しない日付など）・`KindParse`（読めない）が分かります。
   - `text`: `*text.Error`。`Index` に、変換できなかった文字の位置（コードポイント単位・0 始まり）が入ります。
   - `number`: `*number.Error`。`IsValid*` は形式の検査だけで、不正なら `false` を返します（実在するかは分かりません）。

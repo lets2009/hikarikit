@@ -38,5 +38,10 @@ namespace MileageTechno.HikariKit.Tsugo
 
         /// <summary>金額が範囲の外です</summary>
         public const string AmountOutOfRange = "HK-TSUGO-0012";
+
+        // エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        internal const string LookMatchReconcile = "left,right,spec|HK-TSUGO-0001=2 HK-TSUGO-0002=2 HK-TSUGO-0004=2 HK-TSUGO-0005=2 HK-TSUGO-0007=2 HK-TSUGO-0008=0.1";
+        internal const string LookMatchSummary = "result|HK-TSUGO-0009=0";
+        internal const string LookCombinationFind = "amounts,target,spec|HK-TSUGO-0001=2 HK-TSUGO-0010=2 HK-TSUGO-0012=0.1";
     }
 }

@@ -1,6 +1,7 @@
 import 'results.dart';
 import 'score.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 1 つの表の中の「同じ」を束ねる。
 class Cluster {
@@ -66,6 +67,15 @@ class Cluster {
   /// 表 [rows] の各件をまとまりに束ね、件番号の順に [GroupRow] を返す。
   /// spec・列・比べる組の数が不正なら [HikariKitDoitsuException]。
   static List<GroupRow> group(List<List<String>> rows, String spec) {
+    try {
+      return _origGroup(rows, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, DoitsuErrorLook.clusterGroup, [rows, spec]);
+      rethrow;
+    }
+  }
+
+  static List<GroupRow> _origGroup(List<List<String>> rows, String spec) {
     final (sp, norms, edges) = _prepare(rows, spec);
     final n = rows.length;
     final parent = List<int>.generate(n, (i) => i);
@@ -112,6 +122,15 @@ class Cluster {
   /// 比べた組のうち点数がしきい値以上のものを、(A, B) の小さい順に [PairRow] で返す。
   /// spec・列・比べる組の数が不正なら [HikariKitDoitsuException]。
   static List<PairRow> pairs(List<List<String>> rows, String spec) {
+    try {
+      return _origPairs(rows, spec);
+    } catch (lookErr) {
+      lookAt(lookErr, DoitsuErrorLook.clusterPairs, [rows, spec]);
+      rethrow;
+    }
+  }
+
+  static List<PairRow> _origPairs(List<List<String>> rows, String spec) {
     final (sp, _, edges) = _prepare(rows, spec);
     return [for (final (i, j, s, per) in edges) PairRow(i + 1, j + 1, s, DoitsuCore.fmtPer(sp.fields, per))];
   }

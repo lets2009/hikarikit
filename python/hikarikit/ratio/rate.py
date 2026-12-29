@@ -8,6 +8,8 @@ from .. import com_error_codes as com
 from . import error_codes as ec
 from ..bizcore.scaled import (N_MAX, div_round, div_round_nock, fmt_ans, fmt_dec, need_rows, p_digits, p_mode,
                                     parse_dec, parse_dlist, pow10, realign, rescale)
+from . import error_codes as ek
+from ..com_error_detail import look
 
 UNITS = (100, 1000, 1)
 _DIGS = re.compile(r"[0-9]+\Z")
@@ -59,6 +61,7 @@ class Rate(object):
     """割合・伸び率（ratio.rate.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_RATE_PERCENT)
     def percent(numer, denom, unit, digits, mode):
         nm, ns = parse_dec(numer)
         dm, ds = parse_dec(denom)
@@ -70,6 +73,7 @@ class Rate(object):
         return fmt_dec(dec_ratio(nm, ns, dm, ds, UNITS[unit], d, m), d)
 
     @staticmethod
+    @look(ek.LOOK_RATE_SHARE)
     def share(values, digits, mode):
         xs, S = parse_dlist(values)
         d, m = p_digits(digits), p_mode(mode)
@@ -81,6 +85,7 @@ class Rate(object):
         return [fmt_dec(dec_ratio(x, S, total, S, 100, d, m), d) for x in xs]
 
     @staticmethod
+    @look(ek.LOOK_RATE_SHARE_FIT)
     def share_fit(values, digits):
         xs, S = parse_dlist(values)
         d = p_digits(digits)
@@ -104,6 +109,7 @@ class Rate(object):
         return [fmt_dec(v, d) for v in fl]
 
     @staticmethod
+    @look(ek.LOOK_RATE_GROWTH)
     def growth(current, previous, digits, mode):
         cm, cs = parse_dec(current)
         pm, ps = parse_dec(previous)
@@ -115,6 +121,7 @@ class Rate(object):
         return fmt_dec(dec_ratio(c - p, s, abs(p), s, 100, d, m), d)
 
     @staticmethod
+    @look(ek.LOOK_RATE_ACHIEVEMENT)
     def achievement(actual, target, cap, digits, mode):
         am, as_ = parse_dec(actual)
         tm, ts = parse_dec(target)
@@ -135,6 +142,7 @@ class Rate(object):
         return fmt_ans(v, d)
 
     @staticmethod
+    @look(ek.LOOK_RATE_CONTRIBUTION)
     def contribution(current, previous, kind, digits, mode):
         cs_, sc = parse_dlist(current)
         ps_, sp = parse_dlist(previous)
@@ -154,6 +162,7 @@ class Rate(object):
         return [fmt_dec(dec_ratio(c - p, s, den, s, 100, d, m), d) for c, p in zip(cs2, ps2)]
 
     @staticmethod
+    @look(ek.LOOK_RATE_SERIES_CHANGE)
     def series_change(table, lag, digits, mode):
         rows = need_rows(table)
         if lag < 1 or lag > 1200:
@@ -191,6 +200,7 @@ class Series(object):
     """時系列（ratio.series.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_SERIES_MOVING_AVERAGE)
     def moving_average(values, window, partial, digits, mode):
         xs, S = parse_dlist(values)
         if window < 1 or window > N_MAX:
@@ -211,6 +221,7 @@ class Series(object):
         return out
 
     @staticmethod
+    @look(ek.LOOK_SERIES_CUMULATIVE)
     def cumulative(values):
         xs, S = parse_dlist(values)
         out, t = [], 0
@@ -220,6 +231,7 @@ class Series(object):
         return out
 
     @staticmethod
+    @look(ek.LOOK_SERIES_CUMULATIVE_SHARE)
     def cumulative_share(values, digits, mode):
         xs, S = parse_dlist(values)
         d, m = p_digits(digits), p_mode(mode)
@@ -235,6 +247,7 @@ class Series(object):
         return out
 
     @staticmethod
+    @look(ek.LOOK_SERIES_INDEX)
     def index(values, base_pos, digits, mode):
         xs, S = parse_dlist(values)
         if base_pos < 1:

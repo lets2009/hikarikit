@@ -9,6 +9,8 @@ use MileageTechno\HikariKit\Bizcore\Utf8 as U8;
 use MileageTechno\HikariKit\Encoding\Cp932;
 use MileageTechno\HikariKit\Fixed\ErrorCodes as FixedErrorCodes;
 use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Fixed\ErrorCodes as LookCodes;
 
 /** 埋め。overflow は幅を超えたときの扱い: 0 !RANGE・1 切り詰める。 */
 final class Pad
@@ -59,39 +61,51 @@ final class Pad
     /** 左に寄せて右を fill で埋める（幅は CP932 のバイト）。 */
     public static function ljust(string $s, int $width, string $fill, int $overflow, int $other): string
     {
-        return self::pad($s, $width, $fill, $overflow, $other, false);
+        try {
+            return self::pad($s, $width, $fill, $overflow, $other, false);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_PAD_LJUST, [$s, $width, $fill, $overflow, $other]);
+        }
     }
 
     /** 右に寄せて左を fill で埋める。 */
     public static function rjust(string $s, int $width, string $fill, int $overflow, int $other): string
     {
-        return self::pad($s, $width, $fill, $overflow, $other, true);
+        try {
+            return self::pad($s, $width, $fill, $overflow, $other, true);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_PAD_RJUST, [$s, $width, $fill, $overflow, $other]);
+        }
     }
 
     /** 数を width 桁に 0 埋め。sign 0 負の数は !INVALID・1 先頭に - を付ける（- も 1 桁に数える）。width が 1 未満は !INVALID。 */
     public static function zeroPad(int $n, int $width, int $sign): string
     {
-        Util::widthArg($width);
-        if ($sign !== 0 && $sign !== 1) {
-            throw Err::invalid(null, '符号の扱いが不正です', ComErrorCodes::BAD_ENUM);
-        }
-        if ($width < 1) {
-            throw Err::invalid(null, '幅は 1 以上です', FixedErrorCodes::BAD_WIDTH);
-        }
-        if ($n < 0) {
-            if ($sign === 0) {
-                throw Err::invalid(null, '負の数です', FixedErrorCodes::NEGATIVE_NOT_ALLOWED);
+        try {
+            Util::widthArg($width);
+            if ($sign !== 0 && $sign !== 1) {
+                throw Err::invalid(null, '符号の扱いが不正です', ComErrorCodes::BAD_ENUM);
             }
-            $d = (string) -$n;
-            if (strlen($d) + 1 > $width) {
+            if ($width < 1) {
+                throw Err::invalid(null, '幅は 1 以上です', FixedErrorCodes::BAD_WIDTH);
+            }
+            if ($n < 0) {
+                if ($sign === 0) {
+                    throw Err::invalid(null, '負の数です', FixedErrorCodes::NEGATIVE_NOT_ALLOWED);
+                }
+                $d = (string) -$n;
+                if (strlen($d) + 1 > $width) {
+                    throw Err::range('桁があふれます', FixedErrorCodes::DIGITS_OVERFLOW);
+                }
+                return '-' . str_repeat('0', $width - 1 - strlen($d)) . $d;
+            }
+            $d = (string) $n;
+            if (strlen($d) > $width) {
                 throw Err::range('桁があふれます', FixedErrorCodes::DIGITS_OVERFLOW);
             }
-            return '-' . str_repeat('0', $width - 1 - strlen($d)) . $d;
+            return str_repeat('0', $width - strlen($d)) . $d;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_PAD_ZERO_PAD, [$n, $width, $sign]);
         }
-        $d = (string) $n;
-        if (strlen($d) > $width) {
-            throw Err::range('桁があふれます', FixedErrorCodes::DIGITS_OVERFLOW);
-        }
-        return str_repeat('0', $width - strlen($d)) . $d;
     }
 }

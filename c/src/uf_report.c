@@ -7,6 +7,8 @@
 #include "uf_report_errors.h"
 #include "uf_bizcore_errors.h"
 #include "uf_com_errors.h"
+#include "uf_look.h"
+#include "uf_report_look.h"
 
 #define KEY_MAX 8
 #define PER_PAGE_MAX 1000
@@ -82,7 +84,7 @@ static void ll_list_out(uf_ctx *c, const long long *v, size_t n, long long **out
 static const char *const BREAK_KNOWN[] = {"keys", "sum", "grand", "labelcol", "single", "detail", "g", "s1", "s2", "s3", "s4",
                                           "s5", "s6", "s7", "s8", NULL};
 
-int uf_report_insert_totals(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
+static int uf_report_insert_totals_body(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -199,7 +201,14 @@ int uf_report_insert_totals(uf_err *err, const uf_rows *table, const char *spec,
     return UF_END(cx, err);
 }
 
-int uf_report_break_levels(uf_err *err, const uf_rows *table, const char *keys, long long **out, size_t *n)
+int uf_report_insert_totals(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
+{
+    int rc = uf_report_insert_totals_body(err, table, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_REPORT_LOOK_BREAK_INSERT_TOTALS, "ns", (table ? table->n : (size_t)0), spec);
+    return rc;
+}
+
+static int uf_report_break_levels_body(uf_err *err, const uf_rows *table, const char *keys, long long **out, size_t *n)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -221,7 +230,14 @@ int uf_report_break_levels(uf_err *err, const uf_rows *table, const char *keys, 
     return UF_END(cx, err);
 }
 
-int uf_report_running_total(uf_err *err, const uf_rows *table, const char *spec, uf_row *out)
+int uf_report_break_levels(uf_err *err, const uf_rows *table, const char *keys, long long **out, size_t *n)
+{
+    int rc = uf_report_break_levels_body(err, table, keys, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_REPORT_LOOK_BREAK_BREAK_LEVELS, "ns", (table ? table->n : (size_t)0), keys);
+    return rc;
+}
+
+static int uf_report_running_total_body(uf_err *err, const uf_rows *table, const char *spec, uf_row *out)
 {
     static const char *const known[] = {"keys", "sum", NULL};
     UF_BEGIN(cx, err);
@@ -263,6 +279,13 @@ int uf_report_running_total(uf_err *err, const uf_rows *table, const char *spec,
     out->cells = cells;
     out->n = n;
     return UF_END(cx, err);
+}
+
+int uf_report_running_total(uf_err *err, const uf_rows *table, const char *spec, uf_row *out)
+{
+    int rc = uf_report_running_total_body(err, table, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_REPORT_LOOK_BREAK_RUNNING_TOTAL, "ns", (table ? table->n : (size_t)0), spec);
+    return rc;
 }
 
 static void need_kinds(uf_ctx *c, char *const *ks, size_t n)
@@ -319,7 +342,7 @@ static size_t *page_starts(uf_ctx *c, char *const *kinds, size_t n, long long pe
 
 static const char *const PAGE_KNOWN[] = {"head", "keep", "newpage", NULL};
 
-int uf_report_page_breaks(uf_err *err, char *const *kinds, size_t nk, long long per_page, const char *spec, long long **out, size_t *n)
+static int uf_report_page_breaks_body(uf_err *err, char *const *kinds, size_t nk, long long per_page, const char *spec, long long **out, size_t *n)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -339,7 +362,15 @@ int uf_report_page_breaks(uf_err *err, char *const *kinds, size_t nk, long long 
     return UF_END(cx, err);
 }
 
-int uf_report_page_numbers(uf_err *err, char *const *kinds, size_t nk, long long per_page, const char *spec, long long **out, size_t *n)
+int uf_report_page_breaks(uf_err *err, char *const *kinds, size_t nk, long long per_page, const char *spec,
+                          long long **out, size_t *n)
+{
+    int rc = uf_report_page_breaks_body(err, kinds, nk, per_page, spec, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_REPORT_LOOK_PAGE_BREAKS, "nls", (size_t)nk, (long long)per_page, spec);
+    return rc;
+}
+
+static int uf_report_page_numbers_body(uf_err *err, char *const *kinds, size_t nk, long long per_page, const char *spec, long long **out, size_t *n)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -362,7 +393,15 @@ int uf_report_page_numbers(uf_err *err, char *const *kinds, size_t nk, long long
     return UF_END(cx, err);
 }
 
-int uf_report_page_carry(uf_err *err, char *const *amounts, size_t na, const long long *pages, size_t np, uf_rows *out)
+int uf_report_page_numbers(uf_err *err, char *const *kinds, size_t nk, long long per_page, const char *spec,
+                           long long **out, size_t *n)
+{
+    int rc = uf_report_page_numbers_body(err, kinds, nk, per_page, spec, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_REPORT_LOOK_PAGE_NUMBERS, "nls", (size_t)nk, (long long)per_page, spec);
+    return rc;
+}
+
+static int uf_report_page_carry_body(uf_err *err, char *const *amounts, size_t na, const long long *pages, size_t np, uf_rows *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -408,7 +447,15 @@ int uf_report_page_carry(uf_err *err, char *const *amounts, size_t na, const lon
     return UF_END(cx, err);
 }
 
-int uf_report_blank_repeats(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
+int uf_report_page_carry(uf_err *err, char *const *amounts, size_t na, const long long *pages, size_t np,
+                         uf_rows *out)
+{
+    int rc = uf_report_page_carry_body(err, amounts, na, pages, np, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_REPORT_LOOK_PAGE_CARRY, "nn", (size_t)na, (size_t)np);
+    return rc;
+}
+
+static int uf_report_blank_repeats_body(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
 {
     static const char *const known[] = {"cols", "mode", "starts", NULL};
     UF_BEGIN(cx, err);
@@ -449,6 +496,13 @@ int uf_report_blank_repeats(uf_err *err, const uf_rows *table, const char *spec,
     return UF_END(cx, err);
 }
 
+int uf_report_blank_repeats(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
+{
+    int rc = uf_report_blank_repeats_body(err, table, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_REPORT_LOOK_FORMAT_BLANK_REPEATS, "ns", (table ? table->n : (size_t)0), spec);
+    return rc;
+}
+
 static int cp_width(uf_ctx *c, unsigned o)
 {
     if (o < 0x20 || o == 0x7F) uf_invalid_code(c, UF_REPORT_E_CONTROL_CHAR, NULL);
@@ -463,7 +517,7 @@ static long long text_width(uf_ctx *c, const char *s)
     return w;
 }
 
-int uf_report_display_width(uf_err *err, const char *text, long long *out)
+static int uf_report_display_width_body(uf_err *err, const char *text, long long *out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -471,12 +525,19 @@ int uf_report_display_width(uf_err *err, const char *text, long long *out)
     return UF_END(cx, err);
 }
 
+int uf_report_display_width(uf_err *err, const char *text, long long *out)
+{
+    int rc = uf_report_display_width_body(err, text, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_REPORT_LOOK_FORMAT_DISPLAY_WIDTH, "s", text);
+    return rc;
+}
+
 static void need_range(uf_ctx *c, long long v, long long lo, long long hi, const char *code)
 {
     if (v < lo || v > hi) uf_invalid_code(c, code, NULL);
 }
 
-int uf_report_fit(uf_err *err, const char *text, long long width, long long align, long long overflow, char **out)
+static int uf_report_fit_body(uf_err *err, const char *text, long long width, long long align, long long overflow, char **out)
 {
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
@@ -523,7 +584,14 @@ int uf_report_fit(uf_err *err, const char *text, long long width, long long alig
     return UF_END(cx, err);
 }
 
-int uf_report_amount(uf_err *err, const char *value, long long width, long long neg_style, int comma, int fullwidth, char **out)
+int uf_report_fit(uf_err *err, const char *text, long long width, long long align, long long overflow, char **out)
+{
+    int rc = uf_report_fit_body(err, text, width, align, overflow, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_REPORT_LOOK_FORMAT_FIT, "slll", text, (long long)width, (long long)align, (long long)overflow);
+    return rc;
+}
+
+static int uf_report_amount_body(uf_err *err, const char *value, long long width, long long neg_style, int comma, int fullwidth, char **out)
 {
     static const char *const FW[] = {"０", "１", "２", "３", "４", "５", "６", "７", "８", "９"};
     UF_BEGIN(cx, err);
@@ -579,4 +647,12 @@ int uf_report_amount(uf_err *err, const char *value, long long width, long long 
     uf_sb_put(c, &o2, s);
     *out = uf_xstrdup(c, uf_sb_str(c, &o2));
     return UF_END(cx, err);
+}
+
+int uf_report_amount(uf_err *err, const char *value, long long width, long long neg_style, int comma, int fullwidth,
+                     char **out)
+{
+    int rc = uf_report_amount_body(err, value, width, neg_style, comma, fullwidth, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_REPORT_LOOK_FORMAT_AMOUNT, "sllBB", value, (long long)width, (long long)neg_style, (int)comma, (int)fullwidth);
+    return rc;
 }

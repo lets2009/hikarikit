@@ -43,6 +43,11 @@ Namespace MileageTechno.HikariKit.Tsugo
         ''' <summary>金額が範囲の外です</summary>
         Public Const AmountOutOfRange As String = "HK-TSUGO-0012"
 
+        ' エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        Friend Const LookMatchReconcile As String = "left,right,spec|HK-TSUGO-0001=2 HK-TSUGO-0002=2 HK-TSUGO-0004=2 HK-TSUGO-0005=2 HK-TSUGO-0007=2 HK-TSUGO-0008=0.1"
+        Friend Const LookMatchSummary As String = "result|HK-TSUGO-0009=0"
+        Friend Const LookCombinationFind As String = "amounts,target,spec|HK-TSUGO-0001=2 HK-TSUGO-0010=2 HK-TSUGO-0012=0.1"
+
     End Module
 
 End Namespace

@@ -11,6 +11,8 @@
 #include "uf_lists.h"
 #include "uf_codemap_errors.h"
 #include "uf_com_errors.h"
+#include "uf_look.h"
+#include "uf_codemap_look.h"
 
 /* ---------------------------------------------------------------- オプション */
 
@@ -177,7 +179,7 @@ static void add2(uf_ctx *c, uf_tb *tb, const char *a, const char *b)
 
 /* ---------------------------------------------------------------- 公開関数（適用） */
 
-int uf_codemap_map_normalize_key(uf_err *err, const char *code, int fold, char **out)
+static int uf_codemap_map_normalize_key_body(uf_err *err, const char *code, int fold, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -186,7 +188,14 @@ int uf_codemap_map_normalize_key(uf_err *err, const char *code, int fold, char *
     return UF_END(c, err);
 }
 
-int uf_codemap_map_apply(uf_err *err, const char *code, const uf_rows *mp, const char *options, char **out)
+int uf_codemap_map_normalize_key(uf_err *err, const char *code, int fold, char **out)
+{
+    int rc = uf_codemap_map_normalize_key_body(err, code, fold, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CODEMAP_LOOK_MAP_NORMALIZE_KEY, "si", code, (int)fold);
+    return rc;
+}
+
+static int uf_codemap_map_apply_body(uf_err *err, const char *code, const uf_rows *mp, const char *options, char **out)
 {
     UF_BEGIN(c, err);
     mopts o;
@@ -203,7 +212,14 @@ int uf_codemap_map_apply(uf_err *err, const char *code, const uf_rows *mp, const
     return UF_END(c, err);
 }
 
-int uf_codemap_map_apply_all(uf_err *err, char *const *codes, size_t n, const uf_rows *mp, const char *options, uf_row *out)
+int uf_codemap_map_apply(uf_err *err, const char *code, const uf_rows *mp, const char *options, char **out)
+{
+    int rc = uf_codemap_map_apply_body(err, code, mp, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CODEMAP_LOOK_MAP_APPLY, "sns", code, (mp ? mp->n : (size_t)0), options);
+    return rc;
+}
+
+static int uf_codemap_map_apply_all_body(uf_err *err, char *const *codes, size_t n, const uf_rows *mp, const char *options, uf_row *out)
 {
     UF_BEGIN(c, err);
     mopts o;
@@ -229,7 +245,15 @@ int uf_codemap_map_apply_all(uf_err *err, char *const *codes, size_t n, const uf
     return UF_END(c, err);
 }
 
-int uf_codemap_map_apply_column(uf_err *err, const uf_rows *table, int col, const uf_rows *mp, const char *options, uf_rows *out)
+int uf_codemap_map_apply_all(uf_err *err, char *const *codes, size_t n, const uf_rows *mp, const char *options,
+                             uf_row *out)
+{
+    int rc = uf_codemap_map_apply_all_body(err, codes, n, mp, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CODEMAP_LOOK_MAP_APPLY_ALL, "nns", (size_t)n, (mp ? mp->n : (size_t)0), options);
+    return rc;
+}
+
+static int uf_codemap_map_apply_column_body(uf_err *err, const uf_rows *table, int col, const uf_rows *mp, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     mopts o;
@@ -261,6 +285,14 @@ int uf_codemap_map_apply_column(uf_err *err, const uf_rows *table, int col, cons
     }
     uf_rows_out(&c, &tb, out);
     return UF_END(c, err);
+}
+
+int uf_codemap_map_apply_column(uf_err *err, const uf_rows *table, int col, const uf_rows *mp, const char *options,
+                                uf_rows *out)
+{
+    int rc = uf_codemap_map_apply_column_body(err, table, col, mp, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CODEMAP_LOOK_MAP_APPLY_COLUMN, "nins", (table ? table->n : (size_t)0), (int)col, (mp ? mp->n : (size_t)0), options);
+    return rc;
 }
 
 /* ---------------------------------------------------------------- 循環（強連結成分） */
@@ -390,7 +422,7 @@ static const char *const REASONS_MAP[] = {
     "", "旧コードが空です", "新コードが空です", "同じ行が重複しています", "同じ旧コードに別の新コードがあります（1対多）",
     "旧コードと新コードが同じです", "循環しています", "連鎖しています（新コードがさらに別のコードに変わります）"};
 
-int uf_codemap_map_check(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
+static int uf_codemap_map_check_body(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     mopts o;
@@ -444,6 +476,13 @@ int uf_codemap_map_check(uf_err *err, const uf_rows *mp, const char *options, uf
     return UF_END(c, err);
 }
 
+int uf_codemap_map_check(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
+{
+    int rc = uf_codemap_map_check_body(err, mp, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CODEMAP_LOOK_MAP_CHECK, "ns", (mp ? mp->n : (size_t)0), options);
+    return rc;
+}
+
 typedef struct gpair { size_t grp; const char *name; } gpair;
 
 static int cmp_gpair(const void *a, const void *b)
@@ -453,7 +492,7 @@ static int cmp_gpair(const void *a, const void *b)
     return strcmp(x->name, y->name);
 }
 
-int uf_codemap_map_find_cycles(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
+static int uf_codemap_map_find_cycles_body(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     mopts o;
@@ -491,9 +530,16 @@ int uf_codemap_map_find_cycles(uf_err *err, const uf_rows *mp, const char *optio
     return UF_END(c, err);
 }
 
+int uf_codemap_map_find_cycles(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
+{
+    int rc = uf_codemap_map_find_cycles_body(err, mp, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CODEMAP_LOOK_MAP_FIND_CYCLES, "ns", (mp ? mp->n : (size_t)0), options);
+    return rc;
+}
+
 /* ---------------------------------------------------------------- 多対 1・1 対多・ひっくり返す */
 
-int uf_codemap_map_many_to_one(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
+static int uf_codemap_map_many_to_one_body(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     mopts o;
@@ -521,7 +567,14 @@ int uf_codemap_map_many_to_one(uf_err *err, const uf_rows *mp, const char *optio
     return UF_END(c, err);
 }
 
-int uf_codemap_map_one_to_many(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
+int uf_codemap_map_many_to_one(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
+{
+    int rc = uf_codemap_map_many_to_one_body(err, mp, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CODEMAP_LOOK_MAP_MANY_TO_ONE, "ns", (mp ? mp->n : (size_t)0), options);
+    return rc;
+}
+
+static int uf_codemap_map_one_to_many_body(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     mopts o;
@@ -549,7 +602,14 @@ int uf_codemap_map_one_to_many(uf_err *err, const uf_rows *mp, const char *optio
     return UF_END(c, err);
 }
 
-int uf_codemap_map_invert(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
+int uf_codemap_map_one_to_many(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
+{
+    int rc = uf_codemap_map_one_to_many_body(err, mp, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CODEMAP_LOOK_MAP_ONE_TO_MANY, "ns", (mp ? mp->n : (size_t)0), options);
+    return rc;
+}
+
+static int uf_codemap_map_invert_body(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     mopts o;
@@ -583,9 +643,16 @@ int uf_codemap_map_invert(uf_err *err, const uf_rows *mp, const char *options, u
     return UF_END(c, err);
 }
 
+int uf_codemap_map_invert(uf_err *err, const uf_rows *mp, const char *options, uf_rows *out)
+{
+    int rc = uf_codemap_map_invert_body(err, mp, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CODEMAP_LOOK_MAP_INVERT, "ns", (mp ? mp->n : (size_t)0), options);
+    return rc;
+}
+
 /* ---------------------------------------------------------------- 抜け・未使用・つなぐ */
 
-int uf_codemap_map_unmapped(uf_err *err, char *const *codes, size_t n, const uf_rows *mp, const char *options, uf_row *out)
+static int uf_codemap_map_unmapped_body(uf_err *err, char *const *codes, size_t n, const uf_rows *mp, const char *options, uf_row *out)
 {
     UF_BEGIN(c, err);
     mopts o;
@@ -616,7 +683,15 @@ int uf_codemap_map_unmapped(uf_err *err, char *const *codes, size_t n, const uf_
     return UF_END(c, err);
 }
 
-int uf_codemap_map_unused(uf_err *err, char *const *codes, size_t n, const uf_rows *mp, const char *options, uf_row *out)
+int uf_codemap_map_unmapped(uf_err *err, char *const *codes, size_t n, const uf_rows *mp, const char *options,
+                            uf_row *out)
+{
+    int rc = uf_codemap_map_unmapped_body(err, codes, n, mp, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CODEMAP_LOOK_MAP_UNMAPPED, "nns", (size_t)n, (mp ? mp->n : (size_t)0), options);
+    return rc;
+}
+
+static int uf_codemap_map_unused_body(uf_err *err, char *const *codes, size_t n, const uf_rows *mp, const char *options, uf_row *out)
 {
     UF_BEGIN(c, err);
     mopts o;
@@ -647,7 +722,15 @@ int uf_codemap_map_unused(uf_err *err, char *const *codes, size_t n, const uf_ro
     return UF_END(c, err);
 }
 
-int uf_codemap_map_compose(uf_err *err, const uf_rows *a, const uf_rows *b, const char *options, uf_rows *out)
+int uf_codemap_map_unused(uf_err *err, char *const *codes, size_t n, const uf_rows *mp, const char *options,
+                          uf_row *out)
+{
+    int rc = uf_codemap_map_unused_body(err, codes, n, mp, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CODEMAP_LOOK_MAP_UNUSED, "nns", (size_t)n, (mp ? mp->n : (size_t)0), options);
+    return rc;
+}
+
+static int uf_codemap_map_compose_body(uf_err *err, const uf_rows *a, const uf_rows *b, const char *options, uf_rows *out)
 {
     UF_BEGIN(c, err);
     mopts o;
@@ -678,4 +761,11 @@ int uf_codemap_map_compose(uf_err *err, const uf_rows *a, const uf_rows *b, cons
     }
     uf_rows_out(&c, &tb, out);
     return UF_END(c, err);
+}
+
+int uf_codemap_map_compose(uf_err *err, const uf_rows *a, const uf_rows *b, const char *options, uf_rows *out)
+{
+    int rc = uf_codemap_map_compose_body(err, a, b, options, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CODEMAP_LOOK_MAP_COMPOSE, "nns", (a ? a->n : (size_t)0), (b ? b->n : (size_t)0), options);
+    return rc;
 }

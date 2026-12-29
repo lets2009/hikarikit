@@ -528,7 +528,7 @@ end
 $$;
 
 -- 締め日・支払日の計算（例: 20日締め翌月10日払い）。
---   closing_day: 締め日（0 なら月末。月の日数より大きければ月末）
+--   closing_day: 締め日（0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末））
 --   months_after: 締めの月から何か月後に払うか（0=当月 1=翌月 2=翌々月）
 --   pay_day: 支払日（0 なら月末）。mode: 支払日が休みのときの寄せ方
 create or replace function hikarikit.dates_business_calendar_payment_date(d date, closing_day int, months_after int, pay_day int, mode int,
@@ -544,7 +544,7 @@ begin
     if d is null then
         return null;
     end if;
-    if closing_day < 0 or pay_day < 0 or months_after < 0 or months_after > 120 then
+    if closing_day < 0 or (closing_day > 31 and closing_day <> 99) or pay_day < 0 or (pay_day > 31 and pay_day <> 99) or months_after < 0 or months_after > 120 then
         -- 寄せ方の番号も不正なら、手本の実行役と同じく番号の誤りを先に言う（止まる入力・種類は変わらない）
         if mode is null or mode < 0 or mode > 4 then
             raise exception 'INVALID: [HK-COM-0001] 寄せ方の番号が不正です: %', mode using errcode = 'UF002';

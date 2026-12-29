@@ -8,6 +8,8 @@
 #include "uf_bizcore_errors.h"
 #include "uf_com_errors.h"
 #include "uf_numtext_errors.h"
+#include "uf_look.h"
+#include "uf_numtext_look.h"
 
 #define AMOUNT_LIMIT 1000000000000000LL      /* 10^15 */
 #define FIXED_LIMIT 1000000000000000000LL    /* 10^18 */
@@ -163,7 +165,7 @@ static uf_big *num_value(uf_ctx *c, span t, size_t a, size_t b, int frac_max, in
 static int small_ord(unsigned cp) { return cp == 0x5343u ? 3 : cp == 0x767Eu ? 2 : cp == 0x5341u ? 1 : -1; }
 static int big_ord(unsigned cp) { return cp == 0x5146u ? 3 : cp == 0x5104u ? 2 : cp == 0x4E07u ? 1 : -1; }
 
-int uf_numtext_parse_fixed(uf_err *err, const char *text, int scale, int rounding, long long *out)
+static int uf_numtext_parse_fixed_body(uf_err *err, const char *text, int scale, int rounding, long long *out)
 {
     UF_BEGIN(c, err);
     span body;
@@ -183,7 +185,14 @@ int uf_numtext_parse_fixed(uf_err *err, const char *text, int scale, int roundin
     return UF_END(c, err);
 }
 
-int uf_numtext_parse_amount(uf_err *err, const char *text, int rounding, long long *out)
+int uf_numtext_parse_fixed(uf_err *err, const char *text, int scale, int rounding, long long *out)
+{
+    int rc = uf_numtext_parse_fixed_body(err, text, scale, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_NUMTEXT_LOOK_PARSE_FIXED, "sii", text, (int)scale, (int)rounding);
+    return rc;
+}
+
+static int uf_numtext_parse_amount_body(uf_err *err, const char *text, int rounding, long long *out)
 {
     UF_BEGIN(c, err);
     span body;
@@ -246,6 +255,13 @@ int uf_numtext_parse_amount(uf_err *err, const char *text, int rounding, long lo
     return UF_END(c, err);
 }
 
+int uf_numtext_parse_amount(uf_err *err, const char *text, int rounding, long long *out)
+{
+    int rc = uf_numtext_parse_amount_body(err, text, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_NUMTEXT_LOOK_PARSE_AMOUNT, "si", text, (int)rounding);
+    return rc;
+}
+
 /* ---- 漢数字・大字 ---- */
 
 static int kd(unsigned cp)   /* 数字の値。なければ -1 */
@@ -267,7 +283,7 @@ static int kd(unsigned cp)   /* 数字の値。なければ -1 */
 static int ks(unsigned cp) { return (cp == 0x5341u || cp == 0x62FEu) ? 1 : cp == 0x767Eu ? 2 : cp == 0x5343u ? 3 : -1; }
 static int kb(unsigned cp) { return cp == 0x4E07u ? 1 : cp == 0x5104u ? 2 : cp == 0x5146u ? 3 : -1; }
 
-int uf_numtext_kanji_parse(uf_err *err, const char *text, long long *out)
+static int uf_numtext_kanji_parse_body(uf_err *err, const char *text, long long *out)
 {
     UF_BEGIN(c, err);
     unsigned *cps;
@@ -339,7 +355,14 @@ done:
     return UF_END(c, err);
 }
 
-int uf_numtext_kanji_to_positional(uf_err *err, long long number, char **out)
+int uf_numtext_kanji_parse(uf_err *err, const char *text, long long *out)
+{
+    int rc = uf_numtext_kanji_parse_body(err, text, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_NUMTEXT_LOOK_KANJI_PARSE, "s", text);
+    return rc;
+}
+
+static int uf_numtext_kanji_to_positional_body(uf_err *err, long long number, char **out)
 {
     static const char *const dig[10] = {"〇", "一", "二", "三", "四", "五", "六", "七", "八", "九"};
     UF_BEGIN(c, err);
@@ -354,6 +377,13 @@ int uf_numtext_kanji_to_positional(uf_err *err, long long number, char **out)
     for (i = 0; s[i]; i++) uf_sb_put(&c, &b, dig[s[i] - '0']);
     *out = uf_xstrdup(&c, uf_sb_str(&c, &b));
     return UF_END(c, err);
+}
+
+int uf_numtext_kanji_to_positional(uf_err *err, long long number, char **out)
+{
+    int rc = uf_numtext_kanji_to_positional_body(err, number, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_NUMTEXT_LOOK_KANJI_TO_POSITIONAL, "l", (long long)number);
+    return rc;
 }
 
 /* ---- 書き出し ---- */
@@ -373,7 +403,7 @@ static char *commas(uf_ctx *c, const char *digits)
 
 static unsigned long long abs_ull(long long v) { return v < 0 ? (unsigned long long)(-(v + 1)) + 1ULL : (unsigned long long)v; }
 
-int uf_numtext_format_fixed(uf_err *err, long long value, int scale, int with_comma, char **out)
+static int uf_numtext_format_fixed_body(uf_err *err, long long value, int scale, int with_comma, char **out)
 {
     UF_BEGIN(c, err);
     char *s, *ip;
@@ -404,7 +434,14 @@ int uf_numtext_format_fixed(uf_err *err, long long value, int scale, int with_co
     return UF_END(c, err);
 }
 
-int uf_numtext_format_negative(uf_err *err, long long amount, int style, char **out)
+int uf_numtext_format_fixed(uf_err *err, long long value, int scale, int with_comma, char **out)
+{
+    int rc = uf_numtext_format_fixed_body(err, value, scale, with_comma, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_NUMTEXT_LOOK_FORMAT_FIXED, "liB", (long long)value, (int)scale, (int)with_comma);
+    return rc;
+}
+
+static int uf_numtext_format_negative_body(uf_err *err, long long amount, int style, char **out)
 {
     UF_BEGIN(c, err);
     char *s;
@@ -420,7 +457,14 @@ int uf_numtext_format_negative(uf_err *err, long long amount, int style, char **
     return UF_END(c, err);
 }
 
-int uf_numtext_format_man_oku(uf_err *err, long long amount, int style, char **out)
+int uf_numtext_format_negative(uf_err *err, long long amount, int style, char **out)
+{
+    int rc = uf_numtext_format_negative_body(err, amount, style, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_NUMTEXT_LOOK_FORMAT_NEGATIVE, "li", (long long)amount, (int)style);
+    return rc;
+}
+
+static int uf_numtext_format_man_oku_body(uf_err *err, long long amount, int style, char **out)
 {
     UF_BEGIN(c, err);
     unsigned long long a;
@@ -449,9 +493,16 @@ int uf_numtext_format_man_oku(uf_err *err, long long amount, int style, char **o
     return UF_END(c, err);
 }
 
+int uf_numtext_format_man_oku(uf_err *err, long long amount, int style, char **out)
+{
+    int rc = uf_numtext_format_man_oku_body(err, amount, style, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_NUMTEXT_LOOK_FORMAT_MAN_OKU, "li", (long long)amount, (int)style);
+    return rc;
+}
+
 static const long long UNIT_FACTOR[6] = {1, 1000, 10000, 1000000, 10000000, 100000000};
 
-int uf_numtext_format_to_unit(uf_err *err, long long amount, int unit, int scale, int rounding, long long *out)
+static int uf_numtext_format_to_unit_body(uf_err *err, long long amount, int unit, int scale, int rounding, long long *out)
 {
     UF_BEGIN(c, err);
     long long v;
@@ -467,7 +518,14 @@ int uf_numtext_format_to_unit(uf_err *err, long long amount, int unit, int scale
     return UF_END(c, err);
 }
 
-int uf_numtext_format_from_unit(uf_err *err, long long value, int scale, int unit, int rounding, long long *out)
+int uf_numtext_format_to_unit(uf_err *err, long long amount, int unit, int scale, int rounding, long long *out)
+{
+    int rc = uf_numtext_format_to_unit_body(err, amount, unit, scale, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_NUMTEXT_LOOK_FORMAT_TO_UNIT, "liii", (long long)amount, (int)unit, (int)scale, (int)rounding);
+    return rc;
+}
+
+static int uf_numtext_format_from_unit_body(uf_err *err, long long value, int scale, int unit, int rounding, long long *out)
 {
     UF_BEGIN(c, err);
     long long v;
@@ -483,7 +541,14 @@ int uf_numtext_format_from_unit(uf_err *err, long long value, int scale, int uni
     return UF_END(c, err);
 }
 
-int uf_numtext_fixed_rescale(uf_err *err, long long value, int from_scale, int to_scale, int rounding, long long *out)
+int uf_numtext_format_from_unit(uf_err *err, long long value, int scale, int unit, int rounding, long long *out)
+{
+    int rc = uf_numtext_format_from_unit_body(err, value, scale, unit, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_NUMTEXT_LOOK_FORMAT_FROM_UNIT, "liii", (long long)value, (int)scale, (int)unit, (int)rounding);
+    return rc;
+}
+
+static int uf_numtext_fixed_rescale_body(uf_err *err, long long value, int from_scale, int to_scale, int rounding, long long *out)
 {
     UF_BEGIN(c, err);
     long long v;
@@ -498,4 +563,11 @@ int uf_numtext_fixed_rescale(uf_err *err, long long value, int from_scale, int t
     if (v >= FIXED_LIMIT || v <= -FIXED_LIMIT) uf_range_msg_code(&c, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE, "結果が範囲の外です");
     *out = v;
     return UF_END(c, err);
+}
+
+int uf_numtext_fixed_rescale(uf_err *err, long long value, int from_scale, int to_scale, int rounding, long long *out)
+{
+    int rc = uf_numtext_fixed_rescale_body(err, value, from_scale, to_scale, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_NUMTEXT_LOOK_FIXED_RESCALE, "liii", (long long)value, (int)from_scale, (int)to_scale, (int)rounding);
+    return rc;
 }

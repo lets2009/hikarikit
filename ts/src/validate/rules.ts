@@ -5,6 +5,7 @@ import { MAX_COLS, MAX_LEN, decCmp, isCatch, isDig, parseBool, readNumber, strip
 import { CheckDigits, PhoneNumbers } from '../number/index.js';
 import { ValueCheck, dateParts, maskParse } from './value.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 // ---------------------------------------------------------------- 理由の番号
 export const REASONS: ReadonlyMap<number, string> = new Map([
@@ -221,23 +222,31 @@ export class RuleCheck {
 
   /** 値を検査の種類 1 つで調べる（0 なら合格、外れたら理由の番号） */
   static checkValue(text: string, kind: string, params: readonly string[]): number {
-    const p = normRuleParams(kind, params);
-    if (kind === 'required') return strip(text) === '' ? 101 : 0;
-    if (strip(text) === '') return 0;
-    let ok: boolean;
     try {
-      ok = runRule(kind, text, p);
-      /* node:coverage ignore next 6 */
-    } catch (e) {
-      if (!isCatch(e)) throw e; // 各規則の関数が読み取りの失敗を自分で偽にするので、ここまで例外は来ない
-      ok = false;
+      const p = normRuleParams(kind, params);
+      if (kind === 'required') return strip(text) === '' ? 101 : 0;
+      if (strip(text) === '') return 0;
+      let ok: boolean;
+      try {
+        ok = runRule(kind, text, p);
+        /* node:coverage ignore next 6 */
+      } catch (e) {
+        if (!isCatch(e)) throw e; // 各規則の関数が読み取りの失敗を自分で偽にするので、ここまで例外は来ない
+        ok = false;
+      }
+      return ok ? 0 : RULES[kind]!.code;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_RULE_CHECK_VALUE, [text, kind, params]);
     }
-    return ok ? 0 : RULES[kind]!.code;
   }
 
   /** 検査の定義の誤りを調べる */
   static checkRules(rules: readonly (readonly string[])[]): number {
-    prepRules(rules);
-    return rules.length;
+    try {
+      prepRules(rules);
+      return rules.length;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_RULE_CHECK_RULES, [rules]);
+    }
   }
 }

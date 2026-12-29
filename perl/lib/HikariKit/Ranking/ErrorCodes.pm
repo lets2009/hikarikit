@@ -30,4 +30,23 @@ use constant BAD_PARETO_PERCENT => 'HK-RANK-0008';
 # 上位の件数が多すぎます
 use constant TOP_N_TOO_LARGE => 'HK-RANK-0009';
 
+
+# エラーの文に足す引数の指定（内部用。HikariKit::ComErrorDetail に渡す）
+use constant LOOK_RANK_RANK => 'values,order=,ties=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=1.2';
+use constant LOOK_RANK_RANK_T => 'aii';
+use constant LOOK_RANK_RANK_TABLE => 'table,order=,ties=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=1.2 HK-RANK-0001=0';
+use constant LOOK_RANK_RANK_TABLE_T => 'aii';
+use constant LOOK_RANK_TOP_N => 'table,n=,order=,with_ties=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=2 HK-RANK-0001=0 HK-RANK-0002=1 HK-RANK-0009=1';
+use constant LOOK_RANK_TOP_N_T => 'aiib';
+use constant LOOK_RANK_PERCENT_RANK => 'values,value,digits=,mode=|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-BIZ-0016=2 HK-COM-0001=3';
+use constant LOOK_RANK_PERCENT_RANK_T => 'asii';
+use constant LOOK_RANK_DEVIATION_SCORE => 'values,digits=,mode=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2';
+use constant LOOK_RANK_DEVIATION_SCORE_T => 'aii';
+use constant LOOK_ABC_CLASSIFY => 'table,spec|HK-BIZ-0005=1 HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0012=1 HK-BIZ-0017=1 HK-BIZ-0018=1 HK-BIZ-0019=1 HK-RANK-0001=0 HK-RANK-0005=0';
+use constant LOOK_ABC_CLASSIFY_T => 'as';
+use constant LOOK_ABC_SUMMARY => 'result,digits=,mode=|HK-BIZ-0002=0 HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0016=1 HK-COM-0001=2 HK-RANK-0001=0 HK-RANK-0007=0';
+use constant LOOK_ABC_SUMMARY_T => 'aii';
+use constant LOOK_ABC_PARETO_COUNT => 'values,pct|HK-BIZ-0008=0.1 HK-BIZ-0011=0.1 HK-RANK-0005=0 HK-RANK-0008=1';
+use constant LOOK_ABC_PARETO_COUNT_T => 'as';
+
 1;

@@ -52,6 +52,9 @@ module HikariKit
       def byte_length(s, other)
         other_ok(other)
         byte_length_of(s, other)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WIDTH_BYTE_LENGTH, [s, other])
+        raise
       end
 
       # width バイトに収まるか。width が負は !INVALID・100000 超は !RANGE
@@ -59,6 +62,9 @@ module HikariKit
         other_ok(other)
         width_arg(width)
         byte_length_of(s, other) <= width
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WIDTH_FITS, [s, width, other])
+        raise
       end
 
       # width バイトに収まる先頭の部分（全角を半分に切らない）
@@ -66,6 +72,9 @@ module HikariKit
         other_ok(other)
         width_arg(width)
         truncate_of(s, width, other)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WIDTH_TRUNCATE, [s, width, other])
+        raise
       end
     end
   end

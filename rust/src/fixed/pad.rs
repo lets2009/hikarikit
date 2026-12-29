@@ -1,5 +1,6 @@
 //! 埋め（`fixed.pad.*`）。
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::fixed::error_codes as ec;
 use super::*;
@@ -41,16 +42,34 @@ fn pad(s: &str, width: i64, fill: &str, overflow: i64, other: i64, left: bool) -
 
 /// 左に寄せて右を fill で埋める（幅は CP932 のバイト）。overflow は幅を超えたときの扱い: 0 !RANGE・1 切り詰める
 pub fn ljust(s: &str, width: i64, fill: &str, overflow: i64, other: i64) -> Res<String> {
+    ljust_body(s, width, fill, overflow, other)
+        .map_err(|e| e.look(crate::fixed::error_codes::LOOK_PAD_LJUST, &[&s, &width, &fill, &overflow, &other]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn ljust_body(s: &str, width: i64, fill: &str, overflow: i64, other: i64) -> Res<String> {
     pad(s, width, fill, overflow, other, false)
 }
 
 /// 右に寄せて左を fill で埋める
 pub fn rjust(s: &str, width: i64, fill: &str, overflow: i64, other: i64) -> Res<String> {
+    rjust_body(s, width, fill, overflow, other)
+        .map_err(|e| e.look(crate::fixed::error_codes::LOOK_PAD_RJUST, &[&s, &width, &fill, &overflow, &other]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn rjust_body(s: &str, width: i64, fill: &str, overflow: i64, other: i64) -> Res<String> {
     pad(s, width, fill, overflow, other, true)
 }
 
 /// 数を width 桁に 0 埋め。sign 0 負の数は !INVALID・1 先頭に - を付ける（- も 1 桁に数える）。width が 1 未満は !INVALID
 pub fn zero_pad(n: i64, width: i64, sign: i64) -> Res<String> {
+    zero_pad_body(n, width, sign)
+        .map_err(|e| e.look(crate::fixed::error_codes::LOOK_PAD_ZERO_PAD, &[&n, &width, &sign]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn zero_pad_body(n: i64, width: i64, sign: i64) -> Res<String> {
     width_arg(width)?;
     if sign != 0 && sign != 1 {
         return Err(invalid("符号の扱いが不正です").with_code(com::BAD_ENUM));

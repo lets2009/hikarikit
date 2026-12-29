@@ -92,16 +92,21 @@ Namespace MileageTechno.HikariKit.Dates
 
         ''' <summary>営業日なら true。祝日を見る設定で範囲外の年は <see cref="HikariKitDateException"/>（Range）</summary>
         Public Function IsBusinessDay([date] As DateTime) As Boolean
-            [date] = [date].Date
-            Dim w As DayOfWeek = [date].DayOfWeek
-            Dim m As Integer = [date].Month
-            Dim d As Integer = [date].Day
-            If (_offDays And OffDays.Saturday) <> OffDays.None AndAlso w = DayOfWeek.Saturday Then Return False
-            If (_offDays And OffDays.Sunday) <> OffDays.None AndAlso w = DayOfWeek.Sunday Then Return False
-            If (_offDays And OffDays.YearEnd) <> OffDays.None AndAlso ((m = 12 AndAlso d >= 29) OrElse (m = 1 AndAlso d <= 3)) Then Return False
-            If (_offDays And OffDays.BankYearEnd) <> OffDays.None AndAlso ((m = 12 AndAlso d = 31) OrElse (m = 1 AndAlso d <= 3)) Then Return False
-            If (_offDays And OffDays.Holiday) <> OffDays.None AndAlso Holidays.IsHoliday([date]) Then Return False
-            Return Not _closedDays.Contains([date])
+            Dim lookDate = [date]
+            Try
+                [date] = [date].Date
+                Dim w As DayOfWeek = [date].DayOfWeek
+                Dim m As Integer = [date].Month
+                Dim d As Integer = [date].Day
+                If (_offDays And OffDays.Saturday) <> OffDays.None AndAlso w = DayOfWeek.Saturday Then Return False
+                If (_offDays And OffDays.Sunday) <> OffDays.None AndAlso w = DayOfWeek.Sunday Then Return False
+                If (_offDays And OffDays.YearEnd) <> OffDays.None AndAlso ((m = 12 AndAlso d >= 29) OrElse (m = 1 AndAlso d <= 3)) Then Return False
+                If (_offDays And OffDays.BankYearEnd) <> OffDays.None AndAlso ((m = 12 AndAlso d = 31) OrElse (m = 1 AndAlso d <= 3)) Then Return False
+                If (_offDays And OffDays.Holiday) <> OffDays.None AndAlso Holidays.IsHoliday([date]) Then Return False
+                Return Not _closedDays.Contains([date])
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesErrorCodes.LookBusinessCalendarIsBusinessDay, New Object() {lookDate})
+                Throw
+            End Try
         End Function
 
         Private Function StepDay(d As DateTime, stepSize As Integer) As DateTime
@@ -119,81 +124,99 @@ Namespace MileageTechno.HikariKit.Dates
 
         ''' <summary>n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）</summary>
         Public Function AddBusinessDays([date] As DateTime, n As Integer) As DateTime
-            Dim d As DateTime = [date].Date
-            Dim stepSize As Integer = If(n >= 0, 1, -1)
-            Dim count As Long = Math.Abs(CLng(n))
-            For i As Long = 0 To count - 1
-                d = StepDay(d, stepSize)
-            Next
-            Return d
+            Try
+                Dim d As DateTime = [date].Date
+                Dim stepSize As Integer = If(n >= 0, 1, -1)
+                Dim count As Long = Math.Abs(CLng(n))
+                For i As Long = 0 To count - 1
+                    d = StepDay(d, stepSize)
+                Next
+                Return d
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesErrorCodes.LookBusinessCalendarAddBusinessDays, New Object() {[date], n})
+                Throw
+            End Try
         End Function
 
         ''' <summary>休みの日を営業日に寄せる。営業日ならそのまま</summary>
         Public Function AdjustDate([date] As DateTime, mode As Adjust) As DateTime
-            [date] = [date].Date
-            If mode < Adjust.None OrElse mode > Adjust.ModifiedPreceding Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "寄せ方が不正です: " & CInt(mode), ComErrorCodes.BadEnum)
-            End If
-            If mode = Adjust.None OrElse IsBusinessDay([date]) Then
-                Return [date]
-            End If
-            Select Case mode
-                Case Adjust.Following
-                    Return StepDay([date], 1)
-                Case Adjust.Preceding
-                    Return StepDay([date], -1)
-                Case Adjust.ModifiedFollowing
-                    Dim f As DateTime = StepDay([date], 1)
-                    Return If(f.Month = [date].Month, f, StepDay([date], -1))
-                Case Else ' ModifiedPreceding
-                    Dim p As DateTime = StepDay([date], -1)
-                    Return If(p.Month = [date].Month, p, StepDay([date], 1))
-            End Select
+            Dim lookDate = [date]
+            Try
+                [date] = [date].Date
+                If mode < Adjust.None OrElse mode > Adjust.ModifiedPreceding Then
+                    Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "寄せ方が不正です: " & CInt(mode), ComErrorCodes.BadEnum)
+                End If
+                If mode = Adjust.None OrElse IsBusinessDay([date]) Then
+                    Return [date]
+                End If
+                Select Case mode
+                    Case Adjust.Following
+                        Return StepDay([date], 1)
+                    Case Adjust.Preceding
+                        Return StepDay([date], -1)
+                    Case Adjust.ModifiedFollowing
+                        Dim f As DateTime = StepDay([date], 1)
+                        Return If(f.Month = [date].Month, f, StepDay([date], -1))
+                    Case Else ' ModifiedPreceding
+                        Dim p As DateTime = StepDay([date], -1)
+                        Return If(p.Month = [date].Month, p, StepDay([date], 1))
+                End Select
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesErrorCodes.LookBusinessCalendarAdjust, New Object() {lookDate, mode})
+                Throw
+            End Try
         End Function
 
         ''' <summary>from〜to（両端を含む）の営業日数。from が後なら負（Excel の NETWORKDAYS と同じ）</summary>
         Public Function CountBusinessDays([from] As DateTime, [to] As DateTime) As Long
-            Dim a As DateTime = [from].Date
-            Dim b As DateTime = [to].Date
-            Dim sign As Long = 1
-            If a > b Then
-                Dim t As DateTime = a
-                a = b
-                b = t
-                sign = -1
-            End If
-            Dim c As Long = 0
-            Dim d As DateTime = a
-            Do
-                If IsBusinessDay(d) Then c += 1
-                If d = b Then Exit Do
-                d = d.AddDays(1)
-            Loop
-            Return c * sign
+            Try
+                Dim a As DateTime = [from].Date
+                Dim b As DateTime = [to].Date
+                Dim sign As Long = 1
+                If a > b Then
+                    Dim t As DateTime = a
+                    a = b
+                    b = t
+                    sign = -1
+                End If
+                Dim c As Long = 0
+                Dim d As DateTime = a
+                Do
+                    If IsBusinessDay(d) Then c += 1
+                    If d = b Then Exit Do
+                    d = d.AddDays(1)
+                Loop
+                Return c * sign
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesErrorCodes.LookBusinessCalendarCountBusinessDays, New Object() {[from], [to]})
+                Throw
+            End Try
         End Function
 
         ''' <summary>締め日・支払日の計算（例: 20日締め翌月10日払い）</summary>
         ''' <param name="date">取引日（納品日・請求日など）</param>
-        ''' <param name="closingDay">締め日。0 なら月末。月の日数より大きければ月末</param>
+        ''' <param name="closingDay">締め日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）</param>
         ''' <param name="monthsAfter">締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）</param>
-        ''' <param name="payDay">支払日。0 なら月末。月の日数より大きければ月末</param>
+        ''' <param name="payDay">支払日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）</param>
         ''' <param name="mode">支払日が休みのときの寄せ方</param>
         Public Function PaymentDate([date] As DateTime, closingDay As Integer, monthsAfter As Integer, payDay As Integer, mode As Adjust) As DateTime
-            [date] = [date].Date
-            If closingDay < 0 OrElse payDay < 0 OrElse monthsAfter < 0 OrElse monthsAfter > 120 Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "締め日・支払日の指定が不正です", DatesErrorCodes.BadPaymentTerms)
-            End If
-            Dim dim1 As Integer = DateTime.DaysInMonth([date].Year, [date].Month)
-            Dim close As Integer = If(closingDay = 0 OrElse closingDay > dim1, dim1, closingDay)
-            Dim idx As Integer = [date].Year * 12 + ([date].Month - 1) + monthsAfter + If([date].Day > close, 1, 0)
-            Dim y As Integer = idx \ 12
-            Dim m As Integer = (idx Mod 12) + 1
-            If y > 9999 Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "日付が範囲外になりました", DatesErrorCodes.DateOutOfRange)
-            End If
-            dim1 = DateTime.DaysInMonth(y, m)
-            Dim pd As Integer = If(payDay = 0 OrElse payDay > dim1, dim1, payDay)
-            Return AdjustDate(New DateTime(y, m, pd), mode)
+            Dim lookDate = [date]
+            Try
+                [date] = [date].Date
+                If closingDay < 0 OrElse (closingDay > 31 AndAlso closingDay <> 99) OrElse payDay < 0 OrElse (payDay > 31 AndAlso payDay <> 99) OrElse monthsAfter < 0 OrElse monthsAfter > 120 Then
+                    Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "締め日・支払日の指定が不正です", DatesErrorCodes.BadPaymentTerms)
+                End If
+                Dim dim1 As Integer = DateTime.DaysInMonth([date].Year, [date].Month)
+                Dim close As Integer = If(closingDay = 0 OrElse closingDay > dim1, dim1, closingDay)
+                Dim idx As Integer = [date].Year * 12 + ([date].Month - 1) + monthsAfter + If([date].Day > close, 1, 0)
+                Dim y As Integer = idx \ 12
+                Dim m As Integer = (idx Mod 12) + 1
+                If y > 9999 Then
+                    Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "日付が範囲外になりました", DatesErrorCodes.DateOutOfRange)
+                End If
+                dim1 = DateTime.DaysInMonth(y, m)
+                Dim pd As Integer = If(payDay = 0 OrElse payDay > dim1, dim1, payDay)
+                Return AdjustDate(New DateTime(y, m, pd), mode)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesErrorCodes.LookBusinessCalendarPaymentDate, New Object() {lookDate, closingDay, monthsAfter, payDay, mode})
+                Throw
+            End Try
         End Function
 
         ''' <summary>
@@ -201,26 +224,30 @@ Namespace MileageTechno.HikariKit.Dates
         ''' n=0 や、その月の営業日の数を超える n は <see cref="HikariKitDateException"/>（Invalid）。
         ''' </summary>
         Public Function NthBusinessDayOfMonth(year As Integer, month As Integer, n As Integer) As DateTime
-            If n = 0 OrElse month < 1 OrElse month > 12 Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "n または月が不正です", DatesErrorCodes.BadNthOrMonth)
-            End If
-            If year < 1 OrElse year > 9999 Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "年は 1〜9999 だけ扱えます: " & year.ToString(System.Globalization.CultureInfo.InvariantCulture), DatesErrorCodes.YearOutOfRange)
-            End If
-            Dim dim1 As Integer = DateTime.DaysInMonth(year, month)
-            Dim count As Integer = 0
-            Dim target As Long = Math.Abs(CLng(n))
-            For i As Integer = 1 To dim1
-                Dim d As New DateTime(year, month, If(n > 0, i, dim1 + 1 - i))
-                If IsBusinessDay(d) Then
-                    count += 1
-                    If count = target Then
-                        Return d
-                    End If
+            Try
+                If n = 0 OrElse month < 1 OrElse month > 12 Then
+                    Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "n または月が不正です", DatesErrorCodes.BadNthOrMonth)
                 End If
-            Next
-            Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid,
-                year & "年" & month & "月の営業日は " & count & " 日しかありません", DatesErrorCodes.NotEnoughBusinessDays)
+                If year < 1 OrElse year > 9999 Then
+                    Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "年は 1〜9999 だけ扱えます", DatesErrorCodes.YearOutOfRange)
+                End If
+                Dim dim1 As Integer = DateTime.DaysInMonth(year, month)
+                Dim count As Integer = 0
+                Dim target As Long = Math.Abs(CLng(n))
+                For i As Integer = 1 To dim1
+                    Dim d As New DateTime(year, month, If(n > 0, i, dim1 + 1 - i))
+                    If IsBusinessDay(d) Then
+                        count += 1
+                        If count = target Then
+                            Return d
+                        End If
+                    End If
+                Next
+                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid,
+                    year & "年" & month & "月の営業日は " & count & " 日しかありません", DatesErrorCodes.NotEnoughBusinessDays)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesErrorCodes.LookBusinessCalendarNthBusinessDayOfMonth, New Object() {year, month, n})
+                Throw
+            End Try
         End Function
 
         ''' <summary>その月の最初の営業日</summary>

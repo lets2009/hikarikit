@@ -37,3 +37,23 @@ const (
 	// CodeDatetimeOutOfRange は「日時が範囲の外です」。
 	CodeDatetimeOutOfRange = "HK-TIME-0016"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookClockParse           = "text|HK-TIME-0004=0"
+	lookClockFormat          = "time,style=|HK-COM-0001=1 HK-TIME-0001=0"
+	lookClockToMinutes       = "time|HK-TIME-0001=0"
+	lookClockFromMinutes     = "minutes|HK-COM-0005=0 HK-TIME-0009=0"
+	lookClockDiffMinutes     = "from,to,overnight=|HK-TIME-0001=0.1"
+	lookClockAddMinutes      = "time,minutes|HK-COM-0005=1 HK-TIME-0001=0 HK-TIME-0009=1 HK-TIME-0010=1"
+	lookClockOverlapMinutes  = "a_from,a_to,b_from,b_to|HK-TIME-0001=0.1.2.3"
+	lookDurationParse        = "text|HK-TIME-0004=0"
+	lookDurationFormat       = "minutes,style=|HK-COM-0001=1 HK-COM-0005=0 HK-TIME-0012=0"
+	lookDurationToDecimal    = "minutes,digits=,mode=|HK-COM-0001=2 HK-COM-0005=0 HK-TIME-0007=1 HK-TIME-0012=0"
+	lookDurationFromDecimal  = "text,mode=|HK-COM-0001=1 HK-TIME-0004=0 HK-TIME-0012=0"
+	lookDurationHmsToSeconds = "text|HK-TIME-0004=0"
+	lookDurationSecondsToHms = "seconds|HK-COM-0005=0 HK-TIME-0012=0"
+	lookDurationRoundMinutes = "minutes,unit=,mode=|HK-COM-0001=2 HK-COM-0005=0 HK-TIME-0008=1 HK-TIME-0012=0"
+	lookDatetimeAddMinutes   = "datetime,minutes|HK-COM-0005=1 HK-TIME-0010=1 HK-TIME-0014=0"
+	lookDatetimeDiffMinutes  = "from,to|HK-TIME-0014=0.1"
+)

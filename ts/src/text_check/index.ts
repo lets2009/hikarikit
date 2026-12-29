@@ -6,6 +6,7 @@ import { invalid } from '../bizcore/index.js';
 import { Cp932 } from '../encoding/index.js';
 import * as com from '../com_error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 const SPACE_FULL = 0x3000;
 const SPACE_HALF = 0x20;
@@ -91,54 +92,74 @@ const LABEL = new Set('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01234
 export class Kind {
   /** 全部が全角カタカナ（ァ〜ヺ・ー・ヽ・ヾ）。flags 1 空白（全角・半角）も許す・2 中黒（・）も許す */
   static isZenkakuKana(s: string, flags: number): boolean {
-    flagsOk(flags, 3);
-    if (s === '') return false;
-    for (const o of cpsOf(s)) {
-      if (zkana(o)) continue;
-      if ((flags & 1) && (o === SPACE_FULL || o === SPACE_HALF)) continue;
-      if ((flags & 2) && o === 0x30fb) continue;
-      return false;
+    try {
+      flagsOk(flags, 3);
+      if (s === '') return false;
+      for (const o of cpsOf(s)) {
+        if (zkana(o)) continue;
+        if ((flags & 1) && (o === SPACE_FULL || o === SPACE_HALF)) continue;
+        if ((flags & 2) && o === 0x30fb) continue;
+        return false;
+      }
+      return true;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_KIND_IS_ZENKAKU_KANA, [s, flags]);
     }
-    return true;
   }
 
   /** 全部が半角カタカナ（ｦ〜ﾟ）。flags 1 半角空白・2 ･・4 ｡ ｢ ｣ ､（0〜7） */
   static isHankakuKana(s: string, flags: number): boolean {
-    flagsOk(flags, 7);
-    if (s === '') return false;
-    for (const o of cpsOf(s)) {
-      if (hkana(o)) continue;
-      if ((flags & 1) && o === SPACE_HALF) continue;
-      if ((flags & 2) && o === 0xff65) continue;
-      if ((flags & 4) && o >= 0xff61 && o <= 0xff64) continue;
-      return false;
+    try {
+      flagsOk(flags, 7);
+      if (s === '') return false;
+      for (const o of cpsOf(s)) {
+        if (hkana(o)) continue;
+        if ((flags & 1) && o === SPACE_HALF) continue;
+        if ((flags & 2) && o === 0xff65) continue;
+        if ((flags & 4) && o >= 0xff61 && o <= 0xff64) continue;
+        return false;
+      }
+      return true;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_KIND_IS_HANKAKU_KANA, [s, flags]);
     }
-    return true;
   }
 
   /** 全部がひらがな（ぁ〜ゖ・ゝ・ゞ・ー）。flags 1 空白・2 中黒（・） */
   static isHiragana(s: string, flags: number): boolean {
-    flagsOk(flags, 3);
-    if (s === '') return false;
-    for (const o of cpsOf(s)) {
-      if (hira(o)) continue;
-      if ((flags & 1) && (o === SPACE_FULL || o === SPACE_HALF)) continue;
-      if ((flags & 2) && o === 0x30fb) continue;
-      return false;
+    try {
+      flagsOk(flags, 3);
+      if (s === '') return false;
+      for (const o of cpsOf(s)) {
+        if (hira(o)) continue;
+        if ((flags & 1) && (o === SPACE_FULL || o === SPACE_HALF)) continue;
+        if ((flags & 2) && o === 0x30fb) continue;
+        return false;
+      }
+      return true;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_KIND_IS_HIRAGANA, [s, flags]);
     }
-    return true;
   }
 
   /** 英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも */
   static isAlnum(s: string, width: number): boolean {
-    if (width !== 0 && width !== 1 && width !== 2) throw invalid(null, '幅の番号が不正です', com.BAD_ENUM);
-    return s !== '' && cpsOf(s).every((o) => alnumCh(o, width, true));
+    try {
+      if (width !== 0 && width !== 1 && width !== 2) throw invalid(null, '幅の番号が不正です', com.BAD_ENUM);
+      return s !== '' && cpsOf(s).every((o) => alnumCh(o, width, true));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_KIND_IS_ALNUM, [s, width]);
+    }
   }
 
   /** 数字だけ。width は isAlnum と同じ */
   static isDigits(s: string, width: number): boolean {
-    if (width !== 0 && width !== 1 && width !== 2) throw invalid(null, '幅の番号が不正です', com.BAD_ENUM);
-    return s !== '' && cpsOf(s).every((o) => alnumCh(o, width, false));
+    try {
+      if (width !== 0 && width !== 1 && width !== 2) throw invalid(null, '幅の番号が不正です', com.BAD_ENUM);
+      return s !== '' && cpsOf(s).every((o) => alnumCh(o, width, false));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_KIND_IS_DIGITS, [s, width]);
+    }
   }
 
   /** 機種依存文字（CP932 に直すと 87 区・FA〜FC になる字）の最初の位置。無ければ -1 */
@@ -159,28 +180,36 @@ export class Kind {
    * 1 文字でなければ !INVALID。
    */
   static jisLevel(ch: string): number {
-    const cs = Array.from(ch);
-    if (cs.length !== 1) throw invalid(null, '1 文字ではありません', ec.NOT_ONE_CHAR);
-    return levelOf(cs[0]!.codePointAt(0)!);
+    try {
+      const cs = Array.from(ch);
+      if (cs.length !== 1) throw invalid(null, '1 文字ではありません', ec.NOT_ONE_CHAR);
+      return levelOf(cs[0]!.codePointAt(0)!);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_KIND_JIS_LEVEL, [ch]);
+    }
   }
 
   /** 全部が JIS X 0208 の字。maxLevel 1 は第 1 水準まで・2 は第 2 水準まで（ほかは !INVALID）。singleByte が true なら半角（ASCII・半角カナ）も許す */
   static isJisX0208(s: string, maxLevel: number, singleByte: boolean): boolean {
-    if (maxLevel !== 1 && maxLevel !== 2) throw invalid(null, '水準が不正です', ec.BAD_LEVEL);
-    if (s === '') return false;
-    for (const o of cpsOf(s)) {
-      const lv = levelOf(o);
-      if (lv === 0) {
-        if (!singleByte) return false;
-      } else if (lv === 1 || lv === 2) {
-        // 許す
-      } else if (lv === 3) {
-        if (maxLevel < 2) return false;
-      } else {
-        return false;
+    try {
+      if (maxLevel !== 1 && maxLevel !== 2) throw invalid(null, '水準が不正です', ec.BAD_LEVEL);
+      if (s === '') return false;
+      for (const o of cpsOf(s)) {
+        const lv = levelOf(o);
+        if (lv === 0) {
+          if (!singleByte) return false;
+        } else if (lv === 1 || lv === 2) {
+          // 許す
+        } else if (lv === 3) {
+          if (maxLevel < 2) return false;
+        } else {
+          return false;
+        }
       }
+      return true;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_KIND_IS_JIS_X0208, [s, maxLevel, singleByte]);
     }
-    return true;
   }
 
   /** U+10000 以上の字（UTF-16 でサロゲートペアになる字）の最初の位置。無ければ -1 */
@@ -197,22 +226,34 @@ export class Kind {
 
   /** flags の種類の文字の最初の位置。1 制御文字・2 タブ・改行・4 ゼロ幅・向きの制御・BOM・8 私用領域（0〜15）。無ければ -1 */
   static findControl(s: string, flags: number): bigint {
-    flagsOk(flags, 15);
-    const cps = cpsOf(s);
-    for (let i = 0; i < cps.length; i++) if (isCtl(cps[i]!, flags)) return BigInt(i);
-    return -1n;
+    try {
+      flagsOk(flags, 15);
+      const cps = cpsOf(s);
+      for (let i = 0; i < cps.length; i++) if (isCtl(cps[i]!, flags)) return BigInt(i);
+      return -1n;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_KIND_FIND_CONTROL, [s, flags]);
+    }
   }
 
   /** 半角数字 3 桁＋4 桁。style 0 `123-4567`・1 `1234567`・2 どちらでも。実在は調べない */
   static isPostalCode(s: string, style: number): boolean {
-    return postalDigits(s, style) !== null;
+    try {
+      return postalDigits(s, style) !== null;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_KIND_IS_POSTAL_CODE, [s, style]);
+    }
   }
 
   /** どちらの形も受けて、hyphen が true なら `123-4567`、false なら `1234567`。形が違えば !INVALID */
   static formatPostalCode(s: string, hyphen: boolean): string {
-    const d = postalDigits(s, 2);
-    if (d === null) throw invalid(null, '郵便番号の形ではありません', ec.BAD_POSTAL_FORMAT);
-    return hyphen ? d.slice(0, 3) + '-' + d.slice(3) : d;
+    try {
+      const d = postalDigits(s, 2);
+      if (d === null) throw invalid(null, '郵便番号の形ではありません', ec.BAD_POSTAL_FORMAT);
+      return hyphen ? d.slice(0, 3) + '-' + d.slice(3) : d;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_KIND_FORMAT_POSTAL_CODE, [s, hyphen]);
+    }
   }
 
   /** 実務の簡易なメールアドレスの形（RFC 5322 の全部ではない）。legacy が true のときだけ先頭・末尾のドットと連続ドットを許す */
@@ -238,18 +279,22 @@ export class Kind {
 
   /** カナ（ひらがな）の氏名。kind 0 全角カナ・1 半角カナ・2 ひらがな。sep 0 空白 1 つで姓と名を区切る・1 区切りなし・2 どちらでも */
   static isKanaName(s: string, kind: number, sep: number): boolean {
-    if ((kind !== 0 && kind !== 1 && kind !== 2) || (sep !== 0 && sep !== 1 && sep !== 2)) throw invalid(null, '種類・区切りの番号が不正です', com.BAD_ENUM);
-    const ok = [zkana, hkana, hira][kind]!;
-    const cps = cpsOf(s);
-    const part = (p: number[]): boolean => p.length > 0 && p.every((o) => ok(o));
-    const spaces: number[] = [];
-    cps.forEach((o, i) => {
-      if (o === SPACE_HALF || o === SPACE_FULL) spaces.push(i);
-    });
-    if (spaces.length === 0) return (sep === 1 || sep === 2) && part(cps);
-    if (spaces.length !== 1 || sep === 1) return false;
-    const i = spaces[0]!;
-    return part(cps.slice(0, i)) && part(cps.slice(i + 1));
+    try {
+      if ((kind !== 0 && kind !== 1 && kind !== 2) || (sep !== 0 && sep !== 1 && sep !== 2)) throw invalid(null, '種類・区切りの番号が不正です', com.BAD_ENUM);
+      const ok = [zkana, hkana, hira][kind]!;
+      const cps = cpsOf(s);
+      const part = (p: number[]): boolean => p.length > 0 && p.every((o) => ok(o));
+      const spaces: number[] = [];
+      cps.forEach((o, i) => {
+        if (o === SPACE_HALF || o === SPACE_FULL) spaces.push(i);
+      });
+      if (spaces.length === 0) return (sep === 1 || sep === 2) && part(cps);
+      if (spaces.length !== 1 || sep === 1) return false;
+      const i = spaces[0]!;
+      return part(cps.slice(0, i)) && part(cps.slice(i + 1));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_KIND_IS_KANA_NAME, [s, kind, sep]);
+    }
   }
 }
 
@@ -263,55 +308,67 @@ function wsOf(scope: number): ReadonlySet<number> {
 export class Clean {
   /** 前後の空白を取り除く。mode 0 両端・1 前だけ・2 後ろだけ */
   static trim(s: string, scope: number, mode: number): string {
-    const ws = wsOf(scope);
-    if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid(null, '取り除く側の番号が不正です', com.BAD_ENUM);
-    let a = 0;
-    let b = s.length;
-    if (mode === 0 || mode === 1) while (a < b && ws.has(s.charCodeAt(a))) a++;
-    if (mode === 0 || mode === 2) while (b > a && ws.has(s.charCodeAt(b - 1))) b--;
-    return s.slice(a, b);
+    try {
+      const ws = wsOf(scope);
+      if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid(null, '取り除く側の番号が不正です', com.BAD_ENUM);
+      let a = 0;
+      let b = s.length;
+      if (mode === 0 || mode === 1) while (a < b && ws.has(s.charCodeAt(a))) a++;
+      if (mode === 0 || mode === 2) while (b > a && ws.has(s.charCodeAt(b - 1))) b--;
+      return s.slice(a, b);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CLEAN_TRIM, [s, scope, mode]);
+    }
   }
 
   /** 空白の並びを 1 つにする。keep 0 半角空白にする・1 並びの最初の文字を残す */
   static squeezeSpaces(s: string, scope: number, keep: number): string {
-    const ws = wsOf(scope);
-    if (keep !== 0 && keep !== 1) throw invalid(null, '残し方の番号が不正です', com.BAD_ENUM);
-    const out: string[] = [];
-    let i = 0;
-    while (i < s.length) {
-      if (ws.has(s.charCodeAt(i))) {
-        let j = i;
-        while (j < s.length && ws.has(s.charCodeAt(j))) j++;
-        out.push(keep === 0 ? ' ' : s[i]!);
-        i = j;
-      } else {
-        out.push(s[i]!);
-        i += 1;
+    try {
+      const ws = wsOf(scope);
+      if (keep !== 0 && keep !== 1) throw invalid(null, '残し方の番号が不正です', com.BAD_ENUM);
+      const out: string[] = [];
+      let i = 0;
+      while (i < s.length) {
+        if (ws.has(s.charCodeAt(i))) {
+          let j = i;
+          while (j < s.length && ws.has(s.charCodeAt(j))) j++;
+          out.push(keep === 0 ? ' ' : s[i]!);
+          i = j;
+        } else {
+          out.push(s[i]!);
+          i += 1;
+        }
       }
+      return out.join('');
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CLEAN_SQUEEZE_SPACES, [s, scope, keep]);
     }
-    return out.join('');
   }
 
   /** CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない */
   static normalizeNewline(s: string, style: number): string {
-    if (style !== 0 && style !== 1 && style !== 2) throw invalid(null, '改行の番号が不正です', com.BAD_ENUM);
-    const nl = ['\r\n', '\n', '\r'][style]!;
-    const out: string[] = [];
-    let i = 0;
-    while (i < s.length) {
-      const c = s[i]!;
-      if (c === '\r') {
-        out.push(nl);
-        i += s[i + 1] === '\n' ? 2 : 1;
-      } else if (c === '\n') {
-        out.push(nl);
-        i += 1;
-      } else {
-        out.push(c);
-        i += 1;
+    try {
+      if (style !== 0 && style !== 1 && style !== 2) throw invalid(null, '改行の番号が不正です', com.BAD_ENUM);
+      const nl = ['\r\n', '\n', '\r'][style]!;
+      const out: string[] = [];
+      let i = 0;
+      while (i < s.length) {
+        const c = s[i]!;
+        if (c === '\r') {
+          out.push(nl);
+          i += s[i + 1] === '\n' ? 2 : 1;
+        } else if (c === '\n') {
+          out.push(nl);
+          i += 1;
+        } else {
+          out.push(c);
+          i += 1;
+        }
       }
+      return out.join('');
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CLEAN_NORMALIZE_NEWLINE, [s, style]);
     }
-    return out.join('');
   }
 
   /** 先頭が U+FEFF か */
@@ -331,9 +388,13 @@ export class Clean {
 
   /** findControl と同じ種類の文字を取り除く */
   static removeControl(s: string, flags: number): string {
-    flagsOk(flags, 15);
-    let out = '';
-    for (const c of s) if (!isCtl(c.codePointAt(0)!, flags)) out += c;
-    return out;
+    try {
+      flagsOk(flags, 15);
+      let out = '';
+      for (const c of s) if (!isCtl(c.codePointAt(0)!, flags)) out += c;
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CLEAN_REMOVE_CONTROL, [s, flags]);
+    }
   }
 }

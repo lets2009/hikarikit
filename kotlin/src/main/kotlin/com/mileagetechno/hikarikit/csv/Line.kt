@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.csv
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 
 /**
@@ -9,7 +10,13 @@ import com.mileagetechno.hikarikit.bizcore.HikariKitError
 object Line {
     /** 項目を書く（区切り・`"`・CR・LF を含むときは `"` で囲み、中の `"` は 2 つにする）。 */
     @JvmStatic
-    fun quoteField(s: String, delim: Int, mode: Int): String = Fmt.quote(s, Fmt.delim(delim), mode)
+    fun quoteField(s: String, delim: Int, mode: Int): String = try {
+        quoteFieldImpl(s, delim, mode)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, CsvErrorCodes.LOOK_LINE_QUOTE_FIELD, arrayOf<Any?>(s, delim, mode))
+    }
+
+    private fun quoteFieldImpl(s: String, delim: Int, mode: Int): String = Fmt.quote(s, Fmt.delim(delim), mode)
 
     /** 表計算で式として実行されうる先頭（`= + - @` タブ CR）の前に `'` を付ける。allowNumbers なら `-12.5` のような数はそのまま。 */
     @JvmStatic
@@ -24,6 +31,14 @@ object Line {
     /** 1 件の CSV 文字列 → 1 行だけの表。ちょうど 1 件でなければ !PARSE。 */
     @JvmStatic
     fun parseRecord(text: String, delim: Int): List<List<String>> {
+        try {
+            return parseRecordImpl(text, delim)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CsvErrorCodes.LOOK_LINE_PARSE_RECORD, arrayOf<Any?>(text, delim))
+        }
+    }
+
+    private fun parseRecordImpl(text: String, delim: Int): List<List<String>> {
         val d = Fmt.delim(delim)
         val recs = Fmt.parseRecords(text, d)
         if (recs.size != 1) throw HikariKitError.parse("1 件ではありません", null, CsvErrorCodes.NOT_ONE_RECORD)
@@ -33,6 +48,14 @@ object Line {
     /** 1 行だけの表 → 1 件の CSV 文字列（行が 1 つでなければ !INVALID）。 */
     @JvmStatic
     fun formatRecord(table: List<List<String>>, delim: Int, mode: Int): String {
+        try {
+            return formatRecordImpl(table, delim, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, CsvErrorCodes.LOOK_LINE_FORMAT_RECORD, arrayOf<Any?>(table, delim, mode))
+        }
+    }
+
+    private fun formatRecordImpl(table: List<List<String>>, delim: Int, mode: Int): String {
         val d = Fmt.delim(delim)
         if (table.size != 1) throw HikariKitError.invalidMsg("1 行ではありません", CsvErrorCodes.NOT_ONE_ROW)
         return joinRow(table[0], d, mode)

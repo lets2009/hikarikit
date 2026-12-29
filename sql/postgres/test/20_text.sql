@@ -1389,3 +1389,7 @@ select uf_test.chk('text_misc', '64', $uf$((select count(*) from hikarikit.zengi
 select uf_test.chk('errcode', '!INVALID@0[HK-TEXT-0001]', $uf$(hikarikit.text_zengin_to_zengin('!', true))$uf$, '番号まで');
 select uf_test.chk('errcode', '!INVALID@0[HK-TEXT-0001]', $uf$(hikarikit.text_zengin_account_name('%', true))$uf$, '番号まで');
 select uf_test.chk('errcode', '!INVALID@7[HK-TEXT-0002]', $uf$(hikarikit.text_zengin_account_name('株式会社ヤマダ有限会社', true))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID@0[HK-TEXT-0001]', $uf$(hikarikit.text_zengin_account_name('', false))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID@14[HK-TEXT-0002]', $uf$(hikarikit.text_zengin_account_name('ニホン生命保険相互会社ニホン生命保険相互会社', false))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID@0[HK-TEXT-0001]', $uf$(hikarikit.text_zengin_to_zengin('', false))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID@0[HK-TEXT-0001]', $uf$upper(encode(hikarikit.text_zengin_to_zengin_bytes('', false), 'hex'))$uf$, '番号まで');

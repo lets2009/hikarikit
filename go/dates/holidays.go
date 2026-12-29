@@ -3,6 +3,8 @@ package dates
 import (
 	"fmt"
 	"time"
+
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -25,10 +27,19 @@ var (
 // それより先は現行法と春分・秋分の近似式による予測。
 // 名称は内閣府の表と同じ（振替休日・国民の休日は「休日」）。
 func HolidayName(date time.Time) (string, error) {
+	r0, err := holidayNameRaw(date)
+	if err != nil {
+		err = comcodes.Look(err, lookHolidaysNameOf, date)
+	}
+	return r0, err
+}
+
+// holidayNameRaw は HolidayName の本体（エラーの文に「見る引数」を付ける前）。
+func holidayNameRaw(date time.Time) (string, error) {
 	date = day(date)
 	if date.Year() < HolidayMinYear || date.Year() > HolidayMaxYear {
-		return "", newErr(KindRange, fmt.Sprintf("祝日は %d〜%d 年だけ扱えます: %s",
-			HolidayMinYear, HolidayMaxYear, date.Format("2006-01-02")), CodeHolidayYearOutOfRange)
+		return "", newErr(KindRange, fmt.Sprintf("祝日は %d〜%d 年だけ扱えます",
+			HolidayMinYear, HolidayMaxYear), CodeHolidayYearOutOfRange)
 	}
 	if name := national(date); name != "" {
 		return name, nil
@@ -58,6 +69,15 @@ func HolidayName(date time.Time) (string, error) {
 
 // IsHoliday は祝日・休日なら true。範囲外は RANGE。
 func IsHoliday(date time.Time) (bool, error) {
+	r0, err := isHolidayRaw(date)
+	if err != nil {
+		err = comcodes.Look(err, lookHolidaysIsHoliday, date)
+	}
+	return r0, err
+}
+
+// isHolidayRaw は IsHoliday の本体（エラーの文に「見る引数」を付ける前）。
+func isHolidayRaw(date time.Time) (bool, error) {
 	name, err := HolidayName(date)
 	return name != "", err
 }

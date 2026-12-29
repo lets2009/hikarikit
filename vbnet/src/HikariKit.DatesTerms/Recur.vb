@@ -279,26 +279,30 @@ Namespace MileageTechno.HikariKit.DatesTerms
         ''' n 件（1〜3700）返す。休みの日の寄せ方は規則の <c>adjust</c>。9999-12-31 までに n 件なければ !RANGE
         ''' </summary>
         Public Shared Function RecurNext(rule As String, anchor As DateTime, fromDate As DateTime, n As Integer, calendar As String) As List(Of DateTime)
-            Dim r As Recur.Rule = ParseRule(rule)
-            If n < 1 Then Throw Fail.Invalid(Nothing, "個数は 1 以上です", DatesTermsErrorCodes.BadCount)
-            If n > TermsUtil.ListLimit Then Throw Fail.Range("個数は 3700 までです", BizcoreErrorCodes.TooManyItems)
-            Dim cal As New Budget(CompanyCalendar.ParseCalendar(calendar))
-            Dim a As Long = DateCore.OrdOf(anchor)
-            Dim f As Long = DateCore.OrdOf(fromDate)
-            Dim lo As Long = Math.Max(a, f + If(r.Include <> 0, 0L, 1L))
-            Dim rawLo As Long = Math.Max(a, lo - RecBack)
-            Dim outl As New List(Of DateTime)()
-            Dim last As Long = 0
-            For Each c As Long In Candidates(r, a, rawLo, cal)
-                Dim adj As Long = cal.Adjust(c, r.Adjust)
-                If adj <= last Then Continue For
-                last = adj
-                If adj >= lo Then
-                    outl.Add(DateCore.DateOf(adj))
-                    If outl.Count = n Then Return outl
-                End If
-            Next
-            Throw Fail.Range("予定が 9999-12-31 までに足りません", DatesErrorCodes.DateOutOfRange)
+            Try
+                Dim r As Recur.Rule = ParseRule(rule)
+                If n < 1 Then Throw Fail.Invalid(Nothing, "個数は 1 以上です", DatesTermsErrorCodes.BadCount)
+                If n > TermsUtil.ListLimit Then Throw Fail.Range("個数は 3700 までです", BizcoreErrorCodes.TooManyItems)
+                Dim cal As New Budget(CompanyCalendar.ParseCalendar(calendar))
+                Dim a As Long = DateCore.OrdOf(anchor)
+                Dim f As Long = DateCore.OrdOf(fromDate)
+                Dim lo As Long = Math.Max(a, f + If(r.Include <> 0, 0L, 1L))
+                Dim rawLo As Long = Math.Max(a, lo - RecBack)
+                Dim outl As New List(Of DateTime)()
+                Dim last As Long = 0
+                For Each c As Long In Candidates(r, a, rawLo, cal)
+                    Dim adj As Long = cal.Adjust(c, r.Adjust)
+                    If adj <= last Then Continue For
+                    last = adj
+                    If adj >= lo Then
+                        outl.Add(DateCore.DateOf(adj))
+                        If outl.Count = n Then Return outl
+                    End If
+                Next
+                Throw Fail.Range("予定が 9999-12-31 までに足りません", DatesErrorCodes.DateOutOfRange)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsRecurNext, New Object() {rule, anchor, fromDate, n, calendar})
+                Throw
+            End Try
         End Function
     End Class
 

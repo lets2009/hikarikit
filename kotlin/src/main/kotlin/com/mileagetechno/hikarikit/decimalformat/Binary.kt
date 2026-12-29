@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.decimalformat
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
@@ -17,6 +18,14 @@ object Binary {
     /** 桁数（1〜18）→ バイト数。table 0 は 2-4-8・1 は 1-2-4-8。 */
     @JvmStatic
     fun size(digits: Int, table: Int): Int {
+        try {
+            return sizeImpl(digits, table)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_BINARY_SIZE, arrayOf<Any?>(digits, table))
+        }
+    }
+
+    private fun sizeImpl(digits: Int, table: Int): Int {
         Core.checkEnum(table, 2)
         Core.checkDigits(digits)
         return binSize(digits, table)
@@ -28,6 +37,14 @@ object Binary {
      */
     @JvmStatic
     fun encode(value: Long, digits: Int, signed: Boolean, endian: Int, table: Int, overflow: Int): ByteArray {
+        try {
+            return encodeImpl(value, digits, signed, endian, table, overflow)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_BINARY_ENCODE, arrayOf<Any?>(value, digits, signed, endian, table, overflow))
+        }
+    }
+
+    private fun encodeImpl(value: Long, digits: Int, signed: Boolean, endian: Int, table: Int, overflow: Int): ByteArray {
         Core.checkEnum(endian, 2)
         Core.checkEnum(table, 2)
         Core.checkEnum(overflow, 3)
@@ -53,6 +70,14 @@ object Binary {
     /** バイナリを読む。長さが合わなければ PARSE。check なら PICTURE の桁数に収まらない値は RANGE。 */
     @JvmStatic
     fun decode(data: ByteArray, digits: Int, signed: Boolean, endian: Int, table: Int, check: Boolean): Long {
+        try {
+            return decodeImpl(data, digits, signed, endian, table, check)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_BINARY_DECODE, arrayOf<Any?>(data, digits, signed, endian, table, check))
+        }
+    }
+
+    private fun decodeImpl(data: ByteArray, digits: Int, signed: Boolean, endian: Int, table: Int, check: Boolean): Long {
         Core.checkEnum(endian, 2)
         Core.checkEnum(table, 2)
         Core.checkDigits(digits)

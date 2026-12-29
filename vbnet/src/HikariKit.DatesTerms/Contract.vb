@@ -112,48 +112,64 @@ Namespace MileageTechno.HikariKit.DatesTerms
 
         ''' <summary>開始日 start から期間 term の契約が満了する日</summary>
         Public Shared Function ContractEnd(start As DateTime, term As String, firstDay As Integer) As DateTime
-            NeedFirstDay(firstDay)
-            Dim p As Period = ParsePeriod(term)
-            Return DateCore.DateOf(PeriodEnd(FirstBase(DateCore.OrdOf(start), firstDay), p.Kind, p.N))
+            Try
+                NeedFirstDay(firstDay)
+                Dim p As Period = ParsePeriod(term)
+                Return DateCore.DateOf(PeriodEnd(FirstBase(DateCore.OrdOf(start), firstDay), p.Kind, p.N))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsContractEnd, New Object() {start, term, firstDay})
+                Throw
+            End Try
         End Function
 
         ''' <summary>引渡日 delivery の翌日から数えた保証期間の満了日</summary>
         Public Shared Function WarrantyEnd(delivery As DateTime, term As String) As DateTime
-            Dim p As Period = ParsePeriod(term)
-            Return DateCore.DateOf(PeriodEnd(DateCore.Chk(DateCore.OrdOf(delivery) + 1), p.Kind, p.N))
+            Try
+                Dim p As Period = ParsePeriod(term)
+                Return DateCore.DateOf(PeriodEnd(DateCore.Chk(DateCore.OrdOf(delivery) + 1), p.Kind, p.N))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsWarrantyEnd, New Object() {delivery, term})
+                Throw
+            End Try
         End Function
 
         ''' <summary>更新ごとの期間 term で n 回更新した後の満了日（n=0 は最初の期間の満了日。10,000 回まで）</summary>
         Public Shared Function RenewalEnd(start As DateTime, term As String, n As Integer, firstDay As Integer) As DateTime
-            NeedFirstDay(firstDay)
-            Dim p As Period = ParsePeriod(term)
-            If n < 0 Then Throw Fail.Invalid(Nothing, "更新の回数が負です", DatesTermsErrorCodes.BadCount)
-            If n > TermsUtil.RenewLimit Then Throw Fail.Range("更新の回数は 10000 までです", DatesTermsErrorCodes.TooManyRenewals)
-            Dim e As Long = PeriodEnd(FirstBase(DateCore.OrdOf(start), firstDay), p.Kind, p.N)
-            For k As Integer = 0 To n - 1
-                e = PeriodEnd(DateCore.Chk(e + 1), p.Kind, p.N)
-            Next
-            Return DateCore.DateOf(e)
+            Try
+                NeedFirstDay(firstDay)
+                Dim p As Period = ParsePeriod(term)
+                If n < 0 Then Throw Fail.Invalid(Nothing, "更新の回数が負です", DatesTermsErrorCodes.BadCount)
+                If n > TermsUtil.RenewLimit Then Throw Fail.Range("更新の回数は 10000 までです", DatesTermsErrorCodes.TooManyRenewals)
+                Dim e As Long = PeriodEnd(FirstBase(DateCore.OrdOf(start), firstDay), p.Kind, p.N)
+                For k As Integer = 0 To n - 1
+                    e = PeriodEnd(DateCore.Chk(e + 1), p.Kind, p.N)
+                Next
+                Return DateCore.DateOf(e)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsRenewalEnd, New Object() {start, term, n, firstDay})
+                Throw
+            End Try
         End Function
 
         ''' <summary>日 on を含む期間 [初日, 満了日]（開始日 start から更新を繰り返したもの）。on が start より前なら !INVALID</summary>
         Public Shared Function CurrentTerm(start As DateTime, term As String, [on] As DateTime, firstDay As Integer) As List(Of DateTime)
-            NeedFirstDay(firstDay)
-            Dim p As Period = ParsePeriod(term)
-            Dim s As Long = DateCore.OrdOf(start)
-            Dim o As Long = DateCore.OrdOf([on])
-            Dim b As Long = FirstBase(s, firstDay)
-            If o < s Then Throw Fail.Invalid(Nothing, "調べる日が開始日より前です", DatesTermsErrorCodes.OnBeforeStart)
-            Dim frm As Long = s
-            Dim e As Long = PeriodEnd(b, p.Kind, p.N)
-            Dim cnt As Integer = 0
-            While e < o
-                frm = DateCore.Chk(e + 1)
-                e = PeriodEnd(frm, p.Kind, p.N)
-                cnt += 1
-                If cnt > TermsUtil.RenewLimit Then Throw Fail.Range("更新の回数が 10000 を超えます", DatesTermsErrorCodes.TooManyRenewals)
-            End While
-            Return New List(Of DateTime) From {DateCore.DateOf(frm), DateCore.DateOf(e)}
+            Try
+                NeedFirstDay(firstDay)
+                Dim p As Period = ParsePeriod(term)
+                Dim s As Long = DateCore.OrdOf(start)
+                Dim o As Long = DateCore.OrdOf([on])
+                Dim b As Long = FirstBase(s, firstDay)
+                If o < s Then Throw Fail.Invalid(Nothing, "調べる日が開始日より前です", DatesTermsErrorCodes.OnBeforeStart)
+                Dim frm As Long = s
+                Dim e As Long = PeriodEnd(b, p.Kind, p.N)
+                Dim cnt As Integer = 0
+                While e < o
+                    frm = DateCore.Chk(e + 1)
+                    e = PeriodEnd(frm, p.Kind, p.N)
+                    cnt += 1
+                    If cnt > TermsUtil.RenewLimit Then Throw Fail.Range("更新の回数が 10000 を超えます", DatesTermsErrorCodes.TooManyRenewals)
+                End While
+                Return New List(Of DateTime) From {DateCore.DateOf(frm), DateCore.DateOf(e)}
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsCurrentTerm, New Object() {start, term, [on], firstDay})
+                Throw
+            End Try
         End Function
 
         ''' <summary>
@@ -161,13 +177,17 @@ Namespace MileageTechno.HikariKit.DatesTerms
         ''' endMode は月の戻し方（0 月末に収める・1 あふれた日数を翌月へ・2 月末は月末へ）、休みの日は adjust で寄せる。
         ''' </summary>
         Public Shared Function NoticeDeadline(baseDate As DateTime, notice As String, endMode As Integer, calendar As String, adjust As Integer) As DateTime
-            TermsUtil.NeedEnum(endMode, 0, 1, 2)
-            TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4)
-            Dim p As Period = ParsePeriod(notice)
-            Dim cal As CompanyCalendar.Cal = CompanyCalendar.ParseCalendar(calendar)
-            Dim b As Long = DateCore.OrdOf(baseDate)
-            Dim d As Long = If(p.Kind = "d"c, CLng(DateCore.Chk(b - p.N)), DateCalc.AddMonthsOrd(b, -p.N, endMode))
-            Return DateCore.DateOf(TermsUtil.AdjustDay(cal, d, adjust))
+            Try
+                TermsUtil.NeedEnum(endMode, 0, 1, 2)
+                TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4)
+                Dim p As Period = ParsePeriod(notice)
+                Dim cal As CompanyCalendar.Cal = CompanyCalendar.ParseCalendar(calendar)
+                Dim b As Long = DateCore.OrdOf(baseDate)
+                Dim d As Long = If(p.Kind = "d"c, CLng(DateCore.Chk(b - p.N)), DateCalc.AddMonthsOrd(b, -p.N, endMode))
+                Return DateCore.DateOf(TermsUtil.AdjustDay(cal, d, adjust))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsNoticeDeadline, New Object() {baseDate, notice, endMode, calendar, adjust})
+                Throw
+            End Try
         End Function
     End Class
 

@@ -12,6 +12,8 @@ use MileageTechno\HikariKit\DatesCalendar\ErrorCodes as DatesCalendarErrorCodes;
 use MileageTechno\HikariKit\Dates\DateErrorCodes;
 use MileageTechno\HikariKit\ComErrorCodes;
 use MileageTechno\HikariKit\DatesCalc\ErrorCodes as DatesCalcErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\DatesCalendar\ErrorCodes as LookCodes;
 
 /**
  * 会社のカレンダー：文字で書いた定義（`base=std;weekly=wed;dates=…`）から営業日を数える・探す・動かす／営業時間で期限を求める。
@@ -341,108 +343,144 @@ final class CompanyCalendar
     /** 定義を検査して決まった形に並べ直す。誤りは HikariKitCalendarException（getWhere() に場所）。 */
     public static function normalize(string $calendar): string
     {
-        return self::parse($calendar)['text'];
+        try {
+            return self::parse($calendar)['text'];
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_NORMALIZE, [$calendar]);
+        }
     }
 
     public static function isBusinessDay(DateTimeInterface $date, string $calendar): bool
     {
-        $n = Core::ordOf($date);
-        return self::isBd(self::parse($calendar), $n);
+        try {
+            $n = Core::ordOf($date);
+            return self::isBd(self::parse($calendar), $n);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_IS_BUSINESS_DAY, [$date, $calendar]);
+        }
     }
 
     /** 休みの理由（土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日）。営業日なら null。 */
     public static function closedReason(DateTimeInterface $date, string $calendar): ?string
     {
-        $n = Core::ordOf($date);
-        return self::closedReasonOf(self::parse($calendar), $n);
+        try {
+            $n = Core::ordOf($date);
+            return self::closedReasonOf(self::parse($calendar), $n);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_CLOSED_REASON, [$date, $calendar]);
+        }
     }
 
     public static function nextBusinessDay(DateTimeInterface $date, string $calendar): DateTimeImmutable
     {
-        $n = Core::ordOf($date);
-        return Core::dateOf(self::step(self::parse($calendar), $n, 1));
+        try {
+            $n = Core::ordOf($date);
+            return Core::dateOf(self::step(self::parse($calendar), $n, 1));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_NEXT_BUSINESS_DAY, [$date, $calendar]);
+        }
     }
 
     public static function prevBusinessDay(DateTimeInterface $date, string $calendar): DateTimeImmutable
     {
-        $n = Core::ordOf($date);
-        return Core::dateOf(self::step(self::parse($calendar), $n, -1));
+        try {
+            $n = Core::ordOf($date);
+            return Core::dateOf(self::step(self::parse($calendar), $n, -1));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_PREV_BUSINESS_DAY, [$date, $calendar]);
+        }
     }
 
     /** n 営業日後（起点は数えない。n=0 は起点のまま、負なら前）。 */
     public static function addBusinessDays(DateTimeInterface $date, int $n, string $calendar): DateTimeImmutable
     {
-        $cur = Core::ordOf($date);
-        $cal = self::parse($calendar);
-        $s = $n >= 0 ? 1 : -1;
-        $cnt = $n === PHP_INT_MIN ? PHP_INT_MAX : abs($n);
-        for ($i = 0; $i < $cnt; $i++) {
-            $cur = self::step($cal, $cur, $s);
+        try {
+            $cur = Core::ordOf($date);
+            $cal = self::parse($calendar);
+            $s = $n >= 0 ? 1 : -1;
+            $cnt = $n === PHP_INT_MIN ? PHP_INT_MAX : abs($n);
+            for ($i = 0; $i < $cnt; $i++) {
+                $cur = self::step($cal, $cur, $s);
+            }
+            return Core::dateOf($cur);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_ADD_BUSINESS_DAYS, [$date, $n, $calendar]);
         }
-        return Core::dateOf($cur);
     }
 
     public static function adjust(DateTimeInterface $date, int $mode, string $calendar): DateTimeImmutable
     {
-        $n = Core::ordOf($date);
-        if ($mode < 0 || $mode > 4) {
-            throw self::bad(null, ComErrorCodes::BAD_ENUM);                 // 列挙の番号の誤りは、定義の誤りより先
+        try {
+            $n = Core::ordOf($date);
+            if ($mode < 0 || $mode > 4) {
+                throw self::bad(null, ComErrorCodes::BAD_ENUM);                 // 列挙の番号の誤りは、定義の誤りより先
+            }
+            $cal = self::parse($calendar);
+            if ($mode === 0 || self::isBd($cal, $n)) {
+                return Core::dateOf($n);
+            }
+            if ($mode === 1) {
+                return Core::dateOf(self::step($cal, $n, 1));
+            }
+            if ($mode === 2) {
+                return Core::dateOf(self::step($cal, $n, -1));
+            }
+            $ym = array_slice(Core::fromOrd($n), 0, 2);
+            if ($mode === 3) {
+                $f = self::step($cal, $n, 1);
+                return Core::dateOf(array_slice(Core::fromOrd($f), 0, 2) === $ym ? $f : self::step($cal, $n, -1));
+            }
+            $p = self::step($cal, $n, -1);
+            return Core::dateOf(array_slice(Core::fromOrd($p), 0, 2) === $ym ? $p : self::step($cal, $n, 1));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_ADJUST, [$date, $mode, $calendar]);
         }
-        $cal = self::parse($calendar);
-        if ($mode === 0 || self::isBd($cal, $n)) {
-            return Core::dateOf($n);
-        }
-        if ($mode === 1) {
-            return Core::dateOf(self::step($cal, $n, 1));
-        }
-        if ($mode === 2) {
-            return Core::dateOf(self::step($cal, $n, -1));
-        }
-        $ym = array_slice(Core::fromOrd($n), 0, 2);
-        if ($mode === 3) {
-            $f = self::step($cal, $n, 1);
-            return Core::dateOf(array_slice(Core::fromOrd($f), 0, 2) === $ym ? $f : self::step($cal, $n, -1));
-        }
-        $p = self::step($cal, $n, -1);
-        return Core::dateOf(array_slice(Core::fromOrd($p), 0, 2) === $ym ? $p : self::step($cal, $n, 1));
     }
 
     /** 両端を含む営業日数。from が後なら負。 */
     public static function countBusinessDays(DateTimeInterface $from, DateTimeInterface $to, string $calendar): int
     {
-        $a = Core::ordOf($from);
-        $b = Core::ordOf($to);
-        $cal = self::parse($calendar);
-        $sign = 1;
-        if ($a > $b) {
-            list($a, $b) = [$b, $a];
-            $sign = -1;
-        }
-        $c = 0;
-        for ($n = $a; $n <= $b; $n++) {
-            if (self::isBd($cal, $n)) {
-                $c++;
+        try {
+            $a = Core::ordOf($from);
+            $b = Core::ordOf($to);
+            $cal = self::parse($calendar);
+            $sign = 1;
+            if ($a > $b) {
+                list($a, $b) = [$b, $a];
+                $sign = -1;
             }
+            $c = 0;
+            for ($n = $a; $n <= $b; $n++) {
+                if (self::isBd($cal, $n)) {
+                    $c++;
+                }
+            }
+            return $c * $sign;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_COUNT_BUSINESS_DAYS, [$from, $to, $calendar]);
         }
-        return $c * $sign;
     }
 
     /** @return DateTimeImmutable[] */
     public static function listBusinessDays(DateTimeInterface $from, DateTimeInterface $to, string $calendar): array
     {
-        $a = Core::ordOf($from);
-        $b = Core::ordOf($to);
-        $cal = self::parse($calendar);
-        $out = [];
-        for ($n = $a; $n <= $b; $n++) {
-            if (self::isBd($cal, $n)) {
-                $out[] = Core::dateOf($n);
-                if (count($out) > Core::LIST_LIMIT) {
-                    throw Core::rangeError('日付が範囲外です', DatesCalcErrorCodes::LIST_TOO_LONG);
+        try {
+            $a = Core::ordOf($from);
+            $b = Core::ordOf($to);
+            $cal = self::parse($calendar);
+            $out = [];
+            for ($n = $a; $n <= $b; $n++) {
+                if (self::isBd($cal, $n)) {
+                    $out[] = Core::dateOf($n);
+                    if (count($out) > Core::LIST_LIMIT) {
+                        throw Core::rangeError('日付が範囲外です', DatesCalcErrorCodes::LIST_TOO_LONG);
+                    }
                 }
             }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_LIST_BUSINESS_DAYS, [$from, $to, $calendar]);
         }
-        return $out;
     }
 
     /**
@@ -452,20 +490,24 @@ final class CompanyCalendar
      */
     public static function listClosedDays(DateTimeInterface $from, DateTimeInterface $to, string $calendar): array
     {
-        $a = Core::ordOf($from);
-        $b = Core::ordOf($to);
-        $cal = self::parse($calendar);
-        $out = [];
-        for ($n = $a; $n <= $b; $n++) {
-            $r = self::closedReasonOf($cal, $n);
-            if ($r !== null) {
-                $out[] = [Core::fmtDate($n), $r];
-                if (count($out) > Core::LIST_LIMIT) {
-                    throw Core::rangeError('日付が範囲外です', DatesCalcErrorCodes::LIST_TOO_LONG);
+        try {
+            $a = Core::ordOf($from);
+            $b = Core::ordOf($to);
+            $cal = self::parse($calendar);
+            $out = [];
+            for ($n = $a; $n <= $b; $n++) {
+                $r = self::closedReasonOf($cal, $n);
+                if ($r !== null) {
+                    $out[] = [Core::fmtDate($n), $r];
+                    if (count($out) > Core::LIST_LIMIT) {
+                        throw Core::rangeError('日付が範囲外です', DatesCalcErrorCodes::LIST_TOO_LONG);
+                    }
                 }
             }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_LIST_CLOSED_DAYS, [$from, $to, $calendar]);
         }
-        return $out;
     }
 
     /** @return int[] [月の最初の日の通日, 翌月の最初の日の通日] */
@@ -480,15 +522,19 @@ final class CompanyCalendar
 
     public static function businessDaysInMonth(int $year, int $month, string $calendar): int
     {
-        $cal = self::parse($calendar);
-        list($lo, $hi) = self::monthRange($year, $month);
-        $c = 0;
-        for ($n = $lo; $n < $hi; $n++) {
-            if (self::isBd($cal, $n)) {
-                $c++;
+        try {
+            $cal = self::parse($calendar);
+            list($lo, $hi) = self::monthRange($year, $month);
+            $c = 0;
+            for ($n = $lo; $n < $hi; $n++) {
+                if (self::isBd($cal, $n)) {
+                    $c++;
+                }
             }
+            return $c;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_BUSINESS_DAYS_IN_MONTH, [$year, $month, $calendar]);
         }
-        return $c;
     }
 
     private static function nthBd(array $cal, int $y, int $m, int $k): int
@@ -523,12 +569,20 @@ final class CompanyCalendar
     /** 月の n 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID。 */
     public static function nthBusinessDay(int $year, int $month, int $n, string $calendar): DateTimeImmutable
     {
-        return Core::dateOf(self::nthBd(self::parse($calendar), $year, $month, $n));
+        try {
+            return Core::dateOf(self::nthBd(self::parse($calendar), $year, $month, $n));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_NTH_BUSINESS_DAY, [$year, $month, $n, $calendar]);
+        }
     }
 
     public static function lastBusinessDay(int $year, int $month, string $calendar): DateTimeImmutable
     {
-        return Core::dateOf(self::nthBd(self::parse($calendar), $year, $month, -1));
+        try {
+            return Core::dateOf(self::nthBd(self::parse($calendar), $year, $month, -1));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_LAST_BUSINESS_DAY, [$year, $month, $calendar]);
+        }
     }
 
     // ---------------------------------------------------------------- 営業時間
@@ -599,59 +653,67 @@ final class CompanyCalendar
     /** 営業時間だけを数えて minutes 分後の日時（`YYYY-MM-DD HH:MM`）。hours は `09:00-12:00,13:00-18:00` の形。 */
     public static function addBusinessMinutes(string $datetime, int $minutes, string $hours, string $calendar): string
     {
-        list($n, $t) = self::parseDt($datetime);
-        if ($minutes < 0) {
-            throw self::bad(null, DatesCalendarErrorCodes::NEGATIVE_MINUTES);
-        }
-        $periods = self::parseHours($hours);
-        $cal = self::parse($calendar);
-        $day = $n;
-        if (!self::isBd($cal, $day)) {
-            $day = self::step($cal, $day, 1);
-            $t = 0;
-        }
-        $remaining = $minutes;
-        while (true) {
-            foreach ($periods as $p) {
-                $s = $p[0];
-                $e = $p[1];
-                if ($e <= $t) {
-                    continue;                  // もう終わった時間帯
-                }
-                $start = max($s, $t);
-                if ($remaining <= $e - $start) {
-                    return self::fmtDt($day, $start + $remaining);
-                }
-                $remaining -= $e - $start;
+        try {
+            list($n, $t) = self::parseDt($datetime);
+            if ($minutes < 0) {
+                throw self::bad(null, DatesCalendarErrorCodes::NEGATIVE_MINUTES);
             }
-            $day = self::step($cal, $day, 1);
-            $t = 0;
+            $periods = self::parseHours($hours);
+            $cal = self::parse($calendar);
+            $day = $n;
+            if (!self::isBd($cal, $day)) {
+                $day = self::step($cal, $day, 1);
+                $t = 0;
+            }
+            $remaining = $minutes;
+            while (true) {
+                foreach ($periods as $p) {
+                    $s = $p[0];
+                    $e = $p[1];
+                    if ($e <= $t) {
+                        continue;                  // もう終わった時間帯
+                    }
+                    $start = max($s, $t);
+                    if ($remaining <= $e - $start) {
+                        return self::fmtDt($day, $start + $remaining);
+                    }
+                    $remaining -= $e - $start;
+                }
+                $day = self::step($cal, $day, 1);
+                $t = 0;
+            }
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_ADD_BUSINESS_MINUTES, [$datetime, $minutes, $hours, $calendar]);
         }
     }
 
     /** 2 つの日時の間の営業時間（分）。from が後なら負。 */
     public static function businessMinutesBetween(string $fromDatetime, string $toDatetime, string $hours, string $calendar): int
     {
-        $a = self::parseDt($fromDatetime);
-        $b = self::parseDt($toDatetime);
-        $periods = self::parseHours($hours);
-        $cal = self::parse($calendar);
-        $sign = 1;
-        if ($a[0] > $b[0] || ($a[0] === $b[0] && $a[1] > $b[1])) {
-            list($a, $b) = [$b, $a];
-            $sign = -1;
-        }
-        $total = 0;
-        for ($n = $a[0]; $n <= $b[0]; $n++) {
-            if (!self::isBd($cal, $n)) {
-                continue;
+        try {
+            $a = self::parseDt($fromDatetime);
+            $b = self::parseDt($toDatetime);
+            $periods = self::parseHours($hours);
+            $cal = self::parse($calendar);
+            $sign = 1;
+            if ($a[0] > $b[0] || ($a[0] === $b[0] && $a[1] > $b[1])) {
+                list($a, $b) = [$b, $a];
+                $sign = -1;
             }
-            $lo = $n === $a[0] ? $a[1] : 0;
-            $hi = $n === $b[0] ? $b[1] : 1440;
-            foreach ($periods as $p) {
-                $total += max(0, min($p[1], $hi) - max($p[0], $lo));
+            $total = 0;
+            for ($n = $a[0]; $n <= $b[0]; $n++) {
+                if (!self::isBd($cal, $n)) {
+                    continue;
+                }
+                $lo = $n === $a[0] ? $a[1] : 0;
+                $hi = $n === $b[0] ? $b[1] : 1440;
+                foreach ($periods as $p) {
+                    $total += max(0, min($p[1], $hi) - max($p[0], $lo));
+                }
             }
+            return $total * $sign;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_CALENDAR_BUSINESS_MINUTES_BETWEEN, [$fromDatetime, $toDatetime, $hours, $calendar]);
         }
-        return $total * $sign;
     }
 }

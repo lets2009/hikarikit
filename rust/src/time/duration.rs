@@ -1,5 +1,6 @@
 //! 時間（分）（`time.duration.*`）。
 
+use crate::com_error_detail::Look;
 use crate::bizcore::error_codes as bec;
 use crate::com_error_codes as com;
 use crate::time::error_codes as ec;
@@ -76,12 +77,23 @@ fn duration_minutes(text: &str) -> Res<i64> {
 /// 時間の書き方（7:30・7時間30分・7時間半・7.75時間・450分。全角数字も読む）を分にする。
 /// 読めない形は !PARSE、小数が分で割り切れないものは !INVALID、99999 時間 59 分の外は !RANGE
 pub fn parse(text: &str) -> Res<i64> {
+    parse_body(text).map_err(|e| e.look(crate::time::error_codes::LOOK_DURATION_PARSE, &[&text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn parse_body(text: &str) -> Res<i64> {
     // duration_minutes が上限（DUR_MAX）を超える値を返すことは無い
     duration_minutes(text)
 }
 
 /// 分を時間の書き方にする。style: 0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く。0〜5,999,999 分
 pub fn format(minutes: i64, style: i64) -> Res<String> {
+    format_body(minutes, style)
+        .map_err(|e| e.look(crate::time::error_codes::LOOK_DURATION_FORMAT, &[&minutes, &style]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn format_body(minutes: i64, style: i64) -> Res<String> {
     if !(0..=3).contains(&style) {
         return Err(invalid("書き方の番号が不正です").with_code(com::BAD_ENUM));
     }
@@ -107,6 +119,12 @@ pub fn format(minutes: i64, style: i64) -> Res<String> {
 
 /// 分を小数の時間にする（例: 465 分 → 7.75）。digits は小数点以下の桁数（0〜4）、mode は端数処理（0〜3）
 pub fn to_decimal(minutes: i64, digits_n: i64, mode: i64) -> Res<String> {
+    to_decimal_body(minutes, digits_n, mode)
+        .map_err(|e| e.look(crate::time::error_codes::LOOK_DURATION_TO_DECIMAL, &[&minutes, &digits_n, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn to_decimal_body(minutes: i64, digits_n: i64, mode: i64) -> Res<String> {
     let mode = check_round_mode(mode, false)?;
     if !(0..=4).contains(&digits_n) {
         return Err(invalid("桁数は 0〜4 です").with_code(ec::BAD_DECIMAL_DIGITS));
@@ -124,6 +142,12 @@ pub fn to_decimal(minutes: i64, digits_n: i64, mode: i64) -> Res<String> {
 
 /// 小数の時間（7.75。全角数字も読む）を分にする。小数点以下は 4 桁まで
 pub fn from_decimal(text: &str, mode: i64) -> Res<i64> {
+    from_decimal_body(text, mode)
+        .map_err(|e| e.look(crate::time::error_codes::LOOK_DURATION_FROM_DECIMAL, &[&text, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn from_decimal_body(text: &str, mode: i64) -> Res<i64> {
     let mode = check_round_mode(mode, false)?;
     let s = read_text(text);
     let (ip, dot, fp) = partition(&s, ".");
@@ -143,6 +167,11 @@ pub fn from_decimal(text: &str, mode: i64) -> Res<i64> {
 
 /// H:MM:SS を秒にする（全角数字も読む）。読めない形は !PARSE、分・秒が 60 以上は !INVALID
 pub fn hms_to_seconds(text: &str) -> Res<i64> {
+    hms_to_seconds_body(text).map_err(|e| e.look(crate::time::error_codes::LOOK_DURATION_HMS_TO_SECONDS, &[&text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn hms_to_seconds_body(text: &str) -> Res<i64> {
     let s = read_text(text);
     let parts: Vec<&str> = s.split(':').collect();
     if parts.len() != 3 {
@@ -160,6 +189,12 @@ pub fn hms_to_seconds(text: &str) -> Res<i64> {
 
 /// 秒を H:MM:SS にする。0〜359,999,999 秒の外は !RANGE
 pub fn seconds_to_hms(seconds: i64) -> Res<String> {
+    seconds_to_hms_body(seconds)
+        .map_err(|e| e.look(crate::time::error_codes::LOOK_DURATION_SECONDS_TO_HMS, &[&seconds]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn seconds_to_hms_body(seconds: i64) -> Res<String> {
     if !(0..=SEC_MAX).contains(&seconds) {
         return Err(range_msg("秒は 0〜359999999 です").with_code(ec::DURATION_OUT_OF_RANGE));
     }
@@ -168,6 +203,12 @@ pub fn seconds_to_hms(seconds: i64) -> Res<String> {
 
 /// 分を unit 分（1〜1440）の単位に丸める（例: 62 分を 15 分単位で切り上げ → 75）
 pub fn round_minutes(minutes: i64, unit: i64, mode: i64) -> Res<i64> {
+    round_minutes_body(minutes, unit, mode)
+        .map_err(|e| e.look(crate::time::error_codes::LOOK_DURATION_ROUND_MINUTES, &[&minutes, &unit, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn round_minutes_body(minutes: i64, unit: i64, mode: i64) -> Res<i64> {
     let mode = check_round_mode(mode, false)?;
     if !(1..=1440).contains(&unit) {
         return Err(invalid("単位は 1〜1440 分です").with_code(ec::BAD_ROUND_UNIT));

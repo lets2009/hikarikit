@@ -50,6 +50,9 @@ module HikariKit
         nibbles = a.to_s.rjust(digits, '0')
         nibbles = "0#{nibbles}" if digits.even?
         [nibbles + '0123456789abcdef'[sign]].pack('H*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PACKED_ENCODE, [value, digits, signed, positive_sign, overflow])
+        raise
       end
 
       # パック 10 進を読む。style: 0 IBM（C・D・F）・1 IBM 拡張（A〜F）・2 GnuCOBOL（D だけ負）。読めなければ !PARSE
@@ -63,6 +66,9 @@ module HikariKit
         raise B.range_error('18 桁を超えます', error_code: ErrorCodes::VALUE_TOO_MANY_DIGITS) if v >= 10**18
 
         neg ? -v : v
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PACKED_DECODE, [data, style, signed])
+        raise
       end
 
       # パック 10 進として正しいか。形が読めなければ偽。style の番号の誤りは !INVALID
@@ -76,6 +82,9 @@ module HikariKit
           return false
         end
         true
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PACKED_IS_VALID, [data, style, signed])
+        raise
       end
     end
   end

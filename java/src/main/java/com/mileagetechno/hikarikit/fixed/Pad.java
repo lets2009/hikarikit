@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.fixed;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.encoding.Cp932;
@@ -48,16 +49,40 @@ public final class Pad {
 
     /** 左に寄せて右を fill で埋める（幅は CP932 のバイト）。全角の fill で 1 バイト余れば、末尾に半角空白を足す。 */
     public static String ljust(String s, long width, String fill, int overflow, int other) {
+        try {
+            return implLjust(s, width, fill, overflow, other);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_PAD_LJUST, new Object[] {s, width, fill, overflow, other});
+        }
+    }
+
+    private static String implLjust(String s, long width, String fill, int overflow, int other) {
         return pad(s, width, fill, overflow, other, false);
     }
 
     /** 右に寄せて左を fill で埋める。全角の fill で 1 バイト余れば、先頭に半角空白を足す。 */
     public static String rjust(String s, long width, String fill, int overflow, int other) {
+        try {
+            return implRjust(s, width, fill, overflow, other);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_PAD_RJUST, new Object[] {s, width, fill, overflow, other});
+        }
+    }
+
+    private static String implRjust(String s, long width, String fill, int overflow, int other) {
         return pad(s, width, fill, overflow, other, true);
     }
 
     /** 数を width 桁に 0 埋め。sign 0 負の数は !INVALID・1 先頭に - を付ける（- も 1 桁に数える）。width が 1 未満は !INVALID。 */
     public static String zeroPad(long n, long width, int sign) {
+        try {
+            return implZeroPad(n, width, sign);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_PAD_ZERO_PAD, new Object[] {n, width, sign});
+        }
+    }
+
+    private static String implZeroPad(long n, long width, int sign) {
         Width.widthArg(width);
         if (sign != 0 && sign != 1) {
             throw HikariKitError.invalidMsg("符号の扱いが不正です", ComErrorCodes.BAD_ENUM);

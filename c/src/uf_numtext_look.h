@@ -1,0 +1,16 @@
+/* numtext のエラーの文に足す「（引数 …）」の指定（内部用。公開しない。src/uf_look.h の UF_LOOK に渡す）。tools/gen_error_codes.py で生成。手で編集しない */
+#ifndef UF_NUMTEXT_LOOK_H
+#define UF_NUMTEXT_LOOK_H
+
+#define UF_NUMTEXT_LOOK_PARSE_AMOUNT "text,rounding=|HK-COM-0001=1 HK-NTEXT-0001=0 HK-NTEXT-0004=0 HK-NTEXT-0006=0"
+#define UF_NUMTEXT_LOOK_PARSE_FIXED "text,scale=,rounding=|HK-BIZ-0016=1 HK-COM-0001=2 HK-NTEXT-0001=0 HK-NTEXT-0004=0 HK-NTEXT-0006=0"
+#define UF_NUMTEXT_LOOK_KANJI_PARSE "text|HK-NTEXT-0001=0 HK-NTEXT-0004=0"
+#define UF_NUMTEXT_LOOK_KANJI_TO_POSITIONAL "number|HK-COM-0005=0 HK-NTEXT-0007=0"
+#define UF_NUMTEXT_LOOK_FORMAT_FIXED "value,scale=,comma=|HK-COM-0005=0 HK-NTEXT-0008=1"
+#define UF_NUMTEXT_LOOK_FORMAT_NEGATIVE "amount,style=|HK-COM-0001=1 HK-COM-0005=0"
+#define UF_NUMTEXT_LOOK_FORMAT_MAN_OKU "amount,style=|HK-COM-0001=1 HK-COM-0005=0 HK-NTEXT-0007=0"
+#define UF_NUMTEXT_LOOK_FORMAT_TO_UNIT "amount,unit=,scale=,rounding=|HK-BIZ-0016=2 HK-COM-0001=1.3 HK-COM-0005=0 HK-NTEXT-0007=0"
+#define UF_NUMTEXT_LOOK_FORMAT_FROM_UNIT "value,scale=,unit=,rounding=|HK-BIZ-0016=1 HK-COM-0001=2.3 HK-COM-0005=0 HK-NTEXT-0007=0"
+#define UF_NUMTEXT_LOOK_FIXED_RESCALE "value,from_scale=,to_scale=,rounding=|HK-COM-0001=3 HK-COM-0005=0 HK-NTEXT-0007=0 HK-NTEXT-0008=1.2"
+
+#endif

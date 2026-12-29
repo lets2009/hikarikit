@@ -136,6 +136,7 @@ Dim counts As List(Of Long) = Count.Calc(123456, Denoms.Standard(False))
 ```
 
 - エラーは `HikariKitException`（`Kind` が `Range`・`Invalid`・`Parse`・`Protocol`、`Where` が場所、`Code` が `!INVALID@場所` の書き方）。日付の部品のエラー（`HikariKitDateException`）は種類を変えずに通します。
+- エラーの文の末尾には、確かめる引数の名前と値の形が付きます（例: `[HK-LAW-0012] 訴額が不正です（引数 amount: 負の数）`）。金額・日付・文字列は値を書かず形（負の数・12 文字 など）だけです。公開の関数の出入口の例外フィルター（`Catch … When`）で付けるので、エラーの起きない呼び出しは遅くなりません。決まりは `docs/error-detail.md`。
 - 表の埋め込み（生成物。手で直さない）: 文字コードの表 `HikariKit.Encoding/EncodingTables.vb`（`../tools/embed_encoding.py`。EBCDIC は ICU のデータ。`../LICENSE-THIRD-PARTY.md`）。
 - 実行役 `runner/Runner<名前>.vb` は Python の実行役と同じ関数・型・戻り値の表です。単体テストは `tests/HikariKit.<名前>.Tests/`（実行役の 1 行の処理 `runner/Dispatch.vb` を通して、正解表を全件照合）。
 

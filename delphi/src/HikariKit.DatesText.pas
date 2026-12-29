@@ -769,31 +769,71 @@ end;
 
 class function TDateText.ParseDate(const AText: UnicodeString): TCalcDate;
 begin
-  Result := DxDateOf(ParseDateOrd(AText));
+  try
+    Result := DxDateOf(ParseDateOrd(AText));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TEXT_PARSE_DATE, [AText]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateText.FormatDate(const ADate: TCalcDate; const APattern: UnicodeString): UnicodeString;
 begin
-  Result := FormatDateOrd(DxOrdOf(ADate), APattern);
+  try
+    Result := FormatDateOrd(DxOrdOf(ADate), APattern);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TEXT_FORMAT_DATE, [LkDate, APattern]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateText.FormatRange(const AFrom, ATo: TCalcDate; Style: Int64): UnicodeString;
 var
   A, B: Int64;
 begin
-  A := DxOrdOf(AFrom);
-  B := DxOrdOf(ATo);
-  Result := FormatRangeOrd(A, B, Style);
+  try
+    A := DxOrdOf(AFrom);
+    B := DxOrdOf(ATo);
+    Result := FormatRangeOrd(A, B, Style);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TEXT_FORMAT_RANGE, [LkDate, LkDate, Style]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateText.ParseYearMonth(const AText: UnicodeString): UnicodeString;
 begin
-  Result := ParseYearMonthText(AText);
+  try
+    Result := ParseYearMonthText(AText);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TEXT_PARSE_YEAR_MONTH, [AText]);
+      raise;
+    end;
+  end;
 end;
 
 class function TDateText.FormatYearMonth(const YM: UnicodeString; Style: Int64): UnicodeString;
 begin
-  Result := FormatYearMonthText(YM, Style);
+  try
+    Result := FormatYearMonthText(YM, Style);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TEXT_FORMAT_YEAR_MONTH, [YM, Style]);
+      raise;
+    end;
+  end;
 end;
 
 end.

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.ranking;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.DIG_FRAC;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtAns;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtDec;
@@ -55,6 +56,14 @@ public final class Abc {
      * digits（既定 2）・mode（既定 1）。
      */
     public static List<List<String>> classify(List<List<String>> table, String spec) {
+        try {
+            return implClassify(table, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_ABC_CLASSIFY, new Object[] {table, spec});
+        }
+    }
+
+    private static List<List<String>> implClassify(List<List<String>> table, String spec) {
         List<List<String>> rows = needRows(table);
         Map<String, String> sp = Spec.parse(spec, KNOWN, REQUIRED);
         BigInteger a100 = pct2(sp, "a");
@@ -109,6 +118,14 @@ public final class Abc {
 
     /** classify の結果を区分ごとに集計して [区分, 件数, 金額, 構成比] を返す（A・B・C の順）。金額の合計が 0 なら null。 */
     public static List<List<String>> summary(List<List<String>> result, int digits, int mode) {
+        try {
+            return implSummary(result, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_ABC_SUMMARY, new Object[] {result, digits, mode});
+        }
+    }
+
+    private static List<List<String>> implSummary(List<List<String>> result, int digits, int mode) {
         List<List<String>> rows = needRows(result);
         int d = pDigits(digits);
         int m = pMode(mode);
@@ -141,6 +158,14 @@ public final class Abc {
 
     /** 累積構成比が pct %（0 より大きく 100 以下。小数点以下 2 桁まで）に達するまでの件数（金額の大きい順）。合計が 0 なら null。 */
     public static Integer paretoCount(List<String> values, String pct) {
+        try {
+            return implParetoCount(values, pct);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_ABC_PARETO_COUNT, new Object[] {values, pct});
+        }
+    }
+
+    private static Integer implParetoCount(List<String> values, String pct) {
         DList l = parseDlist(values);
         BigInteger p = pct2Arg(pct);
         if (!(p.signum() > 0 && p.compareTo(TEN_THOUSAND) <= 0)) {

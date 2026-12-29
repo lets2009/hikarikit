@@ -77,6 +77,9 @@ module HikariKit
           end
         end
         out.pack('U*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CONVERT_APPLY_REPLACE_TABLE, [s, replace_map])
+        raise
       end
     end
 
@@ -152,6 +155,9 @@ module HikariKit
       # UTF-8 のバイト列 → 文字列。最短形でない・サロゲート・U+10FFFF 超は !INVALID@不正な並びの先頭のバイト位置。BOM は残す
       def decode(data)
         CharEncoding.utf8_decode(data.bytes)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_UTF8_DECODE, [data])
+        raise
       end
 
       def is_valid(data)
@@ -187,10 +193,14 @@ module HikariKit
           end
         end
         out.pack('C*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_UTF16_ENCODE, [s, endian, bom])
+        raise
       end
 
       # 対のないサロゲート・奇数の長さは !INVALID@バイト位置。endian 2 は先頭の BOM で判定して取り除く（無ければ !INVALID@0）
       def decode(data, endian)
+        look_endian = endian
         raise B.invalid(nil, 'バイト順が不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(endian)
 
         d = data.bytes
@@ -228,6 +238,9 @@ module HikariKit
           end
         end
         out.pack('U*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_UTF16_DECODE, [data, look_endian])
+        raise
       end
     end
 
@@ -297,6 +310,9 @@ module HikariKit
           out.concat(b)
         end
         out.pack('C*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CP932_ENCODE, [s, on_error, replace_map])
+        raise
       end
 
       # CP932 に変換できない最初の文字の位置（置き換え表を適用したあと）。無ければ -1
@@ -306,6 +322,9 @@ module HikariKit
           return i if T.encode_cp(c).nil?
         end
         -1
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CP932_FIND_UNCONVERTIBLE, [s, replace_map])
+        raise
       end
 
       # CP932 のバイト列 → 文字列。on_error 0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす
@@ -327,6 +346,9 @@ module HikariKit
           i += n
         end
         out.pack('U*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CP932_DECODE, [data, on_error])
+        raise
       end
 
       # ---- 固定長・文字の検査が使う 1 文字の部品
@@ -359,6 +381,9 @@ module HikariKit
         raise B.invalid(nil, '変換できない文字の扱いが不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(on_error)
 
         c.encode(s, on_error)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_EBCDIC_ENCODE, [s, ccsid, on_error])
+        raise
       end
 
       # on_error 0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす
@@ -367,6 +392,9 @@ module HikariKit
         raise B.invalid(nil, '読めないバイトの扱いが不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(on_error)
 
         c.decode(data.bytes, on_error)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_EBCDIC_DECODE, [data, ccsid, on_error])
+        raise
       end
 
       # 変換できない最初の文字の位置。無ければ -1
@@ -381,6 +409,9 @@ module HikariKit
           i += r[0]
         end
         -1
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_EBCDIC_FIND_UNCONVERTIBLE, [s, ccsid])
+        raise
       end
 
       # EBCDIC として読めるか（シフトの閉じ忘れも誤り）
@@ -392,6 +423,9 @@ module HikariKit
         rescue B::Error
           false
         end
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_EBCDIC_IS_VALID, [data, ccsid])
+        raise
       end
     end
 
@@ -404,6 +438,9 @@ module HikariKit
       def check_table(table)
         CT.parse_custom(table)
         (table.empty? ? [] : table.split(';', -1)).count { |it| !(it.start_with?('so=') || it.start_with?('si=')) }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CUSTOM_CHECK_TABLE, [table])
+        raise
       end
 
       # on_error 0 エラー・1 代わりの文字（3F）・2 読み飛ばす
@@ -412,6 +449,9 @@ module HikariKit
         raise B.invalid(nil, '変換できない文字の扱いが不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(on_error)
 
         c.encode(s, on_error)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CUSTOM_ENCODE, [s, table, on_error])
+        raise
       end
 
       # on_error 0 エラー・1 U+FFFD・2 読み飛ばす
@@ -420,6 +460,9 @@ module HikariKit
         raise B.invalid(nil, '読めないバイトの扱いが不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(on_error)
 
         c.decode(data.bytes, on_error)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CUSTOM_DECODE, [data, table, on_error])
+        raise
       end
     end
   end

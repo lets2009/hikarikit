@@ -43,35 +43,39 @@ Namespace MileageTechno.HikariKit.Number
         ''' 上のどれにも当たらないものは <see cref="HikariKitNumberException"/>。
         ''' </summary>
         Public Shared Function FormatPhone(s As String) As String
-            Dim d As String = PhoneDigits(s)
-            If d Is Nothing OrElse Not d.StartsWith("0", StringComparison.Ordinal) Then
+            Try
+                Dim d As String = PhoneDigits(s)
+                If d Is Nothing OrElse Not d.StartsWith("0", StringComparison.Ordinal) Then
+                    Throw Invalid(s, NumberErrorCodes.CannotFormatPhone)
+                End If
+                Dim n As Integer = d.Length
+                If n = 11 AndAlso d.StartsWith("0800", StringComparison.Ordinal) Then
+                    Return d.Substring(0, 4) & "-" & d.Substring(4, 3) & "-" & d.Substring(7)
+                End If
+                If n = 11 Then
+                    Dim p3 As String = d.Substring(0, 3)
+                    If p3 = "070" OrElse p3 = "080" OrElse p3 = "090" OrElse p3 = "060" OrElse p3 = "050" OrElse p3 = "020" Then
+                        Return p3 & "-" & d.Substring(3, 4) & "-" & d.Substring(7)
+                    End If
+                End If
+                If n = 10 Then
+                    Dim p4 As String = d.Substring(0, 4)
+                    If p4 = "0120" OrElse p4 = "0570" OrElse p4 = "0990" OrElse p4 = "0180" Then
+                        Return p4 & "-" & d.Substring(4, 3) & "-" & d.Substring(7)
+                    End If
+                    If d(1) <> "0"c Then
+                        For k As Integer = 6 To 2 Step -1
+                            Dim length As Integer
+                            If Rules.TryGetValue(d.Substring(0, k), length) Then
+                                Return d.Substring(0, length) & "-" & d.Substring(length, 6 - length) & "-" & d.Substring(6)
+                            End If
+                        Next
+                    End If
+                End If
                 Throw Invalid(s, NumberErrorCodes.CannotFormatPhone)
-            End If
-            Dim n As Integer = d.Length
-            If n = 11 AndAlso d.StartsWith("0800", StringComparison.Ordinal) Then
-                Return d.Substring(0, 4) & "-" & d.Substring(4, 3) & "-" & d.Substring(7)
-            End If
-            If n = 11 Then
-                Dim p3 As String = d.Substring(0, 3)
-                If p3 = "070" OrElse p3 = "080" OrElse p3 = "090" OrElse p3 = "060" OrElse p3 = "050" OrElse p3 = "020" Then
-                    Return p3 & "-" & d.Substring(3, 4) & "-" & d.Substring(7)
-                End If
-            End If
-            If n = 10 Then
-                Dim p4 As String = d.Substring(0, 4)
-                If p4 = "0120" OrElse p4 = "0570" OrElse p4 = "0990" OrElse p4 = "0180" Then
-                    Return p4 & "-" & d.Substring(4, 3) & "-" & d.Substring(7)
-                End If
-                If d(1) <> "0"c Then
-                    For k As Integer = 6 To 2 Step -1
-                        Dim length As Integer
-                        If Rules.TryGetValue(d.Substring(0, k), length) Then
-                            Return d.Substring(0, length) & "-" & d.Substring(length, 6 - length) & "-" & d.Substring(6)
-                        End If
-                    Next
-                End If
-            End If
-            Throw Invalid(s, NumberErrorCodes.CannotFormatPhone)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumberErrorCodes.LookPhoneNumbersFormatPhone, New Object() {s})
+                Throw
+            End Try
         End Function
 
         ''' <summary>電話番号として整形できれば true</summary>
@@ -115,36 +119,40 @@ Namespace MileageTechno.HikariKit.Number
         ''' 7 桁でなければ <see cref="HikariKitNumberException"/>（実在するかは確かめない）。
         ''' </summary>
         Public Shared Function FormatPostalCode(s As String) As String
-            If s Is Nothing Then
-                Throw Invalid(Nothing, NumberErrorCodes.CannotFormatPostal)
-            End If
-            Dim t As String = s
-            Dim a As Integer = 0
-            Dim b As Integer = t.Length
-            While a < b AndAlso (t(a) = " "c OrElse t(a) = "　"c)
-                a += 1
-            End While
-            While b > a AndAlso (t(b - 1) = " "c OrElse t(b - 1) = "　"c)
-                b -= 1
-            End While
-            t = t.Substring(a, b - a)
-            If t.StartsWith("〒", StringComparison.Ordinal) Then
-                t = t.Substring(1)
-            End If
-            t = CheckDigits.Normalize(t)
-            If t.Length <> 7 Then
-                Throw Invalid(s, NumberErrorCodes.CannotFormatPostal)
-            End If
-            For i As Integer = 0 To 6
-                If t(i) < "0"c OrElse t(i) > "9"c Then
+            Try
+                If s Is Nothing Then
+                    Throw Invalid(Nothing, NumberErrorCodes.CannotFormatPostal)
+                End If
+                Dim t As String = s
+                Dim a As Integer = 0
+                Dim b As Integer = t.Length
+                While a < b AndAlso (t(a) = " "c OrElse t(a) = "　"c)
+                    a += 1
+                End While
+                While b > a AndAlso (t(b - 1) = " "c OrElse t(b - 1) = "　"c)
+                    b -= 1
+                End While
+                t = t.Substring(a, b - a)
+                If t.StartsWith("〒", StringComparison.Ordinal) Then
+                    t = t.Substring(1)
+                End If
+                t = CheckDigits.Normalize(t)
+                If t.Length <> 7 Then
                     Throw Invalid(s, NumberErrorCodes.CannotFormatPostal)
                 End If
-            Next
-            Return t.Substring(0, 3) & "-" & t.Substring(3)
+                For i As Integer = 0 To 6
+                    If t(i) < "0"c OrElse t(i) > "9"c Then
+                        Throw Invalid(s, NumberErrorCodes.CannotFormatPostal)
+                    End If
+                Next
+                Return t.Substring(0, 3) & "-" & t.Substring(3)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumberErrorCodes.LookPhoneNumbersFormatPostalCode, New Object() {s})
+                Throw
+            End Try
         End Function
 
         Private Shared Function Invalid(s As String, Optional errorCode As String = Nothing) As HikariKitNumberException
-            Return New HikariKitNumberException("整形できない番号です: " & s, errorCode)
+            Return New HikariKitNumberException("整形できない番号です", errorCode)
         End Function
 
     End Class

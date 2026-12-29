@@ -287,36 +287,56 @@ Namespace MileageTechno.HikariKit.Fixed
 
         ''' <summary>レコードの長さ（バイト）</summary>
         Public Shared Function RecordLength(spec As String) As Long
-            Return RecLen(ParseSpec(spec))
+            Try
+                Return RecLen(ParseSpec(spec))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, FixedErrorCodes.LookRecordRecordLength, New Object() {spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>1 行（文字列）を項目に切る → [[名前, 値], …]（名前が <c>_</c> で始まる項目は含めない）。CP932 に無い文字は !INVALID@位置・長さの違いは !PARSE</summary>
         Public Shared Function Split(line As String, spec As String) As List(Of String())
-            ParseSpec(spec)
-            Return SplitBytes(LineBytes(line), spec)
+            Try
+                ParseSpec(spec)
+                Return SplitBytes(LineBytes(line), spec)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, FixedErrorCodes.LookRecordSplit, New Object() {line, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>1 レコード（CP932 のバイト列）を項目に切る</summary>
         Public Shared Function SplitHex(data As Byte(), spec As String) As List(Of String())
-            Return SplitBytes(data, spec)
+            Try
+                Return SplitBytes(data, spec)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, FixedErrorCodes.LookRecordSplitHex, New Object() {data, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>項目の表（[[名前, 値], …]）からレコードのバイト列を作る。足りない項目・知らない名前・重複は !INVALID@名前</summary>
         Public Shared Function JoinHex(spec As String, table As IList(Of String())) As Byte()
-            Return JoinBytes(spec, table)
+            Try
+                Return JoinBytes(spec, table)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, FixedErrorCodes.LookRecordJoinHex, New Object() {spec, table})
+                Throw
+            End Try
         End Function
 
         ''' <summary>項目の表からレコードの文字列を作る（CP932 で読み戻した文字列）</summary>
         Public Shared Function Join(spec As String, table As IList(Of String())) As String
-            Dim b As Byte() = JoinBytes(spec, table)
-            Dim sb As New StringBuilder()
-            Dim i As Integer = 0
-            While i < b.Length
-                Dim c As Cp932Char = Cp932.DecodeAt(b, i)
-                sb.Append(c.Text)
-                i += c.Length
-            End While
-            Return sb.ToString()
+            Try
+                Dim b As Byte() = JoinBytes(spec, table)
+                Dim sb As New StringBuilder()
+                Dim i As Integer = 0
+                While i < b.Length
+                    Dim c As Cp932Char = Cp932.DecodeAt(b, i)
+                    sb.Append(c.Text)
+                    i += c.Length
+                End While
+                Return sb.ToString()
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, FixedErrorCodes.LookRecordJoin, New Object() {spec, table})
+                Throw
+            End Try
         End Function
     End Class
 

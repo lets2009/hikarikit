@@ -49,28 +49,40 @@ Namespace MileageTechno.HikariKit.Fixed
 
         ''' <summary>左に寄せて右を fill で埋める（幅は CP932 のバイト）</summary>
         Public Shared Function Ljust(s As String, width As Long, fill As String, overflow As Integer, other As Integer) As String
-            Return DoPad(s, width, fill, overflow, other, False)
+            Try
+                Return DoPad(s, width, fill, overflow, other, False)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, FixedErrorCodes.LookPadLjust, New Object() {s, width, fill, overflow, other})
+                Throw
+            End Try
         End Function
 
         ''' <summary>右に寄せて左を fill で埋める</summary>
         Public Shared Function Rjust(s As String, width As Long, fill As String, overflow As Integer, other As Integer) As String
-            Return DoPad(s, width, fill, overflow, other, True)
+            Try
+                Return DoPad(s, width, fill, overflow, other, True)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, FixedErrorCodes.LookPadRjust, New Object() {s, width, fill, overflow, other})
+                Throw
+            End Try
         End Function
 
         ''' <summary>数を width 桁に 0 埋め。sign 0 負の数は !INVALID・1 先頭に - を付ける（- も 1 桁に数える）。width が 1 未満は !INVALID</summary>
         Public Shared Function ZeroPad(n As Long, width As Long, sign As Integer) As String
-            Limits.WidthArg(width)
-            If sign <> 0 AndAlso sign <> 1 Then Throw Fail.Invalid(Nothing, "符号の扱いが不正です", ComErrorCodes.BadEnum)
-            If width < 1 Then Throw Fail.Invalid(Nothing, "幅は 1 以上です", FixedErrorCodes.BadWidth)
-            If n < 0 Then
-                If sign = 0 Then Throw Fail.Invalid(Nothing, "負の数です", FixedErrorCodes.NegativeNotAllowed)
-                Dim d As String = BigInteger.Negate(New BigInteger(n)).ToString(System.Globalization.CultureInfo.InvariantCulture)
-                If d.Length + 1 > width Then Throw Fail.Range("桁があふれます", FixedErrorCodes.DigitsOverflow)
-                Return "-" & New String("0"c, CInt(width - 1 - d.Length)) & d
-            End If
-            Dim e As String = Num.Str(n)
-            If e.Length > width Then Throw Fail.Range("桁があふれます", FixedErrorCodes.DigitsOverflow)
-            Return New String("0"c, CInt(width - e.Length)) & e
+            Try
+                Limits.WidthArg(width)
+                If sign <> 0 AndAlso sign <> 1 Then Throw Fail.Invalid(Nothing, "符号の扱いが不正です", ComErrorCodes.BadEnum)
+                If width < 1 Then Throw Fail.Invalid(Nothing, "幅は 1 以上です", FixedErrorCodes.BadWidth)
+                If n < 0 Then
+                    If sign = 0 Then Throw Fail.Invalid(Nothing, "負の数です", FixedErrorCodes.NegativeNotAllowed)
+                    Dim d As String = BigInteger.Negate(New BigInteger(n)).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    If d.Length + 1 > width Then Throw Fail.Range("桁があふれます", FixedErrorCodes.DigitsOverflow)
+                    Return "-" & New String("0"c, CInt(width - 1 - d.Length)) & d
+                End If
+                Dim e As String = Num.Str(n)
+                If e.Length > width Then Throw Fail.Range("桁があふれます", FixedErrorCodes.DigitsOverflow)
+                Return New String("0"c, CInt(width - e.Length)) & e
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, FixedErrorCodes.LookPadZeroPad, New Object() {n, width, sign})
+                Throw
+            End Try
         End Function
     End Class
 

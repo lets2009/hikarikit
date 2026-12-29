@@ -9,6 +9,8 @@
 #include "uf_com_errors.h"
 #include "uf_error.h"
 #include "uf_number_errors.h"
+#include "uf_look.h"
+#include "uf_number_look.h"
 
 /* 市外局番の規則（uf_phone_table.c。tools/embed_phone.py で生成） */
 typedef struct { const char *prefix; int area_length; } uf_phone_rule;
@@ -82,7 +84,7 @@ static int require_digits(const char *s, long len)
 /* 後ろから n 番目（1 始まり）の数字 */
 #define DIGIT_FROM_END(s, len, n) ((int)((s)[(len) - (n)] - '0'))
 
-int uf_mynumber_check_digit(const char *body)
+static int uf_mynumber_check_digit_body(const char *body)
 {
     int rc = require_digits(body, 11);
     int sum = 0, n, r;
@@ -95,6 +97,13 @@ int uf_mynumber_check_digit(const char *body)
     return r <= 1 ? 0 : 11 - r;
 }
 
+int uf_mynumber_check_digit(const char *body)
+{
+    int rc = uf_mynumber_check_digit_body(body);
+    if (rc < 0) UF_LOOK(UF_NUMBER_LOOK_CHECK_DIGITS_MY_NUMBER_CHECK_DIGIT, "s", body);
+    return rc;
+}
+
 int uf_is_valid_mynumber(const char *s)
 {
     char body[12];
@@ -104,7 +113,7 @@ int uf_is_valid_mynumber(const char *s)
     return uf_mynumber_check_digit(body) == s[11] - '0';
 }
 
-int uf_corporate_number_check_digit(const char *body)
+static int uf_corporate_number_check_digit_body(const char *body)
 {
     int rc = require_digits(body, 12);
     int sum = 0, n;
@@ -113,6 +122,13 @@ int uf_corporate_number_check_digit(const char *body)
         sum += DIGIT_FROM_END(body, 12, n) * (n % 2 == 1 ? 1 : 2);
     }
     return 9 - sum % 9;
+}
+
+int uf_corporate_number_check_digit(const char *body)
+{
+    int rc = uf_corporate_number_check_digit_body(body);
+    if (rc < 0) UF_LOOK(UF_NUMBER_LOOK_CHECK_DIGITS_CORPORATE_NUMBER_CHECK_DIGIT, "s", body);
+    return rc;
 }
 
 int uf_is_valid_corporate_number(const char *s)
@@ -127,7 +143,7 @@ int uf_is_valid_invoice_number(const char *s)
     return uf_is_valid_corporate_number(s + 1);
 }
 
-int uf_gtin_check_digit(const char *body)
+static int uf_gtin_check_digit_body(const char *body)
 {
     int rc = require_digits(body, -1);
     long len;
@@ -139,6 +155,13 @@ int uf_gtin_check_digit(const char *body)
         sum += DIGIT_FROM_END(body, len, n) * (n % 2 == 1 ? 3 : 1);
     }
     return (10 - sum % 10) % 10;
+}
+
+int uf_gtin_check_digit(const char *body)
+{
+    int rc = uf_gtin_check_digit_body(body);
+    if (rc < 0) UF_LOOK(UF_NUMBER_LOOK_CHECK_DIGITS_GTIN_CHECK_DIGIT, "s", body);
+    return rc;
 }
 
 int uf_is_valid_gtin(const char *s)
@@ -167,11 +190,18 @@ static int luhn_sum(const char *s, long len)
     return (10 - sum % 10) % 10;
 }
 
-int uf_luhn_check_digit(const char *body)
+static int uf_luhn_check_digit_body(const char *body)
 {
     int rc = require_digits(body, -1);
     if (rc != UF_OK) return rc;
     return luhn_sum(body, (long)strlen(body));
+}
+
+int uf_luhn_check_digit(const char *body)
+{
+    int rc = uf_luhn_check_digit_body(body);
+    if (rc < 0) UF_LOOK(UF_NUMBER_LOOK_CHECK_DIGITS_LUHN_CHECK_DIGIT, "s", body);
+    return rc;
 }
 
 int uf_is_valid_luhn(const char *s)
@@ -381,7 +411,7 @@ static int phone_format(const char *in, char *res)
     return uf_fail(UF_ERR_INVALID, UF_NUMBER_E_CANNOT_FORMAT_PHONE);
 }
 
-int uf_format_phone(const char *in, char *out, size_t outsize)
+static int uf_format_phone_body(const char *in, char *out, size_t outsize)
 {
     char res[PHONE_MAX_DIGITS + 8];
     int rc;
@@ -395,6 +425,13 @@ int uf_format_phone(const char *in, char *out, size_t outsize)
     return emit_ascii(res, out, outsize);
 }
 
+int uf_format_phone(const char *in, char *out, size_t outsize)
+{
+    int rc = uf_format_phone_body(in, out, outsize);
+    if (rc < 0) UF_LOOK(UF_NUMBER_LOOK_PHONE_NUMBERS_FORMAT_PHONE, "s", in);
+    return rc;
+}
+
 int uf_is_valid_phone(const char *in)
 {
     char res[PHONE_MAX_DIGITS + 8];
@@ -406,7 +443,7 @@ int uf_is_valid_phone(const char *in)
 /* 郵便番号                                                            */
 /* =================================================================== */
 
-int uf_format_postal_code(const char *in, char *out, size_t outsize)
+static int uf_format_postal_code_body(const char *in, char *out, size_t outsize)
 {
     const unsigned char *p = (const unsigned char *)in;
     const unsigned char *end;
@@ -456,4 +493,11 @@ int uf_format_postal_code(const char *in, char *out, size_t outsize)
     memcpy(res + 4, d + 3, 4);
     res[8] = '\0';
     return emit_ascii(res, out, outsize);
+}
+
+int uf_format_postal_code(const char *in, char *out, size_t outsize)
+{
+    int rc = uf_format_postal_code_body(in, out, outsize);
+    if (rc < 0) UF_LOOK(UF_NUMBER_LOOK_PHONE_NUMBERS_FORMAT_POSTAL_CODE, "s", in);
+    return rc;
 }

@@ -123,6 +123,9 @@ module HikariKit
           end
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TABLE_CHECK, [table, rules, options])
+        raise
       end
 
       # 誤りの一覧を理由ごとに数える
@@ -135,6 +138,9 @@ module HikariKit
           cnt[r[2].to_i] = (cnt[r[2].to_i] || 0) + 1
         end
         cnt.keys.sort.map { |k| [k.to_s, REASONS.fetch(k, ''), cnt[k].to_s] }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TABLE_SUMMARY, [errors])
+        raise
       end
 
       # キーの重複を見つける
@@ -158,6 +164,9 @@ module HikariKit
           end
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TABLE_FIND_DUPLICATES, [table, keys, options])
+        raise
       end
 
       # コードが別の表にあるか調べる（参照の検査）
@@ -181,6 +190,9 @@ module HikariKit
           out << [ri.to_s, kc.map(&:to_s).join('+'), '191', REASONS[191], cs.join(',')] unless keys.key?(cs.map { |x| K.fold_key(x, fold) })
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TABLE_CHECK_REF, [table, cols, ref, refcols, options])
+        raise
       end
 
       # 行の中の列の間を検査する（開始日≦終了日・合計＝和・数量×単価＝金額 など）
@@ -243,6 +255,9 @@ module HikariKit
           end
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TABLE_CHECK_ROWS, [table, rr, options])
+        raise
       end
 
       # 合計が明細の和と合うか調べる
@@ -300,6 +315,9 @@ module HikariKit
         e202 = K.data_rows(detail, h.positive?).reject { |_, r| tkeys.key?(key.call(r, kcol)) }
                 .map { |ri, r| [ri.to_s, kcol.to_s, '202', REASONS[202], K.cell(r, kcol)] }
         e201 + e202 + out203 + t203
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TABLE_CHECK_SUM, [detail, totals, spec])
+        raise
       end
     end
   end

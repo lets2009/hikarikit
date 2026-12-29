@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.date;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -71,6 +72,14 @@ public final class BusinessCalendar {
 
     /** 営業日なら true。祝日を見る設定で範囲外の年は {@link HikariKitDateException}（RANGE） */
     public boolean isBusinessDay(LocalDate date) {
+        try {
+            return implIsBusinessDay(date);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_BUSINESS_CALENDAR_IS_BUSINESS_DAY, new Object[] {date});
+        }
+    }
+
+    private boolean implIsBusinessDay(LocalDate date) {
         Objects.requireNonNull(date, "date");
         DayOfWeek w = date.getDayOfWeek();
         int m = date.getMonthValue();
@@ -108,6 +117,14 @@ public final class BusinessCalendar {
 
     /** n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ） */
     public LocalDate addBusinessDays(LocalDate date, int n) {
+        try {
+            return implAddBusinessDays(date, n);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_BUSINESS_CALENDAR_ADD_BUSINESS_DAYS, new Object[] {date, n});
+        }
+    }
+
+    private LocalDate implAddBusinessDays(LocalDate date, int n) {
         Objects.requireNonNull(date, "date");
         int s = n >= 0 ? 1 : -1;
         LocalDate d = date;
@@ -119,6 +136,14 @@ public final class BusinessCalendar {
 
     /** 休みの日を営業日に寄せる。営業日ならそのまま */
     public LocalDate adjust(LocalDate date, Adjust mode) {
+        try {
+            return implAdjust(date, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_BUSINESS_CALENDAR_ADJUST, new Object[] {date, mode == null ? null : (Object) Integer.valueOf(mode.ordinal())});
+        }
+    }
+
+    private LocalDate implAdjust(LocalDate date, Adjust mode) {
         Objects.requireNonNull(date, "date");
         Objects.requireNonNull(mode, "mode");
         if (mode == Adjust.NONE || isBusinessDay(date)) {
@@ -142,6 +167,14 @@ public final class BusinessCalendar {
 
     /** from〜to（両端を含む）の営業日数。from が後なら負（Excel の NETWORKDAYS と同じ） */
     public long countBusinessDays(LocalDate from, LocalDate to) {
+        try {
+            return implCountBusinessDays(from, to);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_BUSINESS_CALENDAR_COUNT_BUSINESS_DAYS, new Object[] {from, to});
+        }
+    }
+
+    private long implCountBusinessDays(LocalDate from, LocalDate to) {
         Objects.requireNonNull(from, "from");
         Objects.requireNonNull(to, "to");
         int sign = 1;
@@ -166,14 +199,22 @@ public final class BusinessCalendar {
      * 締め日・支払日の計算（例: 20日締め翌月10日払い）。
      *
      * @param date        取引日（納品日・請求日など）
-     * @param closingDay  締め日。0 なら月末。月の日数より大きければ月末
+     * @param closingDay  締め日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
      * @param monthsAfter 締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）
-     * @param payDay      支払日。0 なら月末。月の日数より大きければ月末
+     * @param payDay      支払日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
      * @param mode        支払日が休みのときの寄せ方
      */
     public LocalDate paymentDate(LocalDate date, int closingDay, int monthsAfter, int payDay, Adjust mode) {
+        try {
+            return implPaymentDate(date, closingDay, monthsAfter, payDay, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_BUSINESS_CALENDAR_PAYMENT_DATE, new Object[] {date, closingDay, monthsAfter, payDay, mode == null ? null : (Object) Integer.valueOf(mode.ordinal())});
+        }
+    }
+
+    private LocalDate implPaymentDate(LocalDate date, int closingDay, int monthsAfter, int payDay, Adjust mode) {
         Objects.requireNonNull(date, "date");
-        if (closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120) {
+        if (closingDay < 0 || (closingDay > 31 && closingDay != 99) || payDay < 0 || (payDay > 31 && payDay != 99) || monthsAfter < 0 || monthsAfter > 120) {
             throw new HikariKitDateException(HikariKitDateException.Kind.INVALID, DateErrorCodes.BAD_PAYMENT_TERMS, "締め日・支払日の指定が不正です");
         }
         YearMonth ym = YearMonth.from(date);
@@ -194,6 +235,14 @@ public final class BusinessCalendar {
      * n=0 や、その月の営業日の数を超える n は {@link HikariKitDateException}（INVALID）。
      */
     public LocalDate nthBusinessDayOfMonth(int year, int month, int n) {
+        try {
+            return implNthBusinessDayOfMonth(year, month, n);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_BUSINESS_CALENDAR_NTH_BUSINESS_DAY_OF_MONTH, new Object[] {year, month, n});
+        }
+    }
+
+    private LocalDate implNthBusinessDayOfMonth(int year, int month, int n) {
         if (n == 0 || month < 1 || month > 12) {
             throw new HikariKitDateException(HikariKitDateException.Kind.INVALID, DateErrorCodes.BAD_NTH_OR_MONTH, "n または月が不正です");
         }

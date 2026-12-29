@@ -14,6 +14,7 @@ import {
 import type { Caught } from './core.js';
 import { MigrateValue } from './value.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 type Param = string | number;
 
@@ -258,7 +259,11 @@ function prepLimits(limits: readonly (readonly string[])[]): Array<[number, stri
 export class MigrateConvert {
   /** 値を 1 つ、名前で選んだ変換にかける */
   static value(text: string, kind: string, params: readonly string[]): string {
-    return convertValue(text, kind, params);
+    try {
+      return convertValue(text, kind, params);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CONVERT_VALUE, [text, kind, params]);
+    }
   }
 
   /** 変換の種類の一覧 */
@@ -268,101 +273,121 @@ export class MigrateConvert {
 
   /** 表を、定義（新しい列 ← 元の列・種類・引数）で一括変換する */
   static apply(table: readonly (readonly string[])[], defs: readonly (readonly string[])[], options: string): string[][] {
-    const [header, onError] = convOpts(options);
-    const rules = prepDefs(defs, width(table));
-    return convertTable(table, rules, header, onError, null);
+    try {
+      const [header, onError] = convOpts(options);
+      const rules = prepDefs(defs, width(table));
+      return convertTable(table, rules, header, onError, null);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CONVERT_APPLY, [table, defs, options]);
+    }
   }
 
   /** 変換の定義の誤りを調べる */
   static checkDefs(defs: readonly (readonly string[])[], ncols: number): number {
-    if (ncols < 0) throw invalid(null, '引数の指定が不正です', ec.BAD_ARGUMENT);
-    return prepDefs(defs, ncols).length;
+    try {
+      if (ncols < 0) throw invalid(null, '引数の指定が不正です', ec.BAD_ARGUMENT);
+      return prepDefs(defs, ncols).length;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CONVERT_CHECK_DEFS, [defs, ncols]);
+    }
   }
 
   /** 変換で誤りになったセルの一覧（移行の報告書の材料） */
   static errors(table: readonly (readonly string[])[], defs: readonly (readonly string[])[], options: string): string[][] {
-    const [header] = convOpts(options);
-    const rules = prepDefs(defs, width(table));
-    const errs: string[][] = [];
-    convertTable(table, rules, header, 1, errs);
-    return errs;
+    try {
+      const [header] = convOpts(options);
+      const rules = prepDefs(defs, width(table));
+      const errs: string[][] = [];
+      convertTable(table, rules, header, 1, errs);
+      return errs;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CONVERT_ERRORS, [table, defs, options]);
+    }
   }
 
   /** 表の 1 列だけを変換する */
   static applyColumn(table: readonly (readonly string[])[], col: number, kind: string, params: readonly string[], options: string): string[][] {
-    const [header, onError] = convOpts(options);
-    needCol(col);
-    normParams(kind, params);
-    if (KINDS[kind]!.fn === null) throw invalid(null, 'concat は表の変換だけで使えます', ec.CONCAT_NEEDS_TABLE);
-    checkTable(table);
-    const out: string[][] = [];
-    table.forEach((row0, idx) => {
-      const ri = idx + 1;
-      const row = [...row0];
-      if (!(header && ri === 1)) {
-        const text = cell(row, col);
-        let v: string;
-        try {
-          v = convertValue(text, kind, params);
-        } catch (e) {
-          /* node:coverage ignore next 2 */
-          if (!isCatch(e)) throw e;
-          if (onError === 0) throw at(e as Caught, `${ri}:${col}`);
-          v = onError === 2 ? text : '';
+    try {
+      const [header, onError] = convOpts(options);
+      needCol(col);
+      normParams(kind, params);
+      if (KINDS[kind]!.fn === null) throw invalid(null, 'concat は表の変換だけで使えます', ec.CONCAT_NEEDS_TABLE);
+      checkTable(table);
+      const out: string[][] = [];
+      table.forEach((row0, idx) => {
+        const ri = idx + 1;
+        const row = [...row0];
+        if (!(header && ri === 1)) {
+          const text = cell(row, col);
+          let v: string;
+          try {
+            v = convertValue(text, kind, params);
+          } catch (e) {
+            /* node:coverage ignore next 2 */
+            if (!isCatch(e)) throw e;
+            if (onError === 0) throw at(e as Caught, `${ri}:${col}`);
+            v = onError === 2 ? text : '';
+          }
+          while (row.length < col) row.push('');
+          row[col - 1] = v;
         }
-        while (row.length < col) row.push('');
-        row[col - 1] = v;
-      }
-      out.push(row);
-    });
-    return out;
+        out.push(row);
+      });
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CONVERT_APPLY_COLUMN, [table, col, kind, params, options]);
+    }
   }
 
   /** 桁あふれ・文字数あふれのセルを探す */
   static findOverflow(table: readonly (readonly string[])[], limits: readonly (readonly string[])[], options: string): string[][] {
-    const o = parseOpts(options, ['header']);
-    const header = optInt(o, 'header', 0, 1, 0);
-    const lim = prepLimits(limits);
-    checkTable(table);
-    const out: string[][] = [];
-    table.forEach((row, idx) => {
-      const ri = idx + 1;
-      if (header && ri === 1) return;
-      for (const [col, k, a] of lim) {
-        const t = cell(row, col);
-        if (isBlank(t) && (k === 'decimal' || k === 'int')) continue;
-        if (t === '' && (k === 'chars' || k === 'cp932' || k === 'utf8')) continue;
-        if (k === 'chars' || k === 'cp932' || k === 'utf8') {
-          const unit = ['chars', 'cp932', 'utf8'].indexOf(k);
-          let n: number;
-          try {
-            n = textLength(t, unit);
-          } catch (e) {
-            /* node:coverage ignore next 2 */
-            if (!isCatch(e)) throw e;
-            out.push([String(ri), String(col), k, '-', String(a[0])]);
-            continue;
-          }
-          if (n > a[0]!) out.push([String(ri), String(col), k, String(n), String(a[0])]);
-        } else if (k === 'decimal') {
-          try {
-            MigrateValue.fitDecimal(t, a[0]!, a[1]!, 0); // 小数点以下は切り捨てて入るか（整数部の桁あふれ・読めない値を見る）
-          } catch (e) {
-            /* node:coverage ignore next 2 */
-            if (!isCatch(e)) throw e;
-            out.push([String(ri), String(col), k, t, `${a[0]},${a[1]}`]);
-          }
-        } else {
-          try {
-            MigrateValue.fitInt(t, a[0]!, a[1] === 1);
-          } catch (e) {
-            /* node:coverage ignore next 2 */
-            if (!isCatch(e)) throw e;
-            out.push([String(ri), String(col), k, t, (a[1] ? 's' : 'u') + String(a[0])]);
+    try {
+      const o = parseOpts(options, ['header']);
+      const header = optInt(o, 'header', 0, 1, 0);
+      const lim = prepLimits(limits);
+      checkTable(table);
+      const out: string[][] = [];
+      table.forEach((row, idx) => {
+        const ri = idx + 1;
+        if (header && ri === 1) return;
+        for (const [col, k, a] of lim) {
+          const t = cell(row, col);
+          if (isBlank(t) && (k === 'decimal' || k === 'int')) continue;
+          if (t === '' && (k === 'chars' || k === 'cp932' || k === 'utf8')) continue;
+          if (k === 'chars' || k === 'cp932' || k === 'utf8') {
+            const unit = ['chars', 'cp932', 'utf8'].indexOf(k);
+            let n: number;
+            try {
+              n = textLength(t, unit);
+            } catch (e) {
+              /* node:coverage ignore next 2 */
+              if (!isCatch(e)) throw e;
+              out.push([String(ri), String(col), k, '-', String(a[0])]);
+              continue;
+            }
+            if (n > a[0]!) out.push([String(ri), String(col), k, String(n), String(a[0])]);
+          } else if (k === 'decimal') {
+            try {
+              MigrateValue.fitDecimal(t, a[0]!, a[1]!, 0); // 小数点以下は切り捨てて入るか（整数部の桁あふれ・読めない値を見る）
+            } catch (e) {
+              /* node:coverage ignore next 2 */
+              if (!isCatch(e)) throw e;
+              out.push([String(ri), String(col), k, t, `${a[0]},${a[1]}`]);
+            }
+          } else {
+            try {
+              MigrateValue.fitInt(t, a[0]!, a[1] === 1);
+            } catch (e) {
+              /* node:coverage ignore next 2 */
+              if (!isCatch(e)) throw e;
+              out.push([String(ri), String(col), k, t, (a[1] ? 's' : 'u') + String(a[0])]);
+            }
           }
         }
-      }
-    });
-    return out;
+      });
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CONVERT_FIND_OVERFLOW, [table, limits, options]);
+    }
   }
 }

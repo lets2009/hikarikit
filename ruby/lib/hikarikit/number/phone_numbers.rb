@@ -51,6 +51,9 @@ module HikariKit
           end
         end
         raise invalid(s, error_code: ErrorCodes::CANNOT_FORMAT_PHONE)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PHONE_NUMBERS_FORMAT_PHONE, [s])
+        raise
       end
 
       # 電話番号として整形できれば true。
@@ -72,6 +75,9 @@ module HikariKit
         raise invalid(s, error_code: ErrorCodes::CANNOT_FORMAT_POSTAL) if t.length != 7 || !t.match?(/\A[0-9]{7}\z/)
 
         "#{t[0, 3]}-#{t[3..]}"
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PHONE_NUMBERS_FORMAT_POSTAL_CODE, [s])
+        raise
       end
 
       # 数字だけにする（+81 は 0 に）。使えない文字があれば nil。
@@ -95,7 +101,7 @@ module HikariKit
       end
 
       def invalid(s, error_code: nil)
-        NumberError.new("整形できない番号です: #{s}", error_code: error_code)
+        NumberError.new("整形できない番号です", error_code: error_code)
       end
 
       private_class_method :phone_digits, :invalid

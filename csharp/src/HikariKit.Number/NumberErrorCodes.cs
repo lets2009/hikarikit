@@ -17,5 +17,16 @@ namespace MileageTechno.HikariKit.Number
 
         /// <summary>郵便番号として整形できません</summary>
         public const string CannotFormatPostal = "HK-NUM-0005";
+
+        // エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        internal const string LookCheckDigitsMyNumberCheckDigit = "body|HK-NUM-0001=0";
+        internal const string LookCheckDigitsCorporateNumberCheckDigit = "body|HK-NUM-0001=0";
+        internal const string LookCheckDigitsGtinCheckDigit = "body|HK-NUM-0001=0 HK-NUM-0002=0";
+        internal const string LookCheckDigitsLuhnCheckDigit = "body|HK-NUM-0001=0";
+        internal const string LookPhoneNumbersFormatPhone = "input|HK-NUM-0004=0";
+        internal const string LookPhoneNumbersFormatPostalCode = "input|HK-NUM-0005=0";
+        internal const string LookPublicCodesLocalGovernmentCodeCheckDigit = "body|HK-NUM-0003=0";
+        internal const string LookPublicCodesSchoolCodeCheckDigit = "body|HK-NUM-0003=0";
+        internal const string LookPublicCodesInsurerNumberCheckDigit = "body|HK-NUM-0003=0";
     }
 }

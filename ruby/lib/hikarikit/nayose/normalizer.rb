@@ -228,6 +228,9 @@ module HikariKit
       def normalize_text(s, flags)
         check_flags(flags)
         str(normalize_cps(cps_of(s), flags))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_NAYOSE_NORMALIZE_TEXT, [s, flags])
+        raise
       end
 
       # 旧字体・異体字を標準の字に置き換えるだけ
@@ -282,12 +285,18 @@ module HikariKit
           body = p.position == POSITION_FRONT ? formal + body : body + formal
         end
         normalize_text(body, flags)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_NAYOSE_NORMALIZE_COMPANY, [s, flags, corp_mode])
+        raise
       end
 
       # 個人の氏名のそろえ。前後の空白を取り除いてから normalize_text。
       def normalize_person(s, flags)
         check_flags(flags)
         str(normalize_cps(trim(cps_of(s)), flags))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_NAYOSE_NORMALIZE_PERSON, [s, flags])
+        raise
       end
 
       # 読みのカナのそろえ。ひらがな→カタカナを行い、WIDTH を必ず付けて normalize_text。
@@ -295,6 +304,9 @@ module HikariKit
         check_flags(flags)
         cps = cps_of(s).map { |c| (c >= 0x3041 && c <= 0x3096) || c == 0x309D || c == 0x309E ? c + 0x60 : c }
         str(normalize_cps(cps, flags | WIDTH))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_NAYOSE_NORMALIZE_KANA, [s, flags])
+        raise
       end
 
       # 住所のそろえ。COMPAT・WIDTH・HYPHEN を必ず付けて normalize_text し、
@@ -302,6 +314,9 @@ module HikariKit
       def normalize_address(s, flags)
         check_flags(flags)
         str(address_rules(normalize_cps(cps_of(s), flags | WIDTH | COMPAT | HYPHEN)))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_NAYOSE_NORMALIZE_ADDRESS, [s, flags])
+        raise
       end
 
       private

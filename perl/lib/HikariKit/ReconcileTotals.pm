@@ -3,6 +3,7 @@ package HikariKit::ReconcileTotals;
 # Python 版 hikarikit/reconcile_totals の Perl 版（docs/migrate.md）。SHA-256 は標準（コア）の Digest::SHA。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::Migrate::ErrorCodes;
 use HikariKit::ReconcileTotals::ErrorCodes;
 use utf8;
@@ -331,5 +332,20 @@ sub total_block_hashes {
     }
     return \@out;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::ReconcileTotals',
+    total_block_hashes => [HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_BLOCK_HASHES, HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_BLOCK_HASHES_T],
+    total_column_hash => [HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_COLUMN_HASH, HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_COLUMN_HASH_T],
+    total_column_hash_ordered => [HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_COLUMN_HASH_ORDERED, HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_COLUMN_HASH_ORDERED_T],
+    total_column_sum => [HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_COLUMN_SUM, HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_COLUMN_SUM_T],
+    total_compare_totals => [HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_COMPARE_TOTALS, HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_COMPARE_TOTALS_T],
+    total_control_totals => [HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_CONTROL_TOTALS, HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_CONTROL_TOTALS_T],
+    total_group_totals => [HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_GROUP_TOTALS, HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_GROUP_TOTALS_T],
+    total_row_hash => [HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_ROW_HASH, HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_ROW_HASH_T],
+    total_table_hash => [HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_TABLE_HASH, HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_TABLE_HASH_T],
+    total_table_hash_ordered => [HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_TABLE_HASH_ORDERED, HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_TABLE_HASH_ORDERED_T],
+    total_unmatched_rows => [HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_UNMATCHED_ROWS, HikariKit::ReconcileTotals::ErrorCodes::LOOK_TOTAL_UNMATCHED_ROWS_T],
+);
 
 1;

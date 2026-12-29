@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using MileageTechno.HikariKit.Bizcore;
@@ -71,31 +72,45 @@ namespace MileageTechno.HikariKit.Allocate
         /// <summary>total を重み（0 以上の整数の一覧）の比で配る。remainder: 0 最大剰余法・1 先頭に寄せる・2 最後に寄せる・3 四捨五入して最後で調整。重みが空・負・合計 0 は !INVALID、範囲の外は !RANGE</summary>
         public static List<long> ByRatio(long total, IList<long> weights, int remainder)
         {
-            AllocCore.CheckEnum(remainder, RemainderModes);
-            Num.CheckLongArg(total);
-            AllocCore.CheckLongs(weights);
-            AllocCore.NeedItems(weights);
-            return ByRatioInner(total, weights, remainder);
+            try
+            {
+                AllocCore.CheckEnum(remainder, RemainderModes);
+                Num.CheckLongArg(total);
+                AllocCore.CheckLongs(weights);
+                AllocCore.NeedItems(weights);
+                return ByRatioInner(total, weights, remainder);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, AllocateErrorCodes.LookSplitByRatio, new object[] { total, weights, remainder }))
+            {
+                throw;
+            }
         }
 
         /// <summary>total を n 等分する。remainder: 0 先頭から 1 円ずつ・1 最後から 1 円ずつ・2 先頭にまとめる・3 最後にまとめる</summary>
         public static List<long> Equal(long total, int n, int remainder)
         {
-            AllocCore.CheckEnum(remainder, 4);
-            Num.CheckLongArg(total);
-            if (n < 1) throw Fail.Invalid(null, "人数が 1 未満です", AllocateErrorCodes.PeopleLessThan1);
-            AllocCore.AmountOk(total);
-            if (n > 1000) throw Fail.Range("人数が多すぎます", AllocateErrorCodes.PeopleTooMany);
-            long a = total < 0 ? -total : total;
-            long q = a / n, r = a % n;
-            var outl = new List<long>();
-            for (int i = 0; i < n; i++) outl.Add(q);
-            if (remainder == 0) { for (int i = 0; i < r; i++) outl[i] += 1; }
-            else if (remainder == 1) { for (int i = 0; i < r; i++) outl[n - 1 - i] += 1; }
-            else if (remainder == 2) outl[0] += r;
-            else outl[n - 1] += r;
-            if (total < 0) for (int i = 0; i < n; i++) outl[i] = -outl[i];
-            return outl;
+            try
+            {
+                AllocCore.CheckEnum(remainder, 4);
+                Num.CheckLongArg(total);
+                if (n < 1) throw Fail.Invalid(null, "人数が 1 未満です", AllocateErrorCodes.PeopleLessThan1);
+                AllocCore.AmountOk(total);
+                if (n > 1000) throw Fail.Range("人数が多すぎます", AllocateErrorCodes.PeopleTooMany);
+                long a = total < 0 ? -total : total;
+                long q = a / n, r = a % n;
+                var outl = new List<long>();
+                for (int i = 0; i < n; i++) outl.Add(q);
+                if (remainder == 0) { for (int i = 0; i < r; i++) outl[i] += 1; }
+                else if (remainder == 1) { for (int i = 0; i < r; i++) outl[n - 1 - i] += 1; }
+                else if (remainder == 2) outl[0] += r;
+                else outl[n - 1] += r;
+                if (total < 0) for (int i = 0; i < n; i++) outl[i] = -outl[i];
+                return outl;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, AllocateErrorCodes.LookSplitEqual, new object[] { total, n, remainder }))
+            {
+                throw;
+            }
         }
 
         /// <summary>明細ごとの値引き額（行ごと）を返す（tsuhan が使う内部 API）。どの行も 0 以上・行の金額以下で、合計は discount に一致する。範囲の上限は見ない</summary>
@@ -112,43 +127,57 @@ namespace MileageTechno.HikariKit.Allocate
         /// <summary>明細ごとの値引きの配分。値引きの合計を明細の金額の比で配り、値引き後の金額を返す</summary>
         public static List<long> Discount(IList<long> amounts, long discountAmount, int remainder)
         {
-            AllocCore.CheckEnum(remainder, RemainderModes);
-            AllocCore.CheckLongs(amounts);
-            Num.CheckLongArg(discountAmount);
-            AllocCore.NeedItems(amounts);
-            if (amounts.Count == 0 || AllocCore.AnyNegative(amounts) || discountAmount < 0 || discountAmount > AllocCore.Sum(amounts))
-                throw Fail.Invalid(null, "明細・値引きが不正です", AllocateErrorCodes.LinesDiscountInvalid);
-            if (discountAmount == 0) return new List<long>(amounts);
-            AllocCore.AmountOk(discountAmount);
-            if (AllocCore.Sum(amounts) >= AllocCore.AmountLimit) throw Fail.Range("明細の合計が範囲の外です", AllocateErrorCodes.SumOutOfRange);
-            List<long> sh = DiscountSharesInner(amounts, discountAmount, remainder);
-            var res = new List<long>();
-            for (int i = 0; i < sh.Count; i++) res.Add(amounts[i] - sh[i]);
-            return res;
+            try
+            {
+                AllocCore.CheckEnum(remainder, RemainderModes);
+                AllocCore.CheckLongs(amounts);
+                Num.CheckLongArg(discountAmount);
+                AllocCore.NeedItems(amounts);
+                if (amounts.Count == 0 || AllocCore.AnyNegative(amounts) || discountAmount < 0 || discountAmount > AllocCore.Sum(amounts))
+                    throw Fail.Invalid(null, "明細・値引きが不正です", AllocateErrorCodes.LinesDiscountInvalid);
+                if (discountAmount == 0) return new List<long>(amounts);
+                AllocCore.AmountOk(discountAmount);
+                if (AllocCore.Sum(amounts) >= AllocCore.AmountLimit) throw Fail.Range("明細の合計が範囲の外です", AllocateErrorCodes.SumOutOfRange);
+                List<long> sh = DiscountSharesInner(amounts, discountAmount, remainder);
+                var res = new List<long>();
+                for (int i = 0; i < sh.Count; i++) res.Add(amounts[i] - sh[i]);
+                return res;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, AllocateErrorCodes.LookSplitDiscount, new object[] { amounts, discountAmount, remainder }))
+            {
+                throw;
+            }
         }
 
         /// <summary>税抜の合計に 1 回だけ消費税を計算し、その税を明細の税抜金額の比で配る。行は [税抜, 消費税, 税込]（文字列）</summary>
         public static List<string[]> TaxToLines(IList<long> nets, int rate, int rounding, int remainder)
         {
-            AllocCore.CheckEnum(rounding, 4);
-            AllocCore.CheckEnum(remainder, RemainderModes);
-            AllocCore.CheckLongs(nets);
-            AllocCore.NeedItems(nets);
-            if (nets.Count == 0 || AllocCore.AnyNegative(nets) || rate < 0 || rate > 100) throw Fail.Invalid(null, "明細・税率が不正です", AllocateErrorCodes.LinesTaxInvalid);
-            BigInteger total = AllocCore.Sum(nets);
-            AllocCore.AmountOk(total);
-            long tax = Tax.TaxOfNet((long)total, rate, (Rounding)rounding);
-            List<long> sh;
-            if (total.Sign > 0) sh = ByRatioInner(tax, nets, remainder);
-            else
+            try
             {
-                sh = new List<long>();
-                for (int i = 0; i < nets.Count; i++) sh.Add(0);
+                AllocCore.CheckEnum(rounding, 4);
+                AllocCore.CheckEnum(remainder, RemainderModes);
+                AllocCore.CheckLongs(nets);
+                AllocCore.NeedItems(nets);
+                if (nets.Count == 0 || AllocCore.AnyNegative(nets) || rate < 0 || rate > 100) throw Fail.Invalid(null, "明細・税率が不正です", AllocateErrorCodes.LinesTaxInvalid);
+                BigInteger total = AllocCore.Sum(nets);
+                AllocCore.AmountOk(total);
+                long tax = Tax.TaxOfNet((long)total, rate, (Rounding)rounding);
+                List<long> sh;
+                if (total.Sign > 0) sh = ByRatioInner(tax, nets, remainder);
+                else
+                {
+                    sh = new List<long>();
+                    for (int i = 0; i < nets.Count; i++) sh.Add(0);
+                }
+                var res = new List<string[]>();
+                for (int i = 0; i < nets.Count; i++)
+                    res.Add(new[] { Num.Str(nets[i]), Num.Str(sh[i]), Num.Str(new BigInteger(nets[i]) + sh[i]) });
+                return res;
             }
-            var res = new List<string[]>();
-            for (int i = 0; i < nets.Count; i++)
-                res.Add(new[] { Num.Str(nets[i]), Num.Str(sh[i]), Num.Str(new BigInteger(nets[i]) + sh[i]) });
-            return res;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, AllocateErrorCodes.LookSplitTaxToLines, new object[] { nets, rate, rounding, remainder }))
+            {
+                throw;
+            }
         }
 
         private static List<long> DiscountSharesInner(IList<long> amounts, long disc, int mode)

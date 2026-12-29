@@ -1,5 +1,6 @@
 //! aggregate.group: キーごとの集計。
 
+use crate::com_error_detail::Look;
 use crate::aggregate::error_codes as ec;
 use super::util::col_dec;
 use crate::bizcore::scaled::{ck128, fmt_dec, need_rows, scaled_div, DIG_FRAC, N_MAX};
@@ -19,6 +20,12 @@ struct Acc {
 
 /// aggregate.group.group_by: キーごとの [キー, 件数, 合計, 最小, 最大, 平均]
 pub fn group_by(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
+    group_by_body(table, spec)
+        .map_err(|e| e.look(crate::aggregate::error_codes::LOOK_GROUP_GROUP_BY, &[&table, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn group_by_body(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
     need_rows(table.len(), N_MAX)?;
     let rows = table;
     let sp = parse_spec(spec, &GROUP_KNOWN, &[])?;

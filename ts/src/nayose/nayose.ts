@@ -9,6 +9,7 @@ import { HikariKitNayoseError } from './error.js';
 import * as T from './tables.js';
 import * as com from '../com_error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 /** 英数字・記号は半角、カナは全角にそろえる */
 export const WIDTH = 1;
@@ -308,8 +309,12 @@ for (const f of lines(T.CORP)) {
  * @throws HikariKitNayoseError flags が 0〜255 でないとき
  */
 export function normalizeText(s: string, flags: number): string {
-  checkFlags(flags);
-  return str(normalizeCps(toCps(s), flags));
+  try {
+    checkFlags(flags);
+    return str(normalizeCps(toCps(s), flags));
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_NAYOSE_NORMALIZE_TEXT, [s, flags]);
+  }
 }
 
 /** 旧字体・異体字を標準の字に置き換えるだけ */
@@ -378,35 +383,47 @@ export function companyParts(s: string): CompanyParts {
  * @throws HikariKitNayoseError flags・corpMode が範囲外のとき
  */
 export function normalizeCompany(s: string, flags: number, corpMode: number): string {
-  checkFlags(flags);
-  if (!Number.isInteger(corpMode) || corpMode < 0 || corpMode > 2) {
-    throw new HikariKitNayoseError('corp_mode は 0〜2', com.BAD_ENUM);
+  try {
+    checkFlags(flags);
+    if (!Number.isInteger(corpMode) || corpMode < 0 || corpMode > 2) {
+      throw new HikariKitNayoseError('corp_mode は 0〜2', com.BAD_ENUM);
+    }
+    if (corpMode === CORP_KEEP) {
+      return normalizeText(s, flags);
+    }
+    const p = companyParts(s);
+    let body = p.body;
+    if (corpMode === CORP_UNIFY && p.type !== 0) {
+      const formal = str(CORP_FORMAL.get(p.type)!);
+      body = p.position === POSITION_FRONT ? formal + body : body + formal;
+    }
+    return normalizeText(body, flags);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_NAYOSE_NORMALIZE_COMPANY, [s, flags, corpMode]);
   }
-  if (corpMode === CORP_KEEP) {
-    return normalizeText(s, flags);
-  }
-  const p = companyParts(s);
-  let body = p.body;
-  if (corpMode === CORP_UNIFY && p.type !== 0) {
-    const formal = str(CORP_FORMAL.get(p.type)!);
-    body = p.position === POSITION_FRONT ? formal + body : body + formal;
-  }
-  return normalizeText(body, flags);
 }
 
 // ------------------------------------------------------------ 個人・カナ・住所
 
 /** 個人の氏名のそろえ。前後の空白を取り除いてから {@link normalizeText}。 */
 export function normalizePerson(s: string, flags: number): string {
-  checkFlags(flags);
-  return str(normalizeCps(trim(toCps(s)), flags));
+  try {
+    checkFlags(flags);
+    return str(normalizeCps(trim(toCps(s)), flags));
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_NAYOSE_NORMALIZE_PERSON, [s, flags]);
+  }
 }
 
 /** 読みのカナのそろえ。ひらがな→カタカナを行い、WIDTH を必ず付けて {@link normalizeText}。 */
 export function normalizeKana(s: string, flags: number): string {
-  checkFlags(flags);
-  const cps = toCps(s).map((c) => ((c >= 0x3041 && c <= 0x3096) || c === 0x309d || c === 0x309e ? c + 0x60 : c));
-  return str(normalizeCps(cps, flags | WIDTH));
+  try {
+    checkFlags(flags);
+    const cps = toCps(s).map((c) => ((c >= 0x3041 && c <= 0x3096) || c === 0x309d || c === 0x309e ? c + 0x60 : c));
+    return str(normalizeCps(cps, flags | WIDTH));
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_NAYOSE_NORMALIZE_KANA, [s, flags]);
+  }
 }
 
 const KNUM = toCps('〇一二三四五六七八九十百千');
@@ -586,6 +603,10 @@ function addressRules(input: number[]): number[] {
 
 /** 住所のそろえ。COMPAT・WIDTH・HYPHEN を必ず付けて normalizeText し、漢数字・丁目番地号・ヶ・ノ をそろえる。 */
 export function normalizeAddress(s: string, flags: number): string {
-  checkFlags(flags);
-  return str(addressRules(normalizeCps(toCps(s), flags | WIDTH | COMPAT | HYPHEN)));
+  try {
+    checkFlags(flags);
+    return str(addressRules(normalizeCps(toCps(s), flags | WIDTH | COMPAT | HYPHEN)));
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_NAYOSE_NORMALIZE_ADDRESS, [s, flags]);
+  }
 }

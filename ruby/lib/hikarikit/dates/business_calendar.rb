@@ -65,6 +65,9 @@ module HikariKit
         return false if (@flags & OFF_HOLIDAY) != 0 && Holidays.holiday?(date)
 
         !@closed_days.include?(date)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BUSINESS_CALENDAR_IS_BUSINESS_DAY, [date])
+        raise
       end
 
       # n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）。
@@ -73,10 +76,14 @@ module HikariKit
         d = date
         n.abs.times { d = step(d, s) }
         d
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BUSINESS_CALENDAR_ADD_BUSINESS_DAYS, [date, n])
+        raise
       end
 
       # 休みの日を営業日に寄せる。営業日ならそのまま。mode は Adjust の値（番号でも可）。
       def adjust(date, mode)
+        look_mode = mode
         mode = Adjust.of_code(mode) if mode.is_a?(Integer)
         raise DateError.new(:invalid, "寄せ方が不正です: #{mode.inspect}", error_code: ComErrorCodes::BAD_ENUM) unless Adjust::VALUES.include?(mode)
         return date if mode == Adjust::NONE || business_day?(date)
@@ -93,10 +100,15 @@ module HikariKit
           p = step(date, -1)
           p.month == date.month ? p : step(date, 1)
         end
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BUSINESS_CALENDAR_ADJUST, [date, look_mode])
+        raise
       end
 
       # from〜to（両端を含む）の営業日数。from が後なら負（Excel の NETWORKDAYS と同じ）。
       def count_business_days(from, to)
+        look_from = from
+        look_to = to
         sign = 1
         if from > to
           from, to = to, from
@@ -110,17 +122,20 @@ module HikariKit
           d += 1
         end
         c * sign
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BUSINESS_CALENDAR_COUNT_BUSINESS_DAYS, [look_from, look_to])
+        raise
       end
 
       # 締め日・支払日の計算（例: 20日締め翌月10日払い）。
       #
       # date        取引日（納品日・請求日など）
-      # closing_day 締め日。0 なら月末。月の日数より大きければ月末
+      # closing_day 締め日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
       # months_after 締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）
-      # pay_day     支払日。0 なら月末。月の日数より大きければ月末
+      # pay_day     支払日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
       # mode        支払日が休みのときの寄せ方（Adjust）
       def payment_date(date, closing_day, months_after, pay_day, mode)
-        if closing_day < 0 || pay_day < 0 || months_after < 0 || months_after > 120
+        if closing_day < 0 || (closing_day > 31 && closing_day != 99) || pay_day < 0 || (pay_day > 31 && pay_day != 99) || months_after < 0 || months_after > 120
           raise DateError.new(:invalid, '締め日・支払日の指定が不正です', error_code: ErrorCodes::BAD_PAYMENT_TERMS)
         end
 
@@ -138,6 +153,9 @@ module HikariKit
         len = Wareki.send(:days_in_month, y, m)
         pd = pay_day == 0 || pay_day > len ? len : pay_day
         adjust(Date.new(y, m, pd, Date::GREGORIAN), mode)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BUSINESS_CALENDAR_PAYMENT_DATE, [date, closing_day, months_after, pay_day, mode])
+        raise
       end
 
       # その月の n 番目の営業日（n=1 で月初の営業日、n=-1 で月末の営業日）。
@@ -145,7 +163,7 @@ module HikariKit
       def nth_business_day_of_month(year, month, n)
         raise DateError.new(:invalid, 'n または月が不正です', error_code: ErrorCodes::BAD_NTH_OR_MONTH) if n == 0 || month < 1 || month > 12
 
-        raise DateError.new(:range, "年が範囲外です（1〜9999）: #{year}", error_code: ErrorCodes::YEAR_OUT_OF_RANGE) if year < 1 || year > 9999
+        raise DateError.new(:range, "年が範囲外です（1〜9999）", error_code: ErrorCodes::YEAR_OUT_OF_RANGE) if year < 1 || year > 9999
 
         len = Wareki.send(:days_in_month, year, month)
         count = 0
@@ -158,6 +176,9 @@ module HikariKit
           end
         end
         raise DateError.new(:invalid, "#{year}年#{month}月の営業日は #{count} 日しかありません", error_code: ErrorCodes::NOT_ENOUGH_BUSINESS_DAYS)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_BUSINESS_CALENDAR_NTH_BUSINESS_DAY_OF_MONTH, [year, month, n])
+        raise
       end
 
       # その月の最初の営業日

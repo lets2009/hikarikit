@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.ranking
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled.DIG_FRAC
 import com.mileagetechno.hikarikit.bizcore.Scaled.DList
@@ -38,6 +39,14 @@ object Abc {
     /** ABC 分析。表 [名前, 金額] を金額の大きい順に並べ、[順位, 名前, 金額, 構成比, 累積構成比, 区分] を返す。 */
     @JvmStatic
     fun classify(table: List<List<String>>, spec: String): List<List<String>> {
+        try {
+            return classifyImpl(table, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_ABC_CLASSIFY, arrayOf<Any?>(table, spec))
+        }
+    }
+
+    private fun classifyImpl(table: List<List<String>>, spec: String): List<List<String>> {
         val rows = needRows(table)
         val sp = Spec.parse(spec, KNOWN, REQUIRED)
         val a100 = pct2(sp, "a")
@@ -83,6 +92,14 @@ object Abc {
     /** classify の結果を区分ごとに集計して [区分, 件数, 金額, 構成比] を返す（A・B・C の順）。金額の合計が 0 なら null。 */
     @JvmStatic
     fun summary(result: List<List<String>>, digits: Int, mode: Int): List<List<String>>? {
+        try {
+            return summaryImpl(result, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_ABC_SUMMARY, arrayOf<Any?>(result, digits, mode))
+        }
+    }
+
+    private fun summaryImpl(result: List<List<String>>, digits: Int, mode: Int): List<List<String>>? {
         val rows = needRows(result)
         val d = pDigits(digits)
         val m = pMode(mode)
@@ -118,6 +135,14 @@ object Abc {
     /** 累積構成比が pct %（0 より大きく 100 以下。小数点以下 2 桁まで）に達するまでの件数（金額の大きい順）。合計が 0 なら null。 */
     @JvmStatic
     fun paretoCount(values: List<String>, pct: String): Int? {
+        try {
+            return paretoCountImpl(values, pct)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_ABC_PARETO_COUNT, arrayOf<Any?>(values, pct))
+        }
+    }
+
+    private fun paretoCountImpl(values: List<String>, pct: String): Int? {
         val l = parseDlist(values)
         val p = pct2Arg(pct)
         if (!(p.signum() > 0 && p <= TEN_THOUSAND)) {

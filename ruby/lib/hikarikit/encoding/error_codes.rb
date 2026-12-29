@@ -27,6 +27,38 @@ module HikariKit
 
       # 変換表の書き方が不正です
       BAD_CONVERSION_TABLE = 'HK-ENC-0008'
+
+      # エラーの文に足す引数の指定（内部用。ErrorCoded の部品に渡す）
+      LOOK_CONVERT_APPLY_REPLACE_TABLE = 'input,map|HK-ENC-0001=1'
+      LOOK_UTF8_DECODE = 'data|HK-ENC-0003=0'
+      LOOK_UTF16_ENCODE = 'input,endian=,bom=|HK-COM-0001=1'
+      LOOK_UTF16_DECODE = 'data,endian=|HK-COM-0001=1 HK-ENC-0004=0 HK-ENC-0005=0'
+      LOOK_CP932_ENCODE = 'input,on_error=,map|HK-COM-0001=1 HK-ENC-0001=2 HK-ENC-0006=0'
+      LOOK_CP932_FIND_UNCONVERTIBLE = 'input,map|HK-ENC-0001=1'
+      LOOK_CP932_DECODE = 'data,on_error=|HK-COM-0001=1 HK-ENC-0007=0'
+      LOOK_EBCDIC_ENCODE = 'input,ccsid=,on_error=|HK-COM-0001=1.2 HK-ENC-0006=0'
+      LOOK_EBCDIC_DECODE = 'data,ccsid=,on_error=|HK-COM-0001=1.2'
+      LOOK_EBCDIC_FIND_UNCONVERTIBLE = 'input,ccsid=|HK-COM-0001=1'
+      LOOK_EBCDIC_IS_VALID = 'data,ccsid=|HK-COM-0001=1'
+      LOOK_CUSTOM_CHECK_TABLE = 'table|HK-ENC-0008=0'
+      LOOK_CUSTOM_ENCODE = 'input,table,on_error=|HK-COM-0001=2 HK-ENC-0008=1'
+      LOOK_CUSTOM_DECODE = 'data,table,on_error=|HK-COM-0001=2 HK-ENC-0007=0.1 HK-ENC-0008=1'
+      private_constant(
+        :LOOK_CONVERT_APPLY_REPLACE_TABLE,
+        :LOOK_UTF8_DECODE,
+        :LOOK_UTF16_ENCODE,
+        :LOOK_UTF16_DECODE,
+        :LOOK_CP932_ENCODE,
+        :LOOK_CP932_FIND_UNCONVERTIBLE,
+        :LOOK_CP932_DECODE,
+        :LOOK_EBCDIC_ENCODE,
+        :LOOK_EBCDIC_DECODE,
+        :LOOK_EBCDIC_FIND_UNCONVERTIBLE,
+        :LOOK_EBCDIC_IS_VALID,
+        :LOOK_CUSTOM_CHECK_TABLE,
+        :LOOK_CUSTOM_ENCODE,
+        :LOOK_CUSTOM_DECODE
+      )
     end
   end
 end

@@ -1,0 +1,16 @@
+# ありえない値の正解表（doitsu）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+doitsu.cluster.group	;	fields=1:company:20,2:phone:80;threshold=80;block=2:phone:4						!INVALID
+doitsu.cluster.group	a							!INVALID
+doitsu.cluster.group	a	 fields=1:exact:1						!INVALID
+doitsu.cluster.group	a	fields=1:exact:						!INVALID
+doitsu.cluster.group	サンプル商事|03-0000-1234;テスト商事|03-0000-1234	fields=1:company:20,2:phone:80;threshold=80;block=2:phone:						!INVALID
+doitsu.cluster.pairs	;	fields=1:company:20,2:phone:80;threshold=80;block=2:phone:4						!INVALID
+doitsu.cluster.pairs	a							!INVALID
+doitsu.cluster.pairs	a	 fields=1:exact:1						!INVALID
+doitsu.cluster.pairs	a	fields=1:exact:						!INVALID
+doitsu.cluster.pairs	サンプル商事|03-0000-1234;テスト商事|03-0000-1234	fields=1:company:20,2:phone:80;threshold=80;block=2:phone:						!INVALID
+doitsu.score.pair	ガ	カ						!INVALID
+doitsu.score.pair	ガ	カ	 fields=1:kana:1					!INVALID
+doitsu.score.pair	ガ	カ	fields=1:kana:					!INVALID

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.aggregate;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.aggregate.AggUtil.colDec;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.DIG_FRAC;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtAns;
@@ -30,6 +31,14 @@ public final class Group {
      * spec: order（first は初めて出た順・asc は昇順。既定 first）・digits（既定 2）・mode（既定 1）。
      */
     public static List<List<String>> groupBy(List<List<String>> table, String spec) {
+        try {
+            return implGroupBy(table, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_GROUP_GROUP_BY, new Object[] {table, spec});
+        }
+    }
+
+    private static List<List<String>> implGroupBy(List<List<String>> table, String spec) {
         List<List<String>> rows = needRows(table);
         Map<String, String> sp = Spec.parse(spec, KNOWN, Arrays.<String>asList());
         String order = sp.containsKey("order") ? sp.get("order") : "first";

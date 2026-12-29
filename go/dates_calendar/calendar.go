@@ -448,6 +448,15 @@ func dateBack(n int, err error) (time.Time, error) {
 
 // Normalize は定義を検査して決まった形に並べ直す。誤りは *CalendarError（Where に場所）。
 func Normalize(calendar string) (string, error) {
+	r0, err := normalizeRaw(calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarNormalize, calendar)
+	}
+	return r0, err
+}
+
+// normalizeRaw は Normalize の本体（エラーの文に「見る引数」を付ける前）。
+func normalizeRaw(calendar string) (string, error) {
 	c, err := parseCalendar(calendar)
 	if err != nil {
 		return "", err
@@ -457,6 +466,15 @@ func Normalize(calendar string) (string, error) {
 
 // IsBusinessDay は営業日か。
 func IsBusinessDay(date time.Time, calendar string) (bool, error) {
+	r0, err := isBusinessDayRaw(date, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarIsBusinessDay, date, calendar)
+	}
+	return r0, err
+}
+
+// isBusinessDayRaw は IsBusinessDay の本体（エラーの文に「見る引数」を付ける前）。
+func isBusinessDayRaw(date time.Time, calendar string) (bool, error) {
 	n, err := dateOrd(date)
 	if err != nil {
 		return false, err
@@ -470,6 +488,15 @@ func IsBusinessDay(date time.Time, calendar string) (bool, error) {
 
 // ClosedReason は休みの理由（土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日）。営業日なら ok=false。
 func ClosedReason(date time.Time, calendar string) (reason string, ok bool, err error) {
+	reason, ok, err = closedReasonRaw(date, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarClosedReason, date, calendar)
+	}
+	return
+}
+
+// closedReasonRaw は ClosedReason の本体（エラーの文に「見る引数」を付ける前）。
+func closedReasonRaw(date time.Time, calendar string) (reason string, ok bool, err error) {
 	n, err := dateOrd(date)
 	if err != nil {
 		return "", false, err
@@ -487,6 +514,15 @@ func ClosedReason(date time.Time, calendar string) (reason string, ok bool, err 
 
 // NextBusinessDay はその日より後の最初の営業日。
 func NextBusinessDay(date time.Time, calendar string) (time.Time, error) {
+	r0, err := nextBusinessDayRaw(date, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarNextBusinessDay, date, calendar)
+	}
+	return r0, err
+}
+
+// nextBusinessDayRaw は NextBusinessDay の本体（エラーの文に「見る引数」を付ける前）。
+func nextBusinessDayRaw(date time.Time, calendar string) (time.Time, error) {
 	n, err := dateOrd(date)
 	if err != nil {
 		return time.Time{}, err
@@ -500,6 +536,15 @@ func NextBusinessDay(date time.Time, calendar string) (time.Time, error) {
 
 // PrevBusinessDay はその日より前の最初の営業日。
 func PrevBusinessDay(date time.Time, calendar string) (time.Time, error) {
+	r0, err := prevBusinessDayRaw(date, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarPrevBusinessDay, date, calendar)
+	}
+	return r0, err
+}
+
+// prevBusinessDayRaw は PrevBusinessDay の本体（エラーの文に「見る引数」を付ける前）。
+func prevBusinessDayRaw(date time.Time, calendar string) (time.Time, error) {
 	n, err := dateOrd(date)
 	if err != nil {
 		return time.Time{}, err
@@ -513,6 +558,15 @@ func PrevBusinessDay(date time.Time, calendar string) (time.Time, error) {
 
 // AddBusinessDays は k 営業日後（起点は数えない。k=0 は起点のまま、負なら前）。
 func AddBusinessDays(date time.Time, k int, calendar string) (time.Time, error) {
+	r0, err := addBusinessDaysRaw(date, k, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarAddBusinessDays, date, k, calendar)
+	}
+	return r0, err
+}
+
+// addBusinessDaysRaw は AddBusinessDays の本体（エラーの文に「見る引数」を付ける前）。
+func addBusinessDaysRaw(date time.Time, k int, calendar string) (time.Time, error) {
 	n, err := dateOrd(date)
 	if err != nil {
 		return time.Time{}, err
@@ -535,6 +589,15 @@ func AddBusinessDays(date time.Time, k int, calendar string) (time.Time, error) 
 
 // Adjust は営業日に寄せる（mode は Adjust〜 の定数。外は INVALID）。
 func Adjust(date time.Time, mode int, calendar string) (time.Time, error) {
+	r0, err := adjustRaw(date, mode, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarAdjust, date, mode, calendar)
+	}
+	return r0, err
+}
+
+// adjustRaw は Adjust の本体（エラーの文に「見る引数」を付ける前）。
+func adjustRaw(date time.Time, mode int, calendar string) (time.Time, error) {
 	n, err := dateOrd(date)
 	if err != nil {
 		return time.Time{}, err
@@ -586,6 +649,15 @@ func Adjust(date time.Time, mode int, calendar string) (time.Time, error) {
 
 // CountBusinessDays は両端を含む営業日数。from が後なら負。
 func CountBusinessDays(from, to time.Time, calendar string) (int, error) {
+	r0, err := countBusinessDaysRaw(from, to, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarCountBusinessDays, from, to, calendar)
+	}
+	return r0, err
+}
+
+// countBusinessDaysRaw は CountBusinessDays の本体（エラーの文に「見る引数」を付ける前）。
+func countBusinessDaysRaw(from, to time.Time, calendar string) (int, error) {
 	a, err := dateOrd(from)
 	if err != nil {
 		return 0, err
@@ -617,6 +689,15 @@ func CountBusinessDays(from, to time.Time, calendar string) (int, error) {
 
 // ListBusinessDays は両端を含む営業日の一覧。3,700 個を超えると RANGE。
 func ListBusinessDays(from, to time.Time, calendar string) ([]time.Time, error) {
+	r0, err := listBusinessDaysRaw(from, to, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarListBusinessDays, from, to, calendar)
+	}
+	return r0, err
+}
+
+// listBusinessDaysRaw は ListBusinessDays の本体（エラーの文に「見る引数」を付ける前）。
+func listBusinessDaysRaw(from, to time.Time, calendar string) ([]time.Time, error) {
 	a, err := dateOrd(from)
 	if err != nil {
 		return nil, err
@@ -648,6 +729,15 @@ func ListBusinessDays(from, to time.Time, calendar string) ([]time.Time, error) 
 
 // ListClosedDays は休みの日と理由の表 [[YYYY-MM-DD, 理由], ...]。3,700 行を超えると RANGE。
 func ListClosedDays(from, to time.Time, calendar string) ([][]string, error) {
+	r0, err := listClosedDaysRaw(from, to, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarListClosedDays, from, to, calendar)
+	}
+	return r0, err
+}
+
+// listClosedDaysRaw は ListClosedDays の本体（エラーの文に「見る引数」を付ける前）。
+func listClosedDaysRaw(from, to time.Time, calendar string) ([][]string, error) {
 	a, err := dateOrd(from)
 	if err != nil {
 		return nil, err
@@ -689,6 +779,15 @@ func monthRange(y, m int) (int, int, error) {
 
 // BusinessDaysInMonth はその月の営業日数。
 func BusinessDaysInMonth(year, month int, calendar string) (int, error) {
+	r0, err := businessDaysInMonthRaw(year, month, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarBusinessDaysInMonth, year, month, calendar)
+	}
+	return r0, err
+}
+
+// businessDaysInMonthRaw は BusinessDaysInMonth の本体（エラーの文に「見る引数」を付ける前）。
+func businessDaysInMonthRaw(year, month int, calendar string) (int, error) {
 	c, err := parseCalendar(calendar)
 	if err != nil {
 		return 0, err
@@ -741,6 +840,15 @@ func (c *calDef) nthBD(y, m, k int) (int, error) {
 
 // NthBusinessDay は月の n 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID。
 func NthBusinessDay(year, month, n int, calendar string) (time.Time, error) {
+	r0, err := nthBusinessDayRaw(year, month, n, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarNthBusinessDay, year, month, n, calendar)
+	}
+	return r0, err
+}
+
+// nthBusinessDayRaw は NthBusinessDay の本体（エラーの文に「見る引数」を付ける前）。
+func nthBusinessDayRaw(year, month, n int, calendar string) (time.Time, error) {
 	c, err := parseCalendar(calendar)
 	if err != nil {
 		return time.Time{}, err
@@ -750,6 +858,15 @@ func NthBusinessDay(year, month, n int, calendar string) (time.Time, error) {
 
 // LastBusinessDay は月の最後の営業日。
 func LastBusinessDay(year, month int, calendar string) (time.Time, error) {
+	r0, err := lastBusinessDayRaw(year, month, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarLastBusinessDay, year, month, calendar)
+	}
+	return r0, err
+}
+
+// lastBusinessDayRaw は LastBusinessDay の本体（エラーの文に「見る引数」を付ける前）。
+func lastBusinessDayRaw(year, month int, calendar string) (time.Time, error) {
 	c, err := parseCalendar(calendar)
 	if err != nil {
 		return time.Time{}, err
@@ -775,6 +892,15 @@ func holRows(a, b int) ([][]string, error) {
 
 // ListYear はその年の祝日の表 [[YYYY-MM-DD, 名前], ...]（振替休日・国民の休日を含む）。
 func ListYear(year int) ([][]string, error) {
+	r0, err := listYearRaw(year)
+	if err != nil {
+		err = comcodes.Look(err, lookHolidaysListYear, year)
+	}
+	return r0, err
+}
+
+// listYearRaw は ListYear の本体（エラーの文に「見る引数」を付ける前）。
+func listYearRaw(year int) ([][]string, error) {
 	if year < cal.HolMin || year > cal.HolMax {
 		return nil, cal.RangeErr("日付が範囲外です", dates.CodeHolidayYearOutOfRange)
 	}
@@ -783,6 +909,15 @@ func ListYear(year int) ([][]string, error) {
 
 // ListRange は期間の祝日の表。
 func ListRange(from, to time.Time) ([][]string, error) {
+	r0, err := listRangeRaw(from, to)
+	if err != nil {
+		err = comcodes.Look(err, lookHolidaysListRange, from, to)
+	}
+	return r0, err
+}
+
+// listRangeRaw は ListRange の本体（エラーの文に「見る引数」を付ける前）。
+func listRangeRaw(from, to time.Time) ([][]string, error) {
 	a, err := dateOrd(from)
 	if err != nil {
 		return nil, err
@@ -802,6 +937,15 @@ func ListRange(from, to time.Time) ([][]string, error) {
 
 // NextHoliday はその日より後の最初の祝日 [YYYY-MM-DD, 名前]。2099 年を超えるなら RANGE。
 func NextHoliday(date time.Time) ([]string, error) {
+	r0, err := nextHolidayRaw(date)
+	if err != nil {
+		err = comcodes.Look(err, lookHolidaysNextHoliday, date)
+	}
+	return r0, err
+}
+
+// nextHolidayRaw は NextHoliday の本体（エラーの文に「見る引数」を付ける前）。
+func nextHolidayRaw(date time.Time) ([]string, error) {
 	n, err := dateOrd(date)
 	if err != nil {
 		return nil, err
@@ -889,6 +1033,15 @@ func fmtDT(n, t int) (string, error) {
 // AddBusinessMinutes は営業時間だけを数えて minutes 分後の日時（YYYY-MM-DD HH:MM）。
 // hours は 09:00-12:00,13:00-18:00 の形。24:00 は終わりの時刻にだけ書ける。
 func AddBusinessMinutes(datetime string, minutes int, hours, calendar string) (string, error) {
+	r0, err := addBusinessMinutesRaw(datetime, minutes, hours, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarAddBusinessMinutes, datetime, minutes, hours, calendar)
+	}
+	return r0, err
+}
+
+// addBusinessMinutesRaw は AddBusinessMinutes の本体（エラーの文に「見る引数」を付ける前）。
+func addBusinessMinutesRaw(datetime string, minutes int, hours, calendar string) (string, error) {
 	n, t, err := parseDT(datetime)
 	if err != nil {
 		return "", err
@@ -939,6 +1092,15 @@ func AddBusinessMinutes(datetime string, minutes int, hours, calendar string) (s
 
 // BusinessMinutesBetween は 2 つの日時の間の営業時間（分）。from が後なら負。
 func BusinessMinutesBetween(fromDT, toDT, hours, calendar string) (int, error) {
+	r0, err := businessMinutesBetweenRaw(fromDT, toDT, hours, calendar)
+	if err != nil {
+		err = comcodes.Look(err, lookCalendarBusinessMinutesBetween, fromDT, toDT, hours, calendar)
+	}
+	return r0, err
+}
+
+// businessMinutesBetweenRaw は BusinessMinutesBetween の本体（エラーの文に「見る引数」を付ける前）。
+func businessMinutesBetweenRaw(fromDT, toDT, hours, calendar string) (int, error) {
 	an, at, err := parseDT(fromDT)
 	if err != nil {
 		return 0, err

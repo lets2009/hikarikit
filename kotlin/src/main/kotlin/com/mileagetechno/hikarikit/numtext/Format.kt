@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
@@ -18,6 +19,14 @@ object Format {
      */
     @JvmStatic
     fun fixed(value: Long, scale: Int, withComma: Boolean): String {
+        try {
+            return fixedImpl(value, scale, withComma)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_FORMAT_FIXED, arrayOf<Any?>(value, scale, withComma))
+        }
+    }
+
+    private fun fixedImpl(value: Long, scale: Int, withComma: Boolean): String {
         Num.checkLongArg(value)
         if (scale < 0 || scale > 18) throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.SCALE_OUT_OF_RANGE)
         val str = absDigits(value).padStart(scale + 1, '0')
@@ -30,6 +39,14 @@ object Format {
     /** 負の金額の書き方（3 桁区切りつき）。style: 0 `-1,234`・1 `▲1,234`・2 `△1,234`・3 `(1,234)`。0 以上は符号なし。 */
     @JvmStatic
     fun negative(amount: Long, style: Int): String {
+        try {
+            return negativeImpl(amount, style)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_FORMAT_NEGATIVE, arrayOf<Any?>(amount, style))
+        }
+    }
+
+    private fun negativeImpl(amount: Long, style: Int): String {
         Check.enumRange(style, 4)
         Num.checkLongArg(amount)
         val s = Check.commas(absDigits(amount))
@@ -45,6 +62,14 @@ object Format {
     /** `3億5,000万` の形にする。style: 0 そのまま・1 末尾に 円。絶対値が 1 京未満（外は RANGE）。 */
     @JvmStatic
     fun manOku(amount: Long, style: Int): String {
+        try {
+            return manOkuImpl(amount, style)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_FORMAT_MAN_OKU, arrayOf<Any?>(amount, style))
+        }
+    }
+
+    private fun manOkuImpl(amount: Long, style: Int): String {
         Check.enumRange(style, 2)
         Num.checkLongArg(amount)
         val a = Math.abs(amount)
@@ -64,6 +89,14 @@ object Format {
      */
     @JvmStatic
     fun toUnit(amount: Long, unit: Int, scale: Int, rounding: Int): Long {
+        try {
+            return toUnitImpl(amount, unit, scale, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_FORMAT_TO_UNIT, arrayOf<Any?>(amount, unit, scale, rounding))
+        }
+    }
+
+    private fun toUnitImpl(amount: Long, unit: Int, scale: Int, rounding: Int): Long {
         Check.enumRange(unit, 6)
         Check.mode(rounding)
         Num.checkLongArg(amount)
@@ -78,6 +111,14 @@ object Format {
     /** 単位つきの固定小数（value・小数点以下 scale 桁）を円にする。toUnit の逆。|value| が 10^18 以上・結果が 10^15 以上は RANGE。 */
     @JvmStatic
     fun fromUnit(value: Long, scale: Int, unit: Int, rounding: Int): Long {
+        try {
+            return fromUnitImpl(value, scale, unit, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_FORMAT_FROM_UNIT, arrayOf<Any?>(value, scale, unit, rounding))
+        }
+    }
+
+    private fun fromUnitImpl(value: Long, scale: Int, unit: Int, rounding: Int): Long {
         Check.enumRange(unit, 6)
         Check.mode(rounding)
         Num.checkLongArg(value)

@@ -4,6 +4,7 @@ import '../com_error_codes.dart';
 import '../dates/error_codes.dart';
 import '../dates_calc/error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 会社のカレンダー：文字で書いた定義（`base=std;weekly=wed;dates=…`）から営業日を数える・探す・動かす／営業時間で期限を求める。
 ///
@@ -341,34 +342,88 @@ abstract final class CompanyCalendar {
 
   // ---------------------------------------------------------------- 公開
   /// 定義を検査して決まった形に並べ直す。誤りは [HikariKitCalendarException]（where に場所）。
-  static String normalize(String calendar) => _parseCalendar(calendar).text;
+  static String normalize(String calendar) {
+    try {
+      return _origNormalize(calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarNormalize, [calendar]);
+      rethrow;
+    }
+  }
+
+  static String _origNormalize(String calendar) => _parseCalendar(calendar).text;
 
   /// 営業日か
   static bool isBusinessDay(Ymd date, String calendar) {
+    try {
+      return _origIsBusinessDay(date, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarIsBusinessDay, [lookDate(date), calendar]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsBusinessDay(Ymd date, String calendar) {
     final n = DatesCore.ordOf(date);
     return _isBd(_parseCalendar(calendar), n);
   }
 
   /// 休みの理由（土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日）。営業日なら null。
   static String? closedReason(Ymd date, String calendar) {
+    try {
+      return _origClosedReason(date, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarClosedReason, [lookDate(date), calendar]);
+      rethrow;
+    }
+  }
+
+  static String? _origClosedReason(Ymd date, String calendar) {
     final n = DatesCore.ordOf(date);
     return _closedReason(_parseCalendar(calendar), n);
   }
 
   /// 翌営業日
   static Ymd nextBusinessDay(Ymd date, String calendar) {
+    try {
+      return _origNextBusinessDay(date, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarNextBusinessDay, [lookDate(date), calendar]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origNextBusinessDay(Ymd date, String calendar) {
     final n = DatesCore.ordOf(date);
     return DatesCore.dateOf(_step(_parseCalendar(calendar), n, 1));
   }
 
   /// 前営業日
   static Ymd prevBusinessDay(Ymd date, String calendar) {
+    try {
+      return _origPrevBusinessDay(date, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarPrevBusinessDay, [lookDate(date), calendar]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origPrevBusinessDay(Ymd date, String calendar) {
     final n = DatesCore.ordOf(date);
     return DatesCore.dateOf(_step(_parseCalendar(calendar), n, -1));
   }
 
   /// [n] 営業日後（起点は数えない。n=0 は起点のまま、負なら前）。
   static Ymd addBusinessDays(Ymd date, int n, String calendar) {
+    try {
+      return _origAddBusinessDays(date, n, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarAddBusinessDays, [lookDate(date), n, calendar]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origAddBusinessDays(Ymd date, int n, String calendar) {
     var cur = DatesCore.ordOf(date);
     final cal = _parseCalendar(calendar);
     final s = n >= 0 ? 1 : -1;
@@ -382,6 +437,15 @@ abstract final class CompanyCalendar {
 
   /// 休みの日を営業日に寄せる（[mode] は 0〜4。[adjustNone] ほか）。
   static Ymd adjust(Ymd date, int mode, String calendar) {
+    try {
+      return _origAdjust(date, mode, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarAdjust, [lookDate(date), mode, calendar]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origAdjust(Ymd date, int mode, String calendar) {
     final n = DatesCore.ordOf(date);
     if (mode < 0 || mode > 4) throw HikariKitCalendarException.invalidAt(null, ComErrorCodes.badEnum); // 列挙の番号の誤りは、定義の誤りより先
     final cal = _parseCalendar(calendar);
@@ -401,6 +465,15 @@ abstract final class CompanyCalendar {
 
   /// 両端を含む営業日数。[from] が後なら負。
   static int countBusinessDays(Ymd from, Ymd to, String calendar) {
+    try {
+      return _origCountBusinessDays(from, to, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarCountBusinessDays, [lookDate(from), lookDate(to), calendar]);
+      rethrow;
+    }
+  }
+
+  static int _origCountBusinessDays(Ymd from, Ymd to, String calendar) {
     var a = DatesCore.ordOf(from), b = DatesCore.ordOf(to);
     final cal = _parseCalendar(calendar);
     var sign = 1;
@@ -419,6 +492,15 @@ abstract final class CompanyCalendar {
 
   /// 期間の営業日の一覧（3,700 個を超えると RANGE）。
   static List<Ymd> listBusinessDays(Ymd from, Ymd to, String calendar) {
+    try {
+      return _origListBusinessDays(from, to, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarListBusinessDays, [lookDate(from), lookDate(to), calendar]);
+      rethrow;
+    }
+  }
+
+  static List<Ymd> _origListBusinessDays(Ymd from, Ymd to, String calendar) {
     final a = DatesCore.ordOf(from), b = DatesCore.ordOf(to);
     final cal = _parseCalendar(calendar);
     final out = <Ymd>[];
@@ -433,6 +515,15 @@ abstract final class CompanyCalendar {
 
   /// 休みの日と理由の表 `[[YYYY-MM-DD, 理由], ...]`。
   static List<List<String>> listClosedDays(Ymd from, Ymd to, String calendar) {
+    try {
+      return _origListClosedDays(from, to, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarListClosedDays, [lookDate(from), lookDate(to), calendar]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origListClosedDays(Ymd from, Ymd to, String calendar) {
     final a = DatesCore.ordOf(from), b = DatesCore.ordOf(to);
     final cal = _parseCalendar(calendar);
     final out = <List<String>>[];
@@ -448,6 +539,15 @@ abstract final class CompanyCalendar {
 
   /// 月の営業日数
   static int businessDaysInMonth(int year, int month, String calendar) {
+    try {
+      return _origBusinessDaysInMonth(year, month, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarBusinessDaysInMonth, [year, month, calendar]);
+      rethrow;
+    }
+  }
+
+  static int _origBusinessDaysInMonth(int year, int month, String calendar) {
     final cal = _parseCalendar(calendar);
     final (first, last) = _monthRange(year, month);
     var c = 0;
@@ -458,15 +558,42 @@ abstract final class CompanyCalendar {
   }
 
   /// 月の [n] 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID。
-  static Ymd nthBusinessDay(int year, int month, int n, String calendar) =>
+  static Ymd nthBusinessDay(int year, int month, int n, String calendar) {
+    try {
+      return _origNthBusinessDay(year, month, n, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarNthBusinessDay, [year, month, n, calendar]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origNthBusinessDay(int year, int month, int n, String calendar) =>
       DatesCore.dateOf(_nthBd(_parseCalendar(calendar), year, month, n));
 
   /// 月の最終営業日
-  static Ymd lastBusinessDay(int year, int month, String calendar) =>
+  static Ymd lastBusinessDay(int year, int month, String calendar) {
+    try {
+      return _origLastBusinessDay(year, month, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarLastBusinessDay, [year, month, calendar]);
+      rethrow;
+    }
+  }
+
+  static Ymd _origLastBusinessDay(int year, int month, String calendar) =>
       DatesCore.dateOf(_nthBd(_parseCalendar(calendar), year, month, -1));
 
   /// 営業時間だけを数えて [minutes] 分後の日時（`YYYY-MM-DD HH:MM`）。[hours] は `09:00-12:00,13:00-18:00` の形。
   static String addBusinessMinutes(String datetime, int minutes, String hours, String calendar) {
+    try {
+      return _origAddBusinessMinutes(datetime, minutes, hours, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarAddBusinessMinutes, [datetime, minutes, hours, calendar]);
+      rethrow;
+    }
+  }
+
+  static String _origAddBusinessMinutes(String datetime, int minutes, String hours, String calendar) {
     final (n, t0) = _parseDt(datetime);
     if (minutes < 0) throw HikariKitCalendarException.invalidAt(null, DatesCalendarErrorCodes.negativeMinutes);
     final periods = _parseHours(hours);
@@ -492,6 +619,15 @@ abstract final class CompanyCalendar {
 
   /// 2 つの日時の間の営業時間（分）。[fromDatetime] が後なら負。
   static int businessMinutesBetween(String fromDatetime, String toDatetime, String hours, String calendar) {
+    try {
+      return _origBusinessMinutesBetween(fromDatetime, toDatetime, hours, calendar);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesCalendarErrorLook.calendarBusinessMinutesBetween, [fromDatetime, toDatetime, hours, calendar]);
+      rethrow;
+    }
+  }
+
+  static int _origBusinessMinutesBetween(String fromDatetime, String toDatetime, String hours, String calendar) {
     var a = _parseDt(fromDatetime);
     var b = _parseDt(toDatetime);
     final periods = _parseHours(hours);

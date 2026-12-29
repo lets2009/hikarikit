@@ -268,9 +268,12 @@ public enum Nayose {
     /// 汎用のそろえ。順番は compat → width → kanji → hyphen → kanaLoose → symbol → space → case。
     ///
     /// - Throws: `HikariKitNayoseError`（flags が 0〜255 でないとき）
-    public static func normalizeText(_ s: String, flags: Int) throws -> String {
+    public static func normalizeText(_ s: String, flags: Int) throws -> String { do {
         try checkFlags(flags)
         return str(normalizeCps(cps(s), flags))
+        } catch let lookError {
+            throw lookAt(lookError, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_TEXT, [s, flags])
+        }
     }
 
     /// 旧字体・異体字を標準の字に置き換えるだけ
@@ -322,7 +325,7 @@ public enum Nayose {
     ///
     /// - Parameter corpMode: 0 そのまま、1 取り除く、2 統一表記（種類ごとの正式名）
     /// - Throws: `HikariKitNayoseError`（flags・corpMode が範囲外のとき）
-    public static func normalizeCompany(_ s: String, flags: Int, corpMode: Int) throws -> String {
+    public static func normalizeCompany(_ s: String, flags: Int, corpMode: Int) throws -> String { do {
         try checkFlags(flags)
         if corpMode < 0 || corpMode > 2 { throw HikariKitNayoseError("corp_mode は 0〜2", errorCode: ComErrorCodes.badEnum) }
         if corpMode == corpKeep { return try normalizeText(s, flags: flags) }
@@ -333,23 +336,32 @@ public enum Nayose {
             body = p.position == CompanyParts.positionFront ? f + body : body + f
         }
         return try normalizeText(body, flags: flags)
+        } catch let lookError {
+            throw lookAt(lookError, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_COMPANY, [s, flags, corpMode])
+        }
     }
 
     // MARK: - 個人・カナ・住所
 
     /// 個人の氏名のそろえ。前後の空白を取り除いてから `normalizeText`。
-    public static func normalizePerson(_ s: String, flags: Int) throws -> String {
+    public static func normalizePerson(_ s: String, flags: Int) throws -> String { do {
         try checkFlags(flags)
         return str(normalizeCps(trim(cps(s)), flags))
+        } catch let lookError {
+            throw lookAt(lookError, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_PERSON, [s, flags])
+        }
     }
 
     /// 読みのカナのそろえ。ひらがな→カタカナを行い、width を必ず付けて `normalizeText`。
-    public static func normalizeKana(_ s: String, flags: Int) throws -> String {
+    public static func normalizeKana(_ s: String, flags: Int) throws -> String { do {
         try checkFlags(flags)
         let t = cps(s).map { c -> UInt32 in
             ((c >= 0x3041 && c <= 0x3096) || c == 0x309D || c == 0x309E) ? c + 0x60 : c
         }
         return str(normalizeCps(t, flags | width))
+        } catch let lookError {
+            throw lookAt(lookError, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_KANA, [s, flags])
+        }
     }
 
     private static let kNums: [UInt32] = cps("〇一二三四五六七八九十百千")
@@ -494,8 +506,11 @@ public enum Nayose {
     }
 
     /// 住所のそろえ。compat・width・hyphen を必ず付けて `normalizeText` し、漢数字・丁目番地号・ヶ・ノ をそろえる。
-    public static func normalizeAddress(_ s: String, flags: Int) throws -> String {
+    public static func normalizeAddress(_ s: String, flags: Int) throws -> String { do {
         try checkFlags(flags)
         return str(addressRules(normalizeCps(cps(s), flags | width | compat | hyphen)))
+        } catch let lookError {
+            throw lookAt(lookError, NayoseErrorCodes.LOOK_NAYOSE_NORMALIZE_ADDRESS, [s, flags])
+        }
     }
 }

@@ -1,0 +1,42 @@
+# ありえない値の正解表（time）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+time.clock.add_minutes		0						!INVALID
+time.clock.add_minutes	00:00	-1						!RANGE
+time.clock.add_minutes	00:00	-9223372036854775808						!INVALID
+time.clock.add_minutes	00:00	1000000000000000						!RANGE
+time.clock.diff_minutes		01:28	true					!INVALID
+time.clock.diff_minutes	09:00		true					!INVALID
+time.clock.format		0						!INVALID
+time.clock.format	00:00	5						!INVALID
+time.clock.from_minutes	-1							!RANGE
+time.clock.from_minutes	-9223372036854775808							!INVALID
+time.clock.overlap_minutes		12:00	11:00	13:00				!INVALID
+time.clock.overlap_minutes	05:34		13:00	42:21				!INVALID
+time.clock.overlap_minutes	05:34	45:30		42:21				!INVALID
+time.clock.overlap_minutes	05:34	45:30	13:00					!INVALID
+time.clock.parse								!PARSE
+time.clock.to_minutes								!INVALID
+time.datetime.add_minutes		0						!INVALID
+time.datetime.add_minutes	2026-12-10 09:00	-9223372036854775808						!INVALID
+time.datetime.add_minutes	2026-12-10 09:00	1000000000000000						!RANGE
+time.datetime.diff_minutes		2026-12-10 18:00						!INVALID
+time.datetime.diff_minutes	1386-06-08 11:18							!INVALID
+time.duration.format	-1	0						!RANGE
+time.duration.format	-9223372036854775808	0						!INVALID
+time.duration.format	0	4						!INVALID
+time.duration.from_decimal		1						!PARSE
+time.duration.from_decimal	7	4						!INVALID
+time.duration.from_decimal	9999999999999999999999999999999999999999	1						!RANGE
+time.duration.hms_to_seconds								!PARSE
+time.duration.parse								!PARSE
+time.duration.round_minutes	-1	1	1					!RANGE
+time.duration.round_minutes	-9223372036854775808	1	1					!INVALID
+time.duration.round_minutes	1	0	1					!INVALID
+time.duration.round_minutes	1	1	4					!INVALID
+time.duration.seconds_to_hms	-1							!RANGE
+time.duration.seconds_to_hms	-9223372036854775808							!INVALID
+time.duration.to_decimal	-1	0	1					!RANGE
+time.duration.to_decimal	-9223372036854775808	0	1					!INVALID
+time.duration.to_decimal	0	-1	1					!INVALID
+time.duration.to_decimal	0	0	4					!INVALID

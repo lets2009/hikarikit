@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const amountMax = int64(1000000000000000)
@@ -18,6 +20,15 @@ var (
 // 件番号（1 始まり・昇順）を返す。見つからなければ空。spec は「max=…;tol=…;limit=…」（省略可）。
 // spec が不正、金額が 0〜10^15 の外のときは *Error（KindInvalid）。
 func Find(amounts []int64, target int64, spec string) ([]int, error) {
+	r0, err := findRaw(amounts, target, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookCombinationFind, amounts, target, spec)
+	}
+	return r0, err
+}
+
+// findRaw は Find の本体（エラーの文に「見る引数」を付ける前）。
+func findRaw(amounts []int64, target int64, spec string) ([]int, error) {
 	mx, tol, limit := 5, int64(0), int64(1000000)
 	if spec != "" {
 		seen := map[string]bool{}

@@ -37,4 +37,9 @@ public final class DoitsuErrorCodes {
 
     /** 列の番号が表の幅を超えています */
     public static final String COLUMN_BEYOND_WIDTH = "HK-DOITSU-0011";
+
+    // エラーの文に足す引数の指定（内部用。ComErrorDetail.look に渡す。公開しない）
+    static final String LOOK_SCORE_PAIR = "a,b,spec|HK-DOITSU-0001=2 HK-DOITSU-0002=2 HK-DOITSU-0004=2";
+    static final String LOOK_CLUSTER_GROUP = "rows,spec|HK-DOITSU-0001=1 HK-DOITSU-0002=1 HK-DOITSU-0004=1 HK-DOITSU-0007=1 HK-DOITSU-0011=0";
+    static final String LOOK_CLUSTER_PAIRS = "rows,spec|HK-DOITSU-0001=1 HK-DOITSU-0002=1 HK-DOITSU-0004=1 HK-DOITSU-0007=1 HK-DOITSU-0011=0";
 }

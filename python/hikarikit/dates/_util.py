@@ -24,7 +24,7 @@ def to_date(value, name="date"):
         return value.date()
     if isinstance(value, datetime.date):
         return value
-    raise TypeError("%s は datetime.date で指定してください: %r" % (name, value))
+    raise TypeError("%s は datetime.date で指定してください（%s が渡されました）" % (name, type(value).__name__))
 
 
 def plus_days(d, n):

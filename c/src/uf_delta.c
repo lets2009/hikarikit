@@ -8,6 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "uf_delta_errors.h"
+#include "uf_look.h"
+#include "uf_delta_look.h"
 
 typedef struct dspec {
     int *key;
@@ -202,7 +204,7 @@ static void rows_of(uf_ctx *c, const event *ev, size_t n, char kind, int use_aft
     uf_rows_out(c, &tb, out);
 }
 
-int uf_delta_diff_diff(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, uf_rows *out)
+static int uf_delta_diff_diff_body(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, uf_rows *out)
 {
     UF_BEGIN(c, err);
     dspec d;
@@ -241,7 +243,14 @@ int uf_delta_diff_diff(uf_err *err, const uf_rows *before, const uf_rows *after,
     return UF_END(c, err);
 }
 
-int uf_delta_diff_added(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, uf_rows *out)
+int uf_delta_diff_diff(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, uf_rows *out)
+{
+    int rc = uf_delta_diff_diff_body(err, before, after, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DELTA_LOOK_DIFF_DIFF, "nns", (before ? before->n : (size_t)0), (after ? after->n : (size_t)0), spec);
+    return rc;
+}
+
+static int uf_delta_diff_added_body(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, uf_rows *out)
 {
     UF_BEGIN(c, err);
     dspec d;
@@ -254,7 +263,14 @@ int uf_delta_diff_added(uf_err *err, const uf_rows *before, const uf_rows *after
     return UF_END(c, err);
 }
 
-int uf_delta_diff_deleted(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, uf_rows *out)
+int uf_delta_diff_added(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, uf_rows *out)
+{
+    int rc = uf_delta_diff_added_body(err, before, after, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DELTA_LOOK_DIFF_ADDED, "nns", (before ? before->n : (size_t)0), (after ? after->n : (size_t)0), spec);
+    return rc;
+}
+
+static int uf_delta_diff_deleted_body(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, uf_rows *out)
 {
     UF_BEGIN(c, err);
     dspec d;
@@ -267,7 +283,14 @@ int uf_delta_diff_deleted(uf_err *err, const uf_rows *before, const uf_rows *aft
     return UF_END(c, err);
 }
 
-int uf_delta_diff_changed_rows(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, uf_rows *out)
+int uf_delta_diff_deleted(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, uf_rows *out)
+{
+    int rc = uf_delta_diff_deleted_body(err, before, after, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DELTA_LOOK_DIFF_DELETED, "nns", (before ? before->n : (size_t)0), (after ? after->n : (size_t)0), spec);
+    return rc;
+}
+
+static int uf_delta_diff_changed_rows_body(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, uf_rows *out)
 {
     UF_BEGIN(c, err);
     dspec d;
@@ -280,7 +303,15 @@ int uf_delta_diff_changed_rows(uf_err *err, const uf_rows *before, const uf_rows
     return UF_END(c, err);
 }
 
-int uf_delta_diff_summary(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, long long out[4])
+int uf_delta_diff_changed_rows(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec,
+                               uf_rows *out)
+{
+    int rc = uf_delta_diff_changed_rows_body(err, before, after, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DELTA_LOOK_DIFF_CHANGED_ROWS, "nns", (before ? before->n : (size_t)0), (after ? after->n : (size_t)0), spec);
+    return rc;
+}
+
+static int uf_delta_diff_summary_body(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, long long out[4])
 {
     UF_BEGIN(c, err);
     dspec d;
@@ -301,7 +332,15 @@ int uf_delta_diff_summary(uf_err *err, const uf_rows *before, const uf_rows *aft
     return UF_END(c, err);
 }
 
-int uf_delta_diff_changed_columns(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, uf_rows *out)
+int uf_delta_diff_summary(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec,
+                          long long out[4])
+{
+    int rc = uf_delta_diff_summary_body(err, before, after, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DELTA_LOOK_DIFF_SUMMARY, "nns", (before ? before->n : (size_t)0), (after ? after->n : (size_t)0), spec);
+    return rc;
+}
+
+static int uf_delta_diff_changed_columns_body(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, uf_rows *out)
 {
     UF_BEGIN(c, err);
     dspec d;
@@ -325,7 +364,15 @@ int uf_delta_diff_changed_columns(uf_err *err, const uf_rows *before, const uf_r
     return UF_END(c, err);
 }
 
-int uf_delta_diff_is_same(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, int *out)
+int uf_delta_diff_changed_columns(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec,
+                                  uf_rows *out)
+{
+    int rc = uf_delta_diff_changed_columns_body(err, before, after, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DELTA_LOOK_DIFF_CHANGED_COLUMNS, "nns", (before ? before->n : (size_t)0), (after ? after->n : (size_t)0), spec);
+    return rc;
+}
+
+static int uf_delta_diff_is_same_body(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, int *out)
 {
     UF_BEGIN(c, err);
     dspec d;
@@ -338,4 +385,11 @@ int uf_delta_diff_is_same(uf_err *err, const uf_rows *before, const uf_rows *aft
         if (ev[i].kind != 'U') same = 0;
     *out = same;
     return UF_END(c, err);
+}
+
+int uf_delta_diff_is_same(uf_err *err, const uf_rows *before, const uf_rows *after, const char *spec, int *out)
+{
+    int rc = uf_delta_diff_is_same_body(err, before, after, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DELTA_LOOK_DIFF_IS_SAME, "nns", (before ? before->n : (size_t)0), (after ? after->n : (size_t)0), spec);
+    return rc;
 }

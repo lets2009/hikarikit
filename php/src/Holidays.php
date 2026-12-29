@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MileageTechno\HikariKit\Dates;
 
 use DateTimeInterface;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Dates\DateErrorCodes as LookCodes;
 
 /**
  * 日本の祝日・休日。
@@ -26,48 +28,56 @@ final class Holidays
     /** 祝日・休日の名称。祝日でなければ null。範囲外は HikariKitDateException（RANGE） */
     public static function nameOf(DateTimeInterface $date): ?string
     {
-        $z = DateUtil::toSerial($date);
-        $y = DateUtil::ymd($z)[0];
-        if ($y < self::MIN_YEAR || $y > self::MAX_YEAR) {
-            throw new HikariKitDateException(
-                HikariKitDateException::RANGE,
-                '祝日は ' . self::MIN_YEAR . '〜' . self::MAX_YEAR . ' 年だけ扱えます: ' . $date->format('Y-m-d')
-            , DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
-        }
-        $name = self::national($z);
-        if ($name !== null) {
-            return $name;
-        }
-        $furikaeStart = DateUtil::serial(1973, 4, 12);
-        $kokuminStart = DateUtil::serial(1985, 12, 27);
-        $law2007 = DateUtil::serial(2007, 1, 1);
+        try {
+            $z = DateUtil::toSerial($date);
+            $y = DateUtil::ymd($z)[0];
+            if ($y < self::MIN_YEAR || $y > self::MAX_YEAR) {
+                throw new HikariKitDateException(
+                    HikariKitDateException::RANGE,
+                    '祝日は ' . self::MIN_YEAR . '〜' . self::MAX_YEAR . ' 年だけ扱えます'
+                , DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
+            }
+            $name = self::national($z);
+            if ($name !== null) {
+                return $name;
+            }
+            $furikaeStart = DateUtil::serial(1973, 4, 12);
+            $kokuminStart = DateUtil::serial(1985, 12, 27);
+            $law2007 = DateUtil::serial(2007, 1, 1);
 
-        // 振替休日（2007 年以降: 日曜の祝日の次の平日以降）
-        if ($z >= $law2007 + 1) {
-            for ($k = $z - 1; self::national($k) !== null; $k--) {
-                if (DateUtil::dow($k) === 0 && $k >= $law2007) {
+            // 振替休日（2007 年以降: 日曜の祝日の次の平日以降）
+            if ($z >= $law2007 + 1) {
+                for ($k = $z - 1; self::national($k) !== null; $k--) {
+                    if (DateUtil::dow($k) === 0 && $k >= $law2007) {
+                        return '休日';
+                    }
+                }
+            }
+            // 振替休日（1973〜2006 年: 日曜の祝日の翌日）
+            $prev = $z - 1;
+            if ($prev >= $furikaeStart && $prev < $law2007 && DateUtil::dow($prev) === 0 && self::national($prev) !== null) {
+                return '休日';
+            }
+            // 国民の休日
+            if ($z >= $kokuminStart && self::national($prev) !== null && self::national($z + 1) !== null) {
+                if ($z >= $law2007 || DateUtil::dow($z) !== 0) {
                     return '休日';
                 }
             }
+            return null;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_HOLIDAYS_NAME_OF, [$date]);
         }
-        // 振替休日（1973〜2006 年: 日曜の祝日の翌日）
-        $prev = $z - 1;
-        if ($prev >= $furikaeStart && $prev < $law2007 && DateUtil::dow($prev) === 0 && self::national($prev) !== null) {
-            return '休日';
-        }
-        // 国民の休日
-        if ($z >= $kokuminStart && self::national($prev) !== null && self::national($z + 1) !== null) {
-            if ($z >= $law2007 || DateUtil::dow($z) !== 0) {
-                return '休日';
-            }
-        }
-        return null;
     }
 
     /** 祝日・休日なら true。範囲外は HikariKitDateException（RANGE） */
     public static function isHoliday(DateTimeInterface $date): bool
     {
-        return self::nameOf($date) !== null;
+        try {
+            return self::nameOf($date) !== null;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_HOLIDAYS_IS_HOLIDAY, [$date]);
+        }
     }
 
     /** 第 n 月曜日の日 */

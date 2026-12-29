@@ -75,6 +75,9 @@ int rn_rc_code(rn_err *e, int rc);
 /* 区分の番号の誤り（手本の実行役は、関数を呼ぶ前に区分へ読み替える。誤りなら HK-COM-0001 で失敗） */
 int rn_enum_fail(rn_err *e, const char *what);
 
+/* 区分の番号が lo〜hi か。Python 版の実行役が、関数を呼ぶ前に区分へ読み替えるのと同じ（外れたら HK-COM-0001。文に「見る引数」は付かない） */
+#define RN_ENUM_RANGE(e, v, lo, hi) do { if ((v)->n < (lo) || (v)->n > (hi)) return rn_enum_fail((e), "区分の番号が不正です"); } while (0)
+
 /* 引数の便利関数 */
 int rn_int(const rn_val *v);        /* int の範囲に収める */
 

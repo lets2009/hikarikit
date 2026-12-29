@@ -1101,7 +1101,29 @@ INSERT INTO uf_test.cases (suite, expected, expr, mode) VALUES
   (N'errcode', N'!INVALID[HK-MONEY-0003]', N'CAST(hikarikit.money_tax_round(CAST(0 AS bigint), CAST(0 AS bigint), 0) AS nvarchar(40))', N'番号まで'),
   (N'errcode', N'!INVALID[HK-MONEY-0004]', N'CAST(hikarikit.money_kanji_numbers_to_daiji(CAST(-1 AS bigint)) AS nvarchar(max))', N'番号まで'),
   (N'errcode', N'!INVALID[HK-MONEY-0004]', N'CAST(hikarikit.money_kanji_numbers_to_kanji(CAST(-1 AS bigint)) AS nvarchar(max))', N'番号まで'),
-  (N'errcode', N'!INVALID[HK-MONEY-0005]', N'CAST(hikarikit.money_kanji_numbers_receipt_amount(CAST(0 AS bigint)) AS nvarchar(max))', N'番号まで');
+  (N'errcode', N'!INVALID[HK-MONEY-0005]', N'CAST(hikarikit.money_kanji_numbers_receipt_amount(CAST(0 AS bigint)) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0005]', N'CAST(hikarikit.money_kanji_numbers_receipt_amount(CAST(0 AS bigint)) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0004]', N'CAST(hikarikit.money_kanji_numbers_to_daiji(CAST(-1 AS bigint)) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0004]', N'CAST(hikarikit.money_kanji_numbers_to_kanji(CAST(-1 AS bigint)) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-COM-0005]', N'CAST(hikarikit.money_kanji_numbers_with_commas((CAST(-9223372036854775807 AS bigint) - 1)) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0002]', N'CAST(hikarikit.money_tax_gross_of_net(CAST(0 AS bigint), -1, 0) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-COM-0001]', N'CAST(hikarikit.money_tax_gross_of_net(CAST(0 AS bigint), 8, 4) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0001]', N'CAST(hikarikit.money_tax_gross_of_net(CAST(1000000000000000 AS bigint), 8, 0) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0002]', N'(SELECT COALESCE(STRING_AGG(CAST(t.rate AS nvarchar(20)) + N'':'' + CAST(t.net AS nvarchar(30)) + N'':'' + CAST(t.tax AS nvarchar(30)) + N'':'' + CAST(t.gross AS nvarchar(30)), N'';'') WITHIN GROUP (ORDER BY t.ord), N'''') FROM hikarikit.money_tax_invoice(N''-1:105,10:-55'', 1, 0) t)', N'番号まで'),
+  (N'bad', N'!INVALID[HK-COM-0001]', N'(SELECT COALESCE(STRING_AGG(CAST(t.rate AS nvarchar(20)) + N'':'' + CAST(t.net AS nvarchar(30)) + N'':'' + CAST(t.tax AS nvarchar(30)) + N'':'' + CAST(t.gross AS nvarchar(30)), N'';'') WITHIN GROUP (ORDER BY t.ord), N'''') FROM hikarikit.money_tax_invoice(N''10:105,10:-55'', 1, 4) t)', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0001]', N'(SELECT COALESCE(STRING_AGG(CAST(t.rate AS nvarchar(20)) + N'':'' + CAST(t.net AS nvarchar(30)) + N'':'' + CAST(t.tax AS nvarchar(30)) + N'':'' + CAST(t.gross AS nvarchar(30)), N'';'') WITHIN GROUP (ORDER BY t.ord), N'''') FROM hikarikit.money_tax_invoice(N''10:999999999999999,10:999999999999999'', 0, 0) t)', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0002]', N'CAST(hikarikit.money_tax_net_of_gross(CAST(0 AS bigint), -1, 0) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-COM-0001]', N'CAST(hikarikit.money_tax_net_of_gross(CAST(0 AS bigint), 8, 4) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0001]', N'CAST(hikarikit.money_tax_net_of_gross(CAST(1000000000000000 AS bigint), 8, 0) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-COM-0005]', N'CAST(hikarikit.money_tax_round((CAST(-9223372036854775807 AS bigint) - 1), CAST(3 AS bigint), 0) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0003]', N'CAST(hikarikit.money_tax_round(CAST(1 AS bigint), CAST(0 AS bigint), 0) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-COM-0001]', N'CAST(hikarikit.money_tax_round(CAST(1 AS bigint), CAST(3 AS bigint), 4) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0002]', N'CAST(hikarikit.money_tax_tax_in_gross(CAST(0 AS bigint), -1, 0) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-COM-0001]', N'CAST(hikarikit.money_tax_tax_in_gross(CAST(0 AS bigint), 8, 4) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0001]', N'CAST(hikarikit.money_tax_tax_in_gross(CAST(1000000000000000 AS bigint), 8, 0) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0002]', N'CAST(hikarikit.money_tax_tax_of_net(CAST(0 AS bigint), -1, 0) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-COM-0001]', N'CAST(hikarikit.money_tax_tax_of_net(CAST(0 AS bigint), 8, 4) AS nvarchar(40))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-MONEY-0001]', N'CAST(hikarikit.money_tax_tax_of_net(CAST(1000000000000000 AS bigint), 8, 0) AS nvarchar(40))', N'番号まで');
 GO
 EXEC uf_test.run_pending;
 GO

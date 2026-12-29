@@ -4,6 +4,7 @@ package HikariKit::Numtext;
 # 大きくなりうる計算は HikariKit::Bizcore の imul・iadd・round_div（必要なら Math::BigInt）を通す。浮動小数点は使わない。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::Bizcore::ErrorCodes;
 use HikariKit::ComErrorCodes;
 use HikariKit::Numtext::ErrorCodes;
@@ -315,5 +316,19 @@ sub fixed_rescale {
     range_error('結果が範囲の外です', HikariKit::Numtext::ErrorCodes::VALUE_OUT_OF_RANGE) if abs($v) >= FIXED_LIMIT;
     return $v;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Numtext',
+    fixed_rescale => [HikariKit::Numtext::ErrorCodes::LOOK_FIXED_RESCALE, HikariKit::Numtext::ErrorCodes::LOOK_FIXED_RESCALE_T],
+    format_fixed => [HikariKit::Numtext::ErrorCodes::LOOK_FORMAT_FIXED, HikariKit::Numtext::ErrorCodes::LOOK_FORMAT_FIXED_T],
+    format_from_unit => [HikariKit::Numtext::ErrorCodes::LOOK_FORMAT_FROM_UNIT, HikariKit::Numtext::ErrorCodes::LOOK_FORMAT_FROM_UNIT_T],
+    format_man_oku => [HikariKit::Numtext::ErrorCodes::LOOK_FORMAT_MAN_OKU, HikariKit::Numtext::ErrorCodes::LOOK_FORMAT_MAN_OKU_T],
+    format_negative => [HikariKit::Numtext::ErrorCodes::LOOK_FORMAT_NEGATIVE, HikariKit::Numtext::ErrorCodes::LOOK_FORMAT_NEGATIVE_T],
+    format_to_unit => [HikariKit::Numtext::ErrorCodes::LOOK_FORMAT_TO_UNIT, HikariKit::Numtext::ErrorCodes::LOOK_FORMAT_TO_UNIT_T],
+    kanji_parse => [HikariKit::Numtext::ErrorCodes::LOOK_KANJI_PARSE, HikariKit::Numtext::ErrorCodes::LOOK_KANJI_PARSE_T],
+    kanji_to_positional => [HikariKit::Numtext::ErrorCodes::LOOK_KANJI_TO_POSITIONAL, HikariKit::Numtext::ErrorCodes::LOOK_KANJI_TO_POSITIONAL_T],
+    parse_amount => [HikariKit::Numtext::ErrorCodes::LOOK_PARSE_AMOUNT, HikariKit::Numtext::ErrorCodes::LOOK_PARSE_AMOUNT_T],
+    parse_fixed => [HikariKit::Numtext::ErrorCodes::LOOK_PARSE_FIXED, HikariKit::Numtext::ErrorCodes::LOOK_PARSE_FIXED_T],
+);
 
 1;

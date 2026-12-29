@@ -99,6 +99,9 @@ module HikariKit
           xs, _ = Sc.parse_dlist(values)
           o, t = RankLib._need01(order), RankLib._need_ties(ties)
           return RankLib._ranks(xs, o, t)[0]
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RANK_RANK, [values, order, ties])
+          raise
         end
 
         def self.rank_table(table, order, ties)
@@ -107,6 +110,9 @@ module HikariKit
           xs, _ = RankLib._col_dec(rows, 1)
           rk, idx = RankLib._ranks(xs, o, t)
           return idx.map { |i| [rows[i][0], rows[i][1], rk[i]] }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RANK_RANK_TABLE, [table, order, ties])
+          raise
         end
 
         def self.top_n(table, n, order, with_ties)
@@ -130,6 +136,9 @@ module HikariKit
             end
           end
           return Bz::Py.slice(idx, nil, cut).map { |i| [rk[i], rows[i][0], rows[i][1]] }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RANK_TOP_N, [table, n, order, with_ties])
+          raise
         end
 
         def self.percent_rank(values, value, digits, mode)
@@ -145,6 +154,9 @@ module HikariKit
           end
           less = xs2.select { |x| x < v2 }.map { |x| 1 }.sum
           return Sc.fmt_dec(Sc.scaled_div(less * 100, n - 1, 0, d, m), d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RANK_PERCENT_RANK, [values, value, digits, mode])
+          raise
         end
 
         def self.deviation_score(values, digits, mode)
@@ -167,6 +179,9 @@ module HikariKit
             out << Sc.fmt_ans(base + ((dev < 0) ? -v : v), d)
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RANK_DEVIATION_SCORE, [values, digits, mode])
+          raise
         end
       end
 
@@ -231,6 +246,9 @@ module HikariKit
             out << [rk.to_s, rows[i][0], Sc.fmt_dec(xs[i], s_u), Sc.fmt_dec(share, d), Sc.fmt_dec(cs, d), cls]
           end
           return out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_ABC_CLASSIFY, [table, spec])
+          raise
         end
 
         def self.summary(result, digits, mode)
@@ -254,6 +272,9 @@ module HikariKit
             return nil
           end
           return 'ABC'.chars.map { |c| [c, cnt[c].to_s, Sc.fmt_ans(amt[c], s_u), Sc.fmt_dec(Sc.scaled_div(amt[c] * 100, total, 0, d, m), d)] }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_ABC_SUMMARY, [result, digits, mode])
+          raise
         end
 
         def self.pareto_count(values, pct)
@@ -278,6 +299,9 @@ module HikariKit
             end
           end
           return xs.length  # nocov: p_ が 10000 以下なら累計が合計に届いた時点で上の return に入る
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_ABC_PARETO_COUNT, [values, pct])
+          raise
         end
       end
     end

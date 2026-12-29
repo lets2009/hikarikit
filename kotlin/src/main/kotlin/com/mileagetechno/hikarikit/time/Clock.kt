@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.time
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 
@@ -34,6 +35,14 @@ object Clock {
      */
     @JvmStatic
     fun parse(text: String): String {
+        try {
+            return parseImpl(text)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_PARSE, arrayOf<Any?>(text))
+        }
+    }
+
+    private fun parseImpl(text: String): String {
         var s = TimeText.readText(text)
         var ampm = -1
         if (s.startsWith("午前")) {
@@ -86,6 +95,14 @@ object Clock {
     /** 時刻を指定の書き方にする。style: 0 HH:MM・1 H:MM・2 H時M分・3 H時（0 分は省く・30 分は半）・4 午前午後（24 時未満だけ）。 */
     @JvmStatic
     fun format(time: String, style: Int): String {
+        try {
+            return formatImpl(time, style)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_FORMAT, arrayOf<Any?>(time, style))
+        }
+    }
+
+    private fun formatImpl(time: String, style: Int): String {
         if (style < 0 || style > 4) throw HikariKitError.invalidMsg("書き方の番号が不正です", ComErrorCodes.BAD_ENUM)
         val t = clockMinutes(time)
         val h = t / 60
@@ -104,11 +121,25 @@ object Clock {
 
     /** 時刻を 0:00 からの分にする（00:00〜47:59）。 */
     @JvmStatic
-    fun toMinutes(time: String): Int = clockMinutes(time)
+    fun toMinutes(time: String): Int = try {
+        toMinutesImpl(time)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_TO_MINUTES, arrayOf<Any?>(time))
+    }
+
+    private fun toMinutesImpl(time: String): Int = clockMinutes(time)
 
     /** 0:00 からの分（0〜2879）を時刻にする。外は RANGE。 */
     @JvmStatic
     fun fromMinutes(minutes: Long): String {
+        try {
+            return fromMinutesImpl(minutes)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_FROM_MINUTES, arrayOf<Any?>(minutes))
+        }
+    }
+
+    private fun fromMinutesImpl(minutes: Long): String {
         if (minutes < 0 || minutes > CLOCK_MAX) throw HikariKitError.range("分は 0〜2879 です", TimeErrorCodes.CLOCK_RESULT_OUT_OF_RANGE)
         return formatClock(minutes.toInt())
     }
@@ -116,6 +147,14 @@ object Clock {
     /** 2 つの時刻の間の分。overnight が false で終了が前なら INVALID、true なら翌日とみなす。 */
     @JvmStatic
     fun diffMinutes(fromTime: String, toTime: String, overnight: Boolean): Int {
+        try {
+            return diffMinutesImpl(fromTime, toTime, overnight)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_DIFF_MINUTES, arrayOf<Any?>(fromTime, toTime, overnight))
+        }
+    }
+
+    private fun diffMinutesImpl(fromTime: String, toTime: String, overnight: Boolean): Int {
         val x = clockMinutes(fromTime)
         val y = clockMinutes(toTime)
         if (y < x) {
@@ -128,6 +167,14 @@ object Clock {
     /** 時刻に分（負も可）を足す。結果が 00:00〜47:59 の外、または分の絶対値が 10,000,000 を超えたら RANGE。 */
     @JvmStatic
     fun addMinutes(time: String, minutes: Long): String {
+        try {
+            return addMinutesImpl(time, minutes)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_ADD_MINUTES, arrayOf<Any?>(time, minutes))
+        }
+    }
+
+    private fun addMinutesImpl(time: String, minutes: Long): String {
         val t = clockMinutes(time)
         if (minutes > ADD_LIMIT || minutes < -ADD_LIMIT) throw HikariKitError.range("分が大きすぎます", TimeErrorCodes.ADD_MINUTES_TOO_LARGE)
         val r = t + minutes
@@ -138,6 +185,14 @@ object Clock {
     /** 2 つの時間帯の重なる分。開始が終了より後なら INVALID。 */
     @JvmStatic
     fun overlapMinutes(aFrom: String, aTo: String, bFrom: String, bTo: String): Int {
+        try {
+            return overlapMinutesImpl(aFrom, aTo, bFrom, bTo)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TimeErrorCodes.LOOK_CLOCK_OVERLAP_MINUTES, arrayOf<Any?>(aFrom, aTo, bFrom, bTo))
+        }
+    }
+
+    private fun overlapMinutesImpl(aFrom: String, aTo: String, bFrom: String, bTo: String): Int {
         val x1 = clockMinutes(aFrom)
         val x2 = clockMinutes(aTo)
         val y1 = clockMinutes(bFrom)

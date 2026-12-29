@@ -216,91 +216,99 @@ var
   end;
 
 begin
-  NeedRows(Length(Table));
-  Sp := ParseSpec(Spec, KNOWN, []);
-  Keys := Cols(SpecStr(Sp, 'keys', ''), 'keys');
-  Sums := Cols(SpecStr(Sp, 'sum', ''), 'sum');
-  Grand := SpecIntDef(Sp, 'grand', 0, 1, 1);
-  Single := SpecIntDef(Sp, 'single', 0, 1, 1);
-  Detail := SpecIntDef(Sp, 'detail', 0, 1, 1);
-  HasLabel := SpecHas(Sp, 'labelcol');
-  LabelCol := 0;
-  if HasLabel then
-  begin
-    Lcs := Cols(SpecGet(Sp, 'labelcol'), 'labelcol');
-    if Length(Lcs) <> 1 then
-      RaiseInvalidAt('labelcol', 'labelcol は列 1 つです', REPORT_E_BAD_LABEL_COLUMN);
-    LabelCol := Lcs[0];
-  end;
-  if Length(Keys) > KEY_MAX then
-    RaiseInvalidAt('keys', 'キーは 8 つまでです', REPORT_E_TOO_MANY_KEYS);
-  for I := 0 to High(Sums) do
-    if InArr(Keys, Sums[I]) then
-      RaiseInvalidAt('sum', 'キーの列は合計できません', REPORT_E_SUM_KEY_OVERLAP);
-  if HasLabel and (InArr(Keys, LabelCol) or InArr(Sums, LabelCol)) then
-    RaiseInvalidAt('labelcol', '見出しの列がキー・合計の列と重なっています', REPORT_E_BAD_LABEL_COLUMN);
-  NKeys := Length(Keys);
-  SetLength(Labels, NKeys + 1);
-  for J := 1 to NKeys do
-    Labels[J] := SpecStr(Sp, 's' + IntStr(J), '小計');
-  GLabel := SpecStr(Sp, 'g', '合計');
-  for J := 0 to High(Sp.Names) do
-    if (Length(Sp.Names[J]) >= 2) and (Sp.Names[J][1] = 's') and Digs(Copy(Sp.Names[J], 2, Length(Sp.Names[J]))) then
-      if StrToInt(string(Copy(Sp.Names[J], 2, Length(Sp.Names[J])))) > NKeys then
-        RaiseInvalidAt(Sp.Names[J], 'キーの数より大きい段の見出しです', REPORT_E_BAD_LEVEL_LABEL);
-  W := Rect(Table);
-  for I := 0 to High(Keys) do
-    if Keys[I] > W then
+  try
+    NeedRows(Length(Table));
+    Sp := ParseSpec(Spec, KNOWN, []);
+    Keys := Cols(SpecStr(Sp, 'keys', ''), 'keys');
+    Sums := Cols(SpecStr(Sp, 'sum', ''), 'sum');
+    Grand := SpecIntDef(Sp, 'grand', 0, 1, 1);
+    Single := SpecIntDef(Sp, 'single', 0, 1, 1);
+    Detail := SpecIntDef(Sp, 'detail', 0, 1, 1);
+    HasLabel := SpecHas(Sp, 'labelcol');
+    LabelCol := 0;
+    if HasLabel then
+    begin
+      Lcs := Cols(SpecGet(Sp, 'labelcol'), 'labelcol');
+      if Length(Lcs) <> 1 then
+        RaiseInvalidAt('labelcol', 'labelcol は列 1 つです', REPORT_E_BAD_LABEL_COLUMN);
+      LabelCol := Lcs[0];
+    end;
+    if Length(Keys) > KEY_MAX then
+      RaiseInvalidAt('keys', 'キーは 8 つまでです', REPORT_E_TOO_MANY_KEYS);
+    for I := 0 to High(Sums) do
+      if InArr(Keys, Sums[I]) then
+        RaiseInvalidAt('sum', 'キーの列は合計できません', REPORT_E_SUM_KEY_OVERLAP);
+    if HasLabel and (InArr(Keys, LabelCol) or InArr(Sums, LabelCol)) then
+      RaiseInvalidAt('labelcol', '見出しの列がキー・合計の列と重なっています', REPORT_E_BAD_LABEL_COLUMN);
+    NKeys := Length(Keys);
+    SetLength(Labels, NKeys + 1);
+    for J := 1 to NKeys do
+      Labels[J] := SpecStr(Sp, 's' + IntStr(J), '小計');
+    GLabel := SpecStr(Sp, 'g', '合計');
+    for J := 0 to High(Sp.Names) do
+      if (Length(Sp.Names[J]) >= 2) and (Sp.Names[J][1] = 's') and Digs(Copy(Sp.Names[J], 2, Length(Sp.Names[J]))) then
+        if StrToInt(string(Copy(Sp.Names[J], 2, Length(Sp.Names[J])))) > NKeys then
+          RaiseInvalidAt(Sp.Names[J], 'キーの数より大きい段の見出しです', REPORT_E_BAD_LEVEL_LABEL);
+    W := Rect(Table);
+    for I := 0 to High(Keys) do
+      if Keys[I] > W then
+        RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
+    for I := 0 to High(Sums) do
+      if Sums[I] > W then
+        RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
+    if HasLabel and (LabelCol > W) then
       RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
-  for I := 0 to High(Sums) do
-    if Sums[I] > W then
-      RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
-  if HasLabel and (LabelCol > W) then
-    RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
-  Result := nil;
-  if Length(Table) = 0 then
-    Exit;
-  SetLength(Sc, Length(Sums));
-  SetLength(Xs, Length(Sums));
-  for C := 0 to High(Sums) do
-    SumCol(Table, Sums[C], Xs[C], Sc[C]);
-  Lv := Levels(Table, Keys);
-  N := Length(Table);
-  SetLength(Acc, NKeys + 1);
-  SetLength(Cnt, NKeys + 1);
-  for K := 0 to NKeys do
-  begin
-    SetLength(Acc[K], Length(Sums));
+    Result := nil;
+    if Length(Table) = 0 then
+      Exit;
+    SetLength(Sc, Length(Sums));
+    SetLength(Xs, Length(Sums));
     for C := 0 to High(Sums) do
-      Acc[K][C] := BigOf(0);
-    Cnt[K] := 0;
-  end;
-  Buf.N := 0;
-  Buf.A := nil;
-  for I := 0 to N - 1 do
-  begin
-    if (I > 0) and (Lv[I] > 0) then
-      Close(Lv[I], I - 1);
-    if Detail = 1 then
+      SumCol(Table, Sums[C], Xs[C], Sc[C]);
+    Lv := Levels(Table, Keys);
+    N := Length(Table);
+    SetLength(Acc, NKeys + 1);
+    SetLength(Cnt, NKeys + 1);
+    for K := 0 to NKeys do
     begin
-      SetLength(Row, Length(Table[I]) + 1);
-      Row[0] := 'D';
-      for J := 0 to High(Table[I]) do
-        Row[J + 1] := Table[I][J];
-      RowAdd(Buf, Row);
-      Row := nil;
-    end;
-    for Lev := 0 to NKeys do
-    begin
+      SetLength(Acc[K], Length(Sums));
       for C := 0 to High(Sums) do
-        Acc[Lev][C] := Acc[Lev][C] + BigOf(Xs[C][I]);
-      Inc(Cnt[Lev]);
+        Acc[K][C] := BigOf(0);
+      Cnt[K] := 0;
+    end;
+    Buf.N := 0;
+    Buf.A := nil;
+    for I := 0 to N - 1 do
+    begin
+      if (I > 0) and (Lv[I] > 0) then
+        Close(Lv[I], I - 1);
+      if Detail = 1 then
+      begin
+        SetLength(Row, Length(Table[I]) + 1);
+        Row[0] := 'D';
+        for J := 0 to High(Table[I]) do
+          Row[J + 1] := Table[I][J];
+        RowAdd(Buf, Row);
+        Row := nil;
+      end;
+      for Lev := 0 to NKeys do
+      begin
+        for C := 0 to High(Sums) do
+          Acc[Lev][C] := Acc[Lev][C] + BigOf(Xs[C][I]);
+        Inc(Cnt[Lev]);
+      end;
+    end;
+    Close(1, N - 1);
+    if Grand = 1 then
+      RowAdd(Buf, TotalRow(0, N - 1));
+    Result := RowDone(Buf);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BREAK_INSERT_TOTALS, [LkCount(Length(Table)), Spec]);
+      raise;
     end;
   end;
-  Close(1, N - 1);
-  if Grand = 1 then
-    RowAdd(Buf, TotalRow(0, N - 1));
-  Result := RowDone(Buf);
 end;
 
 class function TBreak.BreakLevels(const Table: TBizTable; const Keys: UnicodeString): TI64Array;
@@ -308,15 +316,23 @@ var
   Ks: TIntArray;
   W, I: Integer;
 begin
-  NeedRows(Length(Table));
-  Ks := Cols(Keys, 'keys');
-  if Length(Ks) > KEY_MAX then
-    RaiseInvalidAt('keys', 'キーは 8 つまでです', REPORT_E_TOO_MANY_KEYS);
-  W := Rect(Table);
-  for I := 0 to High(Ks) do
-    if Ks[I] > W then
-      RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
-  Result := ToI64(Levels(Table, Ks));
+  try
+    NeedRows(Length(Table));
+    Ks := Cols(Keys, 'keys');
+    if Length(Ks) > KEY_MAX then
+      RaiseInvalidAt('keys', 'キーは 8 つまでです', REPORT_E_TOO_MANY_KEYS);
+    W := Rect(Table);
+    for I := 0 to High(Ks) do
+      if Ks[I] > W then
+        RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
+    Result := ToI64(Levels(Table, Ks));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BREAK_BREAK_LEVELS, [LkCount(Length(Table)), Keys]);
+      raise;
+    end;
+  end;
 end;
 
 class function TBreak.RunningTotal(const Table: TBizTable; const Spec: UnicodeString): TUniStringArray;
@@ -328,35 +344,43 @@ var
   Lv: TIntArray;
   T: TBig;
 begin
-  NeedRows(Length(Table));
-  Sp := ParseSpec(Spec, ['keys', 'sum'], []);
-  Keys := Cols(SpecStr(Sp, 'keys', ''), 'keys');
-  Sc := Cols(SpecStr(Sp, 'sum', ''), 'sum');
-  if Length(Sc) <> 1 then
-    RaiseInvalidAt('sum', 'sum は列 1 つです', REPORT_E_BAD_SUM_COUNT);
-  if Length(Keys) > KEY_MAX then
-    RaiseInvalidAt('keys', 'キーは 8 つまでです', REPORT_E_TOO_MANY_KEYS);
-  W := Rect(Table);
-  for I := 0 to High(Keys) do
-    if Keys[I] > W then
+  try
+    NeedRows(Length(Table));
+    Sp := ParseSpec(Spec, ['keys', 'sum'], []);
+    Keys := Cols(SpecStr(Sp, 'keys', ''), 'keys');
+    Sc := Cols(SpecStr(Sp, 'sum', ''), 'sum');
+    if Length(Sc) <> 1 then
+      RaiseInvalidAt('sum', 'sum は列 1 つです', REPORT_E_BAD_SUM_COUNT);
+    if Length(Keys) > KEY_MAX then
+      RaiseInvalidAt('keys', 'キーは 8 つまでです', REPORT_E_TOO_MANY_KEYS);
+    W := Rect(Table);
+    for I := 0 to High(Keys) do
+      if Keys[I] > W then
+        RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
+    if Sc[0] > W then
       RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
-  if Sc[0] > W then
-    RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
-  Result := nil;
-  if Length(Table) = 0 then
-  begin
-    Exit;
-  end;
-  SumCol(Table, Sc[0], Xs, S);
-  Lv := Levels(Table, Keys);
-  SetLength(Result, Length(Xs));
-  T := BigOf(0);
-  for I := 0 to High(Xs) do
-  begin
-    if Lv[I] > 0 then
-      T := BigOf(0);
-    T := T + BigOf(Xs[I]);
-    Result[I] := FmtAnsBig(T, S);
+    Result := nil;
+    if Length(Table) = 0 then
+    begin
+      Exit;
+    end;
+    SumCol(Table, Sc[0], Xs, S);
+    Lv := Levels(Table, Keys);
+    SetLength(Result, Length(Xs));
+    T := BigOf(0);
+    for I := 0 to High(Xs) do
+    begin
+      if Lv[I] > 0 then
+        T := BigOf(0);
+      T := T + BigOf(Xs[I]);
+      Result[I] := FmtAnsBig(T, S);
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BREAK_RUNNING_TOTAL, [LkCount(Length(Table)), Spec]);
+      raise;
+    end;
   end;
 end;
 
@@ -453,15 +477,23 @@ var
   St: TIntArray;
   I: Integer;
 begin
-  NeedList(Length(Kinds));
-  NeedKinds(Kinds);
-  Pp := PerPageOf(PerPage);
-  Sp := ParseSpec(Spec, ['head', 'keep', 'newpage'], []);
-  St := PageStarts(Kinds, Pp, Sp);
-  Result := nil;
-  SetLength(Result, Length(St));
-  for I := 0 to High(St) do
-    Result[I] := St[I] + 1;
+  try
+    NeedList(Length(Kinds));
+    NeedKinds(Kinds);
+    Pp := PerPageOf(PerPage);
+    Sp := ParseSpec(Spec, ['head', 'keep', 'newpage'], []);
+    St := PageStarts(Kinds, Pp, Sp);
+    Result := nil;
+    SetLength(Result, Length(St));
+    for I := 0 to High(St) do
+      Result[I] := St[I] + 1;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PAGE_BREAKS, [LkCount(Length(Kinds)), PerPage, Spec]);
+      raise;
+    end;
+  end;
 end;
 
 class function TPage.Numbers(const Kinds: TUniStringArray; PerPage: Int64; const Spec: UnicodeString): TI64Array;
@@ -470,23 +502,31 @@ var
   Sp: TSpec;
   St: TIntArray;
 begin
-  NeedList(Length(Kinds));
-  NeedKinds(Kinds);
-  Pp := PerPageOf(PerPage);
-  Sp := ParseSpec(Spec, ['head', 'keep', 'newpage'], []);
-  St := PageStarts(Kinds, Pp, Sp);
-  Result := nil;
-  SetLength(Result, Length(Kinds));
-  Pg := 0;
-  Nxt := 0;
-  for I := 0 to High(Kinds) do
-  begin
-    while (Nxt < Length(St)) and (St[Nxt] <= I) do
+  try
+    NeedList(Length(Kinds));
+    NeedKinds(Kinds);
+    Pp := PerPageOf(PerPage);
+    Sp := ParseSpec(Spec, ['head', 'keep', 'newpage'], []);
+    St := PageStarts(Kinds, Pp, Sp);
+    Result := nil;
+    SetLength(Result, Length(Kinds));
+    Pg := 0;
+    Nxt := 0;
+    for I := 0 to High(Kinds) do
     begin
-      Inc(Pg);
-      Inc(Nxt);
+      while (Nxt < Length(St)) and (St[Nxt] <= I) do
+      begin
+        Inc(Pg);
+        Inc(Nxt);
+      end;
+      Result[I] := Pg;
     end;
-    Result[I] := Pg;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PAGE_NUMBERS, [LkCount(Length(Kinds)), PerPage, Spec]);
+      raise;
+    end;
   end;
 end;
 
@@ -500,50 +540,58 @@ var
   Cin, Cout: TBig;
   NPage: Int64;
 begin
-  NeedList(Length(Amounts));
-  NeedList(Length(Pages));
-  if Length(Amounts) <> Length(Pages) then
-    RaiseInvalid('件数が違います', REPORT_E_COUNT_MISMATCH);
-  Result := nil;
-  if Length(Pages) = 0 then
-    Exit;
-  if Pages[0] <> 1 then
-    RaiseInvalid('ページ番号は 1 から 0 か 1 ずつ増えます', REPORT_E_BAD_PAGE_NUMBERS);
-  for I := 1 to High(Pages) do
-    if (Pages[I] - Pages[I - 1] <> 0) and (Pages[I] - Pages[I - 1] <> 1) then
+  try
+    NeedList(Length(Amounts));
+    NeedList(Length(Pages));
+    if Length(Amounts) <> Length(Pages) then
+      RaiseInvalid('件数が違います', REPORT_E_COUNT_MISMATCH);
+    Result := nil;
+    if Length(Pages) = 0 then
+      Exit;
+    if Pages[0] <> 1 then
       RaiseInvalid('ページ番号は 1 から 0 か 1 ずつ増えます', REPORT_E_BAD_PAGE_NUMBERS);
-  SetLength(Ps, Length(Amounts));
-  SetLength(Has, Length(Amounts));
-  S := 0;
-  for I := 0 to High(Amounts) do
-  begin
-    Has[I] := Amounts[I] <> '';
-    if Has[I] then
+    for I := 1 to High(Pages) do
+      if (Pages[I] - Pages[I - 1] <> 0) and (Pages[I] - Pages[I - 1] <> 1) then
+        RaiseInvalid('ページ番号は 1 から 0 か 1 ずつ増えます', REPORT_E_BAD_PAGE_NUMBERS);
+    SetLength(Ps, Length(Amounts));
+    SetLength(Has, Length(Amounts));
+    S := 0;
+    for I := 0 to High(Amounts) do
     begin
-      Ps[I] := ParseDec(Amounts[I]);
-      if Ps[I].Sc > S then
-        S := Ps[I].Sc;
+      Has[I] := Amounts[I] <> '';
+      if Has[I] then
+      begin
+        Ps[I] := ParseDec(Amounts[I]);
+        if Ps[I].Sc > S then
+          S := Ps[I].Sc;
+      end;
     end;
-  end;
-  SetLength(Xs, Length(Amounts));
-  for I := 0 to High(Amounts) do
-    if Has[I] then
-      Xs[I] := Rescale(Ps[I].M, Ps[I].Sc, S)
-    else
-      Xs[I] := 0;
-  NPage := Pages[High(Pages)];
-  SetLength(Tot, Integer(NPage) + 1);
-  for J := 0 to Integer(NPage) do
-    Tot[J] := BigOf(0);
-  for I := 0 to High(Pages) do
-    Tot[Integer(Pages[I])] := Tot[Integer(Pages[I])] + BigOf(Xs[I]);
-  SetLength(Result, Integer(NPage));
-  Cin := BigOf(0);
-  for J := 1 to Integer(NPage) do
-  begin
-    Cout := Cin + Tot[J];
-    Result[J - 1] := Cells([IntStr(J), FmtAnsBig(Cin, S), FmtAnsBig(Tot[J], S), FmtAnsBig(Cout, S)]);
-    Cin := Cout;
+    SetLength(Xs, Length(Amounts));
+    for I := 0 to High(Amounts) do
+      if Has[I] then
+        Xs[I] := Rescale(Ps[I].M, Ps[I].Sc, S)
+      else
+        Xs[I] := 0;
+    NPage := Pages[High(Pages)];
+    SetLength(Tot, Integer(NPage) + 1);
+    for J := 0 to Integer(NPage) do
+      Tot[J] := BigOf(0);
+    for I := 0 to High(Pages) do
+      Tot[Integer(Pages[I])] := Tot[Integer(Pages[I])] + BigOf(Xs[I]);
+    SetLength(Result, Integer(NPage));
+    Cin := BigOf(0);
+    for J := 1 to Integer(NPage) do
+    begin
+      Cout := Cin + Tot[J];
+      Result[J - 1] := Cells([IntStr(J), FmtAnsBig(Cin, S), FmtAnsBig(Tot[J], S), FmtAnsBig(Cout, S)]);
+      Cin := Cout;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PAGE_CARRY, [LkCount(Length(Amounts)), LkCount(Length(Pages))]);
+      raise;
+    end;
   end;
 end;
 
@@ -586,43 +634,59 @@ var
   W, I, J, Cc: Integer;
   Same, Eq: Boolean;
 begin
-  NeedRows(Length(Table));
-  Sp := ParseSpec(Spec, ['cols', 'mode', 'starts'], []);
-  C := Cols(SpecStr(Sp, 'cols', ''), 'cols');
-  Mode := SpecIntDef(Sp, 'mode', 0, 1, 0);
-  St := Cols(SpecStr(Sp, 'starts', ''), 'starts');
-  W := Rect(Table);
-  for I := 0 to High(C) do
-    if C[I] > W then
-      RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
-  Result := nil;
-  SetLength(Result, Length(Table));
-  for I := 0 to High(Table) do
-  begin
-    Result[I] := Copy(Table[I], 0, Length(Table[I]));
-    if (I > 0) and not InArr(St, I + 1) then
+  try
+    NeedRows(Length(Table));
+    Sp := ParseSpec(Spec, ['cols', 'mode', 'starts'], []);
+    C := Cols(SpecStr(Sp, 'cols', ''), 'cols');
+    Mode := SpecIntDef(Sp, 'mode', 0, 1, 0);
+    St := Cols(SpecStr(Sp, 'starts', ''), 'starts');
+    W := Rect(Table);
+    for I := 0 to High(C) do
+      if C[I] > W then
+        RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
+    Result := nil;
+    SetLength(Result, Length(Table));
+    for I := 0 to High(Table) do
     begin
-      Same := True;
-      for J := 0 to High(C) do
+      Result[I] := Copy(Table[I], 0, Length(Table[I]));
+      if (I > 0) and not InArr(St, I + 1) then
       begin
-        Cc := C[J] - 1;
-        Eq := Table[I][Cc] = Table[I - 1][Cc];
-        if Mode = 0 then
+        Same := True;
+        for J := 0 to High(C) do
         begin
-          Same := Same and Eq;
-          if Same then
+          Cc := C[J] - 1;
+          Eq := Table[I][Cc] = Table[I - 1][Cc];
+          if Mode = 0 then
+          begin
+            Same := Same and Eq;
+            if Same then
+              Result[I][Cc] := '';
+          end
+          else if Eq then
             Result[I][Cc] := '';
-        end
-        else if Eq then
-          Result[I][Cc] := '';
+        end;
       end;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_FORMAT_BLANK_REPEATS, [LkCount(Length(Table)), Spec]);
+      raise;
     end;
   end;
 end;
 
 class function TFormat.DisplayWidth(const Text: UnicodeString): Int64;
 begin
-  Result := WidthOf(Text);
+  try
+    Result := WidthOf(Text);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_FORMAT_DISPLAY_WIDTH, [Text]);
+      raise;
+    end;
+  end;
 end;
 
 function Spaces(N: Integer; const Ch: UnicodeString): UnicodeString;
@@ -639,38 +703,46 @@ var
   W, Al, Ov, Tw, Acc, Cw, I, L, Cp, Extra, Left: Integer;
   Txt: UnicodeString;
 begin
-  W := Integer(NeedRangeI(Width, 0, 1000, REPORT_E_BAD_WIDTH));
-  Al := Integer(NeedRangeI(Align, 0, 2));
-  Ov := Integer(NeedRangeI(Overflow, 0, 1));
-  Txt := Text;
-  Tw := WidthOf(Txt);
-  if Tw > W then
-  begin
-    if Ov = 0 then
-      RaiseRange('幅に入りません', REPORT_E_TEXT_TOO_WIDE);
-    Acc := 0;
-    I := 1;
-    while I <= Length(Text) do
+  try
+    W := Integer(NeedRangeI(Width, 0, 1000, REPORT_E_BAD_WIDTH));
+    Al := Integer(NeedRangeI(Align, 0, 2));
+    Ov := Integer(NeedRangeI(Overflow, 0, 1));
+    Txt := Text;
+    Tw := WidthOf(Txt);
+    if Tw > W then
     begin
-      Cp := CodePointAt(Text, I, L);
-      Cw := CpWidth(Cp);
-      if Acc + Cw > W then
-        Break;
-      Inc(Acc, Cw);
-      Inc(I, L);
+      if Ov = 0 then
+        RaiseRange('幅に入りません', REPORT_E_TEXT_TOO_WIDE);
+      Acc := 0;
+      I := 1;
+      while I <= Length(Text) do
+      begin
+        Cp := CodePointAt(Text, I, L);
+        Cw := CpWidth(Cp);
+        if Acc + Cw > W then
+          Break;
+        Inc(Acc, Cw);
+        Inc(I, L);
+      end;
+      Txt := Copy(Text, 1, I - 1);
+      Tw := Acc;
     end;
-    Txt := Copy(Text, 1, I - 1);
-    Tw := Acc;
-  end;
-  Extra := W - Tw;
-  if Al = 0 then
-    Result := Txt + Spaces(Extra, ' ')
-  else if Al = 1 then
-    Result := Spaces(Extra, ' ') + Txt
-  else
-  begin
-    Left := Extra div 2;
-    Result := Spaces(Left, ' ') + Txt + Spaces(Extra - Left, ' ');
+    Extra := W - Tw;
+    if Al = 0 then
+      Result := Txt + Spaces(Extra, ' ')
+    else if Al = 1 then
+      Result := Spaces(Extra, ' ') + Txt
+    else
+    begin
+      Left := Extra div 2;
+      Result := Spaces(Left, ' ') + Txt + Spaces(Extra - Left, ' ');
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_FORMAT_FIT, [Text, Width, Align, Overflow]);
+      raise;
+    end;
   end;
 end;
 
@@ -684,84 +756,92 @@ var
   Body, Ip, Fp, S, Res, Pad: UnicodeString;
   A: Int64;
 begin
-  V := ParseDec(Value);
-  W := Integer(NeedRangeI(Width, 0, 1000, REPORT_E_BAD_WIDTH));
-  Ns := Integer(NeedRangeI(NegStyle, 0, 4));
-  Neg := V.M < 0;
-  A := V.M;
-  if A < 0 then
-    A := -A;
-  Body := FmtDec(A, V.Sc);
-  P := IndexOfChar(Body, '.');
-  if P > 0 then
-  begin
-    Ip := Copy(Body, 1, P - 1);
-    Fp := Copy(Body, P + 1, Length(Body));
-  end
-  else
-  begin
-    Ip := Body;
-    Fp := '';
-  end;
-  if Comma then
-  begin
-    Res := '';
-    while Length(Ip) > 3 do
+  try
+    V := ParseDec(Value);
+    W := Integer(NeedRangeI(Width, 0, 1000, REPORT_E_BAD_WIDTH));
+    Ns := Integer(NeedRangeI(NegStyle, 0, 4));
+    Neg := V.M < 0;
+    A := V.M;
+    if A < 0 then
+      A := -A;
+    Body := FmtDec(A, V.Sc);
+    P := IndexOfChar(Body, '.');
+    if P > 0 then
     begin
-      Res := ',' + Copy(Ip, Length(Ip) - 2, 3) + Res;
-      Ip := Copy(Ip, 1, Length(Ip) - 3);
-    end;
-    Ip := Ip + Res;
-  end;
-  S := Ip;
-  if Fp <> '' then
-    S := S + '.' + Fp;
-  if Fullwidth then
-  begin
-    Res := '';
-    for I := 1 to Length(S) do
-      if S[I] = ',' then
-        Res := Res + '，'
-      else if S[I] = '.' then
-        Res := Res + '．'
-      else
-        Res := Res + FW_DIGIT[Ord(S[I]) - Ord('0') + 1];
-    S := Res;
-  end;
-  if Neg then
-  begin
-    case Ns of
-      0: if Fullwidth then S := '－' + S else S := '-' + S;
-      1: S := '▲' + S;
-      2: S := '△' + S;
-      3: if Fullwidth then S := '（' + S + '）' else S := '(' + S + ')';
-    else
-      if Fullwidth then S := S + '－' else S := S + '-';
-    end;
-  end;
-  Tw := WidthOf(S);
-  if (Tw > W) and (W > 0) then
-    RaiseRange('幅に入りません', REPORT_E_TEXT_TOO_WIDE);
-  if Fullwidth then
-    Pad := '　'
-  else
-    Pad := ' ';
-  if W > 0 then
-  begin
-    if Fullwidth then
-    begin
-      K := (W - Tw) div 2;
-      S := Spaces(K, Pad) + S;
-      if (W - Tw) mod 2 <> 0 then
-        S := ' ' + S;
+      Ip := Copy(Body, 1, P - 1);
+      Fp := Copy(Body, P + 1, Length(Body));
     end
     else
     begin
-      K := W - Tw;
-      S := Spaces(K, Pad) + S;
+      Ip := Body;
+      Fp := '';
+    end;
+    if Comma then
+    begin
+      Res := '';
+      while Length(Ip) > 3 do
+      begin
+        Res := ',' + Copy(Ip, Length(Ip) - 2, 3) + Res;
+        Ip := Copy(Ip, 1, Length(Ip) - 3);
+      end;
+      Ip := Ip + Res;
+    end;
+    S := Ip;
+    if Fp <> '' then
+      S := S + '.' + Fp;
+    if Fullwidth then
+    begin
+      Res := '';
+      for I := 1 to Length(S) do
+        if S[I] = ',' then
+          Res := Res + '，'
+        else if S[I] = '.' then
+          Res := Res + '．'
+        else
+          Res := Res + FW_DIGIT[Ord(S[I]) - Ord('0') + 1];
+      S := Res;
+    end;
+    if Neg then
+    begin
+      case Ns of
+        0: if Fullwidth then S := '－' + S else S := '-' + S;
+        1: S := '▲' + S;
+        2: S := '△' + S;
+        3: if Fullwidth then S := '（' + S + '）' else S := '(' + S + ')';
+      else
+        if Fullwidth then S := S + '－' else S := S + '-';
+      end;
+    end;
+    Tw := WidthOf(S);
+    if (Tw > W) and (W > 0) then
+      RaiseRange('幅に入りません', REPORT_E_TEXT_TOO_WIDE);
+    if Fullwidth then
+      Pad := '　'
+    else
+      Pad := ' ';
+    if W > 0 then
+    begin
+      if Fullwidth then
+      begin
+        K := (W - Tw) div 2;
+        S := Spaces(K, Pad) + S;
+        if (W - Tw) mod 2 <> 0 then
+          S := ' ' + S;
+      end
+      else
+      begin
+        K := W - Tw;
+        S := Spaces(K, Pad) + S;
+      end;
+    end;
+    Result := S;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_FORMAT_AMOUNT, [Value, Width, NegStyle, Comma, Fullwidth]);
+      raise;
     end;
   end;
-  Result := S;
 end;
 
 end.

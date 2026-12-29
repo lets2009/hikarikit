@@ -11,5 +11,12 @@ namespace MileageTechno.HikariKit.DatesText
 
         /// <summary>表示形式の引用符が閉じていません</summary>
         public const string UnclosedQuote = "HK-DTEXT-0003";
+
+        // エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        internal const string LookTextParseDate = "text|HK-COM-0002=0 HK-DTEXT-0001=0";
+        internal const string LookTextFormatDate = "date,pattern|HK-COM-0002=0 HK-DATE-0003=0";
+        internal const string LookTextFormatRange = "from,to,style=|HK-CALC-0007=0.1 HK-COM-0001=2 HK-COM-0002=0.1 HK-DATE-0003=0.1";
+        internal const string LookTextParseYearMonth = "text|HK-DTEXT-0001=0";
+        internal const string LookTextFormatYearMonth = "ym,style=|HK-CALC-0002=0 HK-COM-0001=1";
     }
 }

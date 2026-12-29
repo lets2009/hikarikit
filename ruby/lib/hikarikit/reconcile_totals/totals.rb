@@ -153,6 +153,9 @@ module HikariKit
         h, t, n = col_opts(options)
         vals = colnorm(K.data_rows(table, h.positive?), col, t, n)
         set_hash(vals.map { |v| cell_digest(v) })
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TOTAL_COLUMN_HASH, [table, col, options])
+        raise
       end
 
       # 列のハッシュ（行の順を含む）
@@ -161,6 +164,9 @@ module HikariKit
         h, t, n = col_opts(options)
         vals = colnorm(K.data_rows(table, h.positive?), col, t, n)
         ordered_hash(vals.map { |v| cell_digest(v) })
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TOTAL_COLUMN_HASH_ORDERED, [table, col, options])
+        raise
       end
 
       # 1 行のハッシュ
@@ -171,18 +177,27 @@ module HikariKit
         raise B.range_error(error_code: ErrorCodes::ROW_TOO_WIDE) if cells.length > K::MAX_COLS
 
         row_digest(row_cells(cells, nil, cells.length, t, num, 1)).unpack1('H*')[0, 32]
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TOTAL_ROW_HASH, [cells, options])
+        raise
       end
 
       # 表のハッシュ（行の順によらない）
       def table_hash(table, options)
         h, t, num, cols = row_opts(options)
         set_hash(digests_of(table, h, t, num, cols))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TOTAL_TABLE_HASH, [table, options])
+        raise
       end
 
       # 表のハッシュ（行の順を含む）
       def table_hash_ordered(table, options)
         h, t, num, cols = row_opts(options)
         ordered_hash(digests_of(table, h, t, num, cols))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TOTAL_TABLE_HASH_ORDERED, [table, options])
+        raise
       end
 
       # 列の合計（小数も正確に）
@@ -193,6 +208,9 @@ module HikariKit
         b = K.opt_int(o, 'blank', 0, 1, 0)
         t, s = K.sum_scaled(read_col_nums(K.data_rows(table, h.positive?), col, b))
         K.fmt_dec(t, s)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TOTAL_COLUMN_SUM, [table, col, options])
+        raise
       end
 
       # キーごとの件数と合計
@@ -231,6 +249,9 @@ module HikariKit
           out << [k, n.to_s, K.fmt_dec(tot, sc)]
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TOTAL_GROUP_TOTALS, [table, kcol, vcol, options])
+        raise
       end
 
       # コントロールトータル（件数・合計・ハッシュ）を出す
@@ -259,6 +280,9 @@ module HikariKit
           out << ['0', "table#{tk}", tk == 'hash' ? set_hash(ds) : ordered_hash(ds)]
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TOTAL_CONTROL_TOTALS, [table, spec, options])
+        raise
       end
 
       # 移行の前後のコントロールトータルを突き合わせる
@@ -288,6 +312,9 @@ module HikariKit
           end
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TOTAL_COMPARE_TOTALS, [a, b])
+        raise
       end
 
       # 移行の前後で、相手のない行を特定する
@@ -325,6 +352,9 @@ module HikariKit
         ua += sa[i..]
         ub += sb[j..]
         ua.sort.map { |r, hx| ['前', r.to_s, hx] } + ub.sort.map { |r, hx| ['後', r.to_s, hx] }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TOTAL_UNMATCHED_ROWS, [before, after, options])
+        raise
       end
 
       # 行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る）
@@ -342,6 +372,9 @@ module HikariKit
           out << [blk[0][0].to_s, blk[-1][0].to_s, ordered_hash(ds)]
         end
         out
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TOTAL_BLOCK_HASHES, [table, size, options])
+        raise
       end
     end
   end

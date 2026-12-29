@@ -28,21 +28,35 @@ namespace MileageTechno.HikariKit.Text
         /// <summary>全銀フォーマット用の半角カナにする</summary>
         public static string ToZengin(string s, bool ext)
         {
-            if (s == null) throw new ArgumentNullException(nameof(s));
-            return Convert(s, ext, 0);
+            try
+            {
+                if (s == null) throw new ArgumentNullException(nameof(s));
+                return Convert(s, ext, 0);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextErrorCodes.LookZenginToZengin, new object[] { s, ext }))
+            {
+                throw;
+            }
         }
 
         /// <summary>全銀フォーマット用の半角カナにし、JIS X 0201（Shift_JIS の 1 バイト文字）のバイト列で返す</summary>
         public static byte[] ToZenginBytes(string s, bool ext)
         {
-            string z = ToZengin(s, ext);
-            var b = new byte[z.Length];
-            for (int i = 0; i < z.Length; i++)
+            try
             {
-                char c = z[i];
-                b[i] = (byte)(c < 0x80 ? c : c - 0xFF61 + 0xA1);
+                string z = ToZengin(s, ext);
+                var b = new byte[z.Length];
+                for (int i = 0; i < z.Length; i++)
+                {
+                    char c = z[i];
+                    b[i] = (byte)(c < 0x80 ? c : c - 0xFF61 + 0xA1);
+                }
+                return b;
             }
-            return b;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextErrorCodes.LookZenginToZenginBytes, new object[] { s, ext }))
+            {
+                throw;
+            }
         }
 
         private static bool IsDash(int c)
@@ -275,69 +289,76 @@ namespace MileageTechno.HikariKit.Text
         /// </summary>
         public static string AccountName(string s, bool ext)
         {
-            if (s == null) throw new ArgumentNullException(nameof(s));
-            int[] cps = CodePoints.ToArray(s);
-            int start = 0;
-            int end = cps.Length;
-            while (start < end && IsSpace(cps[start]))
+            try
             {
-                start++;
-            }
-            while (end > start && IsSpace(cps[end - 1]))
-            {
-                end--;
-            }
-            var output = new StringBuilder();
-            var used = new HashSet<Category>();
-            int bufStart = start;
-            bool afterAbbrev = false;
-            int i = start;
-            while (i < end)
-            {
-                Abbreviation hit = null;
-                foreach (Abbreviation a in ByLength)
+                if (s == null) throw new ArgumentNullException(nameof(s));
+                int[] cps = CodePoints.ToArray(s);
+                int start = 0;
+                int end = cps.Length;
+                while (start < end && IsSpace(cps[start]))
                 {
-                    if (Matches(cps, i, end, a.Name))
+                    start++;
+                }
+                while (end > start && IsSpace(cps[end - 1]))
+                {
+                    end--;
+                }
+                var output = new StringBuilder();
+                var used = new HashSet<Category>();
+                int bufStart = start;
+                bool afterAbbrev = false;
+                int i = start;
+                while (i < end)
+                {
+                    Abbreviation hit = null;
+                    foreach (Abbreviation a in ByLength)
                     {
-                        hit = a;
-                        break;
+                        if (Matches(cps, i, end, a.Name))
+                        {
+                            hit = a;
+                            break;
+                        }
                     }
+                    if (hit == null)
+                    {
+                        i++;
+                        continue;
+                    }
+                    if (!used.Add(hit.Category))
+                    {
+                        throw new HikariKitTextException(i, "同じ種類の略語が 2 回あります: 位置 " + i + " 「" + hit.Name + "」", TextErrorCodes.DuplicateAbbreviation);
+                    }
+                    AppendText(output, cps, bufStart, i, afterAbbrev, true, ext);
+                    int len = CodePoints.ToArray(hit.Name).Length;
+                    bool head = i == start;
+                    bool tail = i + len == end;
+                    if (hit.Category == Category.Business)
+                    {
+                        output.Append(hit.Kana);
+                    }
+                    else if (head)
+                    {
+                        output.Append(hit.Kana).Append(')');
+                    }
+                    else if (tail)
+                    {
+                        output.Append('(').Append(hit.Kana);
+                    }
+                    else
+                    {
+                        output.Append('(').Append(hit.Kana).Append(')');
+                    }
+                    i += len;
+                    bufStart = i;
+                    afterAbbrev = true;
                 }
-                if (hit == null)
-                {
-                    i++;
-                    continue;
-                }
-                if (!used.Add(hit.Category))
-                {
-                    throw new HikariKitTextException(i, "同じ種類の略語が 2 回あります: 位置 " + i + " 「" + hit.Name + "」", TextErrorCodes.DuplicateAbbreviation);
-                }
-                AppendText(output, cps, bufStart, i, afterAbbrev, true, ext);
-                int len = CodePoints.ToArray(hit.Name).Length;
-                bool head = i == start;
-                bool tail = i + len == end;
-                if (hit.Category == Category.Business)
-                {
-                    output.Append(hit.Kana);
-                }
-                else if (head)
-                {
-                    output.Append(hit.Kana).Append(')');
-                }
-                else if (tail)
-                {
-                    output.Append('(').Append(hit.Kana);
-                }
-                else
-                {
-                    output.Append('(').Append(hit.Kana).Append(')');
-                }
-                i += len;
-                bufStart = i;
-                afterAbbrev = true;
+                AppendText(output, cps, bufStart, end, afterAbbrev, false, ext);
+                return output.ToString();
             }
-            AppendText(output, cps, bufStart, end, afterAbbrev, false, ext);
-            return output.ToString();
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextErrorCodes.LookZenginAccountName, new object[] { s, ext }))
+            {
+                throw;
+            }
         }
 
         private static bool Matches(int[] cps, int at, int end, string word)

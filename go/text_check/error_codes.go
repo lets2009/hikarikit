@@ -13,3 +13,22 @@ const (
 	// CodeBadPostalFormat は「郵便番号の形ではありません」。
 	CodeBadPostalFormat = "HK-TCHK-0004"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookKindIsZenkakuKana     = "input,flags=|HK-TCHK-0001=1"
+	lookKindIsHankakuKana     = "input,flags=|HK-TCHK-0001=1"
+	lookKindIsHiragana        = "input,flags=|HK-TCHK-0001=1"
+	lookKindIsAlnum           = "input,width=|HK-COM-0001=1"
+	lookKindIsDigits          = "input,width=|HK-COM-0001=1"
+	lookKindJisLevel          = "char|HK-TCHK-0002=0"
+	lookKindIsJisX0208        = "input,max_level=,single_byte=|HK-TCHK-0003=1"
+	lookKindFindControl       = "input,flags=|HK-TCHK-0001=1"
+	lookKindIsPostalCode      = "input,style=|HK-COM-0001=1"
+	lookKindFormatPostalCode  = "input,hyphen=|HK-TCHK-0004=0"
+	lookKindIsKanaName        = "input,kind=,sep=|HK-COM-0001=1.2"
+	lookCleanTrim             = "input,scope=,mode=|HK-COM-0001=1.2"
+	lookCleanSqueezeSpaces    = "input,scope=,keep=|HK-COM-0001=1.2"
+	lookCleanNormalizeNewline = "input,style=|HK-COM-0001=1"
+	lookCleanRemoveControl    = "input,flags=|HK-TCHK-0001=1"
+)

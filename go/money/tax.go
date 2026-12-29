@@ -13,8 +13,17 @@ const Limit int64 = 1_000_000_000_000_000
 
 // Round は numerator / denominator を端数処理して整数にする（denominator は正）。
 func Round(numerator, denominator int64, mode Rounding) (int64, error) {
+	r0, err := roundRaw(numerator, denominator, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookTaxRound, numerator, denominator, mode)
+	}
+	return r0, err
+}
+
+// roundRaw は Round の本体（エラーの文に「見る引数」を付ける前）。
+func roundRaw(numerator, denominator int64, mode Rounding) (int64, error) {
 	if denominator <= 0 {
-		return 0, invalid("割る数は正にしてください: "+strconv.FormatInt(denominator, 10), CodeDenominatorNotPositive)
+		return 0, invalid("割る数は正にしてください", CodeDenominatorNotPositive)
 	}
 	if numerator == math.MinInt64 {
 		return 0, invalid("範囲外です", comcodes.CodeInt64Min)
@@ -50,6 +59,15 @@ func Round(numerator, denominator int64, mode Rounding) (int64, error) {
 
 // TaxOfNet は税抜金額の消費税（外税）。税込は net ＋ 戻り値。
 func TaxOfNet(net int64, rate int, mode Rounding) (int64, error) {
+	r0, err := taxOfNetRaw(net, rate, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookTaxTaxOfNet, net, rate, mode)
+	}
+	return r0, err
+}
+
+// taxOfNetRaw は TaxOfNet の本体（エラーの文に「見る引数」を付ける前）。
+func taxOfNetRaw(net int64, rate int, mode Rounding) (int64, error) {
 	if err := checkAmount(net); err != nil {
 		return 0, err
 	}
@@ -61,6 +79,15 @@ func TaxOfNet(net int64, rate int, mode Rounding) (int64, error) {
 
 // GrossOfNet は税抜 → 税込。
 func GrossOfNet(net int64, rate int, mode Rounding) (int64, error) {
+	r0, err := grossOfNetRaw(net, rate, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookTaxGrossOfNet, net, rate, mode)
+	}
+	return r0, err
+}
+
+// grossOfNetRaw は GrossOfNet の本体（エラーの文に「見る引数」を付ける前）。
+func grossOfNetRaw(net int64, rate int, mode Rounding) (int64, error) {
 	t, err := TaxOfNet(net, rate, mode)
 	if err != nil {
 		return 0, err
@@ -70,6 +97,15 @@ func GrossOfNet(net int64, rate int, mode Rounding) (int64, error) {
 
 // TaxInGross は税込金額に含まれる消費税（内税）＝ gross × rate ÷ (100 + rate)。税抜は gross − 戻り値。
 func TaxInGross(gross int64, rate int, mode Rounding) (int64, error) {
+	r0, err := taxInGrossRaw(gross, rate, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookTaxTaxInGross, gross, rate, mode)
+	}
+	return r0, err
+}
+
+// taxInGrossRaw は TaxInGross の本体（エラーの文に「見る引数」を付ける前）。
+func taxInGrossRaw(gross int64, rate int, mode Rounding) (int64, error) {
 	if err := checkAmount(gross); err != nil {
 		return 0, err
 	}
@@ -81,6 +117,15 @@ func TaxInGross(gross int64, rate int, mode Rounding) (int64, error) {
 
 // NetOfGross は税込 → 税抜。
 func NetOfGross(gross int64, rate int, mode Rounding) (int64, error) {
+	r0, err := netOfGrossRaw(gross, rate, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookTaxNetOfGross, gross, rate, mode)
+	}
+	return r0, err
+}
+
+// netOfGrossRaw は NetOfGross の本体（エラーの文に「見る引数」を付ける前）。
+func netOfGrossRaw(gross int64, rate int, mode Rounding) (int64, error) {
 	t, err := TaxInGross(gross, rate, mode)
 	if err != nil {
 		return 0, err
@@ -105,6 +150,15 @@ type RateTotal struct {
 // Invoice はインボイス（適格請求書）の消費税。明細の金額を税率ごとに合計してから、税率ごとに 1 回だけ端数処理する。
 // inclusive が true なら明細の金額は税込、false なら税抜。戻り値は税率の大きい順（10% → 8% → …）。
 func Invoice(lines []Line, inclusive bool, mode Rounding) ([]RateTotal, error) {
+	r0, err := invoiceRaw(lines, inclusive, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookTaxInvoice, lines, inclusive, mode)
+	}
+	return r0, err
+}
+
+// invoiceRaw は Invoice の本体（エラーの文に「見る引数」を付ける前）。
+func invoiceRaw(lines []Line, inclusive bool, mode Rounding) ([]RateTotal, error) {
 	totals := map[int]int64{}
 	for _, l := range lines {
 		if err := checkAmount(l.Amount); err != nil {
@@ -142,14 +196,14 @@ func Invoice(lines []Line, inclusive bool, mode Rounding) ([]RateTotal, error) {
 
 func checkAmount(a int64) error {
 	if a <= -Limit || a >= Limit {
-		return invalid("金額が範囲外です（絶対値 1,000 兆円未満）: "+strconv.FormatInt(a, 10), CodeAmountOutOfRange)
+		return invalid("金額が範囲外です（絶対値 1,000 兆円未満）", CodeAmountOutOfRange)
 	}
 	return nil
 }
 
 func checkRate(rate int) error {
 	if rate < 0 || rate > 100 {
-		return invalid("税率が範囲外です（0〜100）: "+strconv.Itoa(rate), CodeRateOutOfRange)
+		return invalid("税率が範囲外です（0〜100）", CodeRateOutOfRange)
 	}
 	return nil
 }

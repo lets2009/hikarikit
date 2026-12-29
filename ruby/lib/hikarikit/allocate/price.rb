@@ -12,6 +12,9 @@ module HikariKit
         p, sp = Util.parse_dec(unit_price)
         q, sq = Util.parse_dec(quantity)
         Util.amount_ok(B.round_div(p * q, 10**(sp + sq), rounding))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PRICE_LINE_TOTAL, [unit_price, quantity, rounding])
+        raise
       end
 
       # 金額 × 掛け率（%の小数。7 掛けは 70）。rate は 0 以上（100 を超えてよい）、負は !INVALID
@@ -23,6 +26,9 @@ module HikariKit
 
         Util.amount_ok(amount)
         Util.amount_ok(B.round_div(amount * r, 100 * (10**s), rounding))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PRICE_APPLY_RATE, [amount, rate, rounding])
+        raise
       end
 
       # 値引き後の金額。kind 0 率（0〜100）・kind 1 額（整数で 0〜金額）
@@ -45,6 +51,9 @@ module HikariKit
         Util.amount_ok(amount)
         d = B.round_div(amount * v, 100 * (10**s), rounding) if d.nil?
         amount - d
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PRICE_DISCOUNT, [amount, kind, value, rounding])
+        raise
       end
 
       # 利益率（%）→ 値入率（%）。利益率 100 以上は !INVALID（負は可）。結果は小数点以下 scale 桁（0〜9）の文字列
@@ -54,6 +63,9 @@ module HikariKit
         raise B.invalid(nil, '桁数・利益率が不正です', error_code: ErrorCodes::MARGIN_INVALID) if scale.negative? || scale > 9 || m >= 100 * (10**s)
 
         Util.fmt_dec_checked(B.round_div(100 * m * (10**scale), 100 * (10**s) - m, rounding), scale)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PRICE_MARGIN_TO_MARKUP, [margin, scale, rounding])
+        raise
       end
 
       # 値入率（%）→ 利益率（%）。値入率が −100 以下は !INVALID
@@ -63,6 +75,9 @@ module HikariKit
         raise B.invalid(nil, '桁数・値入率が不正です', error_code: ErrorCodes::MARKUP_INVALID) if scale.negative? || scale > 9 || 100 * (10**s) + u <= 0
 
         Util.fmt_dec_checked(B.round_div(100 * u * (10**scale), 100 * (10**s) + u, rounding), scale)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PRICE_MARKUP_TO_MARGIN, [markup, scale, rounding])
+        raise
       end
 
       # 原価 → 売価。kind 0 利益率・kind 1 値入率
@@ -79,6 +94,9 @@ module HikariKit
         Util.amount_ok(cost)
         v = kind.zero? ? B.round_div(cost * one, one - p, rounding) : B.round_div(cost * (one + p), one, rounding)
         Util.amount_ok(v)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PRICE_PRICE_FROM_COST, [cost, kind, percent, rounding])
+        raise
       end
     end
   end

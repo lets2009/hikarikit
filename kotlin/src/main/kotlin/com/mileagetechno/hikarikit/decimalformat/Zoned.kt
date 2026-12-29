@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.decimalformat
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.ErrorKind
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
@@ -81,6 +82,14 @@ object Zoned {
      */
     @JvmStatic
     fun encode(value: Long, digits: Int, signed: Boolean, style: Int, positiveSign: Int, overflow: Int): ByteArray {
+        try {
+            return encodeImpl(value, digits, signed, style, positiveSign, overflow)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_ZONED_ENCODE, arrayOf<Any?>(value, digits, signed, style, positiveSign, overflow))
+        }
+    }
+
+    private fun encodeImpl(value: Long, digits: Int, signed: Boolean, style: Int, positiveSign: Int, overflow: Int): ByteArray {
         Core.checkEnum(style, 4)
         Core.checkEnum(positiveSign, 2)
         Core.checkEnum(overflow, 2)
@@ -110,6 +119,14 @@ object Zoned {
     /** ゾーン 10 進を読む。読めなければ PARSE。31 バイトを超える・18 桁を超える値は RANGE。 */
     @JvmStatic
     fun decode(data: ByteArray, style: Int, signed: Boolean): Long {
+        try {
+            return decodeImpl(data, style, signed)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_ZONED_DECODE, arrayOf<Any?>(data, style, signed))
+        }
+    }
+
+    private fun decodeImpl(data: ByteArray, style: Int, signed: Boolean): Long {
         Core.checkEnum(style, 4)
         val (digits, neg) = read(data, style, signed)
         if (data.size > Core.MAX_ZONED_BYTES) throw HikariKitError.range("バイト数が多すぎます", DecimalFormatErrorCodes.TOO_MANY_BYTES)
@@ -121,6 +138,14 @@ object Zoned {
     /** ゾーン 10 進として正しいか。形が読めなければ false。style の番号の誤りは INVALID。 */
     @JvmStatic
     fun isValid(data: ByteArray, style: Int, signed: Boolean): Boolean {
+        try {
+            return isValidImpl(data, style, signed)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_ZONED_IS_VALID, arrayOf<Any?>(data, style, signed))
+        }
+    }
+
+    private fun isValidImpl(data: ByteArray, style: Int, signed: Boolean): Boolean {
         Core.checkEnum(style, 4)
         try {
             read(data, style, signed)

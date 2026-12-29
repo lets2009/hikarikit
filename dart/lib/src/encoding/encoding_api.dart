@@ -11,6 +11,7 @@ import 'codec.dart';
 import 'cp932.dart';
 import '../com_error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 置き換え表の項目数の上限
 const int maxMap = 10000;
@@ -62,6 +63,15 @@ Uint8List _u8(List<int> l) => l is Uint8List ? l : Uint8List.fromList(l);
 abstract final class EncodingConvert {
   /// 置き換え表（`U+301C=U+FF5E` を `;` でつなぐ。右が空なら削除）を 1 回だけ適用する。誤りは !INVALID@map:何番目。
   static String applyReplaceTable(String s, String replaceMap) {
+    try {
+      return _origApplyReplaceTable(s, replaceMap);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.convertApplyReplaceTable, [null, replaceMap]);
+      rethrow;
+    }
+  }
+
+  static String _origApplyReplaceTable(String s, String replaceMap) {
     final mp = _parseMap(replaceMap);
     final out = StringBuffer();
     for (final c in s.runes) {
@@ -166,7 +176,16 @@ abstract final class EncodingUtf8 {
   }
 
   /// UTF-8 のバイト列 → 文字列。最短形でない・サロゲート・U+10FFFF 超は !INVALID@不正な並びの先頭のバイト位置。BOM は残す。
-  static String decode(List<int> data) => _utf8Decode(data);
+  static String decode(List<int> data) {
+    try {
+      return _origDecode(data);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.utf8Decode, [lookBytes(data)]);
+      rethrow;
+    }
+  }
+
+  static String _origDecode(List<int> data) => _utf8Decode(data);
 
   /// UTF-8 として正しいか。
   static bool isValid(List<int> data) {
@@ -184,6 +203,15 @@ abstract final class EncodingUtf8 {
 abstract final class EncodingUtf16 {
   /// 文字列 → UTF-16 のバイト列。[bom] が true なら先頭に BOM（U+FEFF）を付ける。
   static Uint8List encode(String s, int endian, bool bom) {
+    try {
+      return _origEncode(s, endian, bom);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.utf16Encode, [null, endian]);
+      rethrow;
+    }
+  }
+
+  static Uint8List _origEncode(String s, int endian, bool bom) {
     if (endian != 0 && endian != 1) throw invalid(null, 'バイト順が不正です', ComErrorCodes.badEnum);
     final units = <int>[if (bom) 0xFEFF];
     for (var o in s.runes) {
@@ -208,6 +236,15 @@ abstract final class EncodingUtf16 {
   /// UTF-16 のバイト列 → 文字列。対のないサロゲート・奇数の長さは !INVALID@バイト位置。
   /// endian 2 は先頭の BOM で判定して取り除く（無ければ !INVALID@0）。
   static String decode(List<int> d, int endian) {
+    try {
+      return _origDecode(d, endian);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.utf16Decode, [lookBytes(d), endian]);
+      rethrow;
+    }
+  }
+
+  static String _origDecode(List<int> d, int endian) {
     if (endian < 0 || endian > 2) throw invalid(null, 'バイト順が不正です', ComErrorCodes.badEnum);
     var start = 0;
     var e = endian;
@@ -293,6 +330,15 @@ abstract final class EncodingCp932 {
   /// 文字列 → CP932 のバイト列。置き換え表を先に適用する。
   /// [onError]（変換できない文字）0 エラー（!INVALID@位置）・1 ?・2 〓・3 読み飛ばす。
   static Uint8List encode(String s, int onError, [String replaceMap = '']) {
+    try {
+      return _origEncode(s, onError, replaceMap);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.cp932Encode, [s, onError, replaceMap]);
+      rethrow;
+    }
+  }
+
+  static Uint8List _origEncode(String s, int onError, [String replaceMap = '']) {
     if (onError < 0 || onError > 3) throw invalid(null, '変換できない文字の扱いが不正です', ComErrorCodes.badEnum);
     final mp = _parseMap(replaceMap);
     final out = <int>[];
@@ -315,6 +361,15 @@ abstract final class EncodingCp932 {
 
   /// CP932 に変換できない最初の文字の位置（置き換え表を適用したあと）。無ければ -1。
   static int findUnconvertible(String s, [String replaceMap = '']) {
+    try {
+      return _origFindUnconvertible(s, replaceMap);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.cp932FindUnconvertible, [null, replaceMap]);
+      rethrow;
+    }
+  }
+
+  static int _origFindUnconvertible(String s, [String replaceMap = '']) {
     final mp = _parseMap(replaceMap);
     for (final (i, c) in _cp932Pieces(cps(s), mp)) {
       if (cp932EncodeChar(c) == null) return i;
@@ -324,6 +379,15 @@ abstract final class EncodingCp932 {
 
   /// CP932 のバイト列 → 文字列。[onError]（読めないバイト）0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす。
   static String decode(List<int> d, int onError) {
+    try {
+      return _origDecode(d, onError);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.cp932Decode, [lookBytes(d), onError]);
+      rethrow;
+    }
+  }
+
+  static String _origDecode(List<int> d, int onError) {
     if (onError < 0 || onError > 2) throw invalid(null, '読めないバイトの扱いが不正です', ComErrorCodes.badEnum);
     final out = StringBuffer();
     var i = 0;
@@ -356,6 +420,15 @@ abstract final class EncodingCp932 {
 abstract final class EncodingEbcdic {
   /// 文字列 → EBCDIC のバイト列。[onError] 0 エラー（!INVALID@位置）・1 代わりの文字（3F）・2 読み飛ばす。
   static Uint8List encode(String s, int ccsid, int onError) {
+    try {
+      return _origEncode(s, ccsid, onError);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.ebcdicEncode, [s, ccsid, onError]);
+      rethrow;
+    }
+  }
+
+  static Uint8List _origEncode(String s, int ccsid, int onError) {
     final c = ebcdicCodec(ccsid);
     if (onError < 0 || onError > 2) throw invalid(null, '変換できない文字の扱いが不正です', ComErrorCodes.badEnum);
     return Uint8List.fromList(c.encode(cps(s), onError));
@@ -363,6 +436,15 @@ abstract final class EncodingEbcdic {
 
   /// EBCDIC のバイト列 → 文字列。[onError] 0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす。
   static String decode(List<int> d, int ccsid, int onError) {
+    try {
+      return _origDecode(d, ccsid, onError);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.ebcdicDecode, [null, ccsid, onError]);
+      rethrow;
+    }
+  }
+
+  static String _origDecode(List<int> d, int ccsid, int onError) {
     final c = ebcdicCodec(ccsid);
     if (onError < 0 || onError > 2) throw invalid(null, '読めないバイトの扱いが不正です', ComErrorCodes.badEnum);
     return c.decode(d, onError);
@@ -370,6 +452,15 @@ abstract final class EncodingEbcdic {
 
   /// 変換できない最初の文字の位置。無ければ -1。
   static int findUnconvertible(String s, int ccsid) {
+    try {
+      return _origFindUnconvertible(s, ccsid);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.ebcdicFindUnconvertible, [null, ccsid]);
+      rethrow;
+    }
+  }
+
+  static int _origFindUnconvertible(String s, int ccsid) {
     final c = ebcdicCodec(ccsid);
     final r = cps(s);
     var i = 0;
@@ -383,6 +474,15 @@ abstract final class EncodingEbcdic {
 
   /// EBCDIC として読めるか（シフトの閉じ忘れも誤り）。
   static bool isValid(List<int> d, int ccsid) {
+    try {
+      return _origIsValid(d, ccsid);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.ebcdicIsValid, [null, ccsid]);
+      rethrow;
+    }
+  }
+
+  static bool _origIsValid(List<int> d, int ccsid) {
     final c = ebcdicCodec(ccsid);
     try {
       c.decode(d, 0);
@@ -399,6 +499,15 @@ abstract final class EncodingEbcdic {
 abstract final class EncodingCustom {
   /// 表を読んで検査し、変換の項目数（so・si を除く）を返す。
   static int checkTable(String table) {
+    try {
+      return _origCheckTable(table);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.customCheckTable, [table]);
+      rethrow;
+    }
+  }
+
+  static int _origCheckTable(String table) {
     parseCustom(table);
     return (table.isNotEmpty ? table.split(';') : <String>[])
         .where((it) => !it.startsWith('so=') && !it.startsWith('si='))
@@ -407,6 +516,15 @@ abstract final class EncodingCustom {
 
   /// 文字列 → バイト列。[onError] 0 エラー・1 代わりの文字（3F）・2 読み飛ばす。
   static Uint8List encode(String s, String table, int onError) {
+    try {
+      return _origEncode(s, table, onError);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.customEncode, [null, table, onError]);
+      rethrow;
+    }
+  }
+
+  static Uint8List _origEncode(String s, String table, int onError) {
     final c = parseCustom(table);
     if (onError < 0 || onError > 2) throw invalid(null, '変換できない文字の扱いが不正です', ComErrorCodes.badEnum);
     return Uint8List.fromList(c.encode(cps(s), onError));
@@ -414,6 +532,15 @@ abstract final class EncodingCustom {
 
   /// バイト列 → 文字列。[onError] 0 エラー・1 U+FFFD・2 読み飛ばす。
   static String decode(List<int> d, String table, int onError) {
+    try {
+      return _origDecode(d, table, onError);
+    } catch (lookErr) {
+      lookAt(lookErr, EncodingErrorLook.customDecode, [lookBytes(d), table, onError]);
+      rethrow;
+    }
+  }
+
+  static String _origDecode(List<int> d, String table, int onError) {
     final c = parseCustom(table);
     if (onError < 0 || onError > 2) throw invalid(null, '読めないバイトの扱いが不正です', ComErrorCodes.badEnum);
     return c.decode(d, onError);

@@ -12,7 +12,7 @@ public enum CheckDigits {
 
     /// 個人番号の検査用数字（番号法施行令 第 8 条）。
     /// - Parameter body: 先頭 11 桁
-    public static func myNumberCheckDigit(_ body: String) throws -> Int {
+    public static func myNumberCheckDigit(_ body: String) throws -> Int { do {
         try requireDigits(body, 11, "個人番号の先頭 11 桁")
         let d = digitValues(body)
         var sum = 0
@@ -23,6 +23,9 @@ public enum CheckDigits {
         }
         let r = sum % 11
         return r <= 1 ? 0 : 11 - r
+        } catch let lookError {
+            throw lookAt(lookError, NumberErrorCodes.LOOK_CHECK_DIGITS_MY_NUMBER_CHECK_DIGIT, [body])
+        }
     }
 
     /// 個人番号（12 桁）として正しいか
@@ -36,7 +39,7 @@ public enum CheckDigits {
 
     /// 法人番号の検査用数字（法人番号の指定等に関する省令 第 2 条）。法人番号では先頭の 1 桁になる。
     /// - Parameter body: 基礎番号 12 桁
-    public static func corporateNumberCheckDigit(_ body: String) throws -> Int {
+    public static func corporateNumberCheckDigit(_ body: String) throws -> Int { do {
         try requireDigits(body, 12, "法人番号の基礎番号 12 桁")
         let d = digitValues(body)
         var sum = 0
@@ -44,6 +47,9 @@ public enum CheckDigits {
             sum += d[12 - n] * (n % 2 == 1 ? 1 : 2)
         }
         return 9 - sum % 9
+        } catch let lookError {
+            throw lookAt(lookError, NumberErrorCodes.LOOK_CHECK_DIGITS_CORPORATE_NUMBER_CHECK_DIGIT, [body])
+        }
     }
 
     /// 法人番号（13 桁）として正しいか
@@ -64,18 +70,21 @@ public enum CheckDigits {
 
     /// GTIN（JAN・EAN-13 / EAN-8 / UPC-A / ITF-14）の検査用数字。
     /// - Parameter body: 検査用数字を除いた 7・11・12・13 桁
-    public static func gtinCheckDigit(_ body: String) throws -> Int {
+    public static func gtinCheckDigit(_ body: String) throws -> Int { do {
         try requireDigits(body, -1, "GTIN")
         let d = digitValues(body)
         let len = d.count
         if len != 7 && len != 11 && len != 12 && len != 13 {
-            throw HikariKitNumberError("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: \(len)", errorCode: NumberErrorCodes.badGtinLength)
+            throw HikariKitNumberError("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）", errorCode: NumberErrorCodes.badGtinLength)
         }
         var sum = 0
         for n in 1...len {
             sum += d[len - n] * (n % 2 == 1 ? 3 : 1)
         }
         return (10 - sum % 10) % 10
+        } catch let lookError {
+            throw lookAt(lookError, NumberErrorCodes.LOOK_CHECK_DIGITS_GTIN_CHECK_DIGIT, [body])
+        }
     }
 
     /// GTIN（8・12・13・14 桁）として正しいか
@@ -90,7 +99,7 @@ public enum CheckDigits {
     // ---- Luhn ---------------------------------------------------------------
 
     /// Luhn（クレジットカード番号など）の検査用数字。body は 1 桁以上
-    public static func luhnCheckDigit(_ body: String) throws -> Int {
+    public static func luhnCheckDigit(_ body: String) throws -> Int { do {
         try requireDigits(body, -1, "Luhn")
         let d = digitValues(body)
         let len = d.count
@@ -104,6 +113,9 @@ public enum CheckDigits {
             sum += x
         }
         return (10 - sum % 10) % 10
+        } catch let lookError {
+            throw lookAt(lookError, NumberErrorCodes.LOOK_CHECK_DIGITS_LUHN_CHECK_DIGIT, [body])
+        }
     }
 
     /// Luhn で正しいか（2 桁以上）
@@ -138,7 +150,7 @@ public enum CheckDigits {
 
     private static func requireDigits(_ s: String, _ len: Int, _ what: String) throws {
         if !isAsciiDigits(s, len) {
-            throw HikariKitNumberError("\(what)は半角数字\(len >= 0 ? "\(len) 桁" : "")で指定してください: \(s)", errorCode: NumberErrorCodes.badDigits)
+            throw HikariKitNumberError("\(what)は半角数字\(len >= 0 ? "\(len) 桁" : "")で指定してください", errorCode: NumberErrorCodes.badDigits)
         }
     }
 }

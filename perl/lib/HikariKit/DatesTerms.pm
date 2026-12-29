@@ -4,6 +4,7 @@ package HikariKit::DatesTerms;
 # 日付は 'YYYY-MM-DD' の文字列で受け渡し、中では 0001-01-01 を 1 とする通日（整数）で計算する。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::Bizcore::ErrorCodes;
 use HikariKit::ComErrorCodes;
 use HikariKit::Dates::ErrorCodes;
@@ -739,5 +740,27 @@ sub recur_next {
     }
     range_error('予定が 9999-12-31 までに足りません', HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE);
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::DatesTerms',
+    contract_current_term => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_CURRENT_TERM, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_CURRENT_TERM_T],
+    contract_end => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_CONTRACT_END, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_CONTRACT_END_T],
+    contract_notice_deadline => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_NOTICE_DEADLINE, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_NOTICE_DEADLINE_T],
+    contract_renewal_end => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_RENEWAL_END, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_RENEWAL_END_T],
+    contract_warranty_end => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_WARRANTY_END, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_WARRANTY_END_T],
+    prorate => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_PRORATE, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_PRORATE_T],
+    prorate_business => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_PRORATE_BUSINESS, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_PRORATE_BUSINESS_T],
+    recur_next => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_RECUR_NEXT, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_RECUR_NEXT_T],
+    terms_bill_due_date => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_BILL_DUE_DATE, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_BILL_DUE_DATE_T],
+    terms_closing_date => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_CLOSING_DATE, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_CLOSING_DATE_T],
+    terms_closing_dates => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_CLOSING_DATES, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_CLOSING_DATES_T],
+    terms_closing_period => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_CLOSING_PERIOD, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_CLOSING_PERIOD_T],
+    terms_fiscal_month => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_FISCAL_MONTH, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_FISCAL_MONTH_T],
+    terms_fiscal_month_range => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_FISCAL_MONTH_RANGE, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_FISCAL_MONTH_RANGE_T],
+    terms_format => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_FORMAT, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_FORMAT_T],
+    terms_parse => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_PARSE, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_PARSE_T],
+    terms_payment_date => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_PAYMENT_DATE, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_PAYMENT_DATE_T],
+    terms_payment_dates => [HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_PAYMENT_DATES, HikariKit::DatesTerms::ErrorCodes::LOOK_TERMS_PAYMENT_DATES_T],
+);
 
 1;

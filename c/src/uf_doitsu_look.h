@@ -1,0 +1,9 @@
+/* doitsu のエラーの文に足す「（引数 …）」の指定（内部用。公開しない。src/uf_look.h の UF_LOOK に渡す）。tools/gen_error_codes.py で生成。手で編集しない */
+#ifndef UF_DOITSU_LOOK_H
+#define UF_DOITSU_LOOK_H
+
+#define UF_DOITSU_LOOK_SCORE_PAIR "a,b,spec|HK-DOITSU-0001=2 HK-DOITSU-0002=2 HK-DOITSU-0004=2"
+#define UF_DOITSU_LOOK_CLUSTER_GROUP "rows,spec|HK-DOITSU-0001=1 HK-DOITSU-0002=1 HK-DOITSU-0004=1 HK-DOITSU-0007=1 HK-DOITSU-0011=0"
+#define UF_DOITSU_LOOK_CLUSTER_PAIRS "rows,spec|HK-DOITSU-0001=1 HK-DOITSU-0002=1 HK-DOITSU-0004=1 HK-DOITSU-0007=1 HK-DOITSU-0011=0"
+
+#endif

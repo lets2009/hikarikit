@@ -90,46 +90,54 @@ Namespace MileageTechno.HikariKit.Allocate
 
         ''' <summary>total を重み（0 以上の整数の一覧）の比で配る。remainder: 0 最大剰余法・1 先頭に寄せる・2 最後に寄せる・3 四捨五入して最後で調整。重みが空・負・合計 0 は !INVALID、範囲の外は !RANGE</summary>
         Public Shared Function ByRatio(total As Long, weights As IList(Of Long), remainder As Integer) As List(Of Long)
-            AllocCore.CheckEnum(remainder, RemainderModes)
-            Num.CheckLongArg(total)
-            AllocCore.CheckLongs(weights)
-            AllocCore.NeedItems(weights)
-            Return ByRatioInner(total, weights, remainder)
+            Try
+                AllocCore.CheckEnum(remainder, RemainderModes)
+                Num.CheckLongArg(total)
+                AllocCore.CheckLongs(weights)
+                AllocCore.NeedItems(weights)
+                Return ByRatioInner(total, weights, remainder)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, AllocateErrorCodes.LookSplitByRatio, New Object() {total, weights, remainder})
+                Throw
+            End Try
         End Function
 
         ''' <summary>total を n 等分する。remainder: 0 先頭から 1 円ずつ・1 最後から 1 円ずつ・2 先頭にまとめる・3 最後にまとめる</summary>
         Public Shared Function Equal(total As Long, n As Integer, remainder As Integer) As List(Of Long)
-            AllocCore.CheckEnum(remainder, 4)
-            Num.CheckLongArg(total)
-            If n < 1 Then Throw Fail.Invalid(Nothing, "人数が 1 未満です", AllocateErrorCodes.PeopleLessThan1)
-            AllocCore.AmountOk(total)
-            If n > 1000 Then Throw Fail.Range("人数が多すぎます", AllocateErrorCodes.PeopleTooMany)
-            Dim a As Long = If(total < 0, -total, total)
-            Dim q As Long = a \ n
-            Dim r As Long = a Mod n
-            Dim outl As New List(Of Long)()
-            For i As Integer = 0 To n - 1
-                outl.Add(q)
-            Next
-            If remainder = 0 Then
-                For i As Integer = 0 To CInt(r) - 1
-                    outl(i) += 1
-                Next
-            ElseIf remainder = 1 Then
-                For i As Integer = 0 To CInt(r) - 1
-                    outl(n - 1 - i) += 1
-                Next
-            ElseIf remainder = 2 Then
-                outl(0) += r
-            Else
-                outl(n - 1) += r
-            End If
-            If total < 0 Then
+            Try
+                AllocCore.CheckEnum(remainder, 4)
+                Num.CheckLongArg(total)
+                If n < 1 Then Throw Fail.Invalid(Nothing, "人数が 1 未満です", AllocateErrorCodes.PeopleLessThan1)
+                AllocCore.AmountOk(total)
+                If n > 1000 Then Throw Fail.Range("人数が多すぎます", AllocateErrorCodes.PeopleTooMany)
+                Dim a As Long = If(total < 0, -total, total)
+                Dim q As Long = a \ n
+                Dim r As Long = a Mod n
+                Dim outl As New List(Of Long)()
                 For i As Integer = 0 To n - 1
-                    outl(i) = -outl(i)
+                    outl.Add(q)
                 Next
-            End If
-            Return outl
+                If remainder = 0 Then
+                    For i As Integer = 0 To CInt(r) - 1
+                        outl(i) += 1
+                    Next
+                ElseIf remainder = 1 Then
+                    For i As Integer = 0 To CInt(r) - 1
+                        outl(n - 1 - i) += 1
+                    Next
+                ElseIf remainder = 2 Then
+                    outl(0) += r
+                Else
+                    outl(n - 1) += r
+                End If
+                If total < 0 Then
+                    For i As Integer = 0 To n - 1
+                        outl(i) = -outl(i)
+                    Next
+                End If
+                Return outl
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, AllocateErrorCodes.LookSplitEqual, New Object() {total, n, remainder})
+                Throw
+            End Try
         End Function
 
         ''' <summary>明細ごとの値引き額（行ごと）を返す（tsuhan が使う内部 API）。どの行も 0 以上・行の金額以下で、合計は discount に一致する。範囲の上限は見ない</summary>
@@ -145,48 +153,56 @@ Namespace MileageTechno.HikariKit.Allocate
 
         ''' <summary>明細ごとの値引きの配分。値引きの合計を明細の金額の比で配り、値引き後の金額を返す</summary>
         Public Shared Function Discount(amounts As IList(Of Long), discountAmount As Long, remainder As Integer) As List(Of Long)
-            AllocCore.CheckEnum(remainder, RemainderModes)
-            AllocCore.CheckLongs(amounts)
-            Num.CheckLongArg(discountAmount)
-            AllocCore.NeedItems(amounts)
-            If amounts.Count = 0 OrElse AllocCore.AnyNegative(amounts) OrElse discountAmount < 0 OrElse discountAmount > AllocCore.Sum(amounts) Then
-                Throw Fail.Invalid(Nothing, "明細・値引きが不正です", AllocateErrorCodes.LinesDiscountInvalid)
-            End If
-            If discountAmount = 0 Then Return New List(Of Long)(amounts)
-            AllocCore.AmountOk(discountAmount)
-            If AllocCore.Sum(amounts) >= AllocCore.AmountLimit Then Throw Fail.Range("明細の合計が範囲の外です", AllocateErrorCodes.SumOutOfRange)
-            Dim sh As List(Of Long) = DiscountSharesInner(amounts, discountAmount, remainder)
-            Dim res As New List(Of Long)()
-            For i As Integer = 0 To sh.Count - 1
-                res.Add(amounts(i) - sh(i))
-            Next
-            Return res
+            Try
+                AllocCore.CheckEnum(remainder, RemainderModes)
+                AllocCore.CheckLongs(amounts)
+                Num.CheckLongArg(discountAmount)
+                AllocCore.NeedItems(amounts)
+                If amounts.Count = 0 OrElse AllocCore.AnyNegative(amounts) OrElse discountAmount < 0 OrElse discountAmount > AllocCore.Sum(amounts) Then
+                    Throw Fail.Invalid(Nothing, "明細・値引きが不正です", AllocateErrorCodes.LinesDiscountInvalid)
+                End If
+                If discountAmount = 0 Then Return New List(Of Long)(amounts)
+                AllocCore.AmountOk(discountAmount)
+                If AllocCore.Sum(amounts) >= AllocCore.AmountLimit Then Throw Fail.Range("明細の合計が範囲の外です", AllocateErrorCodes.SumOutOfRange)
+                Dim sh As List(Of Long) = DiscountSharesInner(amounts, discountAmount, remainder)
+                Dim res As New List(Of Long)()
+                For i As Integer = 0 To sh.Count - 1
+                    res.Add(amounts(i) - sh(i))
+                Next
+                Return res
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, AllocateErrorCodes.LookSplitDiscount, New Object() {amounts, discountAmount, remainder})
+                Throw
+            End Try
         End Function
 
         ''' <summary>税抜の合計に 1 回だけ消費税を計算し、その税を明細の税抜金額の比で配る。行は [税抜, 消費税, 税込]（文字列）</summary>
         Public Shared Function TaxToLines(nets As IList(Of Long), rate As Integer, rounding As Integer, remainder As Integer) As List(Of String())
-            AllocCore.CheckEnum(rounding, 4)
-            AllocCore.CheckEnum(remainder, RemainderModes)
-            AllocCore.CheckLongs(nets)
-            AllocCore.NeedItems(nets)
-            If nets.Count = 0 OrElse AllocCore.AnyNegative(nets) OrElse rate < 0 OrElse rate > 100 Then Throw Fail.Invalid(Nothing, "明細・税率が不正です", AllocateErrorCodes.LinesTaxInvalid)
-            Dim total As BigInteger = AllocCore.Sum(nets)
-            AllocCore.AmountOk(total)
-            Dim taxAmt As Long = MileageTechno.HikariKit.Money.Tax.TaxOfNet(CLng(total), rate, CType(rounding, MileageTechno.HikariKit.Money.Rounding))
-            Dim sh As List(Of Long)
-            If total.Sign > 0 Then
-                sh = ByRatioInner(taxAmt, nets, remainder)
-            Else
-                sh = New List(Of Long)()
+            Try
+                AllocCore.CheckEnum(rounding, 4)
+                AllocCore.CheckEnum(remainder, RemainderModes)
+                AllocCore.CheckLongs(nets)
+                AllocCore.NeedItems(nets)
+                If nets.Count = 0 OrElse AllocCore.AnyNegative(nets) OrElse rate < 0 OrElse rate > 100 Then Throw Fail.Invalid(Nothing, "明細・税率が不正です", AllocateErrorCodes.LinesTaxInvalid)
+                Dim total As BigInteger = AllocCore.Sum(nets)
+                AllocCore.AmountOk(total)
+                Dim taxAmt As Long = MileageTechno.HikariKit.Money.Tax.TaxOfNet(CLng(total), rate, CType(rounding, MileageTechno.HikariKit.Money.Rounding))
+                Dim sh As List(Of Long)
+                If total.Sign > 0 Then
+                    sh = ByRatioInner(taxAmt, nets, remainder)
+                Else
+                    sh = New List(Of Long)()
+                    For i As Integer = 0 To nets.Count - 1
+                        sh.Add(0)
+                    Next
+                End If
+                Dim res As New List(Of String())()
                 For i As Integer = 0 To nets.Count - 1
-                    sh.Add(0)
+                    res.Add(New String() {Num.Str(nets(i)), Num.Str(sh(i)), Num.Str(New BigInteger(nets(i)) + sh(i))})
                 Next
-            End If
-            Dim res As New List(Of String())()
-            For i As Integer = 0 To nets.Count - 1
-                res.Add(New String() {Num.Str(nets(i)), Num.Str(sh(i)), Num.Str(New BigInteger(nets(i)) + sh(i))})
-            Next
-            Return res
+                Return res
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, AllocateErrorCodes.LookSplitTaxToLines, New Object() {nets, rate, rounding, remainder})
+                Throw
+            End Try
         End Function
 
         Private Shared Function DiscountSharesInner(amounts As IList(Of Long), disc As Long, mode As Integer) As List(Of Long)

@@ -105,7 +105,7 @@ public enum ValidateTable {
         return ka == kb ? 0 : (keyLess(ka, kb) ? -1 : 1)
     }
 
-    public static func check(_ table: [[String]], _ rs: [[String]], _ options: String) throws -> [[String]] {
+    public static func check(_ table: [[String]], _ rs: [[String]], _ options: String) throws -> [[String]] { do {
         let (header, trim, nulls, allf, maxe) = try optsCheck(options)
         let cols = try R.prepRules(rs)
         try M.checkTable(table)
@@ -140,6 +140,9 @@ public enum ValidateTable {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_TABLE_CHECK, [table, rs, options])
+        }
     }
 
     private static func normNum(_ s: String) -> String {
@@ -150,7 +153,7 @@ public enum ValidateTable {
         return u.isEmpty ? "0" : String(decoding: u, as: UTF8.self)
     }
 
-    public static func summary(_ errors: [[String]]) throws -> [[String]] {
+    public static func summary(_ errors: [[String]]) throws -> [[String]] { do {
         if errors.contains(where: { $0.count != 5 }) { throw BizError.shape() }
         var cnt: [Key: Int] = [:]
         for row in errors {
@@ -163,9 +166,12 @@ public enum ValidateTable {
             let name = k.count <= 9 ? ValidateCore.reason(M.atoi(ks)) : ""
             return [ks, name, String(cnt[k]!)]
         }
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_TABLE_SUMMARY, [errors])
+        }
     }
 
-    public static func findDuplicates(_ table: [[String]], _ keys: [String], _ options: String) throws -> [[String]] {
+    public static func findDuplicates(_ table: [[String]], _ keys: [String], _ options: String) throws -> [[String]] { do {
         let o = try M.parseOpts(options, ["header", "fold", "skip_blank"])
         let header = try M.optInt(o, "header", 0, 1, 0) == 1
         let fold = try M.optInt(o, "fold", 0, 7, 0)
@@ -184,9 +190,12 @@ public enum ValidateTable {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_TABLE_FIND_DUPLICATES, [table, keys, options])
+        }
     }
 
-    public static func checkRef(_ table: [[String]], _ cols: [String], _ rf: [[String]], _ refcols: [String], _ options: String) throws -> [[String]] {
+    public static func checkRef(_ table: [[String]], _ cols: [String], _ rf: [[String]], _ refcols: [String], _ options: String) throws -> [[String]] { do {
         let o = try M.parseOpts(options, ["header", "ref_header", "fold", "skip_blank"])
         let header = try M.optInt(o, "header", 0, 1, 0) == 1
         let rheader = try M.optInt(o, "ref_header", 0, 1, 0) == 1
@@ -206,9 +215,12 @@ public enum ValidateTable {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_TABLE_CHECK_REF, [table, cols, rf, refcols, options])
+        }
     }
 
-    public static func checkRows(_ table: [[String]], _ rr: [[String]], _ options: String) throws -> [[String]] {
+    public static func checkRows(_ table: [[String]], _ rr: [[String]], _ options: String) throws -> [[String]] { do {
         let o = try M.parseOpts(options, ["header", "trim"])
         let header = try M.optInt(o, "header", 0, 1, 0) == 1
         let trim = try M.optInt(o, "trim", 0, 1, 0) == 1
@@ -271,9 +283,12 @@ public enum ValidateTable {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_TABLE_CHECK_ROWS, [table, rr, options])
+        }
     }
 
-    public static func checkSum(_ detail: [[String]], _ totals: [[String]], _ spec: String) throws -> [[String]] {
+    public static func checkSum(_ detail: [[String]], _ totals: [[String]], _ spec: String) throws -> [[String]] { do {
         let o = try M.parseOpts(spec, ["key", "value", "tkey", "tvalue", "header", "total_header", "trim"], ["key", "value", "tkey", "tvalue"])
         var cs: [Int] = []
         for name in ["key", "value", "tkey", "tvalue"] {
@@ -324,5 +339,8 @@ public enum ValidateTable {
             e202.append([String(row.n), String(kcol), "202", ValidateCore.reason(202), M.cell(row.row, kcol)])
         }
         return e201 + e202 + out203 + t203
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_TABLE_CHECK_SUM, [detail, totals, spec])
+        }
     }
 }

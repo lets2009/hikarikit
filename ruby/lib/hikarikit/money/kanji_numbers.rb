@@ -18,20 +18,29 @@ module HikariKit
       # 漢数字。0 は「零」
       def to_kanji(n)
         build(n, false)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KANJI_NUMBERS_TO_KANJI, [n])
+        raise
       end
 
       # 大字（壱 弐 参 拾）。0 は「零」
       def to_daiji(n)
         build(n, true)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KANJI_NUMBERS_TO_DAIJI, [n])
+        raise
       end
 
       # 領収書の金額欄の書き方: 金壱万弐千参百四拾五円也（1 以上 1 京未満）
       def receipt_amount(n)
         unless n.is_a?(Integer) && n > 0 && n < MAX
-          raise MoneyError.new("金額が範囲外です（1 以上 1 京未満）: #{n.inspect}", error_code: ErrorCodes::RECEIPT_AMOUNT_OUT_OF_RANGE)
+          raise MoneyError.new("金額が範囲外です（1 以上 1 京未満）", error_code: ErrorCodes::RECEIPT_AMOUNT_OUT_OF_RANGE)
         end
 
         "金#{to_daiji(n)}円也"
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KANJI_NUMBERS_RECEIPT_AMOUNT, [n])
+        raise
       end
 
       # 3 桁区切り（-1234567 → -1,234,567）。−(2^63−1)〜2^63−1（−2^63 は範囲外）
@@ -41,11 +50,14 @@ module HikariKit
 
         s = n.abs.to_s.reverse.scan(/\d{1,3}/).join(',').reverse
         n < 0 ? "-#{s}" : s
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KANJI_NUMBERS_WITH_COMMAS, [n])
+        raise
       end
 
       def build(n, daiji)
         unless n.is_a?(Integer) && n >= 0 && n < MAX
-          raise MoneyError.new("範囲外です（0 以上 1 京未満）: #{n.inspect}", error_code: ErrorCodes::KANJI_OUT_OF_RANGE)
+          raise MoneyError.new("範囲外です（0 以上 1 京未満）", error_code: ErrorCodes::KANJI_OUT_OF_RANGE)
         end
         return '零' if n == 0
 

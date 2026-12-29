@@ -124,6 +124,15 @@ func allLabels(n1, n2, unit, start, closing, naming int) []string {
 
 // PeriodOf は日付の期間の名前（unit 0 日・1 ISO 週・2 月・3 四半期・4 半期・5 年度・6 年・7 月度）。
 func PeriodOf(date string, unit int, spec string) (res string, err error) {
+	res, err = periodOfRaw(date, unit, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookPeriodPeriodOf, date, unit, spec)
+	}
+	return
+}
+
+// periodOfRaw は PeriodOf の本体（エラーの文に「見る引数」を付ける前）。
+func periodOfRaw(date string, unit int, spec string) (res string, err error) {
 	defer bz.Catch(&err)
 	n := pdate(date)
 	u := needUnit(unit)
@@ -133,6 +142,15 @@ func PeriodOf(date string, unit int, spec string) (res string, err error) {
 
 // ListPeriods は期間 from〜to の期間の名前の一覧（昇順）。
 func ListPeriods(from, to string, unit int, spec string) (res []string, err error) {
+	res, err = listPeriodsRaw(from, to, unit, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookPeriodListPeriods, from, to, unit, spec)
+	}
+	return
+}
+
+// listPeriodsRaw は ListPeriods の本体（エラーの文に「見る引数」を付ける前）。
+func listPeriodsRaw(from, to string, unit int, spec string) (res []string, err error) {
 	defer bz.Catch(&err)
 	a, b := pdate(from), pdate(to)
 	u := needUnit(unit)
@@ -145,6 +163,15 @@ func ListPeriods(from, to string, unit int, spec string) (res []string, err erro
 
 // ByPeriod は表（日付|金額）の期間ごとの件数と合計。結果は 期間|件数|合計 の行。
 func ByPeriod(table [][]string, unit int, spec string) (res [][]string, err error) {
+	res, err = byPeriodRaw(table, unit, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookPeriodByPeriod, table, unit, spec)
+	}
+	return
+}
+
+// byPeriodRaw は ByPeriod の本体（エラーの文に「見る引数」を付ける前）。
+func byPeriodRaw(table [][]string, unit int, spec string) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)
@@ -229,6 +256,15 @@ func needBand(width, openFrom int) {
 
 // AgeBand は年齢の階級の名前（0-9・10-19・…・openFrom+）。
 func AgeBand(ageIn, width, openFrom int) (res string, err error) {
+	res, err = ageBandRaw(ageIn, width, openFrom)
+	if err != nil {
+		err = comcodes.Look(err, lookAgeAgeBand, ageIn, width, openFrom)
+	}
+	return
+}
+
+// ageBandRaw は AgeBand の本体（エラーの文に「見る引数」を付ける前）。
+func ageBandRaw(ageIn, width, openFrom int) (res string, err error) {
 	defer bz.Catch(&err)
 	if ageIn < 0 {
 		panic(bz.Invalid("年齢が負です", CodeAgeNegative))
@@ -246,6 +282,15 @@ func AgeBand(ageIn, width, openFrom int) (res string, err error) {
 
 // ByAgeBand は生年月日の一覧の、基準日時点の年齢階級ごとの人数。結果は 階級|人数 の行（人数 0 の階級も並べる）。
 func ByAgeBand(births []string, asof string, width, openFrom int) (res [][]string, err error) {
+	res, err = byAgeBandRaw(births, asof, width, openFrom)
+	if err != nil {
+		err = comcodes.Look(err, lookAgeByAgeBand, births, asof, width, openFrom)
+	}
+	return
+}
+
+// byAgeBandRaw は ByAgeBand の本体（エラーの文に「見る引数」を付ける前）。
+func byAgeBandRaw(births []string, asof string, width, openFrom int) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	bz.NeedList(len(births), bz.NMax)
 	on := pdate(asof)
@@ -315,6 +360,15 @@ func classIndex(x, w, st int64, right int) int64 {
 
 // Bins は度数分布（spec は width（必須）・start・right）。結果は 下限|上限|度数 の行。
 func Bins(values []string, spec string) (res [][]string, err error) {
+	res, err = binsRaw(values, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookHistogramBins, values, spec)
+	}
+	return
+}
+
+// binsRaw は Bins の本体（エラーの文に「見る引数」を付ける前）。
+func binsRaw(values []string, spec string) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	sp := bz.ParseSpec(spec, histKnown, []string{"width"})
@@ -372,6 +426,15 @@ func maxInt(xs ...int) int {
 
 // ClassOf は値の属する階級の下限・上限（[下限, 上限]）。
 func ClassOf(value, width, start string, right int) (res []string, err error) {
+	res, err = classOfRaw(value, width, start, right)
+	if err != nil {
+		err = comcodes.Look(err, lookHistogramClassOf, value, width, start, right)
+	}
+	return
+}
+
+// classOfRaw は ClassOf の本体（エラーの文に「見る引数」を付ける前）。
+func classOfRaw(value, width, start string, right int) (res []string, err error) {
 	defer bz.Catch(&err)
 	vm, vs := bz.ParseDec(value)
 	wm, ws := bz.ParseDec(width)
@@ -415,6 +478,15 @@ func orderKeys(keys []string, order string) []string {
 
 // Crosstab はクロス集計（表は 行キー|列キー|金額。spec は agg（sum か count）・order・total・label）。
 func Crosstab(table [][]string, spec string) (res [][]string, err error) {
+	res, err = crosstabRaw(table, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookCrossCrosstab, table, spec)
+	}
+	return
+}
+
+// crosstabRaw は Crosstab の本体（エラーの文に「見る引数」を付ける前）。
+func crosstabRaw(table [][]string, spec string) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)
@@ -523,6 +595,15 @@ func Crosstab(table [][]string, spec string) (res [][]string, err error) {
 
 // GroupBy はキーごとの件数・合計・最小・最大・平均（表は キー|金額）。
 func GroupBy(table [][]string, spec string) (res [][]string, err error) {
+	res, err = groupByRaw(table, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookGroupGroupBy, table, spec)
+	}
+	return
+}
+
+// groupByRaw は GroupBy の本体（エラーの文に「見る引数」を付ける前）。
+func groupByRaw(table [][]string, spec string) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)

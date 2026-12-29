@@ -1,5 +1,6 @@
 //! 日割り（`dates.terms.prorate` ほか）。
 
+use crate::com_error_detail::{Lit, Look};
 use crate::dates_calc::error_codes as cec;
 use crate::dates_terms::error_codes as ec;
 use super::*;
@@ -26,6 +27,12 @@ fn prorate_args(amount: i64, a: i64, b: i64) -> Res<(i64, i64, i64, i64)> {
 /// 月額 amount を from_date〜to_date の日数で日割りする。basis: 0 その月の日数で割る・1 30 日で割る（30 日を超えない）。
 /// 月の初日から末日までなら amount そのまま。端数処理 mode: 0 切り捨て・1 四捨五入・2 切り上げ・3 銀行型
 pub fn prorate(amount: i64, from_date: Date, to_date: Date, basis: i64, mode: i64) -> Res<i64> {
+    prorate_body(amount, from_date, to_date, basis, mode)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_PRORATE, &[&amount, &Lit("日付"), &Lit("日付"), &basis, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn prorate_body(amount: i64, from_date: Date, to_date: Date, basis: i64, mode: i64) -> Res<i64> {
     need_enum(basis, &[0, 1])?;
     need_enum(mode, &[0, 1, 2, 3])?;
     let (a, b) = (ord_of(from_date), ord_of(to_date));
@@ -44,6 +51,12 @@ pub fn prorate(amount: i64, from_date: Date, to_date: Date, basis: i64, mode: i6
 
 /// 月額 amount を営業日の数で日割りする（その月の営業日のうち from_date〜to_date にある日数 ÷ その月の営業日数）
 pub fn prorate_business(amount: i64, from_date: Date, to_date: Date, calendar: &str, mode: i64) -> Res<i64> {
+    prorate_business_body(amount, from_date, to_date, calendar, mode)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_PRORATE_BUSINESS, &[&amount, &Lit("日付"), &Lit("日付"), &calendar, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn prorate_business_body(amount: i64, from_date: Date, to_date: Date, calendar: &str, mode: i64) -> Res<i64> {
     need_enum(mode, &[0, 1, 2, 3])?;
     let (a, b) = (ord_of(from_date), ord_of(to_date));
     let (y, m, _, _) = prorate_args(amount, a, b)?;

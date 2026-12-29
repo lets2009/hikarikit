@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 	m "mileage-techno.com/hikarikit/migrate"
 )
 
@@ -191,6 +192,15 @@ func copyRow(r []string) []string { return append([]string{}, r...) }
 
 // DiffDiff は前後の表の差分（追加・変更の列・削除）。
 func DiffDiff(before, after [][]string, specText string) (r [][]string, err error) {
+	r, err = diffDiffRaw(before, after, specText)
+	if err != nil {
+		err = comcodes.Look(err, lookDiffDiff, before, after, specText)
+	}
+	return
+}
+
+// diffDiffRaw は DiffDiff の本体（エラーの文に「見る引数」を付ける前）。
+func diffDiffRaw(before, after [][]string, specText string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	events, key := compute(before, after, specText)
 	out := [][]string{}
@@ -232,24 +242,60 @@ func rowsOf(before, after [][]string, specText string, kind byte, useAfter bool)
 
 // DiffAdded は追加された行。
 func DiffAdded(before, after [][]string, specText string) (r [][]string, err error) {
+	r, err = diffAddedRaw(before, after, specText)
+	if err != nil {
+		err = comcodes.Look(err, lookDiffAdded, before, after, specText)
+	}
+	return
+}
+
+// diffAddedRaw は DiffAdded の本体（エラーの文に「見る引数」を付ける前）。
+func diffAddedRaw(before, after [][]string, specText string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	return rowsOf(before, after, specText, 'A', true), nil
 }
 
 // DiffDeleted は削除された行。
 func DiffDeleted(before, after [][]string, specText string) (r [][]string, err error) {
+	r, err = diffDeletedRaw(before, after, specText)
+	if err != nil {
+		err = comcodes.Look(err, lookDiffDeleted, before, after, specText)
+	}
+	return
+}
+
+// diffDeletedRaw は DiffDeleted の本体（エラーの文に「見る引数」を付ける前）。
+func diffDeletedRaw(before, after [][]string, specText string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	return rowsOf(before, after, specText, 'D', false), nil
 }
 
 // DiffChangedRows は変更された行（後の姿）。
 func DiffChangedRows(before, after [][]string, specText string) (r [][]string, err error) {
+	r, err = diffChangedRowsRaw(before, after, specText)
+	if err != nil {
+		err = comcodes.Look(err, lookDiffChangedRows, before, after, specText)
+	}
+	return
+}
+
+// diffChangedRowsRaw は DiffChangedRows の本体（エラーの文に「見る引数」を付ける前）。
+func diffChangedRowsRaw(before, after [][]string, specText string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	return rowsOf(before, after, specText, 'C', true), nil
 }
 
 // DiffSummary は追加・変更・削除・変更なしの件数。
 func DiffSummary(before, after [][]string, specText string) (r []int, err error) {
+	r, err = diffSummaryRaw(before, after, specText)
+	if err != nil {
+		err = comcodes.Look(err, lookDiffSummary, before, after, specText)
+	}
+	return
+}
+
+// diffSummaryRaw は DiffSummary の本体（エラーの文に「見る引数」を付ける前）。
+func diffSummaryRaw(before, after [][]string, specText string) (r []int, err error) {
 	defer bz.Catch(&err)
 	events, _ := compute(before, after, specText)
 	var a, c, d, u int
@@ -270,6 +316,15 @@ func DiffSummary(before, after [][]string, specText string) (r []int, err error)
 
 // DiffChangedColumns は列ごとの変更の件数。
 func DiffChangedColumns(before, after [][]string, specText string) (r [][]string, err error) {
+	r, err = diffChangedColumnsRaw(before, after, specText)
+	if err != nil {
+		err = comcodes.Look(err, lookDiffChangedColumns, before, after, specText)
+	}
+	return
+}
+
+// diffChangedColumnsRaw は DiffChangedColumns の本体（エラーの文に「見る引数」を付ける前）。
+func diffChangedColumnsRaw(before, after [][]string, specText string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	events, _ := compute(before, after, specText)
 	cnt := map[int]int{}
@@ -292,6 +347,15 @@ func DiffChangedColumns(before, after [][]string, specText string) (r [][]string
 
 // DiffIsSame は前後で差分が無いか。
 func DiffIsSame(before, after [][]string, specText string) (r bool, err error) {
+	r, err = diffIsSameRaw(before, after, specText)
+	if err != nil {
+		err = comcodes.Look(err, lookDiffIsSame, before, after, specText)
+	}
+	return
+}
+
+// diffIsSameRaw は DiffIsSame の本体（エラーの文に「見る引数」を付ける前）。
+func diffIsSameRaw(before, after [][]string, specText string) (r bool, err error) {
 	defer bz.Catch(&err)
 	events, _ := compute(before, after, specText)
 	for _, e := range events {

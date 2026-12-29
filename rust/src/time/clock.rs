@@ -1,5 +1,6 @@
 //! 時刻（`time.clock.*`）。
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::time::error_codes as ec;
 use super::*;
@@ -34,6 +35,11 @@ pub fn format_clock(t: i64) -> String {
 /// 時刻の書き方（9:05・0905・9時5分・9時半・午後3時30分・25:30。全角数字も読む）を HH:MM にする。
 /// 読めない形は !PARSE、分が 60 以上は !INVALID、時が 48 以上は !RANGE。午前・午後は 0〜11 時
 pub fn parse(text: &str) -> Res<String> {
+    parse_body(text).map_err(|e| e.look(crate::time::error_codes::LOOK_CLOCK_PARSE, &[&text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn parse_body(text: &str) -> Res<String> {
     let s0 = read_text(text);
     let mut s = s0.as_str();
     let mut ampm: i64 = -1;
@@ -90,6 +96,11 @@ pub fn parse(text: &str) -> Res<String> {
 
 /// 時刻を指定の書き方にする。style: 0 HH:MM・1 H:MM・2 H時M分・3 H時（0 分は省く・30 分は半）・4 午前午後（24 時未満だけ）
 pub fn format(t: &str, style: i64) -> Res<String> {
+    format_body(t, style).map_err(|e| e.look(crate::time::error_codes::LOOK_CLOCK_FORMAT, &[&t, &style]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn format_body(t: &str, style: i64) -> Res<String> {
     if !(0..=4).contains(&style) {
         return Err(invalid("書き方の番号が不正です").with_code(com::BAD_ENUM));
     }
@@ -116,11 +127,21 @@ pub fn format(t: &str, style: i64) -> Res<String> {
 
 /// 時刻を 0:00 からの分にする（00:00〜47:59）
 pub fn to_minutes(t: &str) -> Res<i64> {
+    to_minutes_body(t).map_err(|e| e.look(crate::time::error_codes::LOOK_CLOCK_TO_MINUTES, &[&t]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn to_minutes_body(t: &str) -> Res<i64> {
     clock_minutes(t)
 }
 
 /// 0:00 からの分（0〜2879）を時刻にする。外は !RANGE
 pub fn from_minutes(minutes: i64) -> Res<String> {
+    from_minutes_body(minutes).map_err(|e| e.look(crate::time::error_codes::LOOK_CLOCK_FROM_MINUTES, &[&minutes]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn from_minutes_body(minutes: i64) -> Res<String> {
     if !(0..=CLOCK_MAX).contains(&minutes) {
         return Err(range_msg("分は 0〜2879 です").with_code(ec::CLOCK_RESULT_OUT_OF_RANGE));
     }
@@ -129,6 +150,12 @@ pub fn from_minutes(minutes: i64) -> Res<String> {
 
 /// 2 つの時刻の間の分。overnight が false で終了が前なら !INVALID、true なら翌日とみなす
 pub fn diff_minutes(from: &str, to: &str, overnight: bool) -> Res<i64> {
+    diff_minutes_body(from, to, overnight)
+        .map_err(|e| e.look(crate::time::error_codes::LOOK_CLOCK_DIFF_MINUTES, &[&from, &to, &overnight]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn diff_minutes_body(from: &str, to: &str, overnight: bool) -> Res<i64> {
     let (x, y) = (clock_minutes(from)?, clock_minutes(to)?);
     if y < x {
         if !overnight {
@@ -141,6 +168,12 @@ pub fn diff_minutes(from: &str, to: &str, overnight: bool) -> Res<i64> {
 
 /// 時刻に分（負も可）を足す。結果が 00:00〜47:59 の外、または分の絶対値が 10,000,000 を超えたら !RANGE
 pub fn add_minutes(t: &str, minutes: i64) -> Res<String> {
+    add_minutes_body(t, minutes)
+        .map_err(|e| e.look(crate::time::error_codes::LOOK_CLOCK_ADD_MINUTES, &[&t, &minutes]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn add_minutes_body(t: &str, minutes: i64) -> Res<String> {
     let x = clock_minutes(t)?;
     if !(-ADD_LIMIT..=ADD_LIMIT).contains(&minutes) {
         return Err(range_msg("分が大きすぎます").with_code(ec::ADD_MINUTES_TOO_LARGE));
@@ -154,6 +187,12 @@ pub fn add_minutes(t: &str, minutes: i64) -> Res<String> {
 
 /// 2 つの時間帯の重なる分。開始が終了より後なら !INVALID
 pub fn overlap_minutes(a_from: &str, a_to: &str, b_from: &str, b_to: &str) -> Res<i64> {
+    overlap_minutes_body(a_from, a_to, b_from, b_to)
+        .map_err(|e| e.look(crate::time::error_codes::LOOK_CLOCK_OVERLAP_MINUTES, &[&a_from, &a_to, &b_from, &b_to]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn overlap_minutes_body(a_from: &str, a_to: &str, b_from: &str, b_to: &str) -> Res<i64> {
     let (x1, x2, y1, y2) = (clock_minutes(a_from)?, clock_minutes(a_to)?, clock_minutes(b_from)?, clock_minutes(b_to)?);
     if x1 > x2 || y1 > y2 {
         return Err(invalid("開始が終了より後です").with_code(ec::TIME_PERIOD_REVERSED));

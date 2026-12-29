@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.money;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 
 /**
@@ -21,24 +22,56 @@ public final class KanjiNumbers {
 
     /** 漢数字。0 は「零」 */
     public static String toKanji(long n) {
+        try {
+            return implToKanji(n);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_KANJI_NUMBERS_TO_KANJI, new Object[] {n});
+        }
+    }
+
+    private static String implToKanji(long n) {
         return build(n, false);
     }
 
     /** 大字（壱 弐 参 拾）。0 は「零」 */
     public static String toDaiji(long n) {
+        try {
+            return implToDaiji(n);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_KANJI_NUMBERS_TO_DAIJI, new Object[] {n});
+        }
+    }
+
+    private static String implToDaiji(long n) {
         return build(n, true);
     }
 
     /** 領収書の金額欄の書き方: 金壱万弐千参百四拾五円也（1 以上） */
     public static String receiptAmount(long n) {
+        try {
+            return implReceiptAmount(n);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_KANJI_NUMBERS_RECEIPT_AMOUNT, new Object[] {n});
+        }
+    }
+
+    private static String implReceiptAmount(long n) {
         if (n <= 0 || n >= MAX) {
-            throw new HikariKitMoneyException(MoneyErrorCodes.RECEIPT_AMOUNT_OUT_OF_RANGE, "金額が範囲外です（1 以上 1 京未満）: " + n);
+            throw new HikariKitMoneyException(MoneyErrorCodes.RECEIPT_AMOUNT_OUT_OF_RANGE, "金額が範囲外です（1 以上 1 京未満）");
         }
         return "金" + toDaiji(n) + "円也";
     }
 
     /** 3 桁区切り（-1234567 → -1,234,567） */
     public static String withCommas(long n) {
+        try {
+            return implWithCommas(n);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_KANJI_NUMBERS_WITH_COMMAS, new Object[] {n});
+        }
+    }
+
+    private static String implWithCommas(long n) {
         if (n == Long.MIN_VALUE) {
             throw new HikariKitMoneyException(ComErrorCodes.INT64_MIN, "範囲外です");
         }
@@ -54,7 +87,7 @@ public final class KanjiNumbers {
 
     private static String build(long n, boolean daiji) {
         if (n < 0 || n >= MAX) {
-            throw new HikariKitMoneyException(MoneyErrorCodes.KANJI_OUT_OF_RANGE, "範囲外です（0 以上 1 京未満）: " + n);
+            throw new HikariKitMoneyException(MoneyErrorCodes.KANJI_OUT_OF_RANGE, "範囲外です（0 以上 1 京未満）");
         }
         if (n == 0) {
             return "零";

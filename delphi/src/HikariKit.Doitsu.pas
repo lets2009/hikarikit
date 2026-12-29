@@ -556,11 +556,19 @@ class function TScore.Pair(const A, B: TUniStringArray; const Spec: UnicodeStrin
 var
   Sp: TSpec;
 begin
-  Sp := ParseSpec(Spec, ['fields']);
-  Result.Points := nil;
-  SetLength(Result.Points, Length(Sp.Fields));
-  Result.Score := ScoreRows(PrepareRow(A, Sp.Fields), PrepareRow(B, Sp.Fields), Sp.Fields, Result.Points);
-  Result.Columns := FieldCols(Sp.Fields);
+  try
+    Sp := ParseSpec(Spec, ['fields']);
+    Result.Points := nil;
+    SetLength(Result.Points, Length(Sp.Fields));
+    Result.Score := ScoreRows(PrepareRow(A, Sp.Fields), PrepareRow(B, Sp.Fields), Sp.Fields, Result.Points);
+    Result.Columns := FieldCols(Sp.Fields);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_SCORE_PAIR, [LkCount(Length(A)), LkCount(Length(B)), Spec]);
+      raise;
+    end;
+  end;
 end;
 
 { ---- 束ね ---- }
@@ -926,75 +934,83 @@ var
   N, I, E, K, A, B, RI, RJ, Rep, RS: Integer;
   Parent, BestScore, BestWith, Per: TDoitsuIntArray;
 begin
-  Prepare(Rows, Spec, Sp, Norms, Edges);
-  N := Length(Rows);
-  Parent := nil;
-  BestScore := nil;
-  BestWith := nil;
-  Per := nil;
-  SetLength(Parent, N);
-  SetLength(BestScore, N);
-  SetLength(BestWith, N);
-  for I := 0 to N - 1 do
-  begin
-    Parent[I] := I;
-    BestScore[I] := 0;
-    BestWith[I] := -1;
-  end;
-  for E := 0 to High(Edges) do
-  begin
-    RI := FindRoot(Parent, Edges[E].I);
-    RJ := FindRoot(Parent, Edges[E].J);
-    if RI <> RJ then
+  try
+    Prepare(Rows, Spec, Sp, Norms, Edges);
+    N := Length(Rows);
+    Parent := nil;
+    BestScore := nil;
+    BestWith := nil;
+    Per := nil;
+    SetLength(Parent, N);
+    SetLength(BestScore, N);
+    SetLength(BestWith, N);
+    for I := 0 to N - 1 do
     begin
-      if RI < RJ then
-        Parent[RJ] := RI
-      else
-        Parent[RI] := RJ;
+      Parent[I] := I;
+      BestScore[I] := 0;
+      BestWith[I] := -1;
     end;
-    for K := 0 to 1 do
+    for E := 0 to High(Edges) do
     begin
-      if K = 0 then
+      RI := FindRoot(Parent, Edges[E].I);
+      RJ := FindRoot(Parent, Edges[E].J);
+      if RI <> RJ then
       begin
-        A := Edges[E].I;
-        B := Edges[E].J;
+        if RI < RJ then
+          Parent[RJ] := RI
+        else
+          Parent[RI] := RJ;
+      end;
+      for K := 0 to 1 do
+      begin
+        if K = 0 then
+        begin
+          A := Edges[E].I;
+          B := Edges[E].J;
+        end
+        else
+        begin
+          A := Edges[E].J;
+          B := Edges[E].I;
+        end;
+        if (BestWith[A] < 0) or (Edges[E].Score > BestScore[A])
+          or ((Edges[E].Score = BestScore[A]) and (B < BestWith[A])) then
+        begin
+          BestScore[A] := Edges[E].Score;
+          BestWith[A] := B;
+        end;
+      end;
+    end;
+    Result := nil;
+    SetLength(Result, N);
+    SetLength(Per, Length(Sp.Fields));
+    for I := 0 to N - 1 do
+    begin
+      Rep := FindRoot(Parent, I);
+      if Rep = I then
+        RS := 100
+      else
+        RS := ScoreRows(Norms[I], Norms[Rep], Sp.Fields, Per);
+      Result[I].Index := I + 1;
+      Result[I].Cluster := Rep + 1;
+      Result[I].Representative := Rep + 1;
+      Result[I].RepresentativeScore := RS;
+      if BestWith[I] < 0 then
+      begin
+        Result[I].Partner := 0;
+        Result[I].PartnerScore := 0;
       end
       else
       begin
-        A := Edges[E].J;
-        B := Edges[E].I;
-      end;
-      if (BestWith[A] < 0) or (Edges[E].Score > BestScore[A])
-        or ((Edges[E].Score = BestScore[A]) and (B < BestWith[A])) then
-      begin
-        BestScore[A] := Edges[E].Score;
-        BestWith[A] := B;
+        Result[I].Partner := BestWith[I] + 1;
+        Result[I].PartnerScore := BestScore[I];
       end;
     end;
-  end;
-  Result := nil;
-  SetLength(Result, N);
-  SetLength(Per, Length(Sp.Fields));
-  for I := 0 to N - 1 do
-  begin
-    Rep := FindRoot(Parent, I);
-    if Rep = I then
-      RS := 100
-    else
-      RS := ScoreRows(Norms[I], Norms[Rep], Sp.Fields, Per);
-    Result[I].Index := I + 1;
-    Result[I].Cluster := Rep + 1;
-    Result[I].Representative := Rep + 1;
-    Result[I].RepresentativeScore := RS;
-    if BestWith[I] < 0 then
+  except
+    on LookE: Exception do
     begin
-      Result[I].Partner := 0;
-      Result[I].PartnerScore := 0;
-    end
-    else
-    begin
-      Result[I].Partner := BestWith[I] + 1;
-      Result[I].PartnerScore := BestScore[I];
+      LookDetail(LookE, LOOK_CLUSTER_GROUP, [LkCount(Length(Rows)), Spec]);
+      raise;
     end;
   end;
 end;
@@ -1007,16 +1023,24 @@ var
   E: Integer;
   Cols: TDoitsuIntArray;
 begin
-  Prepare(Rows, Spec, Sp, Norms, Edges);
-  Cols := FieldCols(Sp.Fields);
-  Result := nil;
-  SetLength(Result, Length(Edges));
-  for E := 0 to High(Edges) do
-  begin
-    Result[E].A := Edges[E].I + 1;
-    Result[E].B := Edges[E].J + 1;
-    Result[E].Score := Edges[E].Score;
-    Result[E].Detail := DetailOf(Cols, Edges[E].Per);
+  try
+    Prepare(Rows, Spec, Sp, Norms, Edges);
+    Cols := FieldCols(Sp.Fields);
+    Result := nil;
+    SetLength(Result, Length(Edges));
+    for E := 0 to High(Edges) do
+    begin
+      Result[E].A := Edges[E].I + 1;
+      Result[E].B := Edges[E].J + 1;
+      Result[E].Score := Edges[E].Score;
+      Result[E].Detail := DetailOf(Cols, Edges[E].Per);
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CLUSTER_PAIRS, [LkCount(Length(Rows)), Spec]);
+      raise;
+    end;
   end;
 end;
 

@@ -190,9 +190,17 @@ const
 
 class function TCodeMap.NormalizeKey(const Code: UnicodeString; Fold: Int64): UnicodeString;
 begin
-  if (Fold < 0) or (Fold > 7) then
-    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
-  Result := MigFoldKey(Code, Integer(Fold));
+  try
+    if (Fold < 0) or (Fold > 7) then
+      RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
+    Result := MigFoldKey(Code, Integer(Fold));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_MAP_NORMALIZE_KEY, [Code, Fold]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCodeMap.Apply(const Code: UnicodeString; const Mp: TBizTable; const Options: UnicodeString): UnicodeString;
@@ -200,12 +208,20 @@ var
   O: TMapOpts;
   Idx: TIndex;
 begin
-  O := MapOpts(Options, APPLY_OPTS);
-  Idx := BuildIndex(LoadMap(Mp, O.Header <> 0, 'map'), O.Fold);
   try
-    Result := Lookup(Code, Idx, O);
-  finally
-    Idx.Free;
+    O := MapOpts(Options, APPLY_OPTS);
+    Idx := BuildIndex(LoadMap(Mp, O.Header <> 0, 'map'), O.Fold);
+    try
+      Result := Lookup(Code, Idx, O);
+    finally
+      Idx.Free;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_MAP_APPLY, [Code, LkCount(Length(Mp)), Options]);
+      raise;
+    end;
   end;
 end;
 
@@ -215,27 +231,35 @@ var
   Idx: TIndex;
   I: Integer;
 begin
-  O := MapOpts(Options, APPLY_OPTS);
-  if Length(Codes) > MIG_MAX_LIST then
-    RaiseRange('範囲の外です', CODEMAP_E_LIST_TOO_LONG);
-  Idx := BuildIndex(LoadMap(Mp, O.Header <> 0, 'map'), O.Fold);
   try
-    Result := nil;
-    SetLength(Result, Length(Codes));
-    for I := 1 to Length(Codes) do
-    begin
-      try
-        Result[I - 1] := Lookup(Codes[I - 1], Idx, O);
-      except
-        on E: Exception do
-          if MigIsCatch(E) then
-            MigRaiseAt(E, IntStr(I))
-          else
-            raise;
+    O := MapOpts(Options, APPLY_OPTS);
+    if Length(Codes) > MIG_MAX_LIST then
+      RaiseRange('範囲の外です', CODEMAP_E_LIST_TOO_LONG);
+    Idx := BuildIndex(LoadMap(Mp, O.Header <> 0, 'map'), O.Fold);
+    try
+      Result := nil;
+      SetLength(Result, Length(Codes));
+      for I := 1 to Length(Codes) do
+      begin
+        try
+          Result[I - 1] := Lookup(Codes[I - 1], Idx, O);
+        except
+          on E: Exception do
+            if MigIsCatch(E) then
+              MigRaiseAt(E, IntStr(I))
+            else
+              raise;
+        end;
       end;
+    finally
+      Idx.Free;
     end;
-  finally
-    Idx.Free;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_MAP_APPLY_ALL, [LkCount(Length(Codes)), LkCount(Length(Mp)), Options]);
+      raise;
+    end;
   end;
 end;
 
@@ -248,35 +272,43 @@ var
   Row: TUniStringArray;
   V: UnicodeString;
 begin
-  O := MapOpts(Options, APPLY_OPTS);
-  MigNeedCol(Col);
-  Idx := BuildIndex(LoadMap(Mp, False, 'map'), O.Fold);
   try
-    MigCheckTable(Table);
-    Result := nil;
-    SetLength(Result, Length(Table));
-    for RI := 1 to Length(Table) do
-    begin
-      Row := Copy(Table[RI - 1], 0, Length(Table[RI - 1]));
-      if not ((O.Header <> 0) and (RI = 1)) then
+    O := MapOpts(Options, APPLY_OPTS);
+    MigNeedCol(Col);
+    Idx := BuildIndex(LoadMap(Mp, False, 'map'), O.Fold);
+    try
+      MigCheckTable(Table);
+      Result := nil;
+      SetLength(Result, Length(Table));
+      for RI := 1 to Length(Table) do
       begin
-        try
-          V := Lookup(MigCell(Row, Integer(Col)), Idx, O);
-        except
-          on E: Exception do
-            if MigIsCatch(E) then
-              MigRaiseAt(E, IntStr(RI) + ':' + IntStr(Col))
-            else
-              raise;
+        Row := Copy(Table[RI - 1], 0, Length(Table[RI - 1]));
+        if not ((O.Header <> 0) and (RI = 1)) then
+        begin
+          try
+            V := Lookup(MigCell(Row, Integer(Col)), Idx, O);
+          except
+            on E: Exception do
+              if MigIsCatch(E) then
+                MigRaiseAt(E, IntStr(RI) + ':' + IntStr(Col))
+              else
+                raise;
+          end;
+          if Col > Length(Row) then
+            SetLength(Row, Col);
+          Row[Col - 1] := V;
         end;
-        if Col > Length(Row) then
-          SetLength(Row, Col);
-        Row[Col - 1] := V;
+        Result[RI - 1] := Row;
       end;
-      Result[RI - 1] := Row;
+    finally
+      Idx.Free;
     end;
-  finally
-    Idx.Free;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_MAP_APPLY_COLUMN, [LkCount(Length(Table)), Col, LkCount(Length(Mp)), Options]);
+      raise;
+    end;
   end;
 end;
 
@@ -495,81 +527,89 @@ var
   end;
 
 begin
-  O := MapOpts(Options, FOLD_HEADER);
-  Ent := LoadMap(Mp, O.Header <> 0, 'map');
-  Fold := Integer(O.Fold);
-  NP := 0;
-  Probs := nil;
-  NewsOf := TStrIndex.Create;
-  Seen := TStrIndex.Create;
-  G := TGraph.Create;
   try
-    for I := 0 to High(Ent) do
-    begin
-      K := NewsOf.Add(MigFoldKey(Ent[I].Old, Fold), Added);
-      if Added then
-        SetLength(NewsSets, K + 1);
-      KnS := MigFoldKey(Ent[I].New_, Fold);
-      Dup := False;
-      for J := 0 to High(NewsSets[K]) do
-        if NewsSets[K][J] = KnS then
-          Dup := True;
-      if not Dup then
+    O := MapOpts(Options, FOLD_HEADER);
+    Ent := LoadMap(Mp, O.Header <> 0, 'map');
+    Fold := Integer(O.Fold);
+    NP := 0;
+    Probs := nil;
+    NewsOf := TStrIndex.Create;
+    Seen := TStrIndex.Create;
+    G := TGraph.Create;
+    try
+      for I := 0 to High(Ent) do
       begin
-        SetLength(NewsSets[K], Length(NewsSets[K]) + 1);
-        NewsSets[K][High(NewsSets[K])] := KnS;
+        K := NewsOf.Add(MigFoldKey(Ent[I].Old, Fold), Added);
+        if Added then
+          SetLength(NewsSets, K + 1);
+        KnS := MigFoldKey(Ent[I].New_, Fold);
+        Dup := False;
+        for J := 0 to High(NewsSets[K]) do
+          if NewsSets[K][J] = KnS then
+            Dup := True;
+        if not Dup then
+        begin
+          SetLength(NewsSets[K], Length(NewsSets[K]) + 1);
+          NewsSets[K][High(NewsSets[K])] := KnS;
+        end;
       end;
-    end;
-    G.Build(Ent, Fold);
-    G.Scc;
-    for I := 0 to High(Ent) do
-    begin
-      KoS := MigFoldKey(Ent[I].Old, Fold);
-      KnS := MigFoldKey(Ent[I].New_, Fold);
-      BlankO := MigStrip(Ent[I].Old) = '';
-      BlankN := MigStrip(Ent[I].New_) = '';
-      if BlankO then
-        Prob(Ent[I].Row, 1, Ent[I].Old, Ent[I].New_);
-      if BlankN then
-        Prob(Ent[I].Row, 2, Ent[I].Old, Ent[I].New_);
-      if not BlankO then
+      G.Build(Ent, Fold);
+      G.Scc;
+      for I := 0 to High(Ent) do
       begin
-        Seen.Add(KoS + #0 + KnS, Added);
-        if not Added then
-          Prob(Ent[I].Row, 3, Ent[I].Old, Ent[I].New_);
-        if Length(NewsSets[NewsOf.Find(KoS)]) > 1 then
-          Prob(Ent[I].Row, 4, Ent[I].Old, Ent[I].New_);
+        KoS := MigFoldKey(Ent[I].Old, Fold);
+        KnS := MigFoldKey(Ent[I].New_, Fold);
+        BlankO := MigStrip(Ent[I].Old) = '';
+        BlankN := MigStrip(Ent[I].New_) = '';
+        if BlankO then
+          Prob(Ent[I].Row, 1, Ent[I].Old, Ent[I].New_);
+        if BlankN then
+          Prob(Ent[I].Row, 2, Ent[I].Old, Ent[I].New_);
+        if not BlankO then
+        begin
+          Seen.Add(KoS + #0 + KnS, Added);
+          if not Added then
+            Prob(Ent[I].Row, 3, Ent[I].Old, Ent[I].New_);
+          if Length(NewsSets[NewsOf.Find(KoS)]) > 1 then
+            Prob(Ent[I].Row, 4, Ent[I].Old, Ent[I].New_);
+        end;
+        if (not BlankO) and (not BlankN) and (KoS = KnS) then
+          Prob(Ent[I].Row, 5, Ent[I].Old, Ent[I].New_);
+        if (not BlankO) and (not BlankN) and (KoS <> KnS) then
+        begin
+          Ko := G.Nodes.Find(KoS);
+          Kn := G.Nodes.Find(KnS);
+          if (G.Sizes[G.Comp[Ko]] >= 2) and (G.Comp[Ko] = G.Comp[Kn]) then
+            Prob(Ent[I].Row, 6, Ent[I].Old, Ent[I].New_)
+          else if G.Outgoing[Kn] then
+            Prob(Ent[I].Row, 7, Ent[I].Old, Ent[I].New_);
+        end;
       end;
-      if (not BlankO) and (not BlankN) and (KoS = KnS) then
-        Prob(Ent[I].Row, 5, Ent[I].Old, Ent[I].New_);
-      if (not BlankO) and (not BlankN) and (KoS <> KnS) then
+      SetLength(Probs, NP);
+      Order := IdentityList(NP);
+      StableSort(Order, @Probs, CmpProblem);
+      Result := nil;
+      SetLength(Result, NP);
+      for I := 0 to NP - 1 do
       begin
-        Ko := G.Nodes.Find(KoS);
-        Kn := G.Nodes.Find(KnS);
-        if (G.Sizes[G.Comp[Ko]] >= 2) and (G.Comp[Ko] = G.Comp[Kn]) then
-          Prob(Ent[I].Row, 6, Ent[I].Old, Ent[I].New_)
-        else if G.Outgoing[Kn] then
-          Prob(Ent[I].Row, 7, Ent[I].Old, Ent[I].New_);
+        SetLength(Result[I], 5);
+        Result[I][0] := IntStr(Probs[Order[I]].Row);
+        Result[I][1] := Probs[Order[I]].Old;
+        Result[I][2] := Probs[Order[I]].New_;
+        Result[I][3] := IntStr(Probs[Order[I]].Code);
+        Result[I][4] := REASONS[Probs[Order[I]].Code];
       end;
+    finally
+      G.Free;
+      NewsOf.Free;
+      Seen.Free;
     end;
-    SetLength(Probs, NP);
-    Order := IdentityList(NP);
-    StableSort(Order, @Probs, CmpProblem);
-    Result := nil;
-    SetLength(Result, NP);
-    for I := 0 to NP - 1 do
+  except
+    on LookE: Exception do
     begin
-      SetLength(Result[I], 5);
-      Result[I][0] := IntStr(Probs[Order[I]].Row);
-      Result[I][1] := Probs[Order[I]].Old;
-      Result[I][2] := Probs[Order[I]].New_;
-      Result[I][3] := IntStr(Probs[Order[I]].Code);
-      Result[I][4] := REASONS[Probs[Order[I]].Code];
+      LookDetail(LookE, LOOK_MAP_CHECK, [LkCount(Length(Mp)), Options]);
+      raise;
     end;
-  finally
-    G.Free;
-    NewsOf.Free;
-    Seen.Free;
   end;
 end;
 
@@ -583,55 +623,63 @@ var
   Order: TIntList;
   FirstKey: TUniStringArray;
 begin
-  O := MapOpts(Options, FOLD_HEADER);
-  G := TGraph.Create;
   try
-    G.Build(LoadMap(Mp, O.Header <> 0, 'map'), Integer(O.Fold));
-    G.Scc;
-    SetLength(GroupOf, Length(G.Sizes));
-    for I := 0 to High(GroupOf) do
-      GroupOf[I] := -1;
-    NG := 0;
-    for I := 0 to G.Nodes.Count - 1 do
-    begin
-      C := G.Comp[I];
-      if G.Sizes[C] >= 2 then
+    O := MapOpts(Options, FOLD_HEADER);
+    G := TGraph.Create;
+    try
+      G.Build(LoadMap(Mp, O.Header <> 0, 'map'), Integer(O.Fold));
+      G.Scc;
+      SetLength(GroupOf, Length(G.Sizes));
+      for I := 0 to High(GroupOf) do
+        GroupOf[I] := -1;
+      NG := 0;
+      for I := 0 to G.Nodes.Count - 1 do
       begin
-        if GroupOf[C] < 0 then
+        C := G.Comp[I];
+        if G.Sizes[C] >= 2 then
         begin
-          GroupOf[C] := NG;
-          SetLength(Members, NG + 1);
-          Inc(NG);
+          if GroupOf[C] < 0 then
+          begin
+            GroupOf[C] := NG;
+            SetLength(Members, NG + 1);
+            Inc(NG);
+          end;
+          SetLength(Members[GroupOf[C]], Length(Members[GroupOf[C]]) + 1);
+          Members[GroupOf[C]][High(Members[GroupOf[C]])] := G.Nodes.Key(I);
         end;
-        SetLength(Members[GroupOf[C]], Length(Members[GroupOf[C]]) + 1);
-        Members[GroupOf[C]][High(Members[GroupOf[C]])] := G.Nodes.Key(I);
       end;
-    end;
-    FirstKey := nil;
-    SetLength(FirstKey, NG);
-    for I := 0 to NG - 1 do
-    begin
-      SortStrings(Members[I]);
-      FirstKey[I] := Members[I][0];
-    end;
-    Order := IdentityList(NG);
-    StableSort(Order, @FirstKey, CmpStrIdx);
-    Result := nil;
-    N := 0;
-    for I := 0 to NG - 1 do
-    begin
-      Cnt := Length(Members[Order[I]]);
-      SetLength(Result, N + Cnt);
-      for J := 0 to Cnt - 1 do
+      FirstKey := nil;
+      SetLength(FirstKey, NG);
+      for I := 0 to NG - 1 do
       begin
-        SetLength(Result[N + J], 2);
-        Result[N + J][0] := IntStr(I + 1);
-        Result[N + J][1] := Members[Order[I]][J];
+        SortStrings(Members[I]);
+        FirstKey[I] := Members[I][0];
       end;
-      Inc(N, Cnt);
+      Order := IdentityList(NG);
+      StableSort(Order, @FirstKey, CmpStrIdx);
+      Result := nil;
+      N := 0;
+      for I := 0 to NG - 1 do
+      begin
+        Cnt := Length(Members[Order[I]]);
+        SetLength(Result, N + Cnt);
+        for J := 0 to Cnt - 1 do
+        begin
+          SetLength(Result[N + J], 2);
+          Result[N + J][0] := IntStr(I + 1);
+          Result[N + J][1] := Members[Order[I]][J];
+        end;
+        Inc(N, Cnt);
+      end;
+    finally
+      G.Free;
     end;
-  finally
-    G.Free;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_MAP_FIND_CYCLES, [LkCount(Length(Mp)), Options]);
+      raise;
+    end;
   end;
 end;
 
@@ -715,15 +763,23 @@ var
   M: TSetMap;
   I: Integer;
 begin
-  O := MapOpts(Options, FOLD_HEADER);
-  Ent := LoadMap(Mp, O.Header <> 0, 'map');
-  M := TSetMap.Create;
   try
-    for I := 0 to High(Ent) do
-      M.Put(Ent[I].New_, MigFoldKey(Ent[I].Old, Integer(O.Fold)));
-    Result := PairsOfMulti(M);
-  finally
-    M.Free;
+    O := MapOpts(Options, FOLD_HEADER);
+    Ent := LoadMap(Mp, O.Header <> 0, 'map');
+    M := TSetMap.Create;
+    try
+      for I := 0 to High(Ent) do
+        M.Put(Ent[I].New_, MigFoldKey(Ent[I].Old, Integer(O.Fold)));
+      Result := PairsOfMulti(M);
+    finally
+      M.Free;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_MAP_MANY_TO_ONE, [LkCount(Length(Mp)), Options]);
+      raise;
+    end;
   end;
 end;
 
@@ -734,15 +790,23 @@ var
   M: TSetMap;
   I: Integer;
 begin
-  O := MapOpts(Options, FOLD_HEADER);
-  Ent := LoadMap(Mp, O.Header <> 0, 'map');
-  M := TSetMap.Create;
   try
-    for I := 0 to High(Ent) do
-      M.Put(MigFoldKey(Ent[I].Old, Integer(O.Fold)), Ent[I].New_);
-    Result := PairsOfMulti(M);
-  finally
-    M.Free;
+    O := MapOpts(Options, FOLD_HEADER);
+    Ent := LoadMap(Mp, O.Header <> 0, 'map');
+    M := TSetMap.Create;
+    try
+      for I := 0 to High(Ent) do
+        M.Put(MigFoldKey(Ent[I].Old, Integer(O.Fold)), Ent[I].New_);
+      Result := PairsOfMulti(M);
+    finally
+      M.Free;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_MAP_ONE_TO_MANY, [LkCount(Length(Mp)), Options]);
+      raise;
+    end;
   end;
 end;
 
@@ -755,44 +819,52 @@ var
   I, K, J: Integer;
   Added, Has: Boolean;
 begin
-  Opt := ParseSpec(Options, ['dup', 'header'], []);
-  O.Dup := MigOptInt(Opt, 'dup', 0, 2, 0);
-  O.Header := MigOptInt(Opt, 'header', 0, 1, 0);
-  Ent := LoadMap(Mp, O.Header <> 0, 'map');
-  Olds := TSetMap.Create;
   try
-    for I := 0 to High(Ent) do
-    begin
-      if (MigStrip(Ent[I].Old) = '') or (MigStrip(Ent[I].New_) = '') then
-        RaiseInvalidAt('map:' + IntStr(Ent[I].Row), '不正な値です', CODEMAP_E_BLANK_CODE_IN_MAP);
-      K := Olds.Keys.Add(Ent[I].New_, Added);
-      if Added then
-        SetLength(Olds.Vals, K + 1);
-      Has := False;
-      for J := 0 to High(Olds.Vals[K]) do
-        if Olds.Vals[K][J] = Ent[I].Old then
-          Has := True;
-      if not Has then
+    Opt := ParseSpec(Options, ['dup', 'header'], []);
+    O.Dup := MigOptInt(Opt, 'dup', 0, 2, 0);
+    O.Header := MigOptInt(Opt, 'header', 0, 1, 0);
+    Ent := LoadMap(Mp, O.Header <> 0, 'map');
+    Olds := TSetMap.Create;
+    try
+      for I := 0 to High(Ent) do
       begin
-        SetLength(Olds.Vals[K], Length(Olds.Vals[K]) + 1);
-        Olds.Vals[K][High(Olds.Vals[K])] := Ent[I].Old;
-        if (Length(Olds.Vals[K]) > 1) and (O.Dup = 0) then
-          RaiseInvalidAt('map:' + IntStr(Ent[I].Row), '不正な値です', CODEMAP_E_CONFLICTING_MAPPING);
+        if (MigStrip(Ent[I].Old) = '') or (MigStrip(Ent[I].New_) = '') then
+          RaiseInvalidAt('map:' + IntStr(Ent[I].Row), '不正な値です', CODEMAP_E_BLANK_CODE_IN_MAP);
+        K := Olds.Keys.Add(Ent[I].New_, Added);
+        if Added then
+          SetLength(Olds.Vals, K + 1);
+        Has := False;
+        for J := 0 to High(Olds.Vals[K]) do
+          if Olds.Vals[K][J] = Ent[I].Old then
+            Has := True;
+        if not Has then
+        begin
+          SetLength(Olds.Vals[K], Length(Olds.Vals[K]) + 1);
+          Olds.Vals[K][High(Olds.Vals[K])] := Ent[I].Old;
+          if (Length(Olds.Vals[K]) > 1) and (O.Dup = 0) then
+            RaiseInvalidAt('map:' + IntStr(Ent[I].Row), '不正な値です', CODEMAP_E_CONFLICTING_MAPPING);
+        end;
       end;
+      Result := nil;
+      SetLength(Result, Olds.Keys.Count);
+      for K := 0 to Olds.Keys.Count - 1 do
+      begin
+        SetLength(Result[K], 2);
+        Result[K][0] := Olds.Keys.Key(K);
+        if O.Dup <> 2 then
+          Result[K][1] := Olds.Vals[K][0]
+        else
+          Result[K][1] := Olds.Vals[K][High(Olds.Vals[K])];
+      end;
+    finally
+      Olds.Free;
     end;
-    Result := nil;
-    SetLength(Result, Olds.Keys.Count);
-    for K := 0 to Olds.Keys.Count - 1 do
+  except
+    on LookE: Exception do
     begin
-      SetLength(Result[K], 2);
-      Result[K][0] := Olds.Keys.Key(K);
-      if O.Dup <> 2 then
-        Result[K][1] := Olds.Vals[K][0]
-      else
-        Result[K][1] := Olds.Vals[K][High(Olds.Vals[K])];
+      LookDetail(LookE, LOOK_MAP_INVERT, [LkCount(Length(Mp)), Options]);
+      raise;
     end;
-  finally
-    Olds.Free;
   end;
 end;
 
@@ -805,35 +877,43 @@ var
   K: UnicodeString;
   Added: Boolean;
 begin
-  O := MapOpts(Options, FOLD_HEADER);
-  if Length(Codes) > MIG_MAX_LIST then
-    RaiseRange('範囲の外です', CODEMAP_E_LIST_TOO_LONG);
-  Ent := LoadMap(Mp, O.Header <> 0, 'map');
-  Keys := TStrIndex.Create;
-  Seen := TStrIndex.Create;
   try
-    for I := 0 to High(Ent) do
-      Keys.Add(MigFoldKey(Ent[I].Old, Integer(O.Fold)), Added);
-    Result := nil;
-    SetLength(Result, Length(Codes));
-    N := 0;
-    for I := 0 to High(Codes) do
-    begin
-      K := MigFoldKey(Codes[I], Integer(O.Fold));
-      if Keys.Find(K) < 0 then
+    O := MapOpts(Options, FOLD_HEADER);
+    if Length(Codes) > MIG_MAX_LIST then
+      RaiseRange('範囲の外です', CODEMAP_E_LIST_TOO_LONG);
+    Ent := LoadMap(Mp, O.Header <> 0, 'map');
+    Keys := TStrIndex.Create;
+    Seen := TStrIndex.Create;
+    try
+      for I := 0 to High(Ent) do
+        Keys.Add(MigFoldKey(Ent[I].Old, Integer(O.Fold)), Added);
+      Result := nil;
+      SetLength(Result, Length(Codes));
+      N := 0;
+      for I := 0 to High(Codes) do
       begin
-        Seen.Add(K, Added);
-        if Added then
+        K := MigFoldKey(Codes[I], Integer(O.Fold));
+        if Keys.Find(K) < 0 then
         begin
-          Result[N] := K;
-          Inc(N);
+          Seen.Add(K, Added);
+          if Added then
+          begin
+            Result[N] := K;
+            Inc(N);
+          end;
         end;
       end;
+      SetLength(Result, N);
+    finally
+      Keys.Free;
+      Seen.Free;
     end;
-    SetLength(Result, N);
-  finally
-    Keys.Free;
-    Seen.Free;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_MAP_UNMAPPED, [LkCount(Length(Codes)), LkCount(Length(Mp)), Options]);
+      raise;
+    end;
   end;
 end;
 
@@ -846,35 +926,43 @@ var
   K: UnicodeString;
   Added: Boolean;
 begin
-  O := MapOpts(Options, FOLD_HEADER);
-  if Length(Codes) > MIG_MAX_LIST then
-    RaiseRange('範囲の外です', CODEMAP_E_LIST_TOO_LONG);
-  Used := TStrIndex.Create;
-  Seen := TStrIndex.Create;
   try
-    for I := 0 to High(Codes) do
-      Used.Add(MigFoldKey(Codes[I], Integer(O.Fold)), Added);
-    Ent := LoadMap(Mp, O.Header <> 0, 'map');
-    Result := nil;
-    SetLength(Result, Length(Ent));
-    N := 0;
-    for I := 0 to High(Ent) do
-    begin
-      K := MigFoldKey(Ent[I].Old, Integer(O.Fold));
-      if Used.Find(K) < 0 then
+    O := MapOpts(Options, FOLD_HEADER);
+    if Length(Codes) > MIG_MAX_LIST then
+      RaiseRange('範囲の外です', CODEMAP_E_LIST_TOO_LONG);
+    Used := TStrIndex.Create;
+    Seen := TStrIndex.Create;
+    try
+      for I := 0 to High(Codes) do
+        Used.Add(MigFoldKey(Codes[I], Integer(O.Fold)), Added);
+      Ent := LoadMap(Mp, O.Header <> 0, 'map');
+      Result := nil;
+      SetLength(Result, Length(Ent));
+      N := 0;
+      for I := 0 to High(Ent) do
       begin
-        Seen.Add(K, Added);
-        if Added then
+        K := MigFoldKey(Ent[I].Old, Integer(O.Fold));
+        if Used.Find(K) < 0 then
         begin
-          Result[N] := K;
-          Inc(N);
+          Seen.Add(K, Added);
+          if Added then
+          begin
+            Result[N] := K;
+            Inc(N);
+          end;
         end;
       end;
+      SetLength(Result, N);
+    finally
+      Used.Free;
+      Seen.Free;
     end;
-    SetLength(Result, N);
-  finally
-    Used.Free;
-    Seen.Free;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_MAP_UNUSED, [LkCount(Length(Codes)), LkCount(Length(Mp)), Options]);
+      raise;
+    end;
   end;
 end;
 
@@ -886,50 +974,58 @@ var
   I, K, N: Integer;
   News: TUniStringArray;
 begin
-  O := MapOpts(Options, ['unmatched', 'dup', 'fold']);
-  EntB := LoadMap(B, False, 'b');
-  Idx := BuildIndex(EntB, O.Fold);
   try
-    EntA := LoadMap(A, False, 'a');
-    Result := nil;
-    SetLength(Result, Length(EntA));
-    N := 0;
-    for I := 0 to High(EntA) do
-    begin
-      K := Idx.Keys.Find(MigFoldKey(EntA[I].New_, Integer(O.Fold)));
-      if K < 0 then
+    O := MapOpts(Options, ['unmatched', 'dup', 'fold']);
+    EntB := LoadMap(B, False, 'b');
+    Idx := BuildIndex(EntB, O.Fold);
+    try
+      EntA := LoadMap(A, False, 'a');
+      Result := nil;
+      SetLength(Result, Length(EntA));
+      N := 0;
+      for I := 0 to High(EntA) do
       begin
-        if O.Unmatched = 0 then
-          Continue;
-        if O.Unmatched = 1 then
+        K := Idx.Keys.Find(MigFoldKey(EntA[I].New_, Integer(O.Fold)));
+        if K < 0 then
         begin
-          SetLength(Result[N], 2);
-          Result[N][0] := EntA[I].Old;
-          Result[N][1] := EntA[I].New_;
-          Inc(N);
-          Continue;
+          if O.Unmatched = 0 then
+            Continue;
+          if O.Unmatched = 1 then
+          begin
+            SetLength(Result[N], 2);
+            Result[N][0] := EntA[I].Old;
+            Result[N][1] := EntA[I].New_;
+            Inc(N);
+            Continue;
+          end;
+          RaiseInvalidAt('a:' + IntStr(EntA[I].Row), '不正な値です', CODEMAP_E_UNMATCHED_MIDDLE);
         end;
-        RaiseInvalidAt('a:' + IntStr(EntA[I].Row), '不正な値です', CODEMAP_E_UNMATCHED_MIDDLE);
-      end;
-      News := Idx.News[K];
-      SetLength(Result[N], 2);
-      Result[N][0] := EntA[I].Old;
-      if DistinctCount(News) > 1 then
-      begin
-        if O.Dup = 0 then
-          RaiseInvalidAt('a:' + IntStr(EntA[I].Row), '不正な値です', CODEMAP_E_CONFLICTING_MAPPING);
-        if O.Dup = 1 then
-          Result[N][1] := News[0]
+        News := Idx.News[K];
+        SetLength(Result[N], 2);
+        Result[N][0] := EntA[I].Old;
+        if DistinctCount(News) > 1 then
+        begin
+          if O.Dup = 0 then
+            RaiseInvalidAt('a:' + IntStr(EntA[I].Row), '不正な値です', CODEMAP_E_CONFLICTING_MAPPING);
+          if O.Dup = 1 then
+            Result[N][1] := News[0]
+          else
+            Result[N][1] := News[High(News)];
+        end
         else
-          Result[N][1] := News[High(News)];
-      end
-      else
-        Result[N][1] := News[0];
-      Inc(N);
+          Result[N][1] := News[0];
+        Inc(N);
+      end;
+      SetLength(Result, N);
+    finally
+      Idx.Free;
     end;
-    SetLength(Result, N);
-  finally
-    Idx.Free;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_MAP_COMPOSE, [LkCount(Length(A)), LkCount(Length(B)), Options]);
+      raise;
+    end;
   end;
 end;
 

@@ -56,3 +56,27 @@ pub const VALUE_NOT_A_NUMBER: &str = "HK-FIXED-0018";
 
 /// 項目の名前が定義と合いません
 pub const FIELD_NAME_MISMATCH: &str = "HK-FIXED-0019";
+
+// エラーの文に足す引数の指定（内部用。crate::com_error_detail の look に渡す）
+#[allow(dead_code)]
+pub(crate) const LOOK_WIDTH_BYTE_LENGTH: &str = "input,other=|HK-COM-0001=1 HK-FIXED-0001=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_WIDTH_FITS: &str = "input,width,other=|HK-COM-0001=2 HK-COM-0005=1 HK-FIXED-0001=0 HK-FIXED-0002=1 HK-FIXED-0003=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_WIDTH_TRUNCATE: &str = "input,width,other=|HK-COM-0001=2 HK-COM-0005=1 HK-FIXED-0001=0 HK-FIXED-0002=1 HK-FIXED-0003=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_PAD_LJUST: &str = "input,width,fill,overflow=,other=|HK-COM-0001=3.4 HK-COM-0005=1 HK-FIXED-0002=1 HK-FIXED-0003=1 HK-FIXED-0004=2 HK-FIXED-0005=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_PAD_RJUST: &str = "input,width,fill,overflow=,other=|HK-COM-0001=3.4 HK-COM-0005=1 HK-FIXED-0001=0 HK-FIXED-0002=1 HK-FIXED-0003=1 HK-FIXED-0004=2 HK-FIXED-0005=2";
+#[allow(dead_code)]
+pub(crate) const LOOK_PAD_ZERO_PAD: &str = "n,width,sign=|HK-COM-0001=2 HK-COM-0005=0.1 HK-FIXED-0002=1 HK-FIXED-0003=1 HK-FIXED-0007=0 HK-FIXED-0008=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_RECORD_RECORD_LENGTH: &str = "spec|HK-FIXED-0009=0 HK-FIXED-0011=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_RECORD_SPLIT: &str = "line,spec|HK-FIXED-0001=0 HK-FIXED-0009=1 HK-FIXED-0011=1 HK-FIXED-0015=0 HK-FIXED-0016=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_RECORD_SPLIT_HEX: &str = "data,spec|HK-FIXED-0009=1 HK-FIXED-0011=1 HK-FIXED-0013=0 HK-FIXED-0015=0 HK-FIXED-0016=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_RECORD_JOIN_HEX: &str = "spec,fields|HK-FIXED-0007=1 HK-FIXED-0009=0 HK-FIXED-0011=0 HK-FIXED-0017=1 HK-FIXED-0018=1 HK-FIXED-0019=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_RECORD_JOIN: &str = "spec,fields|HK-FIXED-0006=1 HK-FIXED-0007=1 HK-FIXED-0009=0 HK-FIXED-0011=0 HK-FIXED-0017=1 HK-FIXED-0018=1 HK-FIXED-0019=1";

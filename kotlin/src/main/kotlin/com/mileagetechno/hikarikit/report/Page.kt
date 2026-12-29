@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.report
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled
 import com.mileagetechno.hikarikit.bizcore.Spec
@@ -79,6 +80,14 @@ object Page {
     /** 各ページの先頭の行番号（1 始まり）。spec: head（見出しの行数）・keep（小計・合計を明細から離さない）・newpage（この段以上の小計の後で改ページ）。 */
     @JvmStatic
     fun breaks(kinds: List<String>, perPage: Int, spec: String): List<Int> {
+        try {
+            return breaksImpl(kinds, perPage, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_PAGE_BREAKS, arrayOf<Any?>(kinds, perPage, spec))
+        }
+    }
+
+    private fun breaksImpl(kinds: List<String>, perPage: Int, spec: String): List<Int> {
         val ks = kinds(Scaled.needList(kinds))
         val pp = perPage(perPage)
         val sp = Spec.parse(spec, PAGE_KNOWN, Util.NONE)
@@ -92,6 +101,14 @@ object Page {
     /** 各行のページ番号（1 始まり）。 */
     @JvmStatic
     fun numbers(kinds: List<String>, perPage: Int, spec: String): List<Int> {
+        try {
+            return numbersImpl(kinds, perPage, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_PAGE_NUMBERS, arrayOf<Any?>(kinds, perPage, spec))
+        }
+    }
+
+    private fun numbersImpl(kinds: List<String>, perPage: Int, spec: String): List<Int> {
         val ks = kinds(Scaled.needList(kinds))
         val pp = perPage(perPage)
         val sp = Spec.parse(spec, PAGE_KNOWN, Util.NONE)
@@ -112,6 +129,14 @@ object Page {
     /** ページごとの繰越 `[ページ, 前から繰越, このページの計, 次へ繰越]`。金額の空欄は 0。 */
     @JvmStatic
     fun carry(amounts: List<String>, pages: List<Int>): List<List<String>> {
+        try {
+            return carryImpl(amounts, pages)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_PAGE_CARRY, arrayOf<Any?>(amounts, pages))
+        }
+    }
+
+    private fun carryImpl(amounts: List<String>, pages: List<Int>): List<List<String>> {
         val items = Scaled.needList(amounts)
         val ps = Scaled.needList(pages)
         if (items.size != ps.size) {

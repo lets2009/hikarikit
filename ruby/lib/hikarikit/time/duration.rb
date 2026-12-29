@@ -63,6 +63,9 @@ module HikariKit
         raise B.range_error('時間が大きすぎます', error_code: ErrorCodes::DURATION_OUT_OF_RANGE) if v > DUR_MAX # nocov: 読み取れる書き方の最大は 5999999 分（99999:59）で、上限に等しい
 
         v
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DURATION_PARSE, [text])
+        raise
       end
 
       # 分を時間の書き方にする。style: 0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く
@@ -85,6 +88,9 @@ module HikariKit
             "#{h}時間#{m}分"
           end
         end
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DURATION_FORMAT, [minutes, style])
+        raise
       end
 
       # 分を小数の時間にする（例: 465 分 → 7.75）
@@ -98,6 +104,9 @@ module HikariKit
         return v.to_s if digits.zero?
 
         Kernel.format('%d.%0*d', v / d, digits, v % d)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DURATION_TO_DECIMAL, [minutes, digits, mode])
+        raise
       end
 
       # 小数の時間（7.75。全角数字も読む）を分にする。小数点以下は 4 桁まで
@@ -111,6 +120,9 @@ module HikariKit
 
         d = 10**fp.length
         B.round_div((ip.to_i * d + (dot.empty? ? 0 : fp.to_i)) * 60, d, mode)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DURATION_FROM_DECIMAL, [text, mode])
+        raise
       end
 
       # H:MM:SS を秒にする（全角数字も読む）
@@ -124,6 +136,9 @@ module HikariKit
         raise B.invalid(nil, '分・秒は 00〜59 です', error_code: ErrorCodes::MINUTE_OVER_59) if m.to_i > 59 || sec.to_i > 59
 
         h.to_i * 3600 + m.to_i * 60 + sec.to_i
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DURATION_HMS_TO_SECONDS, [text])
+        raise
       end
 
       # 秒を H:MM:SS にする。0〜359,999,999 秒の外は !RANGE
@@ -131,6 +146,9 @@ module HikariKit
         raise B.range_error('秒は 0〜359999999 です', error_code: ErrorCodes::DURATION_OUT_OF_RANGE) if seconds.negative? || seconds > SEC_MAX
 
         Kernel.format('%d:%02d:%02d', seconds / 3600, seconds / 60 % 60, seconds % 60)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DURATION_SECONDS_TO_HMS, [seconds])
+        raise
       end
 
       # 分を unit 分（1〜1440）の単位に丸める
@@ -140,6 +158,9 @@ module HikariKit
         raise B.range_error('分は 0〜5999999 です', error_code: ErrorCodes::DURATION_OUT_OF_RANGE) if minutes.negative? || minutes > DUR_MAX
 
         B.round_div(minutes, unit, mode) * unit
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DURATION_ROUND_MINUTES, [minutes, unit, mode])
+        raise
       end
     end
   end

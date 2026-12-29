@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using MileageTechno.HikariKit.Bizcore;
@@ -57,25 +58,32 @@ namespace MileageTechno.HikariKit.CharEncoding
         /// </summary>
         public static byte[] Encode(string s, int onError, string replaceMap)
         {
-            if (onError < 0 || onError > 3) throw Fail.Invalid(null, "変換できない文字の扱いが不正です", ComErrorCodes.BadEnum);
-            Dictionary<int, int[]> mp = CharConvert.ParseMap(replaceMap);
-            var pos = new List<int>();
-            var chars = new List<int>();
-            Pieces(CodePoints.ToArray(s), mp, pos, chars);
-            var o = new List<byte>();
-            for (int k = 0; k < chars.Count; k++)
+            try
             {
-                byte[] b = Cp932Table.EncodeChar(chars[k]);
-                if (b == null)
+                if (onError < 0 || onError > 3) throw Fail.Invalid(null, "変換できない文字の扱いが不正です", ComErrorCodes.BadEnum);
+                Dictionary<int, int[]> mp = CharConvert.ParseMap(replaceMap);
+                var pos = new List<int>();
+                var chars = new List<int>();
+                Pieces(CodePoints.ToArray(s), mp, pos, chars);
+                var o = new List<byte>();
+                for (int k = 0; k < chars.Count; k++)
                 {
-                    if (onError == 0) throw Fail.Invalid(Num.Str(pos[k]), "不正な値です", EncodingErrorCodes.CharNotConvertible);
-                    if (onError == 1) b = new byte[] { (byte)'?' };
-                    else if (onError == 2) b = Cp932Table.EncodeChar(0x3013);
-                    else continue;
+                    byte[] b = Cp932Table.EncodeChar(chars[k]);
+                    if (b == null)
+                    {
+                        if (onError == 0) throw Fail.Invalid(Num.Str(pos[k]), "不正な値です", EncodingErrorCodes.CharNotConvertible);
+                        if (onError == 1) b = new byte[] { (byte)'?' };
+                        else if (onError == 2) b = Cp932Table.EncodeChar(0x3013);
+                        else continue;
+                    }
+                    o.AddRange(b);
                 }
-                o.AddRange(b);
+                return o.ToArray();
             }
-            return o.ToArray();
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, EncodingErrorCodes.LookCp932Encode, new object[] { s, onError, replaceMap }))
+            {
+                throw;
+            }
         }
 
         /// <summary>CP932 に変換できない最初の文字の位置（置き換え表なし）。無ければ −1</summary>
@@ -87,36 +95,50 @@ namespace MileageTechno.HikariKit.CharEncoding
         /// <summary>CP932 に変換できない最初の文字の位置（置き換え表を適用したあと）。無ければ −1</summary>
         public static long FindUnconvertible(string s, string replaceMap)
         {
-            Dictionary<int, int[]> mp = CharConvert.ParseMap(replaceMap);
-            var pos = new List<int>();
-            var chars = new List<int>();
-            Pieces(CodePoints.ToArray(s), mp, pos, chars);
-            for (int k = 0; k < chars.Count; k++)
+            try
             {
-                if (Cp932Table.EncodeChar(chars[k]) == null) return pos[k];
+                Dictionary<int, int[]> mp = CharConvert.ParseMap(replaceMap);
+                var pos = new List<int>();
+                var chars = new List<int>();
+                Pieces(CodePoints.ToArray(s), mp, pos, chars);
+                for (int k = 0; k < chars.Count; k++)
+                {
+                    if (Cp932Table.EncodeChar(chars[k]) == null) return pos[k];
+                }
+                return -1;
             }
-            return -1;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, EncodingErrorCodes.LookCp932FindUnconvertible, new object[] { s, replaceMap }))
+            {
+                throw;
+            }
         }
 
         /// <summary>CP932 のバイト列 → 文字列。onError（読めないバイト）0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす</summary>
         public static string Decode(byte[] data, int onError)
         {
-            if (onError < 0 || onError > 2) throw Fail.Invalid(null, "読めないバイトの扱いが不正です", ComErrorCodes.BadEnum);
-            var sb = new StringBuilder();
-            int i = 0;
-            while (i < data.Length)
+            try
             {
-                int n;
-                int c = Cp932Table.DecodeAt(data, i, out n);
-                if (c < 0)
+                if (onError < 0 || onError > 2) throw Fail.Invalid(null, "読めないバイトの扱いが不正です", ComErrorCodes.BadEnum);
+                var sb = new StringBuilder();
+                int i = 0;
+                while (i < data.Length)
                 {
-                    if (onError == 0) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadBytes);
-                    if (onError == 1) sb.Append('�');
+                    int n;
+                    int c = Cp932Table.DecodeAt(data, i, out n);
+                    if (c < 0)
+                    {
+                        if (onError == 0) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadBytes);
+                        if (onError == 1) sb.Append('�');
+                    }
+                    else sb.Append((char)c);
+                    i += n;
                 }
-                else sb.Append((char)c);
-                i += n;
+                return sb.ToString();
             }
-            return sb.ToString();
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, EncodingErrorCodes.LookCp932Decode, new object[] { data, onError }))
+            {
+                throw;
+            }
         }
 
         private static int OneChar(string ch)

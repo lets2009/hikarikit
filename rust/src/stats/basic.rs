@@ -1,5 +1,6 @@
 //! stats.basic: 基本の統計。値の一覧は小数の文字列（空は 0 件）。
 
+use crate::com_error_detail::Look;
 use crate::bizcore::error_codes as bec;
 use crate::com_error_codes as com;
 use crate::stats::error_codes as ec;
@@ -143,30 +144,55 @@ fn sum_i128(xs: &[i64]) -> i128 {
 
 /// 件数
 pub fn count(values: &[String]) -> Res<i64> {
+    count_body(values).map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_COUNT, &[&values]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn count_body(values: &[String]) -> Res<i64> {
     let (xs, _) = parse_dlist(values, N_MAX)?;
     Ok(xs.len() as i64)
 }
 
 /// 合計（桁数は一覧の中でいちばん多いものにそろえる）
 pub fn sum(values: &[String]) -> Res<String> {
+    sum_body(values).map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_SUM, &[&values]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn sum_body(values: &[String]) -> Res<String> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     fmt_ans(ck128(sum_i128(&xs))?, s)
 }
 
 /// 最小値。空なら None
 pub fn min(values: &[String]) -> Res<Option<String>> {
+    min_body(values).map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_MIN, &[&values]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn min_body(values: &[String]) -> Res<Option<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     Ok(xs.iter().min().map(|&v| fmt_dec(v, s)))
 }
 
 /// 最大値。空なら None
 pub fn max(values: &[String]) -> Res<Option<String>> {
+    max_body(values).map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_MAX, &[&values]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn max_body(values: &[String]) -> Res<Option<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     Ok(xs.iter().max().map(|&v| fmt_dec(v, s)))
 }
 
 /// 最大 − 最小。空なら None
 pub fn range(values: &[String]) -> Res<Option<String>> {
+    range_body(values).map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_RANGE, &[&values]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn range_body(values: &[String]) -> Res<Option<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     match (xs.iter().min(), xs.iter().max()) {
         (Some(&lo), Some(&hi)) => Ok(Some(fmt_dec(hi - lo, s))),
@@ -176,6 +202,12 @@ pub fn range(values: &[String]) -> Res<Option<String>> {
 
 /// 平均（小数点以下 digits 桁・端数処理 mode）。空なら None
 pub fn mean(values: &[String], digits: i64, mode: i64) -> Res<Option<String>> {
+    mean_body(values, digits, mode)
+        .map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_MEAN, &[&values, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn mean_body(values: &[String], digits: i64, mode: i64) -> Res<Option<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;
@@ -188,6 +220,12 @@ pub fn mean(values: &[String], digits: i64, mode: i64) -> Res<Option<String>> {
 
 /// 中央値。空なら None
 pub fn median(values: &[String], digits: i64, mode: i64) -> Res<Option<String>> {
+    median_body(values, digits, mode)
+        .map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_MEDIAN, &[&values, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn median_body(values: &[String], digits: i64, mode: i64) -> Res<Option<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;
@@ -206,6 +244,11 @@ pub fn median(values: &[String], digits: i64, mode: i64) -> Res<Option<String>> 
 
 /// 最頻値（tie 0 は小さい方・1 は大きい方）。空・全部が 1 回なら None
 pub fn mode(values: &[String], tie: i64) -> Res<Option<String>> {
+    mode_body(values, tie).map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_MODE, &[&values, &tie]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn mode_body(values: &[String], tie: i64) -> Res<Option<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     let t = need_flag(tie)?;
     if xs.is_empty() {
@@ -216,6 +259,11 @@ pub fn mode(values: &[String], tie: i64) -> Res<Option<String>> {
 
 /// 最頻値の一覧（昇順）。空・全部が 1 回なら None
 pub fn modes(values: &[String]) -> Res<Option<Vec<String>>> {
+    modes_body(values).map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_MODES, &[&values]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn modes_body(values: &[String]) -> Res<Option<Vec<String>>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     if xs.is_empty() {
         return Ok(None);
@@ -225,6 +273,12 @@ pub fn modes(values: &[String]) -> Res<Option<Vec<String>>> {
 
 /// 分位（位置 p は 0〜1。方法 1〜9）。空なら None
 pub fn quantile(values: &[String], p: &str, method: i64, digits: i64, mode: i64) -> Res<Option<String>> {
+    quantile_body(values, p, method, digits, mode)
+        .map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_QUANTILE, &[&values, &p, &method, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn quantile_body(values: &[String], p: &str, method: i64, digits: i64, mode: i64) -> Res<Option<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     let (num, den) = parse_p(p)?;
     let meth = need_method(method)?;
@@ -240,6 +294,12 @@ pub fn quantile(values: &[String], p: &str, method: i64, digits: i64, mode: i64)
 
 /// 四分位範囲。空なら None
 pub fn iqr(values: &[String], method: i64, digits: i64, mode: i64) -> Res<Option<String>> {
+    iqr_body(values, method, digits, mode)
+        .map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_IQR, &[&values, &method, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn iqr_body(values: &[String], method: i64, digits: i64, mode: i64) -> Res<Option<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     let meth = need_method(method)?;
     let d = p_digits(digits)?;
@@ -257,6 +317,12 @@ pub fn iqr(values: &[String], method: i64, digits: i64, mode: i64) -> Res<Option
 
 /// 分散（kind 0 は母分散・1 は不偏分散）。件数が足りなければ None
 pub fn variance(values: &[String], kind: i64, digits: i64, mode: i64) -> Res<Option<String>> {
+    variance_body(values, kind, digits, mode)
+        .map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_VARIANCE, &[&values, &kind, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn variance_body(values: &[String], kind: i64, digits: i64, mode: i64) -> Res<Option<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     let k = need_flag(kind)?;
     let d = p_digits(digits)?;
@@ -271,6 +337,12 @@ pub fn variance(values: &[String], kind: i64, digits: i64, mode: i64) -> Res<Opt
 
 /// 標準偏差。件数が足りなければ None
 pub fn stddev(values: &[String], kind: i64, digits: i64, mode: i64) -> Res<Option<String>> {
+    stddev_body(values, kind, digits, mode)
+        .map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_STDDEV, &[&values, &kind, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn stddev_body(values: &[String], kind: i64, digits: i64, mode: i64) -> Res<Option<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     let k = need_flag(kind)?;
     let d = p_digits(digits)?;
@@ -286,6 +358,12 @@ pub fn stddev(values: &[String], kind: i64, digits: i64, mode: i64) -> Res<Optio
 
 /// 共分散。件数が足りなければ None
 pub fn covariance(xs_: &[String], ys_: &[String], kind: i64, digits: i64, mode: i64) -> Res<Option<String>> {
+    covariance_body(xs_, ys_, kind, digits, mode)
+        .map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_COVARIANCE, &[&xs_, &ys_, &kind, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn covariance_body(xs_: &[String], ys_: &[String], kind: i64, digits: i64, mode: i64) -> Res<Option<String>> {
     let (xs, sx) = parse_dlist(xs_, N_MAX)?;
     let (ys, sy) = parse_dlist(ys_, N_MAX)?;
     let k = need_flag(kind)?;
@@ -315,6 +393,12 @@ pub fn covariance(xs_: &[String], ys_: &[String], kind: i64, digits: i64, mode: 
 
 /// 加重平均。重みの合計が 0・空なら None
 pub fn weighted_mean(values: &[String], weights: &[String], digits: i64, mode: i64) -> Res<Option<String>> {
+    weighted_mean_body(values, weights, digits, mode)
+        .map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_WEIGHTED_MEAN, &[&values, &weights, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn weighted_mean_body(values: &[String], weights: &[String], digits: i64, mode: i64) -> Res<Option<String>> {
     let (xs, sx) = parse_dlist(values, N_MAX)?;
     let (ws, _) = parse_dlist(weights, N_MAX)?;
     let d = p_digits(digits)?;
@@ -342,6 +426,12 @@ pub fn weighted_mean(values: &[String], weights: &[String], digits: i64, mode: i
 
 /// 平方根（小数点以下 digits 桁。浮動小数点を使わない）
 pub fn sqrt(value: &str, digits: i64, mode: i64) -> Res<String> {
+    sqrt_body(value, digits, mode)
+        .map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_SQRT, &[&value, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn sqrt_body(value: &str, digits: i64, mode: i64) -> Res<String> {
     let (mm, s) = parse_dec(value)?;
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;
@@ -354,6 +444,12 @@ pub fn sqrt(value: &str, digits: i64, mode: i64) -> Res<String> {
 
 /// 端数処理（小数点以下 digits 桁）
 pub fn round(value: &str, digits: i64, mode: i64) -> Res<String> {
+    round_body(value, digits, mode)
+        .map_err(|e| e.look(crate::stats::error_codes::LOOK_BASIC_ROUND, &[&value, &digits, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn round_body(value: &str, digits: i64, mode: i64) -> Res<String> {
     let (mm, s) = parse_dec(value)?;
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;

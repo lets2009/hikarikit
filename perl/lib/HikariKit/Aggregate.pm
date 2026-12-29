@@ -3,6 +3,7 @@ package HikariKit::Aggregate;
 # 日付は 'YYYY-MM-DD' の文字列、中では通日（0001-01-01 = 1）で計算する。表は行（配列リファレンス）の配列リファレンス。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::Aggregate::ErrorCodes;
 use HikariKit::Bizcore::ErrorCodes;
 use HikariKit::ComErrorCodes;
@@ -337,5 +338,18 @@ sub group_by {
     }
     return \@out;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Aggregate',
+    age_band => [HikariKit::Aggregate::ErrorCodes::LOOK_AGE_AGE_BAND, HikariKit::Aggregate::ErrorCodes::LOOK_AGE_AGE_BAND_T],
+    bins => [HikariKit::Aggregate::ErrorCodes::LOOK_HISTOGRAM_BINS, HikariKit::Aggregate::ErrorCodes::LOOK_HISTOGRAM_BINS_T],
+    by_age_band => [HikariKit::Aggregate::ErrorCodes::LOOK_AGE_BY_AGE_BAND, HikariKit::Aggregate::ErrorCodes::LOOK_AGE_BY_AGE_BAND_T],
+    by_period => [HikariKit::Aggregate::ErrorCodes::LOOK_PERIOD_BY_PERIOD, HikariKit::Aggregate::ErrorCodes::LOOK_PERIOD_BY_PERIOD_T],
+    class_of => [HikariKit::Aggregate::ErrorCodes::LOOK_HISTOGRAM_CLASS_OF, HikariKit::Aggregate::ErrorCodes::LOOK_HISTOGRAM_CLASS_OF_T],
+    crosstab => [HikariKit::Aggregate::ErrorCodes::LOOK_CROSS_CROSSTAB, HikariKit::Aggregate::ErrorCodes::LOOK_CROSS_CROSSTAB_T],
+    group_by => [HikariKit::Aggregate::ErrorCodes::LOOK_GROUP_GROUP_BY, HikariKit::Aggregate::ErrorCodes::LOOK_GROUP_GROUP_BY_T],
+    list_periods => [HikariKit::Aggregate::ErrorCodes::LOOK_PERIOD_LIST_PERIODS, HikariKit::Aggregate::ErrorCodes::LOOK_PERIOD_LIST_PERIODS_T],
+    period_of => [HikariKit::Aggregate::ErrorCodes::LOOK_PERIOD_PERIOD_OF, HikariKit::Aggregate::ErrorCodes::LOOK_PERIOD_PERIOD_OF_T],
+);
 
 1;

@@ -132,6 +132,15 @@ func sumBig(xs []int64) *big.Int {
 
 // Count は件数。
 func Count(values []string) (n int, err error) {
+	n, err = countRaw(values)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicCount, values)
+	}
+	return
+}
+
+// countRaw は Count の本体（エラーの文に「見る引数」を付ける前）。
+func countRaw(values []string) (n int, err error) {
 	defer bz.Catch(&err)
 	xs, _ := bz.ParseDList(values, bz.NMax)
 	return len(xs), nil
@@ -139,6 +148,15 @@ func Count(values []string) (n int, err error) {
 
 // Sum は合計（桁数は一覧の中でいちばん多いものにそろえる）。答えが 64 ビットに入らなければ !RANGE。
 func Sum(values []string) (res string, err error) {
+	res, err = sumRaw(values)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicSum, values)
+	}
+	return
+}
+
+// sumRaw は Sum の本体（エラーの文に「見る引数」を付ける前）。
+func sumRaw(values []string) (res string, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	return bz.FmtAnsBig(sumBig(xs), S), nil
@@ -159,6 +177,15 @@ func minmax(xs []int64) (lo, hi int64) {
 
 // Min は最小値。空なら (空文字, false, nil)。
 func Min(values []string) (res string, ok bool, err error) {
+	res, ok, err = minRaw(values)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicMin, values)
+	}
+	return
+}
+
+// minRaw は Min の本体（エラーの文に「見る引数」を付ける前）。
+func minRaw(values []string) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	if len(xs) == 0 {
@@ -170,6 +197,15 @@ func Min(values []string) (res string, ok bool, err error) {
 
 // Max は最大値。空なら (空文字, false, nil)。
 func Max(values []string) (res string, ok bool, err error) {
+	res, ok, err = maxRaw(values)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicMax, values)
+	}
+	return
+}
+
+// maxRaw は Max の本体（エラーの文に「見る引数」を付ける前）。
+func maxRaw(values []string) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	if len(xs) == 0 {
@@ -181,6 +217,15 @@ func Max(values []string) (res string, ok bool, err error) {
 
 // Range は最大 − 最小。空なら (空文字, false, nil)。
 func Range(values []string) (res string, ok bool, err error) {
+	res, ok, err = rangeRaw(values)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicRange, values)
+	}
+	return
+}
+
+// rangeRaw は Range の本体（エラーの文に「見る引数」を付ける前）。
+func rangeRaw(values []string) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	if len(xs) == 0 {
@@ -192,6 +237,15 @@ func Range(values []string) (res string, ok bool, err error) {
 
 // Mean は平均（小数点以下 digits 桁・端数処理 mode）。空なら (空文字, false, nil)。
 func Mean(values []string, digits, mode int) (res string, ok bool, err error) {
+	res, ok, err = meanRaw(values, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicMean, values, digits, mode)
+	}
+	return
+}
+
+// meanRaw は Mean の本体（エラーの文に「見る引数」を付ける前）。
+func meanRaw(values []string, digits, mode int) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	d, m := bz.PDigits(digits), bz.PMode(mode)
@@ -203,6 +257,15 @@ func Mean(values []string, digits, mode int) (res string, ok bool, err error) {
 
 // Median は中央値。空なら (空文字, false, nil)。
 func Median(values []string, digits, mode int) (res string, ok bool, err error) {
+	res, ok, err = medianRaw(values, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicMedian, values, digits, mode)
+	}
+	return
+}
+
+// medianRaw は Median の本体（エラーの文に「見る引数」を付ける前）。
+func medianRaw(values []string, digits, mode int) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	d, m := bz.PDigits(digits), bz.PMode(mode)
@@ -241,6 +304,15 @@ func modeCandidates(xs []int64) []int64 {
 
 // Mode は最頻値（tie 0 は小さい方・1 は大きい方）。空・全部が 1 回なら (空文字, false, nil)。
 func Mode(values []string, tie int) (res string, ok bool, err error) {
+	res, ok, err = modeRaw(values, tie)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicMode, values, tie)
+	}
+	return
+}
+
+// modeRaw は Mode の本体（エラーの文に「見る引数」を付ける前）。
+func modeRaw(values []string, tie int) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	t := needFlag(tie)
@@ -259,6 +331,15 @@ func Mode(values []string, tie int) (res string, ok bool, err error) {
 
 // Modes は最頻値の一覧（昇順）。空・全部が 1 回なら (nil, false, nil)。
 func Modes(values []string) (res []string, ok bool, err error) {
+	res, ok, err = modesRaw(values)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicModes, values)
+	}
+	return
+}
+
+// modesRaw は Modes の本体（エラーの文に「見る引数」を付ける前）。
+func modesRaw(values []string) (res []string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	if len(xs) == 0 {
@@ -277,6 +358,15 @@ func Modes(values []string) (res []string, ok bool, err error) {
 
 // Quantile は分位（位置 p は 0〜1。方法 1〜9）。空なら (空文字, false, nil)。
 func Quantile(values []string, p string, method, digits, mode int) (res string, ok bool, err error) {
+	res, ok, err = quantileRaw(values, p, method, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicQuantile, values, p, method, digits, mode)
+	}
+	return
+}
+
+// quantileRaw は Quantile の本体（エラーの文に「見る引数」を付ける前）。
+func quantileRaw(values []string, p string, method, digits, mode int) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	num, den := parseP(p)
@@ -291,6 +381,15 @@ func Quantile(values []string, p string, method, digits, mode int) (res string, 
 
 // IQR は四分位範囲。空なら (空文字, false, nil)。
 func IQR(values []string, method, digits, mode int) (res string, ok bool, err error) {
+	res, ok, err = iQRRaw(values, method, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicIqr, values, method, digits, mode)
+	}
+	return
+}
+
+// iQRRaw は IQR の本体（エラーの文に「見る引数」を付ける前）。
+func iQRRaw(values []string, method, digits, mode int) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	meth := needMethod(method)
@@ -308,6 +407,15 @@ func IQR(values []string, method, digits, mode int) (res string, ok bool, err er
 
 // Variance は分散（kind 0 は母分散・1 は不偏分散）。件数が足りなければ (空文字, false, nil)。
 func Variance(values []string, kind, digits, mode int) (res string, ok bool, err error) {
+	res, ok, err = varianceRaw(values, kind, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicVariance, values, kind, digits, mode)
+	}
+	return
+}
+
+// varianceRaw は Variance の本体（エラーの文に「見る引数」を付ける前）。
+func varianceRaw(values []string, kind, digits, mode int) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	k := needFlag(kind)
@@ -321,6 +429,15 @@ func Variance(values []string, kind, digits, mode int) (res string, ok bool, err
 
 // Stddev は標準偏差。件数が足りなければ (空文字, false, nil)。
 func Stddev(values []string, kind, digits, mode int) (res string, ok bool, err error) {
+	res, ok, err = stddevRaw(values, kind, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicStddev, values, kind, digits, mode)
+	}
+	return
+}
+
+// stddevRaw は Stddev の本体（エラーの文に「見る引数」を付ける前）。
+func stddevRaw(values []string, kind, digits, mode int) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	k := needFlag(kind)
@@ -336,6 +453,15 @@ func Stddev(values []string, kind, digits, mode int) (res string, ok bool, err e
 
 // Covariance は共分散。件数が足りなければ (空文字, false, nil)。
 func Covariance(xsIn, ysIn []string, kind, digits, mode int) (res string, ok bool, err error) {
+	res, ok, err = covarianceRaw(xsIn, ysIn, kind, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicCovariance, xsIn, ysIn, kind, digits, mode)
+	}
+	return
+}
+
+// covarianceRaw は Covariance の本体（エラーの文に「見る引数」を付ける前）。
+func covarianceRaw(xsIn, ysIn []string, kind, digits, mode int) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, sx := bz.ParseDList(xsIn, bz.NMax)
 	ys, sy := bz.ParseDList(ysIn, bz.NMax)
@@ -362,6 +488,15 @@ func Covariance(xsIn, ysIn []string, kind, digits, mode int) (res string, ok boo
 
 // WeightedMean は加重平均。重みの合計が 0・空なら (空文字, false, nil)。
 func WeightedMean(values, weights []string, digits, mode int) (res string, ok bool, err error) {
+	res, ok, err = weightedMeanRaw(values, weights, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicWeightedMean, values, weights, digits, mode)
+	}
+	return
+}
+
+// weightedMeanRaw は WeightedMean の本体（エラーの文に「見る引数」を付ける前）。
+func weightedMeanRaw(values, weights []string, digits, mode int) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	xs, sx := bz.ParseDList(values, bz.NMax)
 	ws, _ := bz.ParseDList(weights, bz.NMax)
@@ -390,6 +525,15 @@ func WeightedMean(values, weights []string, digits, mode int) (res string, ok bo
 
 // Sqrt は平方根（小数点以下 digits 桁。浮動小数点を使わない）。
 func Sqrt(value string, digits, mode int) (res string, err error) {
+	res, err = sqrtRaw(value, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicSqrt, value, digits, mode)
+	}
+	return
+}
+
+// sqrtRaw は Sqrt の本体（エラーの文に「見る引数」を付ける前）。
+func sqrtRaw(value string, digits, mode int) (res string, err error) {
 	defer bz.Catch(&err)
 	mm, s := bz.ParseDec(value)
 	d, m := bz.PDigits(digits), bz.PMode(mode)
@@ -401,6 +545,15 @@ func Sqrt(value string, digits, mode int) (res string, err error) {
 
 // Round は端数処理（小数点以下 digits 桁）。
 func Round(value string, digits, mode int) (res string, err error) {
+	res, err = roundRaw(value, digits, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookBasicRound, value, digits, mode)
+	}
+	return
+}
+
+// roundRaw は Round の本体（エラーの文に「見る引数」を付ける前）。
+func roundRaw(value string, digits, mode int) (res string, err error) {
 	defer bz.Catch(&err)
 	mm, s := bz.ParseDec(value)
 	d, m := bz.PDigits(digits), bz.PMode(mode)

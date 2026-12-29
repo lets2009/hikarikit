@@ -43,6 +43,20 @@ Namespace MileageTechno.HikariKit.Dates
         ''' <summary>その月に、指定した番目の営業日はありません</summary>
         Public Const NotEnoughBusinessDays As String = "HK-DATE-0012"
 
+        ' エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        Friend Const LookWarekiFormat As String = "date,style=|HK-COM-0001=1 HK-COM-0002=0 HK-DATE-0003=0"
+        Friend Const LookWarekiParse As String = "text|HK-DATE-0006=0"
+        Friend Const LookHolidaysNameOf As String = "date|HK-COM-0002=0 HK-DATE-0001=0"
+        Friend Const LookHolidaysIsHoliday As String = "date|HK-COM-0002=0 HK-DATE-0001=0"
+        Friend Const LookBusinessCalendarIsBusinessDay As String = "date|HK-COM-0002=0 HK-DATE-0001=0"
+        Friend Const LookBusinessCalendarAddBusinessDays As String = "date,n=|HK-COM-0002=0 HK-DATE-0001=0.1 HK-DATE-0002=0"
+        Friend Const LookBusinessCalendarAdjust As String = "date,mode=|HK-COM-0001=1 HK-COM-0002=0 HK-DATE-0001=0"
+        Friend Const LookBusinessCalendarCountBusinessDays As String = "from,to|HK-COM-0002=0.1 HK-DATE-0001=0.1"
+        Friend Const LookBusinessCalendarPaymentDate As String = "date,closing_day=,months_after=,pay_day=,mode=|HK-COM-0001=4 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0 HK-DATE-0009=1.2.3"
+        Friend Const LookBusinessCalendarNthBusinessDayOfMonth As String = "year=,month=,n=|HK-DATE-0010=1.2 HK-DATE-0011=0 HK-DATE-0012=2"
+        Friend Const LookAgesAge As String = "birth,on|HK-COM-0002=0.1 HK-DATE-0007=0.1"
+        Friend Const LookAgesSchoolEntryYear As String = "birth|HK-COM-0002=0"
+
     End Module
 
 End Namespace

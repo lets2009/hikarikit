@@ -8,6 +8,8 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Migrate\Core;
 use MileageTechno\HikariKit\ReconcileTotals\ErrorCodes as ReconcileTotalsErrorCodes;
 use MileageTechno\HikariKit\Migrate\ErrorCodes as MigrateErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\ReconcileTotals\ErrorCodes as LookCodes;
 
 /**
  * 移行の照合: 列・行・表のハッシュ（SHA-256 ベース）、合計（小数も正確に）、コントロールトータル、前後の突き合わせ
@@ -270,71 +272,95 @@ final class Totals
     /** 列のハッシュ（行の順によらない） */
     public static function columnHash(array $table, int $col, string $options): string
     {
-        Core::needCol($col);
-        list($h, $t, $n) = self::colOpts($options);
-        $acc = self::newSet();
-        foreach (self::colNorm(Core::dataRows($table, $h), $col, $t, $n) as $v) {
-            self::setAdd($acc, self::cellDigest($v));
+        try {
+            Core::needCol($col);
+            list($h, $t, $n) = self::colOpts($options);
+            $acc = self::newSet();
+            foreach (self::colNorm(Core::dataRows($table, $h), $col, $t, $n) as $v) {
+                self::setAdd($acc, self::cellDigest($v));
+            }
+            return self::setFinish($acc);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TOTAL_COLUMN_HASH, [$table, $col, $options]);
         }
-        return self::setFinish($acc);
     }
 
     /** 列のハッシュ（行の順を含む） */
     public static function columnHashOrdered(array $table, int $col, string $options): string
     {
-        Core::needCol($col);
-        list($h, $t, $n) = self::colOpts($options);
-        $ctx = hash_init('sha256');
-        foreach (self::colNorm(Core::dataRows($table, $h), $col, $t, $n) as $v) {
-            hash_update($ctx, self::cellDigest($v));
+        try {
+            Core::needCol($col);
+            list($h, $t, $n) = self::colOpts($options);
+            $ctx = hash_init('sha256');
+            foreach (self::colNorm(Core::dataRows($table, $h), $col, $t, $n) as $v) {
+                hash_update($ctx, self::cellDigest($v));
+            }
+            return bin2hex(substr(hash_final($ctx, true), 0, 16));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TOTAL_COLUMN_HASH_ORDERED, [$table, $col, $options]);
         }
-        return bin2hex(substr(hash_final($ctx, true), 0, 16));
     }
 
     /** 1 行のハッシュ */
     public static function rowHash(array $cells, string $options): string
     {
-        $o = Core::parseOpts($options, ['trim', 'num']);
-        $t = Core::optInt($o, 'trim', 0, 1, 0) === 1;
-        $num = Core::optCols($o, 'num', Core::MAX_COLS) ?? [];
-        if (count($cells) > Core::MAX_COLS) {
-            throw Err::range('範囲の外です', ReconcileTotalsErrorCodes::ROW_TOO_WIDE);
+        try {
+            $o = Core::parseOpts($options, ['trim', 'num']);
+            $t = Core::optInt($o, 'trim', 0, 1, 0) === 1;
+            $num = Core::optCols($o, 'num', Core::MAX_COLS) ?? [];
+            if (count($cells) > Core::MAX_COLS) {
+                throw Err::range('範囲の外です', ReconcileTotalsErrorCodes::ROW_TOO_WIDE);
+            }
+            $cs = self::colList(null, count($cells));
+            return substr(bin2hex(self::rowDigest(self::rowCells($cells, $cs, $t, self::numSet($num), 1))), 0, 32);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TOTAL_ROW_HASH, [$cells, $options]);
         }
-        $cs = self::colList(null, count($cells));
-        return substr(bin2hex(self::rowDigest(self::rowCells($cells, $cs, $t, self::numSet($num), 1))), 0, 32);
     }
 
     /** 表のハッシュ（行の順によらない） */
     public static function tableHash(array $table, string $options): string
     {
-        list($h, $t, $num, $cols) = self::rowOpts($options);
-        $acc = self::newSet();
-        foreach (self::digests($table, $h, $t, $num, $cols) as $d) {
-            self::setAdd($acc, $d);
+        try {
+            list($h, $t, $num, $cols) = self::rowOpts($options);
+            $acc = self::newSet();
+            foreach (self::digests($table, $h, $t, $num, $cols) as $d) {
+                self::setAdd($acc, $d);
+            }
+            return self::setFinish($acc);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TOTAL_TABLE_HASH, [$table, $options]);
         }
-        return self::setFinish($acc);
     }
 
     /** 表のハッシュ（行の順を含む） */
     public static function tableHashOrdered(array $table, string $options): string
     {
-        list($h, $t, $num, $cols) = self::rowOpts($options);
-        $ctx = hash_init('sha256');
-        foreach (self::digests($table, $h, $t, $num, $cols) as $d) {
-            hash_update($ctx, $d);
+        try {
+            list($h, $t, $num, $cols) = self::rowOpts($options);
+            $ctx = hash_init('sha256');
+            foreach (self::digests($table, $h, $t, $num, $cols) as $d) {
+                hash_update($ctx, $d);
+            }
+            return bin2hex(substr(hash_final($ctx, true), 0, 16));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TOTAL_TABLE_HASH_ORDERED, [$table, $options]);
         }
-        return bin2hex(substr(hash_final($ctx, true), 0, 16));
     }
 
     /** 列の合計（小数も正確に） */
     public static function columnSum(array $table, int $col, string $options): string
     {
-        Core::needCol($col);
-        $o = Core::parseOpts($options, ['header', 'blank']);
-        $h = Core::optInt($o, 'header', 0, 1, 0) === 1;
-        $b = Core::optInt($o, 'blank', 0, 1, 0);
-        list($t, $s) = self::sumOf(self::readColSums(Core::dataRows($table, $h), $col, $b));
-        return Core::fmtDec($t, $s);
+        try {
+            Core::needCol($col);
+            $o = Core::parseOpts($options, ['header', 'blank']);
+            $h = Core::optInt($o, 'header', 0, 1, 0) === 1;
+            $b = Core::optInt($o, 'blank', 0, 1, 0);
+            list($t, $s) = self::sumOf(self::readColSums(Core::dataRows($table, $h), $col, $b));
+            return Core::fmtDec($t, $s);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TOTAL_COLUMN_SUM, [$table, $col, $options]);
+        }
     }
 
     /**
@@ -344,53 +370,57 @@ final class Totals
      */
     public static function groupTotals(array $table, int $kcol, int $vcol, string $options): array
     {
-        Core::needCol($kcol);
-        Core::needCol($vcol);
-        $o = Core::parseOpts($options, ['header', 'trim']);
-        $h = Core::optInt($o, 'header', 0, 1, 0) === 1;
-        $tr = Core::optInt($o, 'trim', 0, 1, 0) === 1;
-        $rows = Core::dataRows($table, $h);
-        $groups = [];   // 'k' . キー => [キー, 件数, [桁数 => 和]]
-        $sc = 0;
-        foreach ($rows as $ir) {
-            $r = $ir[1];
-            $k = Core::cell($r, $kcol);
-            if ($tr) {
-                $k = Core::strip($k);
-            }
-            $gk = 'k' . $k;
-            if (!isset($groups[$gk])) {
-                $groups[$gk] = [$k, 0, []];
-            }
-            $groups[$gk][1]++;
-            $c = Core::cell($r, $vcol);
-            if (Core::strip($c) !== '') {
-                try {
-                    list($v, $s) = Core::readNumber($c, 0);
-                } catch (\Throwable $e) {
-                    if (Core::isCatch($e)) {
-                        throw Core::at($e, (string) $ir[0]);
+        try {
+            Core::needCol($kcol);
+            Core::needCol($vcol);
+            $o = Core::parseOpts($options, ['header', 'trim']);
+            $h = Core::optInt($o, 'header', 0, 1, 0) === 1;
+            $tr = Core::optInt($o, 'trim', 0, 1, 0) === 1;
+            $rows = Core::dataRows($table, $h);
+            $groups = [];   // 'k' . キー => [キー, 件数, [桁数 => 和]]
+            $sc = 0;
+            foreach ($rows as $ir) {
+                $r = $ir[1];
+                $k = Core::cell($r, $kcol);
+                if ($tr) {
+                    $k = Core::strip($k);
+                }
+                $gk = 'k' . $k;
+                if (!isset($groups[$gk])) {
+                    $groups[$gk] = [$k, 0, []];
+                }
+                $groups[$gk][1]++;
+                $c = Core::cell($r, $vcol);
+                if (Core::strip($c) !== '') {
+                    try {
+                        list($v, $s) = Core::readNumber($c, 0);
+                    } catch (\Throwable $e) {
+                        if (Core::isCatch($e)) {
+                            throw Core::at($e, (string) $ir[0]);
+                        }
+                        throw $e;
                     }
-                    throw $e;
-                }
-                self::accAdd($groups[$gk][2], $v, $s);
-                if ($s > $sc) {
-                    $sc = $s;
+                    self::accAdd($groups[$gk][2], $v, $s);
+                    if ($s > $sc) {
+                        $sc = $s;
+                    }
                 }
             }
+            if ($sc > Core::MAX_SCALE_SUM) {
+                throw Err::range('範囲の外です', MigrateErrorCodes::SCALE_TOO_LARGE);
+            }
+            ksort($groups, SORT_STRING);
+            $out = [];
+            foreach ($groups as $g) {
+                $acc = $g[2];
+                self::accAdd($acc, 0, $sc);
+                list($tot) = self::sumOf($acc);
+                $out[] = [$g[0], (string) $g[1], Core::fmtDec($tot, $sc)];
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TOTAL_GROUP_TOTALS, [$table, $kcol, $vcol, $options]);
         }
-        if ($sc > Core::MAX_SCALE_SUM) {
-            throw Err::range('範囲の外です', MigrateErrorCodes::SCALE_TOO_LARGE);
-        }
-        ksort($groups, SORT_STRING);
-        $out = [];
-        foreach ($groups as $g) {
-            $acc = $g[2];
-            self::accAdd($acc, 0, $sc);
-            list($tot) = self::sumOf($acc);
-            $out[] = [$g[0], (string) $g[1], Core::fmtDec($tot, $sc)];
-        }
-        return $out;
     }
 
     /**
@@ -432,70 +462,74 @@ final class Totals
      */
     public static function controlTotals(array $table, string $spec, string $options): array
     {
-        list($items, $tk) = self::parseCtSpec($spec);
-        list($h, $t, $num) = self::rowOpts($options, ['header', 'trim', 'num']);
-        $rows = Core::dataRows($table, $h);
-        $out = [['0', 'rows', (string) count($rows)]];
-        $numSet = self::numSet($num);
-        foreach ($items as $it) {
-            $col = $it[0];
-            $k = $it[1];
-            if ($k === 'sum') {
-                list($ts, $sc) = self::sumOf(self::readColSums($rows, $col, 0));
-                $out[] = [(string) $col, $k, Core::fmtDec($ts, $sc)];
-                continue;
-            }
-            $gen = self::colNorm($rows, $col, $t, isset($numSet[$col]));
-            if ($k === 'hash') {
-                $acc = self::newSet();
-                foreach ($gen as $v) {
-                    self::setAdd($acc, self::cellDigest($v));
+        try {
+            list($items, $tk) = self::parseCtSpec($spec);
+            list($h, $t, $num) = self::rowOpts($options, ['header', 'trim', 'num']);
+            $rows = Core::dataRows($table, $h);
+            $out = [['0', 'rows', (string) count($rows)]];
+            $numSet = self::numSet($num);
+            foreach ($items as $it) {
+                $col = $it[0];
+                $k = $it[1];
+                if ($k === 'sum') {
+                    list($ts, $sc) = self::sumOf(self::readColSums($rows, $col, 0));
+                    $out[] = [(string) $col, $k, Core::fmtDec($ts, $sc)];
+                    continue;
                 }
-                $out[] = [(string) $col, $k, self::setFinish($acc)];
-            } elseif ($k === 'ordhash') {
-                $ctx = hash_init('sha256');
-                foreach ($gen as $v) {
-                    hash_update($ctx, self::cellDigest($v));
-                }
-                $out[] = [(string) $col, $k, bin2hex(substr(hash_final($ctx, true), 0, 16))];
-            } elseif ($k === 'nonblank' || $k === 'blank') {
-                $nb = 0;
-                $bl = 0;
-                foreach ($gen as $v) {
-                    if (Core::strip($v) !== '') {
-                        $nb++;
-                    } else {
-                        $bl++;
+                $gen = self::colNorm($rows, $col, $t, isset($numSet[$col]));
+                if ($k === 'hash') {
+                    $acc = self::newSet();
+                    foreach ($gen as $v) {
+                        self::setAdd($acc, self::cellDigest($v));
                     }
-                }
-                $out[] = [(string) $col, $k, (string) ($k === 'nonblank' ? $nb : $bl)];
-            } else {
-                $seen = [];
-                foreach ($gen as $v) {
-                    if (Core::strip($v) !== '') {
-                        $seen['k' . $v] = true;
+                    $out[] = [(string) $col, $k, self::setFinish($acc)];
+                } elseif ($k === 'ordhash') {
+                    $ctx = hash_init('sha256');
+                    foreach ($gen as $v) {
+                        hash_update($ctx, self::cellDigest($v));
                     }
+                    $out[] = [(string) $col, $k, bin2hex(substr(hash_final($ctx, true), 0, 16))];
+                } elseif ($k === 'nonblank' || $k === 'blank') {
+                    $nb = 0;
+                    $bl = 0;
+                    foreach ($gen as $v) {
+                        if (Core::strip($v) !== '') {
+                            $nb++;
+                        } else {
+                            $bl++;
+                        }
+                    }
+                    $out[] = [(string) $col, $k, (string) ($k === 'nonblank' ? $nb : $bl)];
+                } else {
+                    $seen = [];
+                    foreach ($gen as $v) {
+                        if (Core::strip($v) !== '') {
+                            $seen['k' . $v] = true;
+                        }
+                    }
+                    $out[] = [(string) $col, $k, (string) count($seen)];
                 }
-                $out[] = [(string) $col, $k, (string) count($seen)];
             }
-        }
-        if ($tk !== null && $tk !== '') {
-            if ($tk === 'hash') {
-                $acc = self::newSet();
-                foreach (self::digests($table, $h, $t, $num, null) as $d) {
-                    self::setAdd($acc, $d);
+            if ($tk !== null && $tk !== '') {
+                if ($tk === 'hash') {
+                    $acc = self::newSet();
+                    foreach (self::digests($table, $h, $t, $num, null) as $d) {
+                        self::setAdd($acc, $d);
+                    }
+                    $val = self::setFinish($acc);
+                } else {
+                    $ctx = hash_init('sha256');
+                    foreach (self::digests($table, $h, $t, $num, null) as $d) {
+                        hash_update($ctx, $d);
+                    }
+                    $val = bin2hex(substr(hash_final($ctx, true), 0, 16));
                 }
-                $val = self::setFinish($acc);
-            } else {
-                $ctx = hash_init('sha256');
-                foreach (self::digests($table, $h, $t, $num, null) as $d) {
-                    hash_update($ctx, $d);
-                }
-                $val = bin2hex(substr(hash_final($ctx, true), 0, 16));
+                $out[] = ['0', 'table' . $tk, $val];
             }
-            $out[] = ['0', 'table' . $tk, $val];
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TOTAL_CONTROL_TOTALS, [$table, $spec, $options]);
         }
-        return $out;
     }
 
     /** 数字だけの文字列を整数として正規化（先頭の 0 を落とす。空なら 0） */
@@ -525,67 +559,71 @@ final class Totals
      */
     public static function compareTotals(array $a, array $b): array
     {
-        foreach ([$a, $b] as $t) {
-            foreach ($t as $r) {
-                if (count($r) !== 3) {
-                    throw Err::shape();          // 表の列の数が決まった形（列|種類|値）と違う（boundary-rules §2.1）
-                }
-            }
-        }
-        foreach ([$a, $b] as $t) {
-            foreach ($t as $r) {
-                if (!Core::isDig($r[0])) {
-                    throw Err::invalid(null, '不正な値です', ReconcileTotalsErrorCodes::BAD_TOTAL_COLUMN);
-                }
-            }
-        }
-        $da = [];
-        $db = [];
-        $keys = [];   // キー文字列 => [数, 種類]
-        foreach ($a as $r) {
-            $n = self::normDigits($r[0]);
-            $ks = $n . ':' . $r[1];
-            $da[$ks] = $r[2];
-            $keys[$ks] = [$n, $r[1]];
-        }
-        foreach ($b as $r) {
-            $n = self::normDigits($r[0]);
-            $ks = $n . ':' . $r[1];
-            $db[$ks] = $r[2];
-            $keys[$ks] = [$n, $r[1]];
-        }
-        $list = array_values($keys);
-        usort($list, function ($x, $y) {
-            $c = self::cmpDigits($x[0], $y[0]);
-            return $c !== 0 ? $c : (strcmp($x[1], $y[1]) <=> 0);
-        });
-        $out = [];
-        foreach ($list as $k) {
-            $ks = $k[0] . ':' . $k[1];
-            $ina = array_key_exists($ks, $da);
-            $inb = array_key_exists($ks, $db);
-            if ($ina && $inb) {
-                $x = $da[$ks];
-                $y = $db[$ks];
-                $same = $x === $y;
-                if (!$same && $k[1] === 'sum') {
-                    try {
-                        $same = Core::decCmp(Core::readNumber($x), Core::readNumber($y)) === 0;
-                    } catch (\Throwable $e) {
-                        if (!Core::isCatch($e)) {
-                            throw $e;
-                        }
-                        $same = false;
+        try {
+            foreach ([$a, $b] as $t) {
+                foreach ($t as $r) {
+                    if (count($r) !== 3) {
+                        throw Err::shape();          // 表の列の数が決まった形（列|種類|値）と違う（boundary-rules §2.1）
                     }
                 }
-                $out[] = [$k[0], $k[1], $x, $y, $same ? 'OK' : 'NG'];
-            } elseif ($ina) {
-                $out[] = [$k[0], $k[1], $da[$ks], '', '前のみ'];
-            } else {
-                $out[] = [$k[0], $k[1], '', $db[$ks], '後のみ'];
             }
+            foreach ([$a, $b] as $t) {
+                foreach ($t as $r) {
+                    if (!Core::isDig($r[0])) {
+                        throw Err::invalid(null, '不正な値です', ReconcileTotalsErrorCodes::BAD_TOTAL_COLUMN);
+                    }
+                }
+            }
+            $da = [];
+            $db = [];
+            $keys = [];   // キー文字列 => [数, 種類]
+            foreach ($a as $r) {
+                $n = self::normDigits($r[0]);
+                $ks = $n . ':' . $r[1];
+                $da[$ks] = $r[2];
+                $keys[$ks] = [$n, $r[1]];
+            }
+            foreach ($b as $r) {
+                $n = self::normDigits($r[0]);
+                $ks = $n . ':' . $r[1];
+                $db[$ks] = $r[2];
+                $keys[$ks] = [$n, $r[1]];
+            }
+            $list = array_values($keys);
+            usort($list, function ($x, $y) {
+                $c = self::cmpDigits($x[0], $y[0]);
+                return $c !== 0 ? $c : (strcmp($x[1], $y[1]) <=> 0);
+            });
+            $out = [];
+            foreach ($list as $k) {
+                $ks = $k[0] . ':' . $k[1];
+                $ina = array_key_exists($ks, $da);
+                $inb = array_key_exists($ks, $db);
+                if ($ina && $inb) {
+                    $x = $da[$ks];
+                    $y = $db[$ks];
+                    $same = $x === $y;
+                    if (!$same && $k[1] === 'sum') {
+                        try {
+                            $same = Core::decCmp(Core::readNumber($x), Core::readNumber($y)) === 0;
+                        } catch (\Throwable $e) {
+                            if (!Core::isCatch($e)) {
+                                throw $e;
+                            }
+                            $same = false;
+                        }
+                    }
+                    $out[] = [$k[0], $k[1], $x, $y, $same ? 'OK' : 'NG'];
+                } elseif ($ina) {
+                    $out[] = [$k[0], $k[1], $da[$ks], '', '前のみ'];
+                } else {
+                    $out[] = [$k[0], $k[1], '', $db[$ks], '後のみ'];
+                }
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TOTAL_COMPARE_TOTALS, [$a, $b]);
         }
-        return $out;
     }
 
     /**
@@ -595,69 +633,73 @@ final class Totals
      */
     public static function unmatchedRows(array $before, array $after, string $options): array
     {
-        $o = Core::parseOpts($options, ['header', 'trim', 'num', 'cols', 'cols_b']);
-        $h = Core::optInt($o, 'header', 0, 1, 0) === 1;
-        $t = Core::optInt($o, 'trim', 0, 1, 0) === 1;
-        $num = Core::optCols($o, 'num', Core::MAX_COLS) ?? [];
-        $ca = Core::optCols($o, 'cols', Core::MAX_COLS);
-        $cb = Core::optCols($o, 'cols_b', Core::MAX_COLS) ?? $ca;
-        $ns = self::numSet($num);
+        try {
+            $o = Core::parseOpts($options, ['header', 'trim', 'num', 'cols', 'cols_b']);
+            $h = Core::optInt($o, 'header', 0, 1, 0) === 1;
+            $t = Core::optInt($o, 'trim', 0, 1, 0) === 1;
+            $num = Core::optCols($o, 'num', Core::MAX_COLS) ?? [];
+            $ca = Core::optCols($o, 'cols', Core::MAX_COLS);
+            $cb = Core::optCols($o, 'cols_b', Core::MAX_COLS) ?? $ca;
+            $ns = self::numSet($num);
 
-        $digs = function (array $table, ?array $cols) use ($h, $t, $ns) {
-            $cs = self::colList($cols, Core::width($table));
+            $digs = function (array $table, ?array $cols) use ($h, $t, $ns) {
+                $cs = self::colList($cols, Core::width($table));
+                $out = [];
+                foreach (Core::dataRows($table, $h) as $ir) {
+                    $out[] = [$ir[0], substr(bin2hex(self::rowDigest(self::rowCells($ir[1], $cs, $t, $ns, $ir[0]))), 0, 32)];
+                }
+                return $out;
+            };
+            $da = $digs($before, $ca);
+            $db = $digs($after, $cb);
+            // ハッシュを並べ替えて、同じものどうしを順に組にする（同じ値が複数あるときは行の若い順）
+            $cmp = function ($x, $y) {
+                $c = strcmp($x[1], $y[1]);
+                return $c !== 0 ? $c : ($x[0] <=> $y[0]);
+            };
+            usort($da, $cmp);
+            usort($db, $cmp);
+            $i = 0;
+            $j = 0;
+            $na = count($da);
+            $nb = count($db);
+            $ua = [];
+            $ub = [];
+            while ($i < $na && $j < $nb) {
+                $c = strcmp($da[$i][1], $db[$j][1]);
+                if ($c === 0) {
+                    $i++;
+                    $j++;
+                } elseif ($c < 0) {
+                    $ua[] = $da[$i];
+                    $i++;
+                } else {
+                    $ub[] = $db[$j];
+                    $j++;
+                }
+            }
+            for (; $i < $na; $i++) {
+                $ua[] = $da[$i];
+            }
+            for (; $j < $nb; $j++) {
+                $ub[] = $db[$j];
+            }
+            $byRow = function ($x, $y) {
+                return $x[0] <=> $y[0];
+            };
+            usort($ua, $byRow);
+            usort($ub, $byRow);
             $out = [];
-            foreach (Core::dataRows($table, $h) as $ir) {
-                $out[] = [$ir[0], substr(bin2hex(self::rowDigest(self::rowCells($ir[1], $cs, $t, $ns, $ir[0]))), 0, 32)];
+            foreach ($ua as $r) {
+                $out[] = ['前', (string) $r[0], $r[1]];
+            }
+            foreach ($ub as $r) {
+                $out[] = ['後', (string) $r[0], $r[1]];
             }
             return $out;
-        };
-        $da = $digs($before, $ca);
-        $db = $digs($after, $cb);
-        // ハッシュを並べ替えて、同じものどうしを順に組にする（同じ値が複数あるときは行の若い順）
-        $cmp = function ($x, $y) {
-            $c = strcmp($x[1], $y[1]);
-            return $c !== 0 ? $c : ($x[0] <=> $y[0]);
-        };
-        usort($da, $cmp);
-        usort($db, $cmp);
-        $i = 0;
-        $j = 0;
-        $na = count($da);
-        $nb = count($db);
-        $ua = [];
-        $ub = [];
-        while ($i < $na && $j < $nb) {
-            $c = strcmp($da[$i][1], $db[$j][1]);
-            if ($c === 0) {
-                $i++;
-                $j++;
-            } elseif ($c < 0) {
-                $ua[] = $da[$i];
-                $i++;
-            } else {
-                $ub[] = $db[$j];
-                $j++;
-            }
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TOTAL_UNMATCHED_ROWS, [$before, $after, $options]);
         }
-        for (; $i < $na; $i++) {
-            $ua[] = $da[$i];
-        }
-        for (; $j < $nb; $j++) {
-            $ub[] = $db[$j];
-        }
-        $byRow = function ($x, $y) {
-            return $x[0] <=> $y[0];
-        };
-        usort($ua, $byRow);
-        usort($ub, $byRow);
-        $out = [];
-        foreach ($ua as $r) {
-            $out[] = ['前', (string) $r[0], $r[1]];
-        }
-        foreach ($ub as $r) {
-            $out[] = ['後', (string) $r[0], $r[1]];
-        }
-        return $out;
     }
 
     /**
@@ -667,27 +709,31 @@ final class Totals
      */
     public static function blockHashes(array $table, int $size, string $options): array
     {
-        if ($size < 1) {
-            throw Err::invalid(null, '不正な値です', ReconcileTotalsErrorCodes::BAD_BLOCK_SIZE);
-        }
-        if ($size > Core::MAX_LEN * 10) {
-            throw Err::range('範囲の外です', ReconcileTotalsErrorCodes::BLOCK_SIZE_TOO_LARGE);
-        }
-        list($h, $t, $num, $cols) = self::rowOpts($options);
-        $rows = Core::dataRows($table, $h);
-        $cs = self::colList($cols, Core::width($table));
-        $ns = self::numSet($num);
-        $out = [];
-        $n = count($rows);
-        for ($s = 0; $s < $n; $s += $size) {
-            $end = min($s + $size, $n);
-            $ctx = hash_init('sha256');
-            for ($q = $s; $q < $end; $q++) {
-                $ir = $rows[$q];
-                hash_update($ctx, self::rowDigest(self::rowCells($ir[1], $cs, $t, $ns, $ir[0])));
+        try {
+            if ($size < 1) {
+                throw Err::invalid(null, '不正な値です', ReconcileTotalsErrorCodes::BAD_BLOCK_SIZE);
             }
-            $out[] = [(string) $rows[$s][0], (string) $rows[$end - 1][0], bin2hex(substr(hash_final($ctx, true), 0, 16))];
+            if ($size > Core::MAX_LEN * 10) {
+                throw Err::range('範囲の外です', ReconcileTotalsErrorCodes::BLOCK_SIZE_TOO_LARGE);
+            }
+            list($h, $t, $num, $cols) = self::rowOpts($options);
+            $rows = Core::dataRows($table, $h);
+            $cs = self::colList($cols, Core::width($table));
+            $ns = self::numSet($num);
+            $out = [];
+            $n = count($rows);
+            for ($s = 0; $s < $n; $s += $size) {
+                $end = min($s + $size, $n);
+                $ctx = hash_init('sha256');
+                for ($q = $s; $q < $end; $q++) {
+                    $ir = $rows[$q];
+                    hash_update($ctx, self::rowDigest(self::rowCells($ir[1], $cs, $t, $ns, $ir[0])));
+                }
+                $out[] = [(string) $rows[$s][0], (string) $rows[$end - 1][0], bin2hex(substr(hash_final($ctx, true), 0, 16))];
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TOTAL_BLOCK_HASHES, [$table, $size, $options]);
         }
-        return $out;
     }
 }

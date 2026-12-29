@@ -1,3 +1,5 @@
+import '../com_error_detail.dart';
+
 // 拡充の新しいモジュールのエラー（内部の共通部品 bizcore。docs/porting-guide-4.md §3）。
 // 種類は range・invalid・parse（と表の形の protocol）。場所（where）を持てる。
 
@@ -25,14 +27,18 @@ enum ErrorKind {
 /// [errorCode] がエラー番号（`HK-CSV-0001` など。一覧は docs/error-codes.md。無ければ null）。[message] の先頭にも `[番号] ` が付く。
 class HikariKitError implements Exception {
   final ErrorKind kind;
-  final String message;
+
+  final String _message;
+
+  /// 説明（日本語）。公開の関数の出入口で、末尾に「（引数 …）」が付くことがある
+  String get message => _message + (lookTail[this] ?? '');
   final String? where;
 
   /// エラー番号（`HK-CSV-0001` など）。無ければ null
   final String? errorCode;
 
   const HikariKitError(this.kind, [String message = '', this.where, this.errorCode])
-      : message = errorCode != null ? '[$errorCode] $message' : message;
+      : _message = errorCode != null ? '[$errorCode] $message' : message;
 
   /// 実行役の書き方（`!RANGE`・`!INVALID@spec` など）
   String get code => '!${kind.code}${where != null ? '@$where' : ''}';

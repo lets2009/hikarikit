@@ -88,7 +88,7 @@ public enum DecimalFormatPacked {
         return (digits, neg)
     }
 
-    public static func encode(_ value: Int, _ digits: Int, _ signed: Bool, _ positiveSign: Int, _ overflow: Int) throws -> [UInt8] {
+    public static func encode(_ value: Int, _ digits: Int, _ signed: Bool, _ positiveSign: Int, _ overflow: Int) throws -> [UInt8] { do {
         try C.checkEnum(positiveSign, 2)
         try C.checkEnum(overflow, 2)
         try Bz.checkLongArg(value)
@@ -105,19 +105,28 @@ public enum DecimalFormatPacked {
             i += 2
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, DecimalFormatErrorCodes.LOOK_PACKED_ENCODE, [value, digits, signed, positiveSign, overflow])
+        }
     }
 
-    public static func decode(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> Int {
+    public static func decode(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> Int { do {
         try C.checkEnum(style, 3)
         let (digits, neg) = try packedRead(data, style, signed)
         if data.count > maxPackedBytes { throw BizError.range("バイト数が多すぎます", errorCode: DecimalFormatErrorCodes.tooManyBytes) }
         let v = try C.digitsToInt(digits)
         return neg ? -v : v
+        } catch let lookError {
+            throw lookAt(lookError, DecimalFormatErrorCodes.LOOK_PACKED_DECODE, [data, style, signed])
+        }
     }
 
-    public static func isValid(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> Bool {
+    public static func isValid(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> Bool { do {
         try C.checkEnum(style, 3)
         return (try? packedRead(data, style, signed)) != nil
+        } catch let lookError {
+            throw lookAt(lookError, DecimalFormatErrorCodes.LOOK_PACKED_IS_VALID, [data, style, signed])
+        }
     }
 }
 
@@ -191,7 +200,7 @@ public enum DecimalFormatZoned {
         return (digs, neg)
     }
 
-    public static func encode(_ value: Int, _ digits: Int, _ signed: Bool, _ style: Int, _ positiveSign: Int, _ overflow: Int) throws -> [UInt8] {
+    public static func encode(_ value: Int, _ digits: Int, _ signed: Bool, _ style: Int, _ positiveSign: Int, _ overflow: Int) throws -> [UInt8] { do {
         try C.checkEnum(style, 4)
         try C.checkEnum(positiveSign, 2)
         try C.checkEnum(overflow, 2)
@@ -217,19 +226,28 @@ public enum DecimalFormatZoned {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, DecimalFormatErrorCodes.LOOK_ZONED_ENCODE, [value, digits, signed, style, positiveSign, overflow])
+        }
     }
 
-    public static func decode(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> Int {
+    public static func decode(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> Int { do {
         try C.checkEnum(style, 4)
         let (digits, neg) = try zonedRead(data, style, signed)
         if data.count > maxZonedBytes { throw BizError.range("バイト数が多すぎます", errorCode: DecimalFormatErrorCodes.tooManyBytes) }
         let v = try C.digitsToInt(digits)
         return neg ? -v : v
+        } catch let lookError {
+            throw lookAt(lookError, DecimalFormatErrorCodes.LOOK_ZONED_DECODE, [data, style, signed])
+        }
     }
 
-    public static func isValid(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> Bool {
+    public static func isValid(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> Bool { do {
         try C.checkEnum(style, 4)
         return (try? zonedRead(data, style, signed)) != nil
+        } catch let lookError {
+            throw lookAt(lookError, DecimalFormatErrorCodes.LOOK_ZONED_IS_VALID, [data, style, signed])
+        }
     }
 }
 
@@ -241,12 +259,15 @@ public enum DecimalFormatBinary {
         return digits <= 2 ? 1 : (digits <= 4 ? 2 : (digits <= 9 ? 4 : 8))
     }
 
-    public static func size(_ digits: Int, _ table: Int) throws -> Int {
+    public static func size(_ digits: Int, _ table: Int) throws -> Int { do {
         try C.checkEnum(table, 2)
         return binSize(try C.checkDigits(digits), table)
+        } catch let lookError {
+            throw lookAt(lookError, DecimalFormatErrorCodes.LOOK_BINARY_SIZE, [digits, table])
+        }
     }
 
-    public static func encode(_ value: Int, _ digits: Int, _ signed: Bool, _ endian: Int, _ table: Int, _ overflow: Int) throws -> [UInt8] {
+    public static func encode(_ value: Int, _ digits: Int, _ signed: Bool, _ endian: Int, _ table: Int, _ overflow: Int) throws -> [UInt8] { do {
         try C.checkEnum(endian, 2)
         try C.checkEnum(table, 2)
         try C.checkEnum(overflow, 3)
@@ -266,9 +287,12 @@ public enum DecimalFormatBinary {
             if endian == 0 { out[size - 1 - i] = b } else { out[i] = b }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, DecimalFormatErrorCodes.LOOK_BINARY_ENCODE, [value, digits, signed, endian, table, overflow])
+        }
     }
 
-    public static func decode(_ data: [UInt8], _ digits: Int, _ signed: Bool, _ endian: Int, _ table: Int, _ check: Bool) throws -> Int {
+    public static func decode(_ data: [UInt8], _ digits: Int, _ signed: Bool, _ endian: Int, _ table: Int, _ check: Bool) throws -> Int { do {
         try C.checkEnum(endian, 2)
         try C.checkEnum(table, 2)
         let dg = try C.checkDigits(digits)
@@ -294,5 +318,8 @@ public enum DecimalFormatBinary {
         }
         if check && (v < 0 ? -v : v) >= C.pow10(dg) { throw BizError.range("PICTURE の桁数に収まりません", errorCode: DecimalFormatErrorCodes.pictureOverflow) }
         return v
+        } catch let lookError {
+            throw lookAt(lookError, DecimalFormatErrorCodes.LOOK_BINARY_DECODE, [data, digits, signed, endian, table, check])
+        }
     }
 }

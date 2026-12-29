@@ -1,0 +1,98 @@
+# ありえない値の正解表（hiercode）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+hiercode.code.ancestors		widths=2,2,3						!INVALID
+hiercode.code.ancestors		widths=2,2,3						!INVALID
+hiercode.code.ancestors	-1	widths=2,2,3						!INVALID
+hiercode.code.ancestors	0	widths=1,2,3;sep=.						!INVALID
+hiercode.code.ancestors	01							!INVALID@widths
+hiercode.code.ancestors	01							!INVALID@spec
+hiercode.code.ancestors	01	 widths=2,2,3						!INVALID@ widths
+hiercode.code.ancestors	01	widths=2,2,						!INVALID@widths
+hiercode.code.ancestors	9.26.008	widths=1,2,3;sep=						!INVALID
+hiercode.code.ancestors	9.26.0089.26.008	widths=1,2,3;sep=.						!INVALID
+hiercode.code.from_table	;	widths=1,1,1						!INVALID
+hiercode.code.from_table	a|							!INVALID@widths
+hiercode.code.from_table	a|							!INVALID@spec
+hiercode.code.from_table	a|	 widths=1,1,1						!INVALID@ widths
+hiercode.code.from_table	a|	widths=1,1,						!INVALID@widths
+hiercode.code.from_table	a|;a|	widths=1,1,1						!INVALID
+hiercode.code.from_table	全社|;管理|全社;経理課|管理;人事課|管理;営業|全社	widths=2,2,2;sep=-;pad=						!INVALID@pad
+hiercode.code.is_ancestor		0102	widths=2,2,3					!INVALID
+hiercode.code.is_ancestor		0102	widths=2,2,3					!INVALID
+hiercode.code.is_ancestor	-1	0102	widths=2,2,3					!INVALID
+hiercode.code.is_ancestor	01		widths=2,2,3					!INVALID
+hiercode.code.is_ancestor	01		widths=2,2,3					!INVALID
+hiercode.code.is_ancestor	01	-1	widths=2,2,3					!INVALID
+hiercode.code.is_ancestor	01	01-02-003	widths=2,2,3;sep=					!INVALID
+hiercode.code.is_ancestor	01	01-02-00301-02-003	widths=2,2,3;sep=-					!INVALID
+hiercode.code.is_ancestor	01	0102						!INVALID@widths
+hiercode.code.is_ancestor	01	0102						!INVALID@spec
+hiercode.code.is_ancestor	01	0102	 widths=2,2,3					!INVALID@ widths
+hiercode.code.is_ancestor	01	0102	widths=2,2,					!INVALID@widths
+hiercode.code.join		widths=2,2,3						!INVALID
+hiercode.code.join	41							!INVALID@widths
+hiercode.code.join	41							!INVALID@spec
+hiercode.code.join	41	 widths=2,2,3						!INVALID@ widths
+hiercode.code.join	41	widths=2,2,						!INVALID@widths
+hiercode.code.join	;	widths=2,2,3						!INVALID
+hiercode.code.level		widths=2,2,3						!INVALID
+hiercode.code.level		widths=2,2,3						!INVALID
+hiercode.code.level	-1	widths=2,2,3						!INVALID
+hiercode.code.level	01							!INVALID@widths
+hiercode.code.level	01							!INVALID@spec
+hiercode.code.level	01	 widths=2,2,3						!INVALID@ widths
+hiercode.code.level	01	widths=2,2,						!INVALID@widths
+hiercode.code.level	0102003	widths=2,2,3;pad=						!INVALID@pad
+hiercode.code.next_sibling	01|01-01|01-02		widths=2,2;sep=-	0				!INVALID
+hiercode.code.next_sibling	01|01-01|01-02	';--	widths=2,2;sep=-	0				!INVALID
+hiercode.code.next_sibling	01|01-01|01-02	01		0				!INVALID@spec
+hiercode.code.next_sibling	01|01-01|01-02	01		0				!INVALID@widths
+hiercode.code.next_sibling	01|01-01|01-02	01	 widths=2,2;sep=-	0				!INVALID@ widths
+hiercode.code.next_sibling	01|01-01|01-02	01	widths=2,2;sep=	0				!INVALID
+hiercode.code.next_sibling	01|01-01|01-02	01	widths=2,2;sep=-	2				!INVALID
+hiercode.code.next_sibling	01|01-01|01-02	01	widths=２，２;sep=－	0				!INVALID@widths
+hiercode.code.next_sibling	01|01-01|2026-02-30	01	widths=2,2;sep=-	0				!INVALID
+hiercode.code.next_sibling	;	01	widths=2,2;sep=-	0				!INVALID
+hiercode.code.next_sibling	|	01	widths=2,2;sep=-	0				!INVALID
+hiercode.code.parent		widths=2,2,3						!INVALID
+hiercode.code.parent		widths=2,2,3						!INVALID
+hiercode.code.parent	-1	widths=2,2,3						!INVALID
+hiercode.code.parent	3459							!INVALID@widths
+hiercode.code.parent	3459							!INVALID@spec
+hiercode.code.parent	3459	 widths=2,2,3						!INVALID@ widths
+hiercode.code.parent	3459	widths=2,2,						!INVALID@widths
+hiercode.code.parent	97-20-430	widths=2,2,3;sep=						!INVALID
+hiercode.code.parent	97-20-43097-20-430	widths=2,2,3;sep=-						!INVALID
+hiercode.code.segments		widths=2,2,3						!INVALID
+hiercode.code.segments		widths=2,2,3						!INVALID
+hiercode.code.segments	-1	widths=2,2,3						!INVALID
+hiercode.code.segments	0	widths=1,2,3;sep=.						!INVALID
+hiercode.code.segments	01							!INVALID@widths
+hiercode.code.segments	01							!INVALID@spec
+hiercode.code.segments	01	 widths=2,2,3						!INVALID@ widths
+hiercode.code.segments	01	widths=2,2,						!INVALID@widths
+hiercode.code.segments	9.26.008	widths=1,2,3;sep=						!INVALID
+hiercode.code.segments	9.26.0089.26.008	widths=1,2,3;sep=.						!INVALID
+hiercode.code.sort	01							!INVALID@widths
+hiercode.code.sort	01							!INVALID@spec
+hiercode.code.sort	01	 widths=2,2,3;sep=-						!INVALID@ widths
+hiercode.code.sort	01	widths=２，２，３;sep=－						!INVALID@widths
+hiercode.code.sort	01-02|01|01-01|02	widths=2,2;sep=						!INVALID
+hiercode.code.sort	01-02|01|2026-02-30|02	widths=2,2;sep=-						!INVALID
+hiercode.code.sort	;	widths=2,2;sep=-						!INVALID
+hiercode.code.sort	|	widths=2,2;sep=-						!INVALID
+hiercode.code.to_table	0101|0102|01							!INVALID@widths
+hiercode.code.to_table	0101|0102|01							!INVALID@spec
+hiercode.code.to_table	0101|0102|01	 widths=2,2						!INVALID@ widths
+hiercode.code.to_table	0101|0102|01	widths=2,						!INVALID@widths
+hiercode.code.to_table	01|01-01|01-02	widths=2,2;sep=						!INVALID
+hiercode.code.to_table	01|01-01|2026-02-30	widths=2,2;sep=-						!INVALID
+hiercode.code.to_table	;	widths=2,2						!INVALID
+hiercode.code.to_table	;	widths=2,2;sep=-						!INVALID
+hiercode.code.to_table	|	widths=2,2						!INVALID
+hiercode.code.validate	4							!INVALID@widths
+hiercode.code.validate	4							!INVALID@spec
+hiercode.code.validate	4	 widths=2,2,3						!INVALID@ widths
+hiercode.code.validate	4	widths=2,2,						!INVALID@widths
+hiercode.code.validate	7v29	widths=2,2;chars=alnu						!INVALID@chars

@@ -142,19 +142,26 @@ namespace MileageTechno.HikariKit.Numtext
         /// <summary>数字のゆれを読んで固定小数（整数。小数点以下 scale 桁）にする。読めなければ !PARSE、scale が 0〜9 の外は !INVALID、10^18 以上・桁数超過は !RANGE</summary>
         public static long Fixed(string text, int scale, int rounding)
         {
-            NumCore.CheckMode(rounding);
-            if (scale < 0 || scale > 9) throw Fail.Invalid(null, "小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BadDigits);
-            bool neg;
-            string body = NumCore.StripWrappers(text, out neg);
-            int end = NumCore.MatchNum(body, 0);
-            if (end != body.Length) throw Fail.Parse("数字として読めません", null, NumtextErrorCodes.NotANumber);
-            bool flag = false;
-            int f;
-            BigInteger u = NumCore.NumValue(body, NumCore.RunFracFixed, ref flag, out f);
-            if (flag) throw Fail.Range("桁数が多すぎます", NumtextErrorCodes.TooManyDigits);
-            BigInteger v = Num.RoundDiv(u * Num.Pow10(scale), Num.Pow10(f), rounding);
-            if (v >= NumCore.FixedLimit) throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange);
-            return (long)(neg ? BigInteger.Negate(v) : v);
+            try
+            {
+                NumCore.CheckMode(rounding);
+                if (scale < 0 || scale > 9) throw Fail.Invalid(null, "小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BadDigits);
+                bool neg;
+                string body = NumCore.StripWrappers(text, out neg);
+                int end = NumCore.MatchNum(body, 0);
+                if (end != body.Length) throw Fail.Parse("数字として読めません", null, NumtextErrorCodes.NotANumber);
+                bool flag = false;
+                int f;
+                BigInteger u = NumCore.NumValue(body, NumCore.RunFracFixed, ref flag, out f);
+                if (flag) throw Fail.Range("桁数が多すぎます", NumtextErrorCodes.TooManyDigits);
+                BigInteger v = Num.RoundDiv(u * Num.Pow10(scale), Num.Pow10(f), rounding);
+                if (v >= NumCore.FixedLimit) throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange);
+                return (long)(neg ? BigInteger.Negate(v) : v);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumtextErrorCodes.LookParseFixed, new object[] { text, scale, rounding }))
+            {
+                throw;
+            }
         }
 
         private static int SmallOrder(char c)
@@ -182,69 +189,76 @@ namespace MileageTechno.HikariKit.Numtext
         /// <summary>数字のゆれ（全角・,・円・¥・▲△・(1,234)・1.2万・3億5千万 など）を読んで金額（円）にする。読めなければ !PARSE。10^15 以上・桁数超過は !RANGE</summary>
         public static long Amount(string text, int rounding)
         {
-            NumCore.CheckMode(rounding);
-            bool neg;
-            string body = NumCore.StripWrappers(text, out neg);
-            if (body.Length == 0) throw Fail.Parse("数字がありません", null, NumtextErrorCodes.NotANumber);
-            bool flag = false;
-            BigInteger k = Num.Pow10(NumCore.RunFracAmount);
-            int pos = 0, n = body.Length;
-            int lastBig = 4;
-            BigInteger total = BigInteger.Zero;
-            while (true)
+            try
             {
-                BigInteger sec = BigInteger.Zero;
-                int lastSmall = 4;
-                bool anyTerm = false;
+                NumCore.CheckMode(rounding);
+                bool neg;
+                string body = NumCore.StripWrappers(text, out neg);
+                if (body.Length == 0) throw Fail.Parse("数字がありません", null, NumtextErrorCodes.NotANumber);
+                bool flag = false;
+                BigInteger k = Num.Pow10(NumCore.RunFracAmount);
+                int pos = 0, n = body.Length;
+                int lastBig = 4;
+                BigInteger total = BigInteger.Zero;
                 while (true)
                 {
-                    bool hasNum = false;
-                    BigInteger num = BigInteger.Zero;
-                    int e = NumCore.MatchNum(body, pos);
-                    if (e >= 0)
+                    BigInteger sec = BigInteger.Zero;
+                    int lastSmall = 4;
+                    bool anyTerm = false;
+                    while (true)
                     {
-                        int f;
-                        BigInteger u = NumCore.NumValue(body.Substring(pos, e - pos), NumCore.RunFracAmount, ref flag, out f);
-                        num = u * Num.Pow10(NumCore.RunFracAmount - f);
-                        hasNum = true;
-                        pos = e;
+                        bool hasNum = false;
+                        BigInteger num = BigInteger.Zero;
+                        int e = NumCore.MatchNum(body, pos);
+                        if (e >= 0)
+                        {
+                            int f;
+                            BigInteger u = NumCore.NumValue(body.Substring(pos, e - pos), NumCore.RunFracAmount, ref flag, out f);
+                            num = u * Num.Pow10(NumCore.RunFracAmount - f);
+                            hasNum = true;
+                            pos = e;
+                        }
+                        int o = pos < n ? SmallOrder(body[pos]) : -1;
+                        if (o >= 0)
+                        {
+                            if (o >= lastSmall) throw Fail.Parse("単位の順序が不正です", null, NumtextErrorCodes.BadUnitOrder);
+                            sec += (hasNum ? num : k) * Num.Pow10(o);
+                            lastSmall = o;
+                            pos++;
+                            anyTerm = true;
+                            continue;
+                        }
+                        if (hasNum)
+                        {
+                            sec += num;
+                            anyTerm = true;
+                        }
+                        break;
                     }
-                    int o = pos < n ? SmallOrder(body[pos]) : -1;
-                    if (o >= 0)
+                    if (!anyTerm) throw Fail.Parse("数字がありません", null, NumtextErrorCodes.NotANumber);
+                    int bo = pos < n ? BigOrder(body[pos]) : -1;
+                    if (bo >= 0)
                     {
-                        if (o >= lastSmall) throw Fail.Parse("単位の順序が不正です", null, NumtextErrorCodes.BadUnitOrder);
-                        sec += (hasNum ? num : k) * Num.Pow10(o);
-                        lastSmall = o;
+                        if (bo >= lastBig) throw Fail.Parse("単位の順序が不正です", null, NumtextErrorCodes.BadUnitOrder);
+                        total += sec * Num.Pow10(4 * bo);
+                        lastBig = bo;
                         pos++;
-                        anyTerm = true;
+                        if (pos == n) break;
                         continue;
                     }
-                    if (hasNum)
-                    {
-                        sec += num;
-                        anyTerm = true;
-                    }
+                    total += sec;
+                    if (pos != n) throw Fail.Parse("読めない文字があります", null, NumtextErrorCodes.NotANumber);
                     break;
                 }
-                if (!anyTerm) throw Fail.Parse("数字がありません", null, NumtextErrorCodes.NotANumber);
-                int bo = pos < n ? BigOrder(body[pos]) : -1;
-                if (bo >= 0)
-                {
-                    if (bo >= lastBig) throw Fail.Parse("単位の順序が不正です", null, NumtextErrorCodes.BadUnitOrder);
-                    total += sec * Num.Pow10(4 * bo);
-                    lastBig = bo;
-                    pos++;
-                    if (pos == n) break;
-                    continue;
-                }
-                total += sec;
-                if (pos != n) throw Fail.Parse("読めない文字があります", null, NumtextErrorCodes.NotANumber);
-                break;
+                if (flag) throw Fail.Range("桁数が多すぎます", NumtextErrorCodes.TooManyDigits);
+                BigInteger v = Num.RoundDiv(total, k, rounding);
+                if (v >= NumCore.AmountLimit) throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange);
+                return (long)(neg ? BigInteger.Negate(v) : v);
             }
-            if (flag) throw Fail.Range("桁数が多すぎます", NumtextErrorCodes.TooManyDigits);
-            BigInteger v = Num.RoundDiv(total, k, rounding);
-            if (v >= NumCore.AmountLimit) throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange);
-            return (long)(neg ? BigInteger.Negate(v) : v);
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumtextErrorCodes.LookParseAmount, new object[] { text, rounding }))
+            {
+                throw;
+            }
         }
     }
 
@@ -293,82 +307,96 @@ namespace MileageTechno.HikariKit.Numtext
         /// <summary>漢数字・大字（一万二千・壱万弐千・金壱万円也・二〇二六）を数にする。読めなければ !PARSE（60 文字まで）。位取りの書き方は 16 桁を超えると !RANGE</summary>
         public static long Parse(string text)
         {
-            if (CodePoints.Length(text) > KanjiMax) throw Fail.Parse("文字列が長すぎます", null, NumtextErrorCodes.TextTooLong);
-            string t = text;
-            if (t.StartsWith("金", StringComparison.Ordinal)) t = t.Substring(1);
-            if (t.EndsWith("円也", StringComparison.Ordinal)) t = t.Substring(0, t.Length - 2);
-            else if (t.EndsWith("円", StringComparison.Ordinal)) t = t.Substring(0, t.Length - 1);
-            if (t.Length == 0) throw Fail.Parse("数字がありません", null, NumtextErrorCodes.NotANumber);
-            if (t == "零") return 0;
-            bool allDigits = true;
-            foreach (char c in t) if (Digit(c) < 0) allDigits = false;
-            if (allDigits)
+            try
             {
-                if (t.Length > 16) throw Fail.Range("桁数が多すぎます", NumtextErrorCodes.TooManyDigits);
-                long v = 0;
-                foreach (char c in t) v = v * 10 + Digit(c);
-                return v;
-            }
-            int pos = 0, n = t.Length;
-            int lastBig = 4;
-            BigInteger total = BigInteger.Zero;
-            while (true)
-            {
-                BigInteger sec = BigInteger.Zero;
-                int lastSmall = 4;
-                bool anyTerm = false;
+                if (CodePoints.Length(text) > KanjiMax) throw Fail.Parse("文字列が長すぎます", null, NumtextErrorCodes.TextTooLong);
+                string t = text;
+                if (t.StartsWith("金", StringComparison.Ordinal)) t = t.Substring(1);
+                if (t.EndsWith("円也", StringComparison.Ordinal)) t = t.Substring(0, t.Length - 2);
+                else if (t.EndsWith("円", StringComparison.Ordinal)) t = t.Substring(0, t.Length - 1);
+                if (t.Length == 0) throw Fail.Parse("数字がありません", null, NumtextErrorCodes.NotANumber);
+                if (t == "零") return 0;
+                bool allDigits = true;
+                foreach (char c in t) if (Digit(c) < 0) allDigits = false;
+                if (allDigits)
+                {
+                    if (t.Length > 16) throw Fail.Range("桁数が多すぎます", NumtextErrorCodes.TooManyDigits);
+                    long v = 0;
+                    foreach (char c in t) v = v * 10 + Digit(c);
+                    return v;
+                }
+                int pos = 0, n = t.Length;
+                int lastBig = 4;
+                BigInteger total = BigInteger.Zero;
                 while (true)
                 {
-                    int d = -1;
-                    if (pos < n && Digit(t[pos]) >= 0 && t[pos] != '〇')
+                    BigInteger sec = BigInteger.Zero;
+                    int lastSmall = 4;
+                    bool anyTerm = false;
+                    while (true)
                     {
-                        d = Digit(t[pos]);
-                        pos++;
+                        int d = -1;
+                        if (pos < n && Digit(t[pos]) >= 0 && t[pos] != '〇')
+                        {
+                            d = Digit(t[pos]);
+                            pos++;
+                        }
+                        int o = pos < n ? SmallOrder(t[pos]) : -1;
+                        if (o >= 0)
+                        {
+                            if (o >= lastSmall) throw Fail.Parse("単位の順序が不正です", null, NumtextErrorCodes.BadUnitOrder);
+                            sec += (d < 0 ? 1 : d) * Num.Pow10(o);
+                            lastSmall = o;
+                            pos++;
+                            anyTerm = true;
+                            continue;
+                        }
+                        if (d >= 0)
+                        {
+                            sec += d;
+                            anyTerm = true;
+                        }
+                        break;
                     }
-                    int o = pos < n ? SmallOrder(t[pos]) : -1;
-                    if (o >= 0)
+                    if (!anyTerm) throw Fail.Parse("数字がありません", null, NumtextErrorCodes.NotANumber);
+                    int bo = pos < n ? BigOrder(t[pos]) : -1;
+                    if (bo >= 0)
                     {
-                        if (o >= lastSmall) throw Fail.Parse("単位の順序が不正です", null, NumtextErrorCodes.BadUnitOrder);
-                        sec += (d < 0 ? 1 : d) * Num.Pow10(o);
-                        lastSmall = o;
+                        if (bo >= lastBig) throw Fail.Parse("単位の順序が不正です", null, NumtextErrorCodes.BadUnitOrder);
+                        total += sec * Num.Pow10(4 * bo);
+                        lastBig = bo;
                         pos++;
-                        anyTerm = true;
+                        if (pos == n) break;
                         continue;
                     }
-                    if (d >= 0)
-                    {
-                        sec += d;
-                        anyTerm = true;
-                    }
+                    total += sec;
+                    if (pos != n) throw Fail.Parse("読めない文字があります", null, NumtextErrorCodes.NotANumber);
                     break;
                 }
-                if (!anyTerm) throw Fail.Parse("数字がありません", null, NumtextErrorCodes.NotANumber);
-                int bo = pos < n ? BigOrder(t[pos]) : -1;
-                if (bo >= 0)
-                {
-                    if (bo >= lastBig) throw Fail.Parse("単位の順序が不正です", null, NumtextErrorCodes.BadUnitOrder);
-                    total += sec * Num.Pow10(4 * bo);
-                    lastBig = bo;
-                    pos++;
-                    if (pos == n) break;
-                    continue;
-                }
-                total += sec;
-                if (pos != n) throw Fail.Parse("読めない文字があります", null, NumtextErrorCodes.NotANumber);
-                break;
+                return (long)total;
             }
-            return (long)total;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumtextErrorCodes.LookKanjiParse, new object[] { text }))
+            {
+                throw;
+            }
         }
 
         /// <summary>数を位取りの漢数字（2026 → 二〇二六）にする。0 以上 1 京未満。外は !RANGE</summary>
         public static string ToPositional(long number)
         {
-            Num.CheckLongArg(number);
-            if (number < 0 || number >= 10000000000000000L) throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange);
-            string s = Num.Str(number);
-            var sb = new StringBuilder();
-            foreach (char c in s) sb.Append(Digits[c - '0']);
-            return sb.ToString();
+            try
+            {
+                Num.CheckLongArg(number);
+                if (number < 0 || number >= 10000000000000000L) throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange);
+                string s = Num.Str(number);
+                var sb = new StringBuilder();
+                foreach (char c in s) sb.Append(Digits[c - '0']);
+                return sb.ToString();
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumtextErrorCodes.LookKanjiToPositional, new object[] { number }))
+            {
+                throw;
+            }
         }
     }
 
@@ -380,75 +408,110 @@ namespace MileageTechno.HikariKit.Numtext
         /// <summary>固定小数（整数・小数点以下 scale 桁）を小数の文字列にする。scale は 0〜18（外は !INVALID）。withComma なら整数部を 3 桁区切り</summary>
         public static string Fixed(long value, int scale, bool withComma)
         {
-            Num.CheckLongArg(value);
-            if (scale < 0 || scale > 18) throw Fail.Invalid(null, "小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.ScaleOutOfRange);
-            bool neg = value < 0;
-            string s = BigInteger.Abs(new BigInteger(value)).ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(scale + 1, '0');
-            string ip = scale > 0 ? s.Substring(0, s.Length - scale) : s;
-            string fp = scale > 0 ? s.Substring(s.Length - scale) : "";
-            if (withComma) ip = NumCore.Comma(BigInteger.Parse(ip, System.Globalization.CultureInfo.InvariantCulture));
-            return (neg ? "-" : "") + ip + (scale > 0 ? "." + fp : "");
+            try
+            {
+                Num.CheckLongArg(value);
+                if (scale < 0 || scale > 18) throw Fail.Invalid(null, "小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.ScaleOutOfRange);
+                bool neg = value < 0;
+                string s = BigInteger.Abs(new BigInteger(value)).ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(scale + 1, '0');
+                string ip = scale > 0 ? s.Substring(0, s.Length - scale) : s;
+                string fp = scale > 0 ? s.Substring(s.Length - scale) : "";
+                if (withComma) ip = NumCore.Comma(BigInteger.Parse(ip, System.Globalization.CultureInfo.InvariantCulture));
+                return (neg ? "-" : "") + ip + (scale > 0 ? "." + fp : "");
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumtextErrorCodes.LookFormatFixed, new object[] { value, scale, withComma }))
+            {
+                throw;
+            }
         }
 
         /// <summary>負の金額の書き方（3 桁区切りつき）。style: 0 -1,234・1 ▲1,234・2 △1,234・3 (1,234)。0 以上は符号なし</summary>
         public static string Negative(long amount, int style)
         {
-            NumCore.CheckEnum(style, 4);
-            Num.CheckLongArg(amount);
-            string s = NumCore.Comma(BigInteger.Abs(new BigInteger(amount)));
-            if (amount >= 0) return s;
-            switch (style)
+            try
             {
-                case 0: return "-" + s;
-                case 1: return "▲" + s;
-                case 2: return "△" + s;
+                NumCore.CheckEnum(style, 4);
+                Num.CheckLongArg(amount);
+                string s = NumCore.Comma(BigInteger.Abs(new BigInteger(amount)));
+                if (amount >= 0) return s;
+                switch (style)
+                {
+                    case 0: return "-" + s;
+                    case 1: return "▲" + s;
+                    case 2: return "△" + s;
+                }
+                return "(" + s + ")";
             }
-            return "(" + s + ")";
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumtextErrorCodes.LookFormatNegative, new object[] { amount, style }))
+            {
+                throw;
+            }
         }
 
         /// <summary>3億5,000万 の形にする。style: 0 そのまま・1 末尾に 円。絶対値が 1 京未満（外は !RANGE）</summary>
         public static string ManOku(long amount, int style)
         {
-            NumCore.CheckEnum(style, 2);
-            Num.CheckLongArg(amount);
-            long a = Math.Abs(amount);
-            if (a >= 10000000000000000L) throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange);
-            long[] vals = { a / 1000000000000L, a / 100000000L % 10000, a / 10000L % 10000, a % 10000 };
-            string[] units = { "兆", "億", "万", "" };
-            var sb = new StringBuilder();
-            for (int i = 0; i < 4; i++)
+            try
             {
-                if (vals[i] != 0) sb.Append(NumCore.Comma(new BigInteger(vals[i]))).Append(units[i]);
+                NumCore.CheckEnum(style, 2);
+                Num.CheckLongArg(amount);
+                long a = Math.Abs(amount);
+                if (a >= 10000000000000000L) throw Fail.Range("範囲の外です", NumtextErrorCodes.ValueOutOfRange);
+                long[] vals = { a / 1000000000000L, a / 100000000L % 10000, a / 10000L % 10000, a % 10000 };
+                string[] units = { "兆", "億", "万", "" };
+                var sb = new StringBuilder();
+                for (int i = 0; i < 4; i++)
+                {
+                    if (vals[i] != 0) sb.Append(NumCore.Comma(new BigInteger(vals[i]))).Append(units[i]);
+                }
+                string s = sb.Length == 0 ? "0" : sb.ToString();
+                if (style == 1) s += "円";
+                return (amount < 0 ? "-" : "") + s;
             }
-            string s = sb.Length == 0 ? "0" : sb.ToString();
-            if (style == 1) s += "円";
-            return (amount < 0 ? "-" : "") + s;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumtextErrorCodes.LookFormatManOku, new object[] { amount, style }))
+            {
+                throw;
+            }
         }
 
         /// <summary>金額（円）を千円・万円などの単位にする（結果は小数点以下 scale 桁の固定小数）。unit: 0 円・1 千円・2 万円・3 百万円・4 千万円・5 億円</summary>
         public static long ToUnit(long amount, int unit, int scale, int rounding)
         {
-            NumCore.CheckEnum(unit, 6);
-            NumCore.CheckMode(rounding);
-            Num.CheckLongArg(amount);
-            if (scale < 0 || scale > 9) throw Fail.Invalid(null, "小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BadDigits);
-            if (BigInteger.Abs(amount) >= NumCore.AmountLimit) throw Fail.Range("金額が範囲の外です", NumtextErrorCodes.ValueOutOfRange);
-            BigInteger v = Num.RoundDiv(new BigInteger(amount) * Num.Pow10(scale), UnitFactor[unit], rounding);
-            if (BigInteger.Abs(v) >= NumCore.FixedLimit) throw Fail.Range("結果が範囲の外です", NumtextErrorCodes.ValueOutOfRange);
-            return (long)v;
+            try
+            {
+                NumCore.CheckEnum(unit, 6);
+                NumCore.CheckMode(rounding);
+                Num.CheckLongArg(amount);
+                if (scale < 0 || scale > 9) throw Fail.Invalid(null, "小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BadDigits);
+                if (BigInteger.Abs(amount) >= NumCore.AmountLimit) throw Fail.Range("金額が範囲の外です", NumtextErrorCodes.ValueOutOfRange);
+                BigInteger v = Num.RoundDiv(new BigInteger(amount) * Num.Pow10(scale), UnitFactor[unit], rounding);
+                if (BigInteger.Abs(v) >= NumCore.FixedLimit) throw Fail.Range("結果が範囲の外です", NumtextErrorCodes.ValueOutOfRange);
+                return (long)v;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumtextErrorCodes.LookFormatToUnit, new object[] { amount, unit, scale, rounding }))
+            {
+                throw;
+            }
         }
 
         /// <summary>単位つきの固定小数（value・小数点以下 scale 桁）を円にする。ToUnit の逆</summary>
         public static long FromUnit(long value, int scale, int unit, int rounding)
         {
-            NumCore.CheckEnum(unit, 6);
-            NumCore.CheckMode(rounding);
-            Num.CheckLongArg(value);
-            if (scale < 0 || scale > 9) throw Fail.Invalid(null, "小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BadDigits);
-            if (BigInteger.Abs(value) >= NumCore.FixedLimit) throw Fail.Range("値が範囲の外です", NumtextErrorCodes.ValueOutOfRange);
-            BigInteger v = Num.RoundDiv(new BigInteger(value) * UnitFactor[unit], Num.Pow10(scale), rounding);
-            if (BigInteger.Abs(v) >= NumCore.AmountLimit) throw Fail.Range("結果が範囲の外です", NumtextErrorCodes.ValueOutOfRange);
-            return (long)v;
+            try
+            {
+                NumCore.CheckEnum(unit, 6);
+                NumCore.CheckMode(rounding);
+                Num.CheckLongArg(value);
+                if (scale < 0 || scale > 9) throw Fail.Invalid(null, "小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BadDigits);
+                if (BigInteger.Abs(value) >= NumCore.FixedLimit) throw Fail.Range("値が範囲の外です", NumtextErrorCodes.ValueOutOfRange);
+                BigInteger v = Num.RoundDiv(new BigInteger(value) * UnitFactor[unit], Num.Pow10(scale), rounding);
+                if (BigInteger.Abs(v) >= NumCore.AmountLimit) throw Fail.Range("結果が範囲の外です", NumtextErrorCodes.ValueOutOfRange);
+                return (long)v;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumtextErrorCodes.LookFormatFromUnit, new object[] { value, scale, unit, rounding }))
+            {
+                throw;
+            }
         }
     }
 
@@ -458,15 +521,22 @@ namespace MileageTechno.HikariKit.Numtext
         /// <summary>固定小数の桁数を変える。桁を減らすときだけ端数処理。|value|・結果が 10^18 以上は !RANGE</summary>
         public static long Rescale(long value, int fromScale, int toScale, int rounding)
         {
-            NumCore.CheckMode(rounding);
-            Num.CheckLongArg(value);
-            if (fromScale < 0 || fromScale > 18 || toScale < 0 || toScale > 18) throw Fail.Invalid(null, "小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.ScaleOutOfRange);
-            if (BigInteger.Abs(value) >= NumCore.FixedLimit) throw Fail.Range("値が範囲の外です", NumtextErrorCodes.ValueOutOfRange);
-            BigInteger v;
-            if (toScale >= fromScale) v = new BigInteger(value) * Num.Pow10(toScale - fromScale);
-            else v = Num.RoundDiv(value, Num.Pow10(fromScale - toScale), rounding);
-            if (BigInteger.Abs(v) >= NumCore.FixedLimit) throw Fail.Range("結果が範囲の外です", NumtextErrorCodes.ValueOutOfRange);
-            return (long)v;
+            try
+            {
+                NumCore.CheckMode(rounding);
+                Num.CheckLongArg(value);
+                if (fromScale < 0 || fromScale > 18 || toScale < 0 || toScale > 18) throw Fail.Invalid(null, "小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.ScaleOutOfRange);
+                if (BigInteger.Abs(value) >= NumCore.FixedLimit) throw Fail.Range("値が範囲の外です", NumtextErrorCodes.ValueOutOfRange);
+                BigInteger v;
+                if (toScale >= fromScale) v = new BigInteger(value) * Num.Pow10(toScale - fromScale);
+                else v = Num.RoundDiv(value, Num.Pow10(fromScale - toScale), rounding);
+                if (BigInteger.Abs(v) >= NumCore.FixedLimit) throw Fail.Range("結果が範囲の外です", NumtextErrorCodes.ValueOutOfRange);
+                return (long)v;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumtextErrorCodes.LookFixedRescale, new object[] { value, fromScale, toScale, rounding }))
+            {
+                throw;
+            }
         }
     }
 }

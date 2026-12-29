@@ -199,125 +199,165 @@ Namespace MileageTechno.HikariKit.DatesTerms
 
         ''' <summary>締めと支払いの書き方を spec（<c>close=20;after=1;pay=10</c>）にする</summary>
         Public Shared Function Parse(text As String) As String
-            Return ReadTerms(text).Spec()
+            Try
+                Return ReadTerms(text).Spec()
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsParse, New Object() {text})
+                Throw
+            End Try
         End Function
 
         ''' <summary>書き方か spec を日本語の書き方（<c>20日締め翌月10日払い</c>）にする</summary>
         Public Shared Function Format(text As String) As String
-            Return ReadTerms(text).Japanese()
+            Try
+                Return ReadTerms(text).Japanese()
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsFormat, New Object() {text})
+                Throw
+            End Try
         End Function
 
         ''' <summary>date を含む締めの期間の締め日</summary>
         Public Shared Function ClosingDate([date] As DateTime, closingDay As Long) As DateTime
-            NeedClose(closingDay)
-            Return DateCore.DateOf(TermsUtil.ClosingOrd(DateCore.OrdOf([date]), closingDay))
+            Try
+                NeedClose(closingDay)
+                Return DateCore.DateOf(TermsUtil.ClosingOrd(DateCore.OrdOf([date]), closingDay))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsClosingDate, New Object() {[date], closingDay})
+                Throw
+            End Try
         End Function
 
         ''' <summary>date を含む締めの期間 [初日, 締め日]</summary>
         Public Shared Function ClosingPeriod([date] As DateTime, closingDay As Long) As List(Of DateTime)
-            NeedClose(closingDay)
-            Dim e As Long = TermsUtil.ClosingOrd(DateCore.OrdOf([date]), closingDay)
-            Dim p As Ymd = DateCore.FromOrd(e)
-            Return New List(Of DateTime) From {DateCore.DateOf(PrevCloseNextDay(p.Year, p.Month, closingDay)), DateCore.DateOf(e)}
+            Try
+                NeedClose(closingDay)
+                Dim e As Long = TermsUtil.ClosingOrd(DateCore.OrdOf([date]), closingDay)
+                Dim p As Ymd = DateCore.FromOrd(e)
+                Return New List(Of DateTime) From {DateCore.DateOf(PrevCloseNextDay(p.Year, p.Month, closingDay)), DateCore.DateOf(e)}
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsClosingPeriod, New Object() {[date], closingDay})
+                Throw
+            End Try
         End Function
 
         ''' <summary>年月 fromYm〜toYm（<c>YYYY-MM</c>）の月ごとの締め日の一覧。1,200 か月まで</summary>
         Public Shared Function ClosingDates(fromYm As String, toYm As String, closingDay As Integer) As List(Of DateTime)
-            Dim a As Ymd = DateCore.ParseYm(fromYm)
-            Dim b As Ymd = DateCore.ParseYm(toYm)
-            NeedClose(closingDay)
-            Dim cnt As Long = (CLng(b.Year) * 12 + b.Month) - (CLng(a.Year) * 12 + a.Month) + 1
-            If cnt > TermsUtil.MonthLimit Then Throw Fail.Range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TooManyMonths)
-            Dim outl As New List(Of DateTime)()
-            For k As Long = 0 To cnt - 1
-                Dim p As Ymd = DateCore.YmAdd(a.Year, a.Month, k)
-                outl.Add(DateCore.DateOf(TermsUtil.CloseOf(p.Year, p.Month, closingDay)))
-            Next
-            Return outl
+            Try
+                Dim a As Ymd = DateCore.ParseYm(fromYm)
+                Dim b As Ymd = DateCore.ParseYm(toYm)
+                NeedClose(closingDay)
+                Dim cnt As Long = (CLng(b.Year) * 12 + b.Month) - (CLng(a.Year) * 12 + a.Month) + 1
+                If cnt > TermsUtil.MonthLimit Then Throw Fail.Range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TooManyMonths)
+                Dim outl As New List(Of DateTime)()
+                For k As Long = 0 To cnt - 1
+                    Dim p As Ymd = DateCore.YmAdd(a.Year, a.Month, k)
+                    outl.Add(DateCore.DateOf(TermsUtil.CloseOf(p.Year, p.Month, closingDay)))
+                Next
+                Return outl
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsClosingDates, New Object() {fromYm, toYm, closingDay})
+                Throw
+            End Try
         End Function
 
         ''' <summary>date の月度（<c>YYYY-MM</c>）。naming 0 は期間の終わりの月、1 は期間の始まりの月（締め日 0〜28 だけ）</summary>
         Public Shared Function FiscalMonth([date] As DateTime, closingDay As Integer, naming As Integer) As String
-            TermsUtil.NeedEnum(naming, 0, 1)
-            NeedClose(closingDay)
-            NeedNaming(closingDay, naming)
-            Dim p As Ymd = DateCore.FromOrd(TermsUtil.ClosingOrd(DateCore.OrdOf([date]), closingDay))
-            If naming = 1 AndAlso closingDay <> 0 Then p = DateCore.YmAdd(p.Year, p.Month, -1)
-            Return DateCore.FmtYm(p.Year, p.Month)
+            Try
+                TermsUtil.NeedEnum(naming, 0, 1)
+                NeedClose(closingDay)
+                NeedNaming(closingDay, naming)
+                Dim p As Ymd = DateCore.FromOrd(TermsUtil.ClosingOrd(DateCore.OrdOf([date]), closingDay))
+                If naming = 1 AndAlso closingDay <> 0 Then p = DateCore.YmAdd(p.Year, p.Month, -1)
+                Return DateCore.FmtYm(p.Year, p.Month)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsFiscalMonth, New Object() {[date], closingDay, naming})
+                Throw
+            End Try
         End Function
 
         ''' <summary>月度 ym（<c>YYYY-MM</c>）の期間 [初日, 末日]</summary>
         Public Shared Function FiscalMonthRange(ym As String, closingDay As Integer, naming As Integer) As List(Of DateTime)
-            TermsUtil.NeedEnum(naming, 0, 1)
-            Dim p As Ymd = DateCore.ParseYm(ym)
-            NeedClose(closingDay)
-            NeedNaming(closingDay, naming)
-            If naming = 1 AndAlso closingDay <> 0 Then
-                Dim q As Ymd = DateCore.YmAdd(p.Year, p.Month, 1)
+            Try
+                TermsUtil.NeedEnum(naming, 0, 1)
+                Dim p As Ymd = DateCore.ParseYm(ym)
+                NeedClose(closingDay)
+                NeedNaming(closingDay, naming)
+                If naming = 1 AndAlso closingDay <> 0 Then
+                    Dim q As Ymd = DateCore.YmAdd(p.Year, p.Month, 1)
+                    Return New List(Of DateTime) From {
+                        DateCore.DateOf(TermsUtil.CloseOf(p.Year, p.Month, closingDay) + 1),
+                        DateCore.DateOf(TermsUtil.CloseOf(q.Year, q.Month, closingDay))
+                    }
+                End If
                 Return New List(Of DateTime) From {
-                    DateCore.DateOf(TermsUtil.CloseOf(p.Year, p.Month, closingDay) + 1),
-                    DateCore.DateOf(TermsUtil.CloseOf(q.Year, q.Month, closingDay))
+                    DateCore.DateOf(PrevCloseNextDay(p.Year, p.Month, closingDay)),
+                    DateCore.DateOf(TermsUtil.CloseOf(p.Year, p.Month, closingDay))
                 }
-            End If
-            Return New List(Of DateTime) From {
-                DateCore.DateOf(PrevCloseNextDay(p.Year, p.Month, closingDay)),
-                DateCore.DateOf(TermsUtil.CloseOf(p.Year, p.Month, closingDay))
-            }
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsFiscalMonthRange, New Object() {ym, closingDay, naming})
+                Throw
+            End Try
         End Function
 
         ''' <summary>取引日 date の支払日。terms は締めと支払いの書き方、calendar は会社のカレンダーの定義、adjust は休みの日の寄せ方（0〜4）</summary>
         Public Shared Function PaymentDate([date] As DateTime, terms As String, calendar As String, adjust As Integer) As DateTime
-            TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4)
-            Dim t As TermRule = ReadTerms(terms)
-            Dim cal As CompanyCalendar.Cal = CompanyCalendar.ParseCalendar(calendar)
-            Return DateCore.DateOf(TermsUtil.AdjustDay(cal, PayOrd(DateCore.OrdOf([date]), t), adjust))
+            Try
+                TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4)
+                Dim t As TermRule = ReadTerms(terms)
+                Dim cal As CompanyCalendar.Cal = CompanyCalendar.ParseCalendar(calendar)
+                Return DateCore.DateOf(TermsUtil.AdjustDay(cal, PayOrd(DateCore.OrdOf([date]), t), adjust))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsPaymentDate, New Object() {[date], terms, calendar, adjust})
+                Throw
+            End Try
         End Function
 
         ''' <summary>年月 fromYm〜toYm の月ごとの支払日の一覧（その月の締め日の分）。1,200 か月まで</summary>
         Public Shared Function PaymentDates(fromYm As String, toYm As String, terms As String, calendar As String, adjust As Integer) As List(Of DateTime)
-            TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4)
-            Dim a As Ymd = DateCore.ParseYm(fromYm)
-            Dim b As Ymd = DateCore.ParseYm(toYm)
-            Dim t As TermRule = ReadTerms(terms)
-            Dim cal As CompanyCalendar.Cal = CompanyCalendar.ParseCalendar(calendar)
-            Dim cnt As Long = (CLng(b.Year) * 12 + b.Month) - (CLng(a.Year) * 12 + a.Month) + 1
-            If cnt > TermsUtil.MonthLimit Then Throw Fail.Range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TooManyMonths)
-            Dim outl As New List(Of DateTime)()
-            For k As Long = 0 To cnt - 1
-                Dim p As Ymd = DateCore.YmAdd(a.Year, a.Month, k)
-                outl.Add(DateCore.DateOf(TermsUtil.AdjustDay(cal, PayOrd(TermsUtil.CloseOf(p.Year, p.Month, t.Close), t), adjust)))
-            Next
-            Return outl
+            Try
+                TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4)
+                Dim a As Ymd = DateCore.ParseYm(fromYm)
+                Dim b As Ymd = DateCore.ParseYm(toYm)
+                Dim t As TermRule = ReadTerms(terms)
+                Dim cal As CompanyCalendar.Cal = CompanyCalendar.ParseCalendar(calendar)
+                Dim cnt As Long = (CLng(b.Year) * 12 + b.Month) - (CLng(a.Year) * 12 + a.Month) + 1
+                If cnt > TermsUtil.MonthLimit Then Throw Fail.Range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TooManyMonths)
+                Dim outl As New List(Of DateTime)()
+                For k As Long = 0 To cnt - 1
+                    Dim p As Ymd = DateCore.YmAdd(a.Year, a.Month, k)
+                    outl.Add(DateCore.DateOf(TermsUtil.AdjustDay(cal, PayOrd(TermsUtil.CloseOf(p.Year, p.Month, t.Close), t), adjust)))
+                Next
+                Return outl
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsPaymentDates, New Object() {fromYm, toYm, terms, calendar, adjust})
+                Throw
+            End Try
         End Function
 
         ''' <summary>手形のサイト（<c>90日</c>・<c>3か月</c>・<c>90d</c>・<c>3m</c>）の満期日。休みの日は adjust で寄せる</summary>
         Public Shared Function BillDueDate([date] As DateTime, site As String, calendar As String, adjust As Integer) As DateTime
-            TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4)
-            Dim s As String = TermsUtil.Squash(site)
-            If s.Length = 0 Then Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
-            Dim j As Integer
-            Dim v As Long = TermsUtil.DigitsAt(s, 0, 6, j)
-            Dim rest As String = s.Substring(j)
-            Dim kind As Char
-            If rest = "日" OrElse rest = "d" OrElse rest = "日間" Then
-                kind = "d"c
-            ElseIf Array.IndexOf(New String() {"m", "か月", "ヶ月", "ケ月", "カ月", "ヵ月", "箇月", "月"}, rest) >= 0 Then
-                kind = "m"c
-            Else
-                Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
-            End If
-            If v < 1 Then Throw Fail.Invalid(Nothing, "サイトは 1 以上です", DatesTermsErrorCodes.BadTermLength)
-            Dim cal As CompanyCalendar.Cal = CompanyCalendar.ParseCalendar(calendar)
-            Dim b As Long = DateCore.OrdOf([date])
-            Dim d As Long
-            If kind = "d"c Then
-                If v > TermsUtil.SiteDaysMax Then Throw Fail.Range("日数は 3650 までです", DatesTermsErrorCodes.TermTooLong)
-                d = DateCore.Chk(b + v)
-            Else
-                If v > TermsUtil.SiteMonthsMax Then Throw Fail.Range("月数は 120 までです", DatesTermsErrorCodes.TermTooLong)
-                d = DateCalc.AddMonthsOrd(b, v, 0)
-            End If
-            Return DateCore.DateOf(TermsUtil.AdjustDay(cal, d, adjust))
+            Try
+                TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4)
+                Dim s As String = TermsUtil.Squash(site)
+                If s.Length = 0 Then Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
+                Dim j As Integer
+                Dim v As Long = TermsUtil.DigitsAt(s, 0, 6, j)
+                Dim rest As String = s.Substring(j)
+                Dim kind As Char
+                If rest = "日" OrElse rest = "d" OrElse rest = "日間" Then
+                    kind = "d"c
+                ElseIf Array.IndexOf(New String() {"m", "か月", "ヶ月", "ケ月", "カ月", "ヵ月", "箇月", "月"}, rest) >= 0 Then
+                    kind = "m"c
+                Else
+                    Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
+                End If
+                If v < 1 Then Throw Fail.Invalid(Nothing, "サイトは 1 以上です", DatesTermsErrorCodes.BadTermLength)
+                Dim cal As CompanyCalendar.Cal = CompanyCalendar.ParseCalendar(calendar)
+                Dim b As Long = DateCore.OrdOf([date])
+                Dim d As Long
+                If kind = "d"c Then
+                    If v > TermsUtil.SiteDaysMax Then Throw Fail.Range("日数は 3650 までです", DatesTermsErrorCodes.TermTooLong)
+                    d = DateCore.Chk(b + v)
+                Else
+                    If v > TermsUtil.SiteMonthsMax Then Throw Fail.Range("月数は 120 までです", DatesTermsErrorCodes.TermTooLong)
+                    d = DateCalc.AddMonthsOrd(b, v, 0)
+                End If
+                Return DateCore.DateOf(TermsUtil.AdjustDay(cal, d, adjust))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTermsErrorCodes.LookTermsBillDueDate, New Object() {[date], site, calendar, adjust})
+                Throw
+            End Try
         End Function
     End Class
 

@@ -1,5 +1,6 @@
 //! UTF-8（`encoding.utf8.*`）。
 
+use crate::com_error_detail::{Bytes, Look};
 use super::*;
 use crate::encoding::error_codes as ec;
 
@@ -59,6 +60,11 @@ pub fn encode(s: &str) -> Res<Vec<u8>> {
 
 /// UTF-8 のバイト列 → 文字列。最短形でない・サロゲート・U+10FFFF 超は !INVALID@不正な並びの先頭のバイト位置。BOM は残す
 pub fn decode(data: &[u8]) -> Res<String> {
+    decode_body(data).map_err(|e| e.look(crate::encoding::error_codes::LOOK_UTF8_DECODE, &[&Bytes(data)]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn decode_body(data: &[u8]) -> Res<String> {
     utf8_decode(data)
 }
 

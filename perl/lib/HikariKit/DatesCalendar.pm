@@ -3,6 +3,7 @@ package HikariKit::DatesCalendar;
 # 日付の計算モジュール（HikariKit::DatesCalc）に依存する。仕様は docs/dates-ext.md。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Dates::ErrorCodes;
 use HikariKit::DatesCalc::ErrorCodes;
@@ -564,5 +565,27 @@ sub business_minutes_between {
     }
     return $total * $sign;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::DatesCalendar',
+    add_business_days => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_ADD_BUSINESS_DAYS, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_ADD_BUSINESS_DAYS_T],
+    add_business_minutes => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_ADD_BUSINESS_MINUTES, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_ADD_BUSINESS_MINUTES_T],
+    adjust => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_ADJUST, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_ADJUST_T],
+    business_days_in_month => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_BUSINESS_DAYS_IN_MONTH, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_BUSINESS_DAYS_IN_MONTH_T],
+    business_minutes_between => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_BUSINESS_MINUTES_BETWEEN, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_BUSINESS_MINUTES_BETWEEN_T],
+    closed_reason => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_CLOSED_REASON, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_CLOSED_REASON_T],
+    count_business_days => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_COUNT_BUSINESS_DAYS, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_COUNT_BUSINESS_DAYS_T],
+    holiday_list_range => [HikariKit::DatesCalendar::ErrorCodes::LOOK_HOLIDAYS_LIST_RANGE, HikariKit::DatesCalendar::ErrorCodes::LOOK_HOLIDAYS_LIST_RANGE_T],
+    holiday_list_year => [HikariKit::DatesCalendar::ErrorCodes::LOOK_HOLIDAYS_LIST_YEAR, HikariKit::DatesCalendar::ErrorCodes::LOOK_HOLIDAYS_LIST_YEAR_T],
+    is_business_day => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_IS_BUSINESS_DAY, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_IS_BUSINESS_DAY_T],
+    last_business_day => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_LAST_BUSINESS_DAY, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_LAST_BUSINESS_DAY_T],
+    list_business_days => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_LIST_BUSINESS_DAYS, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_LIST_BUSINESS_DAYS_T],
+    list_closed_days => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_LIST_CLOSED_DAYS, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_LIST_CLOSED_DAYS_T],
+    next_business_day => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_NEXT_BUSINESS_DAY, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_NEXT_BUSINESS_DAY_T],
+    next_holiday => [HikariKit::DatesCalendar::ErrorCodes::LOOK_HOLIDAYS_NEXT_HOLIDAY, HikariKit::DatesCalendar::ErrorCodes::LOOK_HOLIDAYS_NEXT_HOLIDAY_T],
+    normalize => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_NORMALIZE, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_NORMALIZE_T],
+    nth_business_day => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_NTH_BUSINESS_DAY, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_NTH_BUSINESS_DAY_T],
+    prev_business_day => [HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_PREV_BUSINESS_DAY, HikariKit::DatesCalendar::ErrorCodes::LOOK_CALENDAR_PREV_BUSINESS_DAY_T],
+);
 
 1;

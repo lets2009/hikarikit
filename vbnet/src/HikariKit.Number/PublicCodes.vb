@@ -47,15 +47,19 @@ Namespace MileageTechno.HikariKit.Number
         ''' <summary>全国地方公共団体コードの検査数字（総務省「全国地方公共団体コード仕様」第 11 項）</summary>
         ''' <param name="body">第 1〜5 桁</param>
         Public Shared Function LocalGovernmentCodeCheckDigit(body As String) As Integer
-            If Not IsDigits(body, 5) Then
-                Throw New HikariKitNumberException("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: " & If(body, "null"), NumberErrorCodes.BadPublicCodeBody)
-            End If
-            Dim w As Integer() = {6, 5, 4, 3, 2}
-            Dim sum As Integer = 0
-            For i As Integer = 0 To 4
-                sum += Digit(body(i)) * w(i)
-            Next
-            Return (11 - (sum Mod 11)) Mod 10
+            Try
+                If Not IsDigits(body, 5) Then
+                    Throw New HikariKitNumberException("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください", NumberErrorCodes.BadPublicCodeBody)
+                End If
+                Dim w As Integer() = {6, 5, 4, 3, 2}
+                Dim sum As Integer = 0
+                For i As Integer = 0 To 4
+                    sum += Digit(body(i)) * w(i)
+                Next
+                Return (11 - (sum Mod 11)) Mod 10
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumberErrorCodes.LookPublicCodesLocalGovernmentCodeCheckDigit, New Object() {body})
+                Throw
+            End Try
         End Function
 
         ''' <summary>全国地方公共団体コード（6 桁。都道府県番号 01〜47）として正しいか</summary>
@@ -74,11 +78,15 @@ Namespace MileageTechno.HikariKit.Number
         ''' </summary>
         ''' <param name="body">先頭 12 桁（例 "B14821234567"）</param>
         Public Shared Function SchoolCodeCheckDigit(body As String) As Integer
-            If body Is Nothing OrElse body.Length <> 12 OrElse body(0) < "A"c OrElse body(0) > "H"c _
-                OrElse Not IsDigits(body.Substring(1), 11) Then
-                Throw New HikariKitNumberException("学校コードの先頭 12 桁が不正です: " & If(body, "null"), NumberErrorCodes.BadPublicCodeBody)
-            End If
-            Return SchoolCd(body, True)
+            Try
+                If body Is Nothing OrElse body.Length <> 12 OrElse body(0) < "A"c OrElse body(0) > "H"c _
+                    OrElse Not IsDigits(body.Substring(1), 11) Then
+                    Throw New HikariKitNumberException("学校コードの先頭 12 桁が不正です", NumberErrorCodes.BadPublicCodeBody)
+                End If
+                Return SchoolCd(body, True)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumberErrorCodes.LookPublicCodesSchoolCodeCheckDigit, New Object() {body})
+                Throw
+            End Try
         End Function
 
         ''' <summary>学校コード（13 桁）として正しいか（文部科学省の資料どおりの計算だけを正しいとする）</summary>
@@ -135,15 +143,19 @@ Namespace MileageTechno.HikariKit.Number
         ''' <summary>保険者番号の検証番号（法別番号・都道府県番号・保険者別番号の末尾から 2・1 を交互に掛け、積の桁を足す）</summary>
         ''' <param name="body">検証番号を除いた 7 桁（国民健康保険は 5 桁）</param>
         Public Shared Function InsurerNumberCheckDigit(body As String) As Integer
-            If Not IsDigits(body, 7) AndAlso Not IsDigits(body, 5) Then
-                Throw New HikariKitNumberException("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: " & If(body, "null"), NumberErrorCodes.BadPublicCodeBody)
-            End If
-            Dim sum As Integer = 0
-            For n As Integer = 1 To body.Length
-                Dim p As Integer = Digit(body(body.Length - n)) * If(n Mod 2 = 1, 2, 1)
-                sum += p \ 10 + p Mod 10
-            Next
-            Return (10 - (sum Mod 10)) Mod 10
+            Try
+                If Not IsDigits(body, 7) AndAlso Not IsDigits(body, 5) Then
+                    Throw New HikariKitNumberException("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください", NumberErrorCodes.BadPublicCodeBody)
+                End If
+                Dim sum As Integer = 0
+                For n As Integer = 1 To body.Length
+                    Dim p As Integer = Digit(body(body.Length - n)) * If(n Mod 2 = 1, 2, 1)
+                    sum += p \ 10 + p Mod 10
+                Next
+                Return (10 - (sum Mod 10)) Mod 10
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, NumberErrorCodes.LookPublicCodesInsurerNumberCheckDigit, New Object() {body})
+                Throw
+            End Try
         End Function
 
         ''' <summary>保険者番号（8 桁。国民健康保険は 6 桁）として正しいか</summary>

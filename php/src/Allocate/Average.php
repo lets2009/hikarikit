@@ -8,6 +8,8 @@ use MileageTechno\HikariKit\Bizcore\Decimal;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Allocate\ErrorCodes as AllocateErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Allocate\ErrorCodes as LookCodes;
 
 /**
  * 加重平均の単価・在庫単価（移動平均法・総平均法）（allocate.average）。
@@ -113,43 +115,47 @@ final class Average
      */
     public static function weighted(array $prices, array $quantities, int $scale, int $rounding): string
     {
-        Util::checkEnum($rounding, 4);
-        $pr = Util::parseDecList($prices, 12, 6);
-        $qs = Util::parseDecList($quantities, 12, 6);
-        if (count($pr) === 0 || count($pr) !== count($qs) || $scale < 0 || $scale > 6) {
-            throw Err::invalid(null, '件数・桁数が不正です', AllocateErrorCodes::WEIGHTED_ARGS_INVALID);
+        try {
+            Util::checkEnum($rounding, 4);
+            $pr = Util::parseDecList($prices, 12, 6);
+            $qs = Util::parseDecList($quantities, 12, 6);
+            if (count($pr) === 0 || count($pr) !== count($qs) || $scale < 0 || $scale > 6) {
+                throw Err::invalid(null, '件数・桁数が不正です', AllocateErrorCodes::WEIGHTED_ARGS_INVALID);
+            }
+            $neg = false;
+            $sp = 0;
+            $sq = 0;
+            foreach ($pr as $p) {
+                $neg = $neg || N::sign($p[0]) < 0;
+                $sp = max($sp, $p[1]);
+            }
+            foreach ($qs as $q) {
+                $neg = $neg || N::sign($q[0]) < 0;
+                $sq = max($sq, $q[1]);
+            }
+            if ($neg) {
+                throw Err::invalid(null, '負の単価・数量です', AllocateErrorCodes::NEGATIVE_VALUE);
+            }
+            $P = [];
+            $Q = [];
+            foreach ($pr as $p) {
+                $P[] = N::mul($p[0], N::pow10($sp - $p[1]));
+            }
+            foreach ($qs as $q) {
+                $Q[] = N::mul($q[0], N::pow10($sq - $q[1]));
+            }
+            $sumQ = N::sum($Q);
+            if (N::sign($sumQ) === 0) {
+                throw Err::invalid(null, '数量の合計が 0 です', AllocateErrorCodes::QTY_TOTAL_ZERO);
+            }
+            $num = 0;
+            foreach ($P as $i => $p) {
+                $num = N::add($num, N::mul($p, $Q[$i]));
+            }
+            return Util::fmtDecChecked(N::roundDiv(N::mul($num, N::pow10($scale)), N::mul($sumQ, N::pow10($sp)), $rounding), $scale);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_AVERAGE_WEIGHTED, [$prices, $quantities, $scale, $rounding]);
         }
-        $neg = false;
-        $sp = 0;
-        $sq = 0;
-        foreach ($pr as $p) {
-            $neg = $neg || N::sign($p[0]) < 0;
-            $sp = max($sp, $p[1]);
-        }
-        foreach ($qs as $q) {
-            $neg = $neg || N::sign($q[0]) < 0;
-            $sq = max($sq, $q[1]);
-        }
-        if ($neg) {
-            throw Err::invalid(null, '負の単価・数量です', AllocateErrorCodes::NEGATIVE_VALUE);
-        }
-        $P = [];
-        $Q = [];
-        foreach ($pr as $p) {
-            $P[] = N::mul($p[0], N::pow10($sp - $p[1]));
-        }
-        foreach ($qs as $q) {
-            $Q[] = N::mul($q[0], N::pow10($sq - $q[1]));
-        }
-        $sumQ = N::sum($Q);
-        if (N::sign($sumQ) === 0) {
-            throw Err::invalid(null, '数量の合計が 0 です', AllocateErrorCodes::QTY_TOTAL_ZERO);
-        }
-        $num = 0;
-        foreach ($P as $i => $p) {
-            $num = N::add($num, N::mul($p, $Q[$i]));
-        }
-        return Util::fmtDecChecked(N::roundDiv(N::mul($num, N::pow10($scale)), N::mul($sumQ, N::pow10($sp)), $rounding), $scale);
     }
 
     /**
@@ -161,42 +167,46 @@ final class Average
      */
     public static function moving(array $rows, int $priceScale, int $rounding): array
     {
-        Util::checkEnum($rounding, 4);
-        Util::needItems($rows);
-        $ps = $priceScale;
-        if ($ps < 0 || $ps > 6) {
-            throw Err::invalid(null, '平均単価の桁数が不正です', AllocateErrorCodes::PRICE_SCALE_OUT_OF_RANGE);
-        }
-        $rs = self::rows($rows, false);
-        $Q = 0;
-        $A = 0;
-        $price = 0;
-        $out = [];
-        foreach ($rs as $row) {
-            list($kind, $q, $a) = $row;
-            $pay = 0;
-            if ($kind === 'I') {
-                $Q = N::add($Q, $q);
-                $A = N::add($A, $a);
-                $price = self::price($A, $Q, $ps, $rounding);
-            } else {
-                if (N::cmp($q, $Q) > 0) {
-                    throw Err::invalid(null, '在庫より多い払出です', AllocateErrorCodes::ISSUE_MORE_THAN_STOCK);
-                }
-                $pay = self::pay($q, $Q, $A, $price, $ps, $rounding);
-                $Q = N::sub($Q, $q);
-                $A = N::sub($A, $pay);
-                if (N::sign($Q) === 0) {
-                    $price = 0;
-                }
+        try {
+            Util::checkEnum($rounding, 4);
+            Util::needItems($rows);
+            $ps = $priceScale;
+            if ($ps < 0 || $ps > 6) {
+                throw Err::invalid(null, '平均単価の桁数が不正です', AllocateErrorCodes::PRICE_SCALE_OUT_OF_RANGE);
             }
-            if (N::cmp($Q, Util::AMOUNT_LIMIT) >= 0 || N::cmp($A, Util::AMOUNT_LIMIT) >= 0
-                || N::cmp($price, Util::FIXED_LIMIT) >= 0) {
-                throw Err::range('在庫が範囲の外です', AllocateErrorCodes::STOCK_OUT_OF_RANGE);
+            $rs = self::rows($rows, false);
+            $Q = 0;
+            $A = 0;
+            $price = 0;
+            $out = [];
+            foreach ($rs as $row) {
+                list($kind, $q, $a) = $row;
+                $pay = 0;
+                if ($kind === 'I') {
+                    $Q = N::add($Q, $q);
+                    $A = N::add($A, $a);
+                    $price = self::price($A, $Q, $ps, $rounding);
+                } else {
+                    if (N::cmp($q, $Q) > 0) {
+                        throw Err::invalid(null, '在庫より多い払出です', AllocateErrorCodes::ISSUE_MORE_THAN_STOCK);
+                    }
+                    $pay = self::pay($q, $Q, $A, $price, $ps, $rounding);
+                    $Q = N::sub($Q, $q);
+                    $A = N::sub($A, $pay);
+                    if (N::sign($Q) === 0) {
+                        $price = 0;
+                    }
+                }
+                if (N::cmp($Q, Util::AMOUNT_LIMIT) >= 0 || N::cmp($A, Util::AMOUNT_LIMIT) >= 0
+                    || N::cmp($price, Util::FIXED_LIMIT) >= 0) {
+                    throw Err::range('在庫が範囲の外です', AllocateErrorCodes::STOCK_OUT_OF_RANGE);
+                }
+                $out[] = [Decimal::formatDecimal($Q, self::QTY_SCALE), N::toStr($A), Decimal::formatDecimal($price, $ps), N::toStr($pay)];
             }
-            $out[] = [Decimal::formatDecimal($Q, self::QTY_SCALE), N::toStr($A), Decimal::formatDecimal($price, $ps), N::toStr($pay)];
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_AVERAGE_MOVING, [$rows, $priceScale, $rounding]);
         }
-        return $out;
     }
 
     /**
@@ -207,33 +217,37 @@ final class Average
      */
     public static function total(array $rows, string $issueQty, int $priceScale, int $rounding): array
     {
-        Util::checkEnum($rounding, 4);
-        Util::needItems($rows);
-        list($iq, $isc) = Util::parseDec($issueQty);
-        $ps = $priceScale;
-        if ($ps < 0 || $ps > 6) {
-            throw Err::invalid(null, '平均単価の桁数が不正です', AllocateErrorCodes::PRICE_SCALE_OUT_OF_RANGE);
+        try {
+            Util::checkEnum($rounding, 4);
+            Util::needItems($rows);
+            list($iq, $isc) = Util::parseDec($issueQty);
+            $ps = $priceScale;
+            if ($ps < 0 || $ps > 6) {
+                throw Err::invalid(null, '平均単価の桁数が不正です', AllocateErrorCodes::PRICE_SCALE_OUT_OF_RANGE);
+            }
+            $rs = self::rows($rows, true);
+            if ($isc > self::QTY_SCALE || N::sign($iq) < 0) {
+                throw Err::invalid(null, '払出数量が不正です', AllocateErrorCodes::ISSUE_QTY_INVALID);
+            }
+            $iq = N::mul($iq, N::pow10(self::QTY_SCALE - $isc));
+            $Q = 0;
+            $A = 0;
+            foreach ($rs as $row) {
+                $Q = N::add($Q, $row[1]);
+                $A = N::add($A, $row[2]);
+            }
+            if (N::cmp($iq, $Q) > 0) {
+                throw Err::invalid(null, '払出数量が在庫より多いです', AllocateErrorCodes::ISSUE_MORE_THAN_STOCK);
+            }
+            if (N::cmp($Q, Util::AMOUNT_LIMIT) >= 0 || N::cmp($A, Util::AMOUNT_LIMIT) >= 0) {
+                throw Err::range('在庫が範囲の外です', AllocateErrorCodes::STOCK_OUT_OF_RANGE);
+            }
+            $price = self::price($A, $Q, $ps, $rounding);
+            $pay = N::sign($iq) > 0 ? self::pay($iq, $Q, $A, $price, $ps, $rounding) : 0;
+            return [Util::fmtDecChecked($price, $ps), N::toStr($pay), Decimal::formatDecimal(N::sub($Q, $iq), self::QTY_SCALE),
+                N::toStr(N::sub($A, $pay))];
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_AVERAGE_TOTAL, [$rows, $issueQty, $priceScale, $rounding]);
         }
-        $rs = self::rows($rows, true);
-        if ($isc > self::QTY_SCALE || N::sign($iq) < 0) {
-            throw Err::invalid(null, '払出数量が不正です', AllocateErrorCodes::ISSUE_QTY_INVALID);
-        }
-        $iq = N::mul($iq, N::pow10(self::QTY_SCALE - $isc));
-        $Q = 0;
-        $A = 0;
-        foreach ($rs as $row) {
-            $Q = N::add($Q, $row[1]);
-            $A = N::add($A, $row[2]);
-        }
-        if (N::cmp($iq, $Q) > 0) {
-            throw Err::invalid(null, '払出数量が在庫より多いです', AllocateErrorCodes::ISSUE_MORE_THAN_STOCK);
-        }
-        if (N::cmp($Q, Util::AMOUNT_LIMIT) >= 0 || N::cmp($A, Util::AMOUNT_LIMIT) >= 0) {
-            throw Err::range('在庫が範囲の外です', AllocateErrorCodes::STOCK_OUT_OF_RANGE);
-        }
-        $price = self::price($A, $Q, $ps, $rounding);
-        $pay = N::sign($iq) > 0 ? self::pay($iq, $Q, $A, $price, $ps, $rounding) : 0;
-        return [Util::fmtDecChecked($price, $ps), N::toStr($pay), Decimal::formatDecimal(N::sub($Q, $iq), self::QTY_SCALE),
-            N::toStr(N::sub($A, $pay))];
     }
 }

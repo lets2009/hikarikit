@@ -168,30 +168,38 @@ var
   Nib: UnicodeString;
   Vals: array of Integer;
 begin
-  CheckEnum(PositiveSign, 2);
-  CheckEnum(Overflow, 2);
-  CheckLongArg(Value);
-  CheckDigits(Digits);
-  StoreMagnitude(Value, Digits, Signed, Overflow, A, Neg);
-  if not Signed then
-    Sign := $F
-  else if Neg then
-    Sign := $D
-  else if PositiveSign = 0 then
-    Sign := $C
-  else
-    Sign := $F;
-  Nib := Rjust0(IntStr(A), Integer(Digits));
-  if Digits mod 2 = 0 then
-    Nib := '0' + Nib;
-  SetLength(Vals, Length(Nib) + 1);
-  for I := 1 to Length(Nib) do
-    Vals[I - 1] := Ord(Nib[I]) - 48;
-  Vals[Length(Nib)] := Sign;
-  Result := nil;
-  SetLength(Result, Length(Vals) div 2);
-  for I := 0 to High(Result) do
-    Result[I] := Byte(Vals[2 * I] * 16 + Vals[2 * I + 1]);
+  try
+    CheckEnum(PositiveSign, 2);
+    CheckEnum(Overflow, 2);
+    CheckLongArg(Value);
+    CheckDigits(Digits);
+    StoreMagnitude(Value, Digits, Signed, Overflow, A, Neg);
+    if not Signed then
+      Sign := $F
+    else if Neg then
+      Sign := $D
+    else if PositiveSign = 0 then
+      Sign := $C
+    else
+      Sign := $F;
+    Nib := Rjust0(IntStr(A), Integer(Digits));
+    if Digits mod 2 = 0 then
+      Nib := '0' + Nib;
+    SetLength(Vals, Length(Nib) + 1);
+    for I := 1 to Length(Nib) do
+      Vals[I - 1] := Ord(Nib[I]) - 48;
+    Vals[Length(Nib)] := Sign;
+    Result := nil;
+    SetLength(Result, Length(Vals) div 2);
+    for I := 0 to High(Result) do
+      Result[I] := Byte(Vals[2 * I] * 16 + Vals[2 * I + 1]);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PACKED_ENCODE, [Value, Digits, Signed, PositiveSign, Overflow]);
+      raise;
+    end;
+  end;
 end;
 
 class function TPacked.Decode(const Data: TUniBytes; Style: Int64; Signed: Boolean): Int64;
@@ -199,14 +207,22 @@ var
   Digs: UnicodeString;
   Neg: Boolean;
 begin
-  CheckEnum(Style, 3);
-  PackedRead(Data, Style, Signed, Digs, Neg);
-  if Length(Data) > MAX_PACKED_BYTES then
-    RaiseRange('バイト数が多すぎます', DECIMAL_FORMAT_E_TOO_MANY_BYTES);
-  if Digs = '' then
-    Result := 0
-  else
-    Result := ValueOfDigits(Digs, Neg);
+  try
+    CheckEnum(Style, 3);
+    PackedRead(Data, Style, Signed, Digs, Neg);
+    if Length(Data) > MAX_PACKED_BYTES then
+      RaiseRange('バイト数が多すぎます', DECIMAL_FORMAT_E_TOO_MANY_BYTES);
+    if Digs = '' then
+      Result := 0
+    else
+      Result := ValueOfDigits(Digs, Neg);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PACKED_DECODE, [LkBytes(Length(Data)), Style, Signed]);
+      raise;
+    end;
+  end;
 end;
 
 class function TPacked.IsValid(const Data: TUniBytes; Style: Int64; Signed: Boolean): Boolean;
@@ -214,16 +230,24 @@ var
   Digs: UnicodeString;
   Neg: Boolean;
 begin
-  CheckEnum(Style, 3);
-  Result := True;
   try
-    PackedRead(Data, Style, Signed, Digs, Neg);
+    CheckEnum(Style, 3);
+    Result := True;
+    try
+      PackedRead(Data, Style, Signed, Digs, Neg);
+    except
+      on E: EBizError do
+        if E.BizKind = bkParse then
+          Result := False
+        else
+          raise;
+    end;
   except
-    on E: EBizError do
-      if E.BizKind = bkParse then
-        Result := False
-      else
-        raise;
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PACKED_IS_VALID, [LkBytes(Length(Data)), Style, Signed]);
+      raise;
+    end;
   end;
 end;
 
@@ -331,52 +355,60 @@ var
   Ds: UnicodeString;
   I, D, Zone: Integer;
 begin
-  CheckEnum(Style, 4);
-  CheckEnum(PositiveSign, 2);
-  CheckEnum(Overflow, 2);
-  CheckLongArg(Value);
-  CheckDigits(Digits);
-  StoreMagnitude(Value, Digits, Signed, Overflow, A, Neg);
-  Ds := Rjust0(IntStr(A), Integer(Digits));
-  Ebcdic := (Style = 0) or (Style = 1);
-  Result := nil;
-  SetLength(Result, Digits);
-  for I := 0 to Integer(Digits) - 1 do
-  begin
-    D := Ord(Ds[I + 1]) - 48;
-    Last := I = Digits - 1;
-    if Ebcdic then
+  try
+    CheckEnum(Style, 4);
+    CheckEnum(PositiveSign, 2);
+    CheckEnum(Overflow, 2);
+    CheckLongArg(Value);
+    CheckDigits(Digits);
+    StoreMagnitude(Value, Digits, Signed, Overflow, A, Neg);
+    Ds := Rjust0(IntStr(A), Integer(Digits));
+    Ebcdic := (Style = 0) or (Style = 1);
+    Result := nil;
+    SetLength(Result, Digits);
+    for I := 0 to Integer(Digits) - 1 do
     begin
-      Zone := $F;
-      if Last and Signed then
+      D := Ord(Ds[I + 1]) - 48;
+      Last := I = Digits - 1;
+      if Ebcdic then
       begin
-        if Neg then
-          Zone := $D
-        else if PositiveSign = 0 then
-          Zone := $C
-        else
-          Zone := $F;
-      end;
-      Result[I] := Byte(Zone * 16 + D);
-    end
-    else if Style = 2 then
-    begin
-      if Last and Signed and Neg then
-        Result[I] := Byte($70 + D)
-      else
-        Result[I] := Byte($30 + D);
-    end
-    else
-    begin
-      if Last and Signed then
+        Zone := $F;
+        if Last and Signed then
+        begin
+          if Neg then
+            Zone := $D
+          else if PositiveSign = 0 then
+            Zone := $C
+          else
+            Zone := $F;
+        end;
+        Result[I] := Byte(Zone * 16 + D);
+      end
+      else if Style = 2 then
       begin
-        if Neg then
-          Result[I] := Byte(Ord(NEG_LETTERS[D + 1]))
+        if Last and Signed and Neg then
+          Result[I] := Byte($70 + D)
         else
-          Result[I] := Byte(Ord(POS_LETTERS[D + 1]));
+          Result[I] := Byte($30 + D);
       end
       else
-        Result[I] := Byte($30 + D);
+      begin
+        if Last and Signed then
+        begin
+          if Neg then
+            Result[I] := Byte(Ord(NEG_LETTERS[D + 1]))
+          else
+            Result[I] := Byte(Ord(POS_LETTERS[D + 1]));
+        end
+        else
+          Result[I] := Byte($30 + D);
+      end;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_ZONED_ENCODE, [Value, Digits, Signed, Style, PositiveSign, Overflow]);
+      raise;
     end;
   end;
 end;
@@ -386,11 +418,19 @@ var
   Digs: UnicodeString;
   Neg: Boolean;
 begin
-  CheckEnum(Style, 4);
-  ZonedRead(Data, Style, Signed, Digs, Neg);
-  if Length(Data) > MAX_ZONED_BYTES then
-    RaiseRange('バイト数が多すぎます', DECIMAL_FORMAT_E_TOO_MANY_BYTES);
-  Result := ValueOfDigits(Digs, Neg);
+  try
+    CheckEnum(Style, 4);
+    ZonedRead(Data, Style, Signed, Digs, Neg);
+    if Length(Data) > MAX_ZONED_BYTES then
+      RaiseRange('バイト数が多すぎます', DECIMAL_FORMAT_E_TOO_MANY_BYTES);
+    Result := ValueOfDigits(Digs, Neg);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_ZONED_DECODE, [LkBytes(Length(Data)), Style, Signed]);
+      raise;
+    end;
+  end;
 end;
 
 class function TZoned.IsValid(const Data: TUniBytes; Style: Int64; Signed: Boolean): Boolean;
@@ -398,16 +438,24 @@ var
   Digs: UnicodeString;
   Neg: Boolean;
 begin
-  CheckEnum(Style, 4);
-  Result := True;
   try
-    ZonedRead(Data, Style, Signed, Digs, Neg);
+    CheckEnum(Style, 4);
+    Result := True;
+    try
+      ZonedRead(Data, Style, Signed, Digs, Neg);
+    except
+      on E: EBizError do
+        if E.BizKind = bkParse then
+          Result := False
+        else
+          raise;
+    end;
   except
-    on E: EBizError do
-      if E.BizKind = bkParse then
-        Result := False
-      else
-        raise;
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_ZONED_IS_VALID, [LkBytes(Length(Data)), Style, Signed]);
+      raise;
+    end;
   end;
 end;
 
@@ -432,9 +480,17 @@ end;
 
 class function TBinary.Size(Digits, Table: Int64): Int64;
 begin
-  CheckEnum(Table, 2);
-  CheckDigits(Digits);
-  Result := BinSize(Digits, Table);
+  try
+    CheckEnum(Table, 2);
+    CheckDigits(Digits);
+    Result := BinSize(Digits, Table);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BINARY_SIZE, [Digits, Table]);
+      raise;
+    end;
+  end;
 end;
 
 class function TBinary.Encode(Value, Digits: Int64; Signed: Boolean; Endian, Table, Overflow: Int64): TUniBytes;
@@ -444,32 +500,40 @@ var
   Neg: Boolean;
   U: QWord;
 begin
-  CheckEnum(Endian, 2);
-  CheckEnum(Table, 2);
-  CheckEnum(Overflow, 3);
-  CheckLongArg(Value);
-  CheckDigits(Digits);
-  Sz := BinSize(Digits, Table);
-  if Overflow = 2 then
-    U := QWord(Value)
-  else
-  begin
-    StoreMagnitude(Value, Digits, Signed, Overflow, A, Neg);
-    if Neg then
-      U := QWord(-A)
+  try
+    CheckEnum(Endian, 2);
+    CheckEnum(Table, 2);
+    CheckEnum(Overflow, 3);
+    CheckLongArg(Value);
+    CheckDigits(Digits);
+    Sz := BinSize(Digits, Table);
+    if Overflow = 2 then
+      U := QWord(Value)
     else
-      U := QWord(A);
-  end;
-  Result := nil;
-  SetLength(Result, Sz);
-  for I := 0 to Sz - 1 do
-  begin
-    // 下位のバイトから
-    if Endian = 0 then
-      Result[Sz - 1 - I] := Byte(U and $FF)
-    else
-      Result[I] := Byte(U and $FF);
-    U := U shr 8;
+    begin
+      StoreMagnitude(Value, Digits, Signed, Overflow, A, Neg);
+      if Neg then
+        U := QWord(-A)
+      else
+        U := QWord(A);
+    end;
+    Result := nil;
+    SetLength(Result, Sz);
+    for I := 0 to Sz - 1 do
+    begin
+      // 下位のバイトから
+      if Endian = 0 then
+        Result[Sz - 1 - I] := Byte(U and $FF)
+      else
+        Result[I] := Byte(U and $FF);
+      U := U shr 8;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BINARY_ENCODE, [Value, Digits, Signed, Endian, Table, Overflow]);
+      raise;
+    end;
   end;
 end;
 
@@ -480,40 +544,48 @@ var
   U, M, Half: QWord;
   Neg: Boolean;
 begin
-  CheckEnum(Endian, 2);
-  CheckEnum(Table, 2);
-  CheckDigits(Digits);
-  Sz := BinSize(Digits, Table);
-  if Length(Data) <> Sz then
-    RaiseParse('バイト数が合いません', DECIMAL_FORMAT_E_BYTE_LENGTH_MISMATCH);
-  U := 0;
-  for I := 0 to Sz - 1 do
-  begin
-    if Endian = 0 then
-      U := (U shl 8) or Data[I]
+  try
+    CheckEnum(Endian, 2);
+    CheckEnum(Table, 2);
+    CheckDigits(Digits);
+    Sz := BinSize(Digits, Table);
+    if Length(Data) <> Sz then
+      RaiseParse('バイト数が合いません', DECIMAL_FORMAT_E_BYTE_LENGTH_MISMATCH);
+    U := 0;
+    for I := 0 to Sz - 1 do
+    begin
+      if Endian = 0 then
+        U := (U shl 8) or Data[I]
+      else
+        U := (U shl 8) or Data[Sz - 1 - I];
+    end;
+    Bits := Sz * 8;
+    Half := QWord(1) shl (Bits - 1);
+    Neg := False;
+    if Signed and (U >= Half) then
+    begin
+      Neg := True;
+      if Bits = 64 then
+        M := (not U) + 1
+      else
+        M := (QWord(1) shl Bits) - U;
+    end
     else
-      U := (U shl 8) or Data[Sz - 1 - I];
+      M := U;
+    if M > QWord(High(Int64)) then
+      RaiseRange('64 ビットに入りません', BIZCORE_E_INT64_OVERFLOW);
+    Result := Int64(M);
+    if Neg then
+      Result := -Result;
+    if Check and (Abs(Result) >= Pow10(Integer(Digits))) then
+      RaiseRange('PICTURE の桁数に収まりません', DECIMAL_FORMAT_E_PICTURE_OVERFLOW);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_BINARY_DECODE, [LkBytes(Length(Data)), Digits, Signed, Endian, Table, Check]);
+      raise;
+    end;
   end;
-  Bits := Sz * 8;
-  Half := QWord(1) shl (Bits - 1);
-  Neg := False;
-  if Signed and (U >= Half) then
-  begin
-    Neg := True;
-    if Bits = 64 then
-      M := (not U) + 1
-    else
-      M := (QWord(1) shl Bits) - U;
-  end
-  else
-    M := U;
-  if M > QWord(High(Int64)) then
-    RaiseRange('64 ビットに入りません', BIZCORE_E_INT64_OVERFLOW);
-  Result := Int64(M);
-  if Neg then
-    Result := -Result;
-  if Check and (Abs(Result) >= Pow10(Integer(Digits))) then
-    RaiseRange('PICTURE の桁数に収まりません', DECIMAL_FORMAT_E_PICTURE_OVERFLOW);
 end;
 
 end.

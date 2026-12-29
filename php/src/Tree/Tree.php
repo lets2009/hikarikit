@@ -9,6 +9,8 @@ use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\Tree\ErrorCodes as TreeErrorCodes;
 use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Tree\ErrorCodes as LookCodes;
 
 /**
  * 親子の表（診断・循環・根・子・子孫・祖先・パス・深さ・葉・最小共通祖先・深さ優先の番号づけ・下から積み上げ）。tree.tree.*。
@@ -133,28 +135,36 @@ final class Tree
      */
     public static function check(array $table): array
     {
-        $t = Loader::load(Scaled::needRows($table), true);
-        $out = [];
-        foreach ($t->ids as $k) {
-            if (isset($t->dups[$k])) {
-                $out[] = ['DUPLICATE', $k, (string) $t->dups[$k]];
+        try {
+            $t = Loader::load(Scaled::needRows($table), true);
+            $out = [];
+            foreach ($t->ids as $k) {
+                if (isset($t->dups[$k])) {
+                    $out[] = ['DUPLICATE', $k, (string) $t->dups[$k]];
+                }
             }
-        }
-        foreach ($t->orphans as $k) {
-            $out[] = ['ORPHAN', $k, $t->rawpar[$k]];
-        }
-        foreach ($t->ids as $k) {
-            if (isset($t->cyc[$k])) {
-                $out[] = ['CYCLE', $k, ''];
+            foreach ($t->orphans as $k) {
+                $out[] = ['ORPHAN', $k, $t->rawpar[$k]];
             }
+            foreach ($t->ids as $k) {
+                if (isset($t->cyc[$k])) {
+                    $out[] = ['CYCLE', $k, ''];
+                }
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_CHECK, [$table]);
         }
-        return $out;
     }
 
     /** @param array<int, array<int, string>> $table */
     public static function hasCycle(array $table): bool
     {
-        return count(Loader::load(Scaled::needRows($table), true)->cyc) > 0;
+        try {
+            return count(Loader::load(Scaled::needRows($table), true)->cyc) > 0;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_HAS_CYCLE, [$table]);
+        }
     }
 
     /**
@@ -163,14 +173,18 @@ final class Tree
      */
     public static function cycleMembers(array $table): array
     {
-        $t = Loader::load(Scaled::needRows($table), true);
-        $out = [];
-        foreach ($t->ids as $k) {
-            if (isset($t->cyc[$k])) {
-                $out[] = $k;
+        try {
+            $t = Loader::load(Scaled::needRows($table), true);
+            $out = [];
+            foreach ($t->ids as $k) {
+                if (isset($t->cyc[$k])) {
+                    $out[] = $k;
+                }
             }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_CYCLE_MEMBERS, [$table]);
         }
-        return $out;
     }
 
     /**
@@ -179,7 +193,11 @@ final class Tree
      */
     public static function roots(array $table): array
     {
-        return self::load($table)->roots;
+        try {
+            return self::load($table)->roots;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_ROOTS, [$table]);
+        }
     }
 
     /**
@@ -188,7 +206,11 @@ final class Tree
      */
     public static function orphans(array $table): array
     {
-        return self::load($table)->orphans;
+        try {
+            return self::load($table)->orphans;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_ORPHANS, [$table]);
+        }
     }
 
     /**
@@ -197,9 +219,13 @@ final class Tree
      */
     public static function children(array $table, string $id): array
     {
-        $t = self::load($table);
-        self::need($t, $id);
-        return $t->kids[$id];
+        try {
+            $t = self::load($table);
+            self::need($t, $id);
+            return $t->kids[$id];
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_CHILDREN, [$table, $id]);
+        }
     }
 
     /**
@@ -208,10 +234,14 @@ final class Tree
      */
     public static function descendants(array $table, string $id, bool $includeSelf): array
     {
-        $t = self::load($table);
-        self::need($t, $id);
-        $d = self::descend($t, $id);
-        return $includeSelf ? array_merge([$id], $d) : $d;
+        try {
+            $t = self::load($table);
+            self::need($t, $id);
+            $d = self::descend($t, $id);
+            return $includeSelf ? array_merge([$id], $d) : $d;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_DESCENDANTS, [$table, $id, $includeSelf]);
+        }
     }
 
     /**
@@ -220,41 +250,57 @@ final class Tree
      */
     public static function ancestors(array $table, string $id): array
     {
-        $t = self::load($table);
-        self::need($t, $id);
-        return self::up($t, $id);
+        try {
+            $t = self::load($table);
+            self::need($t, $id);
+            return self::up($t, $id);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_ANCESTORS, [$table, $id]);
+        }
     }
 
     /** @param array<int, array<int, string>> $table */
     public static function path(array $table, string $id, string $sep): string
     {
-        $t = self::load($table);
-        self::need($t, $id);
-        $chain = array_merge([$id], self::up($t, $id));
-        $labels = [];
-        for ($i = count($chain) - 1; $i >= 0; $i--) {
-            $k = $chain[$i];
-            $r = $t->row[$k];
-            $labels[] = (count($r) >= 3 && $r[2] !== '') ? $r[2] : $k;
+        try {
+            $t = self::load($table);
+            self::need($t, $id);
+            $chain = array_merge([$id], self::up($t, $id));
+            $labels = [];
+            for ($i = count($chain) - 1; $i >= 0; $i--) {
+                $k = $chain[$i];
+                $r = $t->row[$k];
+                $labels[] = (count($r) >= 3 && $r[2] !== '') ? $r[2] : $k;
+            }
+            return implode($sep, $labels);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_PATH, [$table, $id, $sep]);
         }
-        return implode($sep, $labels);
     }
 
     /** @param array<int, array<int, string>> $table */
     public static function depth(array $table, string $id, int $base): int
     {
-        $t = self::load($table);
-        $b = self::need01($base);
-        self::need($t, $id);
-        return count(self::up($t, $id)) + $b;
+        try {
+            $t = self::load($table);
+            $b = self::need01($base);
+            self::need($t, $id);
+            return count(self::up($t, $id)) + $b;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_DEPTH, [$table, $id, $base]);
+        }
     }
 
     /** @param array<int, array<int, string>> $table */
     public static function isLeaf(array $table, string $id): bool
     {
-        $t = self::load($table);
-        self::need($t, $id);
-        return count($t->kids[$id]) === 0;
+        try {
+            $t = self::load($table);
+            self::need($t, $id);
+            return count($t->kids[$id]) === 0;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_IS_LEAF, [$table, $id]);
+        }
     }
 
     /**
@@ -263,61 +309,81 @@ final class Tree
      */
     public static function leaves(array $table): array
     {
-        $t = self::load($table);
-        $out = [];
-        foreach (self::preorder($t) as $e) {
-            if (count($t->kids[$e[0]]) === 0) {
-                $out[] = $e[0];
+        try {
+            $t = self::load($table);
+            $out = [];
+            foreach (self::preorder($t) as $e) {
+                if (count($t->kids[$e[0]]) === 0) {
+                    $out[] = $e[0];
+                }
             }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_LEAVES, [$table]);
         }
-        return $out;
     }
 
     /** @param array<int, array<int, string>> $table */
     public static function subtreeSize(array $table, string $id): int
     {
-        $t = self::load($table);
-        self::need($t, $id);
-        return 1 + count(self::descend($t, $id));
+        try {
+            $t = self::load($table);
+            self::need($t, $id);
+            return 1 + count(self::descend($t, $id));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_SUBTREE_SIZE, [$table, $id]);
+        }
     }
 
     /** @param array<int, array<int, string>> $table */
     public static function isDescendant(array $table, string $id, string $ancestor): bool
     {
-        $t = self::load($table);
-        self::need($t, $id);
-        self::need($t, $ancestor);
-        return in_array($ancestor, self::up($t, $id), true);
+        try {
+            $t = self::load($table);
+            self::need($t, $id);
+            self::need($t, $ancestor);
+            return in_array($ancestor, self::up($t, $id), true);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_IS_DESCENDANT, [$table, $id, $ancestor]);
+        }
     }
 
     /** @param array<int, array<int, string>> $table */
     public static function lowestCommonAncestor(array $table, string $a, string $b): ?string
     {
-        $t = self::load($table);
-        self::need($t, $a);
-        self::need($t, $b);
-        $sa = [$a => true];
-        foreach (self::up($t, $a) as $k) {
-            $sa[$k] = true;
-        }
-        foreach (array_merge([$b], self::up($t, $b)) as $k) {
-            if (isset($sa[$k])) {
-                return $k;
+        try {
+            $t = self::load($table);
+            self::need($t, $a);
+            self::need($t, $b);
+            $sa = [$a => true];
+            foreach (self::up($t, $a) as $k) {
+                $sa[$k] = true;
             }
+            foreach (array_merge([$b], self::up($t, $b)) as $k) {
+                if (isset($sa[$k])) {
+                    return $k;
+                }
+            }
+            return null;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_LOWEST_COMMON_ANCESTOR, [$table, $a, $b]);
         }
-        return null;
     }
 
     /** @param array<int, array<int, string>> $table */
     public static function wouldCycle(array $table, string $id, string $newParent): bool
     {
-        $t = self::load($table);
-        self::need($t, $id);
-        if ($newParent === '') {
-            return false;
+        try {
+            $t = self::load($table);
+            self::need($t, $id);
+            if ($newParent === '') {
+                return false;
+            }
+            self::need($t, $newParent);
+            return $newParent === $id || in_array($id, self::up($t, $newParent), true);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_WOULD_CYCLE, [$table, $id, $newParent]);
         }
-        self::need($t, $newParent);
-        return $newParent === $id || in_array($id, self::up($t, $newParent), true);
     }
 
     /**
@@ -328,13 +394,17 @@ final class Tree
      */
     public static function dfsOrder(array $table, int $sort): array
     {
-        $t = self::load($table);
-        $s = self::need01($sort);
-        $out = [];
-        foreach (self::preorder($t, $s, true) as $e) {
-            $out[] = [(string) $e[2], $e[0], (string) $e[1]];
+        try {
+            $t = self::load($table);
+            $s = self::need01($sort);
+            $out = [];
+            foreach (self::preorder($t, $s, true) as $e) {
+                $out[] = [(string) $e[2], $e[0], (string) $e[1]];
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_DFS_ORDER, [$table, $sort]);
         }
-        return $out;
     }
 
     /**
@@ -345,70 +415,74 @@ final class Tree
      */
     public static function rollup(array $table, int $agg): array
     {
-        $rows = Scaled::needRows($table);
-        if ($agg < 0 || $agg > 3) {
-            throw Err::invalid(null, '集計は 0〜3 です', ComErrorCodes::BAD_ENUM);
-        }
-        $t = Loader::load($rows);
-        $ps = [];
-        foreach ($t->ids as $k) {
-            $r = $t->row[$k];
-            if (count($r) >= 3 && $r[2] !== '') {
-                $p = Scaled::parseDec($r[2]);
-                $ps[] = [$k, $p[0], $p[1]];
+        try {
+            $rows = Scaled::needRows($table);
+            if ($agg < 0 || $agg > 3) {
+                throw Err::invalid(null, '集計は 0〜3 です', ComErrorCodes::BAD_ENUM);
             }
-        }
-        $s = 0;
-        foreach ($ps as $p) {
-            $s = max($s, $p[2]);
-        }
-        $vals = [];
-        foreach ($ps as $p) {
-            $vals[$p[0]] = Scaled::rescale($p[1], $p[2], $s);
-        }
-        $order = self::preorder($t);
-        $cnt = [];
-        $tot = [];
-        $mx = [];
-        $mn = [];
-        foreach ($t->ids as $k) {
-            $has = isset($vals[$k]);
-            $cnt[$k] = $has ? 1 : 0;
-            $tot[$k] = $has ? $vals[$k] : 0;
-            $mx[$k] = $has ? $vals[$k] : null;
-            $mn[$k] = $has ? $vals[$k] : null;
-        }
-        // 子の合計を親へ（先祖が先に出る順の逆）
-        for ($i = count($order) - 1; $i >= 0; $i--) {
-            $k = $order[$i][0];
-            $p = $t->par[$k];
-            if ($p === null) {
-                continue;
+            $t = Loader::load($rows);
+            $ps = [];
+            foreach ($t->ids as $k) {
+                $r = $t->row[$k];
+                if (count($r) >= 3 && $r[2] !== '') {
+                    $p = Scaled::parseDec($r[2]);
+                    $ps[] = [$k, $p[0], $p[1]];
+                }
             }
-            $cnt[$p] += $cnt[$k];
-            $tot[$p] = N::add($tot[$p], $tot[$k]);
-            if ($mx[$k] !== null && ($mx[$p] === null || $mx[$k] > $mx[$p])) {
-                $mx[$p] = $mx[$k];
+            $s = 0;
+            foreach ($ps as $p) {
+                $s = max($s, $p[2]);
             }
-            if ($mn[$k] !== null && ($mn[$p] === null || $mn[$k] < $mn[$p])) {
-                $mn[$p] = $mn[$k];
+            $vals = [];
+            foreach ($ps as $p) {
+                $vals[$p[0]] = Scaled::rescale($p[1], $p[2], $s);
             }
+            $order = self::preorder($t);
+            $cnt = [];
+            $tot = [];
+            $mx = [];
+            $mn = [];
+            foreach ($t->ids as $k) {
+                $has = isset($vals[$k]);
+                $cnt[$k] = $has ? 1 : 0;
+                $tot[$k] = $has ? $vals[$k] : 0;
+                $mx[$k] = $has ? $vals[$k] : null;
+                $mn[$k] = $has ? $vals[$k] : null;
+            }
+            // 子の合計を親へ（先祖が先に出る順の逆）
+            for ($i = count($order) - 1; $i >= 0; $i--) {
+                $k = $order[$i][0];
+                $p = $t->par[$k];
+                if ($p === null) {
+                    continue;
+                }
+                $cnt[$p] += $cnt[$k];
+                $tot[$p] = N::add($tot[$p], $tot[$k]);
+                if ($mx[$k] !== null && ($mx[$p] === null || $mx[$k] > $mx[$p])) {
+                    $mx[$p] = $mx[$k];
+                }
+                if ($mn[$k] !== null && ($mn[$p] === null || $mn[$k] < $mn[$p])) {
+                    $mn[$p] = $mn[$k];
+                }
+            }
+            $out = [];
+            foreach ($order as $e) {
+                $k = $e[0];
+                $own = isset($vals[$k]) ? Scaled::fmtDec($vals[$k], $s) : '';
+                if ($agg === 0) {
+                    $tv = Scaled::fmtDec(Scaled::ck($tot[$k]), $s);
+                } elseif ($agg === 1) {
+                    $tv = (string) $cnt[$k];
+                } elseif ($agg === 2) {
+                    $tv = $mx[$k] !== null ? Scaled::fmtDec($mx[$k], $s) : '';
+                } else {
+                    $tv = $mn[$k] !== null ? Scaled::fmtDec($mn[$k], $s) : '';
+                }
+                $out[] = [$k, $own, $tv];
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TREE_ROLLUP, [$table, $agg]);
         }
-        $out = [];
-        foreach ($order as $e) {
-            $k = $e[0];
-            $own = isset($vals[$k]) ? Scaled::fmtDec($vals[$k], $s) : '';
-            if ($agg === 0) {
-                $tv = Scaled::fmtDec(Scaled::ck($tot[$k]), $s);
-            } elseif ($agg === 1) {
-                $tv = (string) $cnt[$k];
-            } elseif ($agg === 2) {
-                $tv = $mx[$k] !== null ? Scaled::fmtDec($mx[$k], $s) : '';
-            } else {
-                $tv = $mn[$k] !== null ? Scaled::fmtDec($mn[$k], $s) : '';
-            }
-            $out[] = [$k, $own, $tv];
-        }
-        return $out;
     }
 }

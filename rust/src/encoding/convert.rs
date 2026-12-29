@@ -1,5 +1,6 @@
 //! 外字の置き換え表（`encoding.convert.*`）。U+XXXX=U+YYYY,U+ZZZZ;…
 
+use crate::com_error_detail::Look;
 use crate::encoding::error_codes as ec;
 use super::*;
 use std::collections::HashMap;
@@ -63,6 +64,12 @@ pub(super) fn pieces(s: &str, mp: &HashMap<char, Vec<char>>) -> Vec<(usize, char
 
 /// 置き換え表（U+301C=U+FF5E を ; でつなぐ。右が空なら削除）を 1 回だけ適用する。誤りは !INVALID@map:何番目
 pub fn apply_replace_table(s: &str, replace_map: &str) -> Res<String> {
+    apply_replace_table_body(s, replace_map)
+        .map_err(|e| e.look(crate::encoding::error_codes::LOOK_CONVERT_APPLY_REPLACE_TABLE, &[&s, &replace_map]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn apply_replace_table_body(s: &str, replace_map: &str) -> Res<String> {
     let mp = parse_map(replace_map)?;
     let mut out = String::new();
     for c in s.chars() {

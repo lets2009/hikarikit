@@ -43,6 +43,8 @@ impl NumberError {
     }
 }
 
+crate::com_error_detail::impl_look!(NumberError);
+
 impl fmt::Display for NumberError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.message)

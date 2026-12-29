@@ -316,22 +316,26 @@ Namespace MileageTechno.HikariKit.Doitsu
         ''' 足りない列は空として扱う。spec が不正なら <see cref="HikariKitDoitsuException" />。
         ''' </summary>
         Public Shared Function Pair(a As IReadOnlyList(Of String), b As IReadOnlyList(Of String), spec As String) As PairScore
-            If a Is Nothing Then Throw New ArgumentNullException(NameOf(a))
-            If b Is Nothing Then Throw New ArgumentNullException(NameOf(b))
-            Dim sp As Spec = ParseSpec(spec, "fields")
-            Dim per(sp.Fields.Count - 1) As Integer
-            Dim s As Integer = ScoreOf(New NormRow(a, sp.Fields), New NormRow(b, sp.Fields), sp.Fields, per)
-            Dim cols As New List(Of Integer)()
-            Dim pts As New List(Of Integer?)()
-            For i As Integer = 0 To per.Length - 1
-                cols.Add(sp.Fields(i).Col)
-                If per(i) < 0 Then
-                    pts.Add(Nothing)
-                Else
-                    pts.Add(per(i))
-                End If
-            Next
-            Return New PairScore(s, cols, pts)
+            Try
+                If a Is Nothing Then Throw New ArgumentNullException(NameOf(a))
+                If b Is Nothing Then Throw New ArgumentNullException(NameOf(b))
+                Dim sp As Spec = ParseSpec(spec, "fields")
+                Dim per(sp.Fields.Count - 1) As Integer
+                Dim s As Integer = ScoreOf(New NormRow(a, sp.Fields), New NormRow(b, sp.Fields), sp.Fields, per)
+                Dim cols As New List(Of Integer)()
+                Dim pts As New List(Of Integer?)()
+                For i As Integer = 0 To per.Length - 1
+                    cols.Add(sp.Fields(i).Col)
+                    If per(i) < 0 Then
+                        pts.Add(Nothing)
+                    Else
+                        pts.Add(per(i))
+                    End If
+                Next
+                Return New PairScore(s, cols, pts)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DoitsuErrorCodes.LookScorePair, New Object() {a, b, spec})
+                Throw
+            End Try
         End Function
 
     End Class

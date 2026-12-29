@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.tree;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.ck;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtDec;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.needRows;
@@ -154,6 +155,14 @@ public final class Tree {
 
     /** 診断。重複（DUPLICATE）・親が表に無い行（ORPHAN）・循環（CYCLE）を {@code [種類, id, 補足]} の表で返す。 */
     public static List<List<String>> check(List<List<String>> table) {
+        try {
+            return implCheck(table);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_CHECK, new Object[] {table});
+        }
+    }
+
+    private static List<List<String>> implCheck(List<List<String>> table) {
         Load t = Load.load(needRows(table), true);
         List<List<String>> out = new ArrayList<List<String>>();
         for (String k : t.ids) {
@@ -182,11 +191,27 @@ public final class Tree {
 
     /** 循環があるか。 */
     public static boolean hasCycle(List<List<String>> table) {
+        try {
+            return implHasCycle(table);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_HAS_CYCLE, new Object[] {table});
+        }
+    }
+
+    private static boolean implHasCycle(List<List<String>> table) {
         return !Load.load(needRows(table), true).cyc.isEmpty();
     }
 
     /** 循環に含まれる id（表の順）。 */
     public static List<String> cycleMembers(List<List<String>> table) {
+        try {
+            return implCycleMembers(table);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_CYCLE_MEMBERS, new Object[] {table});
+        }
+    }
+
+    private static List<String> implCycleMembers(List<List<String>> table) {
         Load t = Load.load(needRows(table), true);
         List<String> out = new ArrayList<String>();
         for (String k : t.ids) {
@@ -199,16 +224,40 @@ public final class Tree {
 
     /** 根（表の順）。 */
     public static List<String> roots(List<List<String>> table) {
+        try {
+            return implRoots(table);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_ROOTS, new Object[] {table});
+        }
+    }
+
+    private static List<String> implRoots(List<List<String>> table) {
         return new ArrayList<String>(tree(table).roots);
     }
 
     /** 親が表に無い行（表の順）。 */
     public static List<String> orphans(List<List<String>> table) {
+        try {
+            return implOrphans(table);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_ORPHANS, new Object[] {table});
+        }
+    }
+
+    private static List<String> implOrphans(List<List<String>> table) {
         return new ArrayList<String>(tree(table).orphans);
     }
 
     /** 子（表の順）。 */
     public static List<String> children(List<List<String>> table, String id) {
+        try {
+            return implChildren(table, id);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_CHILDREN, new Object[] {table, id});
+        }
+    }
+
+    private static List<String> implChildren(List<List<String>> table, String id) {
         Load t = tree(table);
         need(t, id);
         return new ArrayList<String>(t.kids.get(id));
@@ -216,6 +265,14 @@ public final class Tree {
 
     /** 子孫（深さ優先）。includeSelf なら先頭に自分を含める。 */
     public static List<String> descendants(List<List<String>> table, String id, boolean includeSelf) {
+        try {
+            return implDescendants(table, id, includeSelf);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_DESCENDANTS, new Object[] {table, id, includeSelf});
+        }
+    }
+
+    private static List<String> implDescendants(List<List<String>> table, String id, boolean includeSelf) {
         Load t = tree(table);
         need(t, id);
         List<String> out = new ArrayList<String>();
@@ -228,6 +285,14 @@ public final class Tree {
 
     /** 祖先（親から根の順）。 */
     public static List<String> ancestors(List<List<String>> table, String id) {
+        try {
+            return implAncestors(table, id);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_ANCESTORS, new Object[] {table, id});
+        }
+    }
+
+    private static List<String> implAncestors(List<List<String>> table, String id) {
         Load t = tree(table);
         need(t, id);
         return up(t, id);
@@ -235,6 +300,14 @@ public final class Tree {
 
     /** 根から id までの表示名（3 列目。空なら id）を sep でつないだ文字列。 */
     public static String path(List<List<String>> table, String id, String sep) {
+        try {
+            return implPath(table, id, sep);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_PATH, new Object[] {table, id, sep});
+        }
+    }
+
+    private static String implPath(List<List<String>> table, String id, String sep) {
         Load t = tree(table);
         need(t, id);
         List<String> chain = new ArrayList<String>();
@@ -254,6 +327,14 @@ public final class Tree {
 
     /** 深さ（根が base。base は 0 か 1）。 */
     public static int depth(List<List<String>> table, String id, int base) {
+        try {
+            return implDepth(table, id, base);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_DEPTH, new Object[] {table, id, base});
+        }
+    }
+
+    private static int implDepth(List<List<String>> table, String id, int base) {
         Load t = tree(table);
         int b = need01(base);
         need(t, id);
@@ -262,6 +343,14 @@ public final class Tree {
 
     /** 葉か。 */
     public static boolean isLeaf(List<List<String>> table, String id) {
+        try {
+            return implIsLeaf(table, id);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_IS_LEAF, new Object[] {table, id});
+        }
+    }
+
+    private static boolean implIsLeaf(List<List<String>> table, String id) {
         Load t = tree(table);
         need(t, id);
         return t.kids.get(id).isEmpty();
@@ -269,6 +358,14 @@ public final class Tree {
 
     /** 葉（深さ優先の順）。 */
     public static List<String> leaves(List<List<String>> table) {
+        try {
+            return implLeaves(table);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_LEAVES, new Object[] {table});
+        }
+    }
+
+    private static List<String> implLeaves(List<List<String>> table) {
         Load t = tree(table);
         List<String> out = new ArrayList<String>();
         for (Node n : preorder(t, 0, false)) {
@@ -281,6 +378,14 @@ public final class Tree {
 
     /** 部分木の大きさ（自分を含む）。 */
     public static int subtreeSize(List<List<String>> table, String id) {
+        try {
+            return implSubtreeSize(table, id);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_SUBTREE_SIZE, new Object[] {table, id});
+        }
+    }
+
+    private static int implSubtreeSize(List<List<String>> table, String id) {
         Load t = tree(table);
         need(t, id);
         return 1 + descend(t, id).size();
@@ -288,6 +393,14 @@ public final class Tree {
 
     /** id が ancestor の子孫か（自分自身は false）。 */
     public static boolean isDescendant(List<List<String>> table, String id, String ancestor) {
+        try {
+            return implIsDescendant(table, id, ancestor);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_IS_DESCENDANT, new Object[] {table, id, ancestor});
+        }
+    }
+
+    private static boolean implIsDescendant(List<List<String>> table, String id, String ancestor) {
         Load t = tree(table);
         need(t, id);
         need(t, ancestor);
@@ -296,6 +409,14 @@ public final class Tree {
 
     /** 最小共通祖先（自分自身も含む）。無ければ null。 */
     public static String lowestCommonAncestor(List<List<String>> table, String a, String b) {
+        try {
+            return implLowestCommonAncestor(table, a, b);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_LOWEST_COMMON_ANCESTOR, new Object[] {table, a, b});
+        }
+    }
+
+    private static String implLowestCommonAncestor(List<List<String>> table, String a, String b) {
         Load t = tree(table);
         need(t, a);
         need(t, b);
@@ -315,6 +436,14 @@ public final class Tree {
 
     /** id の親を newParent に付け替えると循環になるか（newParent が空なら根にするので false）。 */
     public static boolean wouldCycle(List<List<String>> table, String id, String newParent) {
+        try {
+            return implWouldCycle(table, id, newParent);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_WOULD_CYCLE, new Object[] {table, id, newParent});
+        }
+    }
+
+    private static boolean implWouldCycle(List<List<String>> table, String id, String newParent) {
         Load t = tree(table);
         need(t, id);
         if (newParent.isEmpty()) {
@@ -326,6 +455,14 @@ public final class Tree {
 
     /** 深さ優先の番号づけ {@code [番号, id, 深さ]}。sort が 1 なら兄弟を id のコードポイント順に並べる。 */
     public static List<List<String>> dfsOrder(List<List<String>> table, int sort) {
+        try {
+            return implDfsOrder(table, sort);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_DFS_ORDER, new Object[] {table, sort});
+        }
+    }
+
+    private static List<List<String>> implDfsOrder(List<List<String>> table, int sort) {
         Load t = tree(table);
         int s = need01(sort);
         List<List<String>> out = new ArrayList<List<String>>();
@@ -337,6 +474,14 @@ public final class Tree {
 
     /** 下から積み上げ。agg は 0 合計・1 件数・2 最大・3 最小。結果は {@code [id, 自分の値, 集計]}（深さ優先の順）。 */
     public static List<List<String>> rollup(List<List<String>> table, int agg) {
+        try {
+            return implRollup(table, agg);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TreeErrorCodes.LOOK_TREE_ROLLUP, new Object[] {table, agg});
+        }
+    }
+
+    private static List<List<String>> implRollup(List<List<String>> table, int agg) {
         List<List<String>> rows = needRows(table);
         if (agg < 0 || agg > 3) {
             throw HikariKitError.invalidMsg("集計は 0〜3 です", ComErrorCodes.BAD_ENUM);

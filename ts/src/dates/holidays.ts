@@ -10,6 +10,7 @@ import { fromDays, parseInput, toDays, weekday } from './civil.js';
 import type { DateInput } from './civil.js';
 import { HikariKitDateError } from './error.js';
 import * as ec from './error_codes.js';
+import { lookAt, lookDate } from '../com_error_detail.js';
 
 export const MIN_YEAR = 1955;
 export const MAX_YEAR = 2099;
@@ -21,19 +22,27 @@ const SUNDAY = 0;
 
 /** 祝日・休日の名称。祝日でなければ null。範囲外は RANGE */
 export function nameOf(date: DateInput): string | null {
-  return nameOfDays(parseInput(date));
+  try {
+    return nameOfDays(parseInput(date));
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_HOLIDAYS_NAME_OF, [lookDate(date)]);
+  }
 }
 
 /** 祝日・休日なら true。範囲外は RANGE */
 export function isHoliday(date: DateInput): boolean {
-  return nameOf(date) !== null;
+  try {
+    return nameOf(date) !== null;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_HOLIDAYS_IS_HOLIDAY, [lookDate(date)]);
+  }
 }
 
 /** 通算日数で調べる（内部用。BusinessCalendar からも使う） */
 export function nameOfDays(n: number): string | null {
   const y = fromDays(n).y;
   if (y < MIN_YEAR || y > MAX_YEAR) {
-    throw new HikariKitDateError('RANGE', '祝日は ' + MIN_YEAR + '〜' + MAX_YEAR + ' 年だけ扱えます: ' + y + ' 年', ec.HOLIDAY_YEAR_OUT_OF_RANGE);
+    throw new HikariKitDateError('RANGE', '祝日は ' + MIN_YEAR + '〜' + MAX_YEAR + ' 年だけ扱えます', ec.HOLIDAY_YEAR_OUT_OF_RANGE);
   }
   const name = national(n);
   if (name !== null) {

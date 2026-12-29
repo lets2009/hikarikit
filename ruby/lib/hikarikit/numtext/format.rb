@@ -24,6 +24,9 @@ module HikariKit
         end
         ip = Util.commas(ip.to_i) if with_comma
         (neg ? '-' : '') + ip + (scale.positive? ? ".#{fp}" : '')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_FORMAT_FIXED, [value, scale, with_comma])
+        raise
       end
 
       # 負の金額の書き方（3 桁区切りつき）。style: 0 -1,234・1 ▲1,234・2 △1,234・3 (1,234)。0 以上は符号なし
@@ -34,6 +37,9 @@ module HikariKit
         return s if amount >= 0
 
         ["-#{s}", "▲#{s}", "△#{s}", "(#{s})"][style]
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_FORMAT_NEGATIVE, [amount, style])
+        raise
       end
 
       # 3億5,000万 の形にする。style: 0 そのまま・1 末尾に 円。絶対値が 1 京未満（外は !RANGE）
@@ -48,6 +54,9 @@ module HikariKit
         s = '0' if s.empty?
         s += '円' if style == 1
         (amount.negative? ? '-' : '') + s
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_FORMAT_MAN_OKU, [amount, style])
+        raise
       end
 
       # 金額（円）を千円・万円などの単位にする（結果は小数点以下 scale 桁の固定小数）
@@ -62,6 +71,9 @@ module HikariKit
         raise B.range_error('結果が範囲の外です', error_code: ErrorCodes::VALUE_OUT_OF_RANGE) if v.abs >= FIXED_LIMIT
 
         v
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_FORMAT_TO_UNIT, [amount, unit, scale, rounding])
+        raise
       end
 
       # 単位つきの固定小数（value・小数点以下 scale 桁）を円にする。to_unit の逆
@@ -76,6 +88,9 @@ module HikariKit
         raise B.range_error('結果が範囲の外です', error_code: ErrorCodes::VALUE_OUT_OF_RANGE) if v.abs >= AMOUNT_LIMIT
 
         v
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_FORMAT_FROM_UNIT, [value, scale, unit, rounding])
+        raise
       end
     end
   end

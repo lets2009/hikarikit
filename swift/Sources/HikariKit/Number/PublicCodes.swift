@@ -27,15 +27,18 @@ public enum PublicCodes {
 
     /// 全国地方公共団体コードの検査数字（総務省「全国地方公共団体コード仕様」第 11 項）。
     /// - Parameter body: 第 1〜5 桁
-    public static func localGovernmentCodeCheckDigit(_ body: String) throws -> Int {
+    public static func localGovernmentCodeCheckDigit(_ body: String) throws -> Int { do {
         if !isAsciiDigits(body, 5) {
-            throw HikariKitNumberError("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: \(body)", errorCode: NumberErrorCodes.badPublicCodeBody)
+            throw HikariKitNumberError("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください", errorCode: NumberErrorCodes.badPublicCodeBody)
         }
         let w = [6, 5, 4, 3, 2]
         let d = digitValues(body)
         var sum = 0
         for i in 0..<5 { sum += d[i] * w[i] }
         return (11 - sum % 11) % 10
+        } catch let lookError {
+            throw lookAt(lookError, NumberErrorCodes.LOOK_PUBLIC_CODES_LOCAL_GOVERNMENT_CODE_CHECK_DIGIT, [body])
+        }
     }
 
     /// 全国地方公共団体コード（6 桁。都道府県番号 01〜47）として正しいか
@@ -51,13 +54,16 @@ public enum PublicCodes {
     /// 学校コードの検査数字（文部科学省「学校コードについて」別添 1 別紙の計算）。
     /// 計算に使うのは形（先頭が A〜H の英大文字、残り 11 桁が数字）だけで、学校種や都道府県番号の範囲は見ない。
     /// - Parameter body: 先頭 12 桁（例 "B14821234567"）
-    public static func schoolCodeCheckDigit(_ body: String) throws -> Int {
+    public static func schoolCodeCheckDigit(_ body: String) throws -> Int { do {
         let u = Array(body.utf8)
         if u.count != 12 || u[0] < 0x41 || u[0] > 0x48
             || !isAsciiDigits(String(decoding: u[1...], as: UTF8.self), 11) {
-            throw HikariKitNumberError("学校コードの先頭 12 桁が不正です: \(body)", errorCode: NumberErrorCodes.badPublicCodeBody)
+            throw HikariKitNumberError("学校コードの先頭 12 桁が不正です", errorCode: NumberErrorCodes.badPublicCodeBody)
         }
         return schoolCd(u, split: true)
+        } catch let lookError {
+            throw lookAt(lookError, NumberErrorCodes.LOOK_PUBLIC_CODES_SCHOOL_CODE_CHECK_DIGIT, [body])
+        }
     }
 
     /// 学校コード（13 桁）として正しいか。
@@ -105,9 +111,9 @@ public enum PublicCodes {
 
     /// 保険者番号の検証番号（法別番号・都道府県番号・保険者別番号の末尾から 2・1 を交互に掛け、積の桁を足す）。
     /// - Parameter body: 検証番号を除いた 7 桁（国民健康保険は 5 桁）
-    public static func insurerNumberCheckDigit(_ body: String) throws -> Int {
+    public static func insurerNumberCheckDigit(_ body: String) throws -> Int { do {
         if !isAsciiDigits(body, 7) && !isAsciiDigits(body, 5) {
-            throw HikariKitNumberError("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: \(body)", errorCode: NumberErrorCodes.badPublicCodeBody)
+            throw HikariKitNumberError("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください", errorCode: NumberErrorCodes.badPublicCodeBody)
         }
         let d = digitValues(body)
         var sum = 0
@@ -116,6 +122,9 @@ public enum PublicCodes {
             sum += p / 10 + p % 10
         }
         return (10 - sum % 10) % 10
+        } catch let lookError {
+            throw lookAt(lookError, NumberErrorCodes.LOOK_PUBLIC_CODES_INSURER_NUMBER_CHECK_DIGIT, [body])
+        }
     }
 
     /// 保険者番号（8 桁。国民健康保険は 6 桁）として正しいか

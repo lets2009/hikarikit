@@ -141,17 +141,23 @@ public enum ValidateRule {
         ValidateCore.reasonCodes.map { [String($0), ValidateCore.reason($0)] }
     }
 
-    public static func checkValue(_ text: String, _ kind: String, _ params: [String]) throws -> Int {
+    public static func checkValue(_ text: String, _ kind: String, _ params: [String]) throws -> Int { do {
         let p = try normRuleParams(kind, params)
         if same(kind, "required") { return M.strip(text).isEmpty ? 101 : 0 }
         if M.strip(text).isEmpty { return 0 }
         guard let rd = ruleDef(kind) else { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.unknownRule) }
         let ok = (try? rd.f?(text, p)) ?? false
         return ok ? 0 : rd.code
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_RULE_CHECK_VALUE, [text, kind, params])
+        }
     }
 
-    public static func checkRules(_ rs: [[String]]) throws -> Int {
+    public static func checkRules(_ rs: [[String]]) throws -> Int { do {
         _ = try prepRules(rs)
         return rs.count
+        } catch let lookError {
+            throw lookAt(lookError, ValidateErrorCodes.LOOK_RULE_CHECK_RULES, [rs])
+        }
     }
 }

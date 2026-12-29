@@ -442,18 +442,34 @@ class function TTotals.ColumnHash(const Table: TBizTable; Col: Int64; const Opti
 var
   H, T, N: Boolean;
 begin
-  MigNeedCol(Col);
-  ColOpts(Options, H, T, N);
-  Result := SetHash(CellDigests(ColNorm(Table, MigDataRows(Table, H), Integer(Col), T, N)));
+  try
+    MigNeedCol(Col);
+    ColOpts(Options, H, T, N);
+    Result := SetHash(CellDigests(ColNorm(Table, MigDataRows(Table, H), Integer(Col), T, N)));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TOTAL_COLUMN_HASH, [LkCount(Length(Table)), Col, Options]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTotals.ColumnHashOrdered(const Table: TBizTable; Col: Int64; const Options: UnicodeString): UnicodeString;
 var
   H, T, N: Boolean;
 begin
-  MigNeedCol(Col);
-  ColOpts(Options, H, T, N);
-  Result := OrderedHash(CellDigests(ColNorm(Table, MigDataRows(Table, H), Integer(Col), T, N)));
+  try
+    MigNeedCol(Col);
+    ColOpts(Options, H, T, N);
+    Result := OrderedHash(CellDigests(ColNorm(Table, MigDataRows(Table, H), Integer(Col), T, N)));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TOTAL_COLUMN_HASH_ORDERED, [LkCount(Length(Table)), Col, Options]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTotals.RowHash(const Cells: TUniStringArray; const Options: UnicodeString): UnicodeString;
@@ -463,13 +479,21 @@ var
   Num: TIntList;
   D: TDigest;
 begin
-  O := ParseSpec(Options, ['trim', 'num'], []);
-  T := MigOptInt(O, 'trim', 0, 1, 0) = 1;
-  Num := MigOptCols(O, 'num', MIG_MAX_COLS, HasNum);
-  if Length(Cells) > MIG_MAX_COLS then
-    RaiseRange('範囲の外です', RECONCILE_TOTALS_E_ROW_TOO_WIDE);
-  D := RowDigest(RowCells(Cells, nil, False, Length(Cells), T, Num, 1));
-  Result := HexOf(D, 16);
+  try
+    O := ParseSpec(Options, ['trim', 'num'], []);
+    T := MigOptInt(O, 'trim', 0, 1, 0) = 1;
+    Num := MigOptCols(O, 'num', MIG_MAX_COLS, HasNum);
+    if Length(Cells) > MIG_MAX_COLS then
+      RaiseRange('範囲の外です', RECONCILE_TOTALS_E_ROW_TOO_WIDE);
+    D := RowDigest(RowCells(Cells, nil, False, Length(Cells), T, Num, 1));
+    Result := HexOf(D, 16);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TOTAL_ROW_HASH, [LkCount(Length(Cells)), Options]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTotals.TableHash(const Table: TBizTable; const Options: UnicodeString): UnicodeString;
@@ -477,8 +501,16 @@ var
   H, T, HasCols: Boolean;
   Num, Cols: TIntList;
 begin
-  RowOpts(Options, ['header', 'trim', 'num', 'cols'], H, T, Num, Cols, HasCols);
-  Result := SetHash(DigestsOf(Table, H, T, Num, Cols, HasCols));
+  try
+    RowOpts(Options, ['header', 'trim', 'num', 'cols'], H, T, Num, Cols, HasCols);
+    Result := SetHash(DigestsOf(Table, H, T, Num, Cols, HasCols));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TOTAL_TABLE_HASH, [LkCount(Length(Table)), Options]);
+      raise;
+    end;
+  end;
 end;
 
 class function TTotals.TableHashOrdered(const Table: TBizTable; const Options: UnicodeString): UnicodeString;
@@ -486,8 +518,16 @@ var
   H, T, HasCols: Boolean;
   Num, Cols: TIntList;
 begin
-  RowOpts(Options, ['header', 'trim', 'num', 'cols'], H, T, Num, Cols, HasCols);
-  Result := OrderedHash(DigestsOf(Table, H, T, Num, Cols, HasCols));
+  try
+    RowOpts(Options, ['header', 'trim', 'num', 'cols'], H, T, Num, Cols, HasCols);
+    Result := OrderedHash(DigestsOf(Table, H, T, Num, Cols, HasCols));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TOTAL_TABLE_HASH_ORDERED, [LkCount(Length(Table)), Options]);
+      raise;
+    end;
+  end;
 end;
 
 { 列の数のゆれを読む（空は読み飛ばす。BlankMode 1 なら空は INVALID@行） }
@@ -535,18 +575,26 @@ var
   N, Sc: Integer;
   Tot: TBig;
 begin
-  MigNeedCol(Col);
-  O := ParseSpec(Options, ['header', 'blank'], []);
-  H := MigOptInt(O, 'header', 0, 1, 0) = 1;
-  B := MigOptInt(O, 'blank', 0, 1, 0);
-  Rows := MigDataRows(Table, H);
-  SetLength(Vals, Length(Rows));
-  SetLength(Scales, Length(Rows));
-  ReadColNums(Table, Rows, Integer(Col), B, Vals, Scales, N);
-  SetLength(Vals, N);
-  SetLength(Scales, N);
-  MigSumScaled(Vals, Scales, True, Tot, Sc);
-  Result := MigFmtDec(Tot, Sc);
+  try
+    MigNeedCol(Col);
+    O := ParseSpec(Options, ['header', 'blank'], []);
+    H := MigOptInt(O, 'header', 0, 1, 0) = 1;
+    B := MigOptInt(O, 'blank', 0, 1, 0);
+    Rows := MigDataRows(Table, H);
+    SetLength(Vals, Length(Rows));
+    SetLength(Scales, Length(Rows));
+    ReadColNums(Table, Rows, Integer(Col), B, Vals, Scales, N);
+    SetLength(Vals, N);
+    SetLength(Scales, N);
+    MigSumScaled(Vals, Scales, True, Tot, Sc);
+    Result := MigFmtDec(Tot, Sc);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TOTAL_COLUMN_SUM, [LkCount(Length(Table)), Col, Options]);
+      raise;
+    end;
+  end;
 end;
 
 type
@@ -577,75 +625,83 @@ var
   Vs: array of TBig;
   Ss: array of Integer;
 begin
-  MigNeedCol(KCol);
-  MigNeedCol(VCol);
-  O := ParseSpec(Options, ['header', 'trim'], []);
-  H := MigOptInt(O, 'header', 0, 1, 0) = 1;
-  Tr := MigOptInt(O, 'trim', 0, 1, 0) = 1;
-  Rows := MigDataRows(Table, H);
-  Groups := TStrIndex.Create;
   try
-    AllMax := 0;
-    for I := 0 to High(Rows) do
-    begin
-      Key := MigCell(Table[Rows[I]], Integer(KCol));
-      if Tr then
-        Key := MigStrip(Key);
-      K := Groups.Add(Key, Added);
-      if Added then
+    MigNeedCol(KCol);
+    MigNeedCol(VCol);
+    O := ParseSpec(Options, ['header', 'trim'], []);
+    H := MigOptInt(O, 'header', 0, 1, 0) = 1;
+    Tr := MigOptInt(O, 'trim', 0, 1, 0) = 1;
+    Rows := MigDataRows(Table, H);
+    Groups := TStrIndex.Create;
+    try
+      AllMax := 0;
+      for I := 0 to High(Rows) do
       begin
-        SetLength(Counts, K + 1);
-        SetLength(GVals, K + 1);
-        SetLength(GScales, K + 1);
-      end;
-      Inc(Counts[K]);
-      C := MigCell(Table[Rows[I]], Integer(VCol));
-      if MigStrip(C) <> '' then
-      begin
-        try
-          MigReadNumber(C, 0, V, S);
-        except
-          on E: Exception do
-            if MigIsCatch(E) then
-              RaiseAtNum(E, Rows[I] + 1)
-            else
-              raise;
+        Key := MigCell(Table[Rows[I]], Integer(KCol));
+        if Tr then
+          Key := MigStrip(Key);
+        K := Groups.Add(Key, Added);
+        if Added then
+        begin
+          SetLength(Counts, K + 1);
+          SetLength(GVals, K + 1);
+          SetLength(GScales, K + 1);
         end;
-        SetLength(GVals[K], Length(GVals[K]) + 1);
-        SetLength(GScales[K], Length(GScales[K]) + 1);
-        GVals[K][High(GVals[K])] := V;
-        GScales[K][High(GScales[K])] := S;
-        if S > AllMax then
-          AllMax := S;
+        Inc(Counts[K]);
+        C := MigCell(Table[Rows[I]], Integer(VCol));
+        if MigStrip(C) <> '' then
+        begin
+          try
+            MigReadNumber(C, 0, V, S);
+          except
+            on E: Exception do
+              if MigIsCatch(E) then
+                RaiseAtNum(E, Rows[I] + 1)
+              else
+                raise;
+          end;
+          SetLength(GVals[K], Length(GVals[K]) + 1);
+          SetLength(GScales[K], Length(GScales[K]) + 1);
+          GVals[K][High(GVals[K])] := V;
+          GScales[K][High(GScales[K])] := S;
+          if S > AllMax then
+            AllMax := S;
+        end;
       end;
-    end;
-    Sc := AllMax;
-    if Sc > MIG_MAX_SCALE_SUM then
-      RaiseRange('範囲の外です', MIGRATE_E_SCALE_TOO_LARGE);
-    Order := IdentityList(Groups.Count);
-    StableSort(Order, Groups, CmpGroupKey);
-    Result := nil;
-    SetLength(Result, Groups.Count);
-    for I := 0 to High(Order) do
-    begin
-      K := Order[I];
-      SetLength(Vs, Length(GVals[K]) + 1);
-      SetLength(Ss, Length(GVals[K]) + 1);
-      for J := 0 to High(GVals[K]) do
+      Sc := AllMax;
+      if Sc > MIG_MAX_SCALE_SUM then
+        RaiseRange('範囲の外です', MIGRATE_E_SCALE_TOO_LARGE);
+      Order := IdentityList(Groups.Count);
+      StableSort(Order, Groups, CmpGroupKey);
+      Result := nil;
+      SetLength(Result, Groups.Count);
+      for I := 0 to High(Order) do
       begin
-        Vs[J] := GVals[K][J];
-        Ss[J] := GScales[K][J];
+        K := Order[I];
+        SetLength(Vs, Length(GVals[K]) + 1);
+        SetLength(Ss, Length(GVals[K]) + 1);
+        for J := 0 to High(GVals[K]) do
+        begin
+          Vs[J] := GVals[K][J];
+          Ss[J] := GScales[K][J];
+        end;
+        Vs[High(Vs)] := BigOf(0);
+        Ss[High(Ss)] := Sc;
+        MigSumScaled(Vs, Ss, True, Tot, J);
+        SetLength(Result[I], 3);
+        Result[I][0] := Groups.Key(K);
+        Result[I][1] := IntStr(Counts[K]);
+        Result[I][2] := MigFmtDec(Tot, Sc);
       end;
-      Vs[High(Vs)] := BigOf(0);
-      Ss[High(Ss)] := Sc;
-      MigSumScaled(Vs, Ss, True, Tot, J);
-      SetLength(Result[I], 3);
-      Result[I][0] := Groups.Key(K);
-      Result[I][1] := IntStr(Counts[K]);
-      Result[I][2] := MigFmtDec(Tot, Sc);
+    finally
+      Groups.Free;
     end;
-  finally
-    Groups.Free;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TOTAL_GROUP_TOTALS, [LkCount(Length(Table)), KCol, VCol, Options]);
+      raise;
+    end;
   end;
 end;
 
@@ -671,121 +727,129 @@ var
   Ds: TDigests;
   ColV: Integer;
 begin
-  O := ParseSpec(Spec, ['cols', 'table'], []);
-  Items := nil;
-  if SpecHas(O, 'cols') then
-  begin
-    Parts := SplitChar(SpecGet(O, 'cols'), ',');
-    if Length(Parts) > MIG_MAX_COLS then
-      RaiseInvalidAt('cols', '不正な値です', RECONCILE_TOTALS_E_BAD_CONTROL_SPEC);
-    SetLength(Items, Length(Parts));
-    for I := 0 to High(Parts) do
+  try
+    O := ParseSpec(Spec, ['cols', 'table'], []);
+    Items := nil;
+    if SpecHas(O, 'cols') then
     begin
-      P := Pos(':', Parts[I]);
-      if P > 0 then
+      Parts := SplitChar(SpecGet(O, 'cols'), ',');
+      if Length(Parts) > MIG_MAX_COLS then
+        RaiseInvalidAt('cols', '不正な値です', RECONCILE_TOTALS_E_BAD_CONTROL_SPEC);
+      SetLength(Items, Length(Parts));
+      for I := 0 to High(Parts) do
       begin
-        C := Copy(Parts[I], 1, P - 1);
-        K := Copy(Parts[I], P + 1, MaxInt);
+        P := Pos(':', Parts[I]);
+        if P > 0 then
+        begin
+          C := Copy(Parts[I], 1, P - 1);
+          K := Copy(Parts[I], P + 1, MaxInt);
+        end
+        else
+        begin
+          C := Parts[I];
+          K := '';
+        end;
+        Ok := False;
+        for J := 0 to 5 do
+          if KINDS[J] = K then
+            Ok := True;
+        if (not IsAsciiDigits(C)) or (Length(C) > 4) or (C[1] = '0') or (DigitsToInt(C) > MIG_MAX_COLS) or not Ok then
+          RaiseInvalidAt('cols', '不正な値です', RECONCILE_TOTALS_E_BAD_CONTROL_SPEC);
+        Items[I].Col := Integer(DigitsToInt(C));
+        Items[I].Kind := K;
+      end;
+    end;
+    HasTK := SpecHas(O, 'table');
+    TK := SpecGet(O, 'table');
+    if HasTK and (TK <> 'hash') and (TK <> 'ordhash') then
+      RaiseInvalidAt('table', '不正な値です', RECONCILE_TOTALS_E_BAD_CONTROL_SPEC);
+    RowOpts(Options, ['header', 'trim', 'num'], H, T, Num, Cols, HasCols);
+    Rows := MigDataRows(Table, H);
+    Out_ := nil;
+    SetLength(Out_, Length(Items) + 2);
+    N := 0;
+    SetLength(Out_[N], 3);
+    Out_[N][0] := '0';
+    Out_[N][1] := 'rows';
+    Out_[N][2] := IntStr(Length(Rows));
+    Inc(N);
+    for I := 0 to High(Items) do
+    begin
+      ColV := Items[I].Col;
+      K := Items[I].Kind;
+      SetLength(Out_[N], 3);
+      Out_[N][0] := IntStr(ColV);
+      Out_[N][1] := K;
+      if K = 'sum' then
+      begin
+        SetLength(Vals, Length(Rows));
+        SetLength(Scales, Length(Rows));
+        ReadColNums(Table, Rows, ColV, 0, Vals, Scales, Cnt);
+        SetLength(Vals, Cnt);
+        SetLength(Scales, Cnt);
+        MigSumScaled(Vals, Scales, True, Tot, Sc);
+        Out_[N][2] := MigFmtDec(Tot, Sc);
+        Inc(N);
+        Continue;
+      end;
+      Vs := ColNorm(Table, Rows, ColV, T, InList(Num, ColV));
+      if K = 'hash' then
+        Out_[N][2] := SetHash(CellDigests(Vs))
+      else if K = 'ordhash' then
+        Out_[N][2] := OrderedHash(CellDigests(Vs))
+      else if K = 'nonblank' then
+      begin
+        Cnt := 0;
+        for J := 0 to High(Vs) do
+          if MigStrip(Vs[J]) <> '' then
+            Inc(Cnt);
+        Out_[N][2] := IntStr(Cnt);
+      end
+      else if K = 'blank' then
+      begin
+        Cnt := 0;
+        for J := 0 to High(Vs) do
+          if MigStrip(Vs[J]) = '' then
+            Inc(Cnt);
+        Out_[N][2] := IntStr(Cnt);
       end
       else
       begin
-        C := Parts[I];
-        K := '';
+        Dist := TStrIndex.Create;
+        try
+          for J := 0 to High(Vs) do
+            if MigStrip(Vs[J]) <> '' then
+              Dist.Add(Vs[J], Added);
+          Out_[N][2] := IntStr(Dist.Count);
+        finally
+          Dist.Free;
+        end;
       end;
-      Ok := False;
-      for J := 0 to 5 do
-        if KINDS[J] = K then
-          Ok := True;
-      if (not IsAsciiDigits(C)) or (Length(C) > 4) or (C[1] = '0') or (DigitsToInt(C) > MIG_MAX_COLS) or not Ok then
-        RaiseInvalidAt('cols', '不正な値です', RECONCILE_TOTALS_E_BAD_CONTROL_SPEC);
-      Items[I].Col := Integer(DigitsToInt(C));
-      Items[I].Kind := K;
-    end;
-  end;
-  HasTK := SpecHas(O, 'table');
-  TK := SpecGet(O, 'table');
-  if HasTK and (TK <> 'hash') and (TK <> 'ordhash') then
-    RaiseInvalidAt('table', '不正な値です', RECONCILE_TOTALS_E_BAD_CONTROL_SPEC);
-  RowOpts(Options, ['header', 'trim', 'num'], H, T, Num, Cols, HasCols);
-  Rows := MigDataRows(Table, H);
-  Out_ := nil;
-  SetLength(Out_, Length(Items) + 2);
-  N := 0;
-  SetLength(Out_[N], 3);
-  Out_[N][0] := '0';
-  Out_[N][1] := 'rows';
-  Out_[N][2] := IntStr(Length(Rows));
-  Inc(N);
-  for I := 0 to High(Items) do
-  begin
-    ColV := Items[I].Col;
-    K := Items[I].Kind;
-    SetLength(Out_[N], 3);
-    Out_[N][0] := IntStr(ColV);
-    Out_[N][1] := K;
-    if K = 'sum' then
-    begin
-      SetLength(Vals, Length(Rows));
-      SetLength(Scales, Length(Rows));
-      ReadColNums(Table, Rows, ColV, 0, Vals, Scales, Cnt);
-      SetLength(Vals, Cnt);
-      SetLength(Scales, Cnt);
-      MigSumScaled(Vals, Scales, True, Tot, Sc);
-      Out_[N][2] := MigFmtDec(Tot, Sc);
       Inc(N);
-      Continue;
     end;
-    Vs := ColNorm(Table, Rows, ColV, T, InList(Num, ColV));
-    if K = 'hash' then
-      Out_[N][2] := SetHash(CellDigests(Vs))
-    else if K = 'ordhash' then
-      Out_[N][2] := OrderedHash(CellDigests(Vs))
-    else if K = 'nonblank' then
+    if HasTK and (TK <> '') then
     begin
-      Cnt := 0;
-      for J := 0 to High(Vs) do
-        if MigStrip(Vs[J]) <> '' then
-          Inc(Cnt);
-      Out_[N][2] := IntStr(Cnt);
-    end
-    else if K = 'blank' then
-    begin
-      Cnt := 0;
-      for J := 0 to High(Vs) do
-        if MigStrip(Vs[J]) = '' then
-          Inc(Cnt);
-      Out_[N][2] := IntStr(Cnt);
-    end
-    else
-    begin
-      Dist := TStrIndex.Create;
-      try
-        for J := 0 to High(Vs) do
-          if MigStrip(Vs[J]) <> '' then
-            Dist.Add(Vs[J], Added);
-        Out_[N][2] := IntStr(Dist.Count);
-      finally
-        Dist.Free;
-      end;
+      Ds := DigestsOf(Table, H, T, Num, nil, False);
+      SetLength(Out_[N], 3);
+      Out_[N][0] := '0';
+      Out_[N][1] := 'table' + TK;
+      if TK = 'hash' then
+        Out_[N][2] := SetHash(Ds)
+      else
+        Out_[N][2] := OrderedHash(Ds);
+      Inc(N);
     end;
-    Inc(N);
+    SetLength(Out_, N);
+    Result := Out_;
+    S := 0;
+    if S = 1 then;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TOTAL_CONTROL_TOTALS, [LkCount(Length(Table)), Spec, Options]);
+      raise;
+    end;
   end;
-  if HasTK and (TK <> '') then
-  begin
-    Ds := DigestsOf(Table, H, T, Num, nil, False);
-    SetLength(Out_[N], 3);
-    Out_[N][0] := '0';
-    Out_[N][1] := 'table' + TK;
-    if TK = 'hash' then
-      Out_[N][2] := SetHash(Ds)
-    else
-      Out_[N][2] := OrderedHash(Ds);
-    Inc(N);
-  end;
-  SetLength(Out_, N);
-  Result := Out_;
-  S := 0;
-  if S = 1 then;
 end;
 
 { ---- 突き合わせ ---- }
@@ -842,98 +906,106 @@ var
   Order: TIntList;
   Num: UnicodeString;
 begin
-  NeedColumns(A, 3);
-  NeedColumns(B, 3);
-  for I := 0 to High(A) do
-    if not IsAsciiDigits(A[I][0]) then
-      RaiseInvalid('不正な値です', RECONCILE_TOTALS_E_BAD_TOTAL_COLUMN);
-  for I := 0 to High(B) do
-    if not IsAsciiDigits(B[I][0]) then
-      RaiseInvalid('不正な値です', RECONCILE_TOTALS_E_BAD_TOTAL_COLUMN);
-  Idx := TStrIndex.Create;
   try
-    Ents := nil;
-    for Pass := 0 to 1 do
-    begin
-      if Pass = 0 then
-        Tbl := A
-      else
-        Tbl := B;
-      for I := 0 to High(Tbl) do
+    NeedColumns(A, 3);
+    NeedColumns(B, 3);
+    for I := 0 to High(A) do
+      if not IsAsciiDigits(A[I][0]) then
+        RaiseInvalid('不正な値です', RECONCILE_TOTALS_E_BAD_TOTAL_COLUMN);
+    for I := 0 to High(B) do
+      if not IsAsciiDigits(B[I][0]) then
+        RaiseInvalid('不正な値です', RECONCILE_TOTALS_E_BAD_TOTAL_COLUMN);
+    Idx := TStrIndex.Create;
+    try
+      Ents := nil;
+      for Pass := 0 to 1 do
       begin
-        Row := Tbl[I];
-        Num := NumNorm(Row[0]);
-        K := Idx.Add(Num + #0 + Row[1], Added);
-        if Added then
-        begin
-          SetLength(Ents, K + 1);
-          Ents[K].Num := Num;
-          Ents[K].Kind := Row[1];
-        end;
         if Pass = 0 then
+          Tbl := A
+        else
+          Tbl := B;
+        for I := 0 to High(Tbl) do
         begin
-          Ents[K].A := Row[2];
-          Ents[K].HasA := True;
+          Row := Tbl[I];
+          Num := NumNorm(Row[0]);
+          K := Idx.Add(Num + #0 + Row[1], Added);
+          if Added then
+          begin
+            SetLength(Ents, K + 1);
+            Ents[K].Num := Num;
+            Ents[K].Kind := Row[1];
+          end;
+          if Pass = 0 then
+          begin
+            Ents[K].A := Row[2];
+            Ents[K].HasA := True;
+          end
+          else
+          begin
+            Ents[K].B := Row[2];
+            Ents[K].HasB := True;
+          end;
+        end;
+      end;
+      Order := IdentityList(Length(Ents));
+      StableSort(Order, @Ents, CmpTotEntry);
+      Result := nil;
+      SetLength(Result, Length(Order));
+      N := 0;
+      for I := 0 to High(Order) do
+      begin
+        K := Order[I];
+        SetLength(Result[N], 5);
+        Result[N][0] := Ents[K].Num;
+        Result[N][1] := Ents[K].Kind;
+        if Ents[K].HasA and Ents[K].HasB then
+        begin
+          Same := Ents[K].A = Ents[K].B;
+          if (not Same) and (Ents[K].Kind = 'sum') then
+          begin
+            try
+              MigReadNumber(Ents[K].A, 0, Va, Sa);
+              MigReadNumber(Ents[K].B, 0, Vb, Sb);
+              Same := MigDecCmp(Va, Sa, Vb, Sb) = 0;
+            except
+              on E: Exception do
+                if MigIsCatch(E) then
+                  Same := False
+                else
+                  raise;
+            end;
+          end;
+          Result[N][2] := Ents[K].A;
+          Result[N][3] := Ents[K].B;
+          if Same then
+            Result[N][4] := 'OK'
+          else
+            Result[N][4] := 'NG';
+        end
+        else if Ents[K].HasA then
+        begin
+          Result[N][2] := Ents[K].A;
+          Result[N][3] := '';
+          Result[N][4] := '前のみ';
         end
         else
         begin
-          Ents[K].B := Row[2];
-          Ents[K].HasB := True;
+          Result[N][2] := '';
+          Result[N][3] := Ents[K].B;
+          Result[N][4] := '後のみ';
         end;
+        Inc(N);
       end;
+      SetLength(Result, N);
+    finally
+      Idx.Free;
     end;
-    Order := IdentityList(Length(Ents));
-    StableSort(Order, @Ents, CmpTotEntry);
-    Result := nil;
-    SetLength(Result, Length(Order));
-    N := 0;
-    for I := 0 to High(Order) do
+  except
+    on LookE: Exception do
     begin
-      K := Order[I];
-      SetLength(Result[N], 5);
-      Result[N][0] := Ents[K].Num;
-      Result[N][1] := Ents[K].Kind;
-      if Ents[K].HasA and Ents[K].HasB then
-      begin
-        Same := Ents[K].A = Ents[K].B;
-        if (not Same) and (Ents[K].Kind = 'sum') then
-        begin
-          try
-            MigReadNumber(Ents[K].A, 0, Va, Sa);
-            MigReadNumber(Ents[K].B, 0, Vb, Sb);
-            Same := MigDecCmp(Va, Sa, Vb, Sb) = 0;
-          except
-            on E: Exception do
-              if MigIsCatch(E) then
-                Same := False
-              else
-                raise;
-          end;
-        end;
-        Result[N][2] := Ents[K].A;
-        Result[N][3] := Ents[K].B;
-        if Same then
-          Result[N][4] := 'OK'
-        else
-          Result[N][4] := 'NG';
-      end
-      else if Ents[K].HasA then
-      begin
-        Result[N][2] := Ents[K].A;
-        Result[N][3] := '';
-        Result[N][4] := '前のみ';
-      end
-      else
-      begin
-        Result[N][2] := '';
-        Result[N][3] := Ents[K].B;
-        Result[N][4] := '後のみ';
-      end;
-      Inc(N);
+      LookDetail(LookE, LOOK_TOTAL_COMPARE_TOTALS, [LkCount(Length(A)), LkCount(Length(B))]);
+      raise;
     end;
-    SetLength(Result, N);
-  finally
-    Idx.Free;
   end;
 end;
 
@@ -994,79 +1066,87 @@ var
   end;
 
 begin
-  O := ParseSpec(Options, ['header', 'trim', 'num', 'cols', 'cols_b'], []);
-  H := MigOptInt(O, 'header', 0, 1, 0) = 1;
-  T := MigOptInt(O, 'trim', 0, 1, 0) = 1;
-  Num := MigOptCols(O, 'num', MIG_MAX_COLS, HasNum);
-  Ca := MigOptCols(O, 'cols', MIG_MAX_COLS, HasCa);
-  Cb := MigOptCols(O, 'cols_b', MIG_MAX_COLS, HasCb);
-  if not HasCb then
-  begin
-    Cb := Ca;
-    HasCb := HasCa;
-  end;
-  Da := Digs(Before, Ca, HasCa);
-  Db := Digs(After, Cb, HasCb);
-  Sa := IdentityList(Length(Da));
-  StableSort(Sa, @Da, CmpRowHexHexFirst);
-  Sb := IdentityList(Length(Db));
-  StableSort(Sb, @Db, CmpRowHexHexFirst);
-  I := 0;
-  J := 0;
-  Ua := nil;
-  Ub := nil;
-  while (I < Length(Sa)) and (J < Length(Sb)) do
-  begin
-    N := CmpStr(Da[Sa[I]].Hex, Db[Sb[J]].Hex);
-    if N = 0 then
+  try
+    O := ParseSpec(Options, ['header', 'trim', 'num', 'cols', 'cols_b'], []);
+    H := MigOptInt(O, 'header', 0, 1, 0) = 1;
+    T := MigOptInt(O, 'trim', 0, 1, 0) = 1;
+    Num := MigOptCols(O, 'num', MIG_MAX_COLS, HasNum);
+    Ca := MigOptCols(O, 'cols', MIG_MAX_COLS, HasCa);
+    Cb := MigOptCols(O, 'cols_b', MIG_MAX_COLS, HasCb);
+    if not HasCb then
     begin
-      Inc(I);
-      Inc(J);
-    end
-    else if N < 0 then
+      Cb := Ca;
+      HasCb := HasCa;
+    end;
+    Da := Digs(Before, Ca, HasCa);
+    Db := Digs(After, Cb, HasCb);
+    Sa := IdentityList(Length(Da));
+    StableSort(Sa, @Da, CmpRowHexHexFirst);
+    Sb := IdentityList(Length(Db));
+    StableSort(Sb, @Db, CmpRowHexHexFirst);
+    I := 0;
+    J := 0;
+    Ua := nil;
+    Ub := nil;
+    while (I < Length(Sa)) and (J < Length(Sb)) do
+    begin
+      N := CmpStr(Da[Sa[I]].Hex, Db[Sb[J]].Hex);
+      if N = 0 then
+      begin
+        Inc(I);
+        Inc(J);
+      end
+      else if N < 0 then
+      begin
+        SetLength(Ua, Length(Ua) + 1);
+        Ua[High(Ua)] := Da[Sa[I]];
+        Inc(I);
+      end
+      else
+      begin
+        SetLength(Ub, Length(Ub) + 1);
+        Ub[High(Ub)] := Db[Sb[J]];
+        Inc(J);
+      end;
+    end;
+    while I < Length(Sa) do
     begin
       SetLength(Ua, Length(Ua) + 1);
       Ua[High(Ua)] := Da[Sa[I]];
       Inc(I);
-    end
-    else
+    end;
+    while J < Length(Sb) do
     begin
       SetLength(Ub, Length(Ub) + 1);
       Ub[High(Ub)] := Db[Sb[J]];
       Inc(J);
     end;
-  end;
-  while I < Length(Sa) do
-  begin
-    SetLength(Ua, Length(Ua) + 1);
-    Ua[High(Ua)] := Da[Sa[I]];
-    Inc(I);
-  end;
-  while J < Length(Sb) do
-  begin
-    SetLength(Ub, Length(Ub) + 1);
-    Ub[High(Ub)] := Db[Sb[J]];
-    Inc(J);
-  end;
-  Oa := IdentityList(Length(Ua));
-  StableSort(Oa, @Ua, CmpRowHexRowFirst);
-  Ob := IdentityList(Length(Ub));
-  StableSort(Ob, @Ub, CmpRowHexRowFirst);
-  Result := nil;
-  SetLength(Result, Length(Ua) + Length(Ub));
-  for I := 0 to High(Oa) do
-  begin
-    SetLength(Result[I], 3);
-    Result[I][0] := '前';
-    Result[I][1] := IntStr(Ua[Oa[I]].Row);
-    Result[I][2] := Ua[Oa[I]].Hex;
-  end;
-  for I := 0 to High(Ob) do
-  begin
-    SetLength(Result[Length(Ua) + I], 3);
-    Result[Length(Ua) + I][0] := '後';
-    Result[Length(Ua) + I][1] := IntStr(Ub[Ob[I]].Row);
-    Result[Length(Ua) + I][2] := Ub[Ob[I]].Hex;
+    Oa := IdentityList(Length(Ua));
+    StableSort(Oa, @Ua, CmpRowHexRowFirst);
+    Ob := IdentityList(Length(Ub));
+    StableSort(Ob, @Ub, CmpRowHexRowFirst);
+    Result := nil;
+    SetLength(Result, Length(Ua) + Length(Ub));
+    for I := 0 to High(Oa) do
+    begin
+      SetLength(Result[I], 3);
+      Result[I][0] := '前';
+      Result[I][1] := IntStr(Ua[Oa[I]].Row);
+      Result[I][2] := Ua[Oa[I]].Hex;
+    end;
+    for I := 0 to High(Ob) do
+    begin
+      SetLength(Result[Length(Ua) + I], 3);
+      Result[Length(Ua) + I][0] := '後';
+      Result[Length(Ua) + I][1] := IntStr(Ub[Ob[I]].Row);
+      Result[Length(Ua) + I][2] := Ub[Ob[I]].Hex;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TOTAL_UNMATCHED_ROWS, [LkCount(Length(Before)), LkCount(Length(After)), Options]);
+      raise;
+    end;
   end;
 end;
 
@@ -1077,33 +1157,41 @@ var
   W, S, K, E, N: Integer;
   Ds: TDigests;
 begin
-  if Size < 1 then
-    RaiseInvalid('不正な値です', RECONCILE_TOTALS_E_BAD_BLOCK_SIZE);
-  if Size > Int64(MIG_MAX_LEN) * 10 then
-    RaiseRange('範囲の外です', RECONCILE_TOTALS_E_BLOCK_SIZE_TOO_LARGE);
-  RowOpts(Options, ['header', 'trim', 'num', 'cols'], H, T, Num, Cols, HasCols);
-  Rows := MigDataRows(Table, H);
-  W := MigWidth(Table);
-  Result := nil;
-  N := 0;
-  S := 0;
-  while S < Length(Rows) do
-  begin
-    if S + Size > Length(Rows) then
-      E := Length(Rows)
-    else
-      E := S + Integer(Size);
-    Ds := nil;
-    SetLength(Ds, E - S);
-    for K := S to E - 1 do
-      Ds[K - S] := RowDigest(RowCells(Table[Rows[K]], Cols, HasCols, W, T, Num, Rows[K] + 1));
-    SetLength(Result, N + 1);
-    SetLength(Result[N], 3);
-    Result[N][0] := IntStr(Rows[S] + 1);
-    Result[N][1] := IntStr(Rows[E - 1] + 1);
-    Result[N][2] := OrderedHash(Ds);
-    Inc(N);
-    S := E;
+  try
+    if Size < 1 then
+      RaiseInvalid('不正な値です', RECONCILE_TOTALS_E_BAD_BLOCK_SIZE);
+    if Size > Int64(MIG_MAX_LEN) * 10 then
+      RaiseRange('範囲の外です', RECONCILE_TOTALS_E_BLOCK_SIZE_TOO_LARGE);
+    RowOpts(Options, ['header', 'trim', 'num', 'cols'], H, T, Num, Cols, HasCols);
+    Rows := MigDataRows(Table, H);
+    W := MigWidth(Table);
+    Result := nil;
+    N := 0;
+    S := 0;
+    while S < Length(Rows) do
+    begin
+      if S + Size > Length(Rows) then
+        E := Length(Rows)
+      else
+        E := S + Integer(Size);
+      Ds := nil;
+      SetLength(Ds, E - S);
+      for K := S to E - 1 do
+        Ds[K - S] := RowDigest(RowCells(Table[Rows[K]], Cols, HasCols, W, T, Num, Rows[K] + 1));
+      SetLength(Result, N + 1);
+      SetLength(Result[N], 3);
+      Result[N][0] := IntStr(Rows[S] + 1);
+      Result[N][1] := IntStr(Rows[E - 1] + 1);
+      Result[N][2] := OrderedHash(Ds);
+      Inc(N);
+      S := E;
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TOTAL_BLOCK_HASHES, [LkCount(Length(Table)), Size, Options]);
+      raise;
+    end;
   end;
 end;
 

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.csv;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 
@@ -69,6 +70,14 @@ public final class Cell {
 
     /** 列名 → 列番号（A=1・XFD=16384。大文字小文字は区別しない）。英字以外・空は !INVALID・XFD を超えると !RANGE。 */
     public static int columnToNumber(String letters) {
+        try {
+            return implColumnToNumber(letters);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CsvErrorCodes.LOOK_CELL_COLUMN_TO_NUMBER, new Object[] {letters});
+        }
+    }
+
+    private static int implColumnToNumber(String letters) {
         if (letters.isEmpty()) {
             throw HikariKitError.invalidMsg("列名ではありません", CsvErrorCodes.BAD_COLUMN_NAME);
         }
@@ -82,16 +91,40 @@ public final class Cell {
 
     /** 列番号 → 列名。1 未満は !INVALID・16384 超は !RANGE。 */
     public static String numberToColumn(long n) {
+        try {
+            return implNumberToColumn(n);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CsvErrorCodes.LOOK_CELL_NUMBER_TO_COLUMN, new Object[] {n});
+        }
+    }
+
+    private static String implNumberToColumn(long n) {
         return colName(n);
     }
 
     /** セル番地（{@code B2}・{@code $B$2}・{@code $B2}・{@code B$2}）→ {列番号, 行番号}。 */
     public static int[] parseRef(String ref) {
+        try {
+            return implParseRef(ref);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CsvErrorCodes.LOOK_CELL_PARSE_REF, new Object[] {ref});
+        }
+    }
+
+    private static int[] implParseRef(String ref) {
         return refOf(ref);
     }
 
     /** 列番号・行番号 → セル番地。absolute 0 {@code B2}・1 {@code $B$2}・2 {@code $B2}・3 {@code B$2}。 */
     public static String formatRef(long col, long row, int absolute) {
+        try {
+            return implFormatRef(col, row, absolute);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CsvErrorCodes.LOOK_CELL_FORMAT_REF, new Object[] {col, row, absolute});
+        }
+    }
+
+    private static String implFormatRef(long col, long row, int absolute) {
         if (absolute < 0 || absolute > 3) {
             throw HikariKitError.invalidMsg("絶対参照の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
@@ -109,6 +142,14 @@ public final class Cell {
 
     /** 範囲（{@code A1:C3}・1 つのセルも可）→ {左の列, 上の行, 右の列, 下の行}。逆向きは小さい順にそろえる。 */
     public static int[] parseRange(String ref) {
+        try {
+            return implParseRange(ref);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, CsvErrorCodes.LOOK_CELL_PARSE_RANGE, new Object[] {ref});
+        }
+    }
+
+    private static int[] implParseRange(String ref) {
         int colon = ref.indexOf(':');
         if (colon >= 0 && ref.indexOf(':', colon + 1) >= 0) {
             throw HikariKitError.invalidMsg("範囲の書き方が不正です", CsvErrorCodes.BAD_RANGE);

@@ -2,6 +2,7 @@ package HikariKit::Hiercode;
 # 階層コード（hiercode.code.*）。コードの定義は spec（widths・sep・pad・chars）。Python 版 hikarikit/hiercode の Perl 版。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Hiercode::ErrorCodes;
 use utf8;
@@ -260,5 +261,20 @@ sub next_sibling {
     }
     return _fmt_code([ @$psegs, _segstr($v, $c->{w}[$L - 1], $c) ], $c);
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Hiercode',
+    ancestors => [HikariKit::Hiercode::ErrorCodes::LOOK_CODE_ANCESTORS, HikariKit::Hiercode::ErrorCodes::LOOK_CODE_ANCESTORS_T],
+    from_table => [HikariKit::Hiercode::ErrorCodes::LOOK_CODE_FROM_TABLE, HikariKit::Hiercode::ErrorCodes::LOOK_CODE_FROM_TABLE_T],
+    is_ancestor => [HikariKit::Hiercode::ErrorCodes::LOOK_CODE_IS_ANCESTOR, HikariKit::Hiercode::ErrorCodes::LOOK_CODE_IS_ANCESTOR_T],
+    join_ => [HikariKit::Hiercode::ErrorCodes::LOOK_CODE_JOIN, HikariKit::Hiercode::ErrorCodes::LOOK_CODE_JOIN_T],
+    level => [HikariKit::Hiercode::ErrorCodes::LOOK_CODE_LEVEL, HikariKit::Hiercode::ErrorCodes::LOOK_CODE_LEVEL_T],
+    next_sibling => [HikariKit::Hiercode::ErrorCodes::LOOK_CODE_NEXT_SIBLING, HikariKit::Hiercode::ErrorCodes::LOOK_CODE_NEXT_SIBLING_T],
+    parent => [HikariKit::Hiercode::ErrorCodes::LOOK_CODE_PARENT, HikariKit::Hiercode::ErrorCodes::LOOK_CODE_PARENT_T],
+    segments => [HikariKit::Hiercode::ErrorCodes::LOOK_CODE_SEGMENTS, HikariKit::Hiercode::ErrorCodes::LOOK_CODE_SEGMENTS_T],
+    sort_ => [HikariKit::Hiercode::ErrorCodes::LOOK_CODE_SORT, HikariKit::Hiercode::ErrorCodes::LOOK_CODE_SORT_T],
+    to_table => [HikariKit::Hiercode::ErrorCodes::LOOK_CODE_TO_TABLE, HikariKit::Hiercode::ErrorCodes::LOOK_CODE_TO_TABLE_T],
+    validate => [HikariKit::Hiercode::ErrorCodes::LOOK_CODE_VALIDATE, HikariKit::Hiercode::ErrorCodes::LOOK_CODE_VALIDATE_T],
+);
 
 1;

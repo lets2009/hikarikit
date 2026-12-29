@@ -7,10 +7,12 @@
 #include "uf_com_errors.h"
 #include "uf_error.h"
 #include "uf_money_errors.h"
+#include "uf_look.h"
+#include "uf_money_look.h"
 
 /* ---- 端数処理・消費税 ------------------------------------------------ */
 
-int uf_round_div(long long num, long long den, int mode, long long *out)
+static int uf_round_div_body(long long num, long long den, int mode, long long *out)
 {
     unsigned long long a, d, q, r;
     int up;
@@ -35,6 +37,13 @@ int uf_round_div(long long num, long long den, int mode, long long *out)
     return UF_OK;
 }
 
+int uf_round_div(long long num, long long den, int mode, long long *out)
+{
+    int rc = uf_round_div_body(num, den, mode, out);
+    if (rc < 0) UF_LOOK(UF_MONEY_LOOK_TAX_ROUND, "lli", (long long)num, (long long)den, (int)mode);
+    return rc;
+}
+
 static int check_amount(long long a)
 {
     return (a > -UF_MONEY_LIMIT && a < UF_MONEY_LIMIT) ? UF_OK : uf_fail(UF_ERR_RANGE, UF_MONEY_E_AMOUNT_OUT_OF_RANGE);
@@ -45,7 +54,7 @@ static int check_rate(int rate)
     return (rate >= 0 && rate <= 100) ? UF_OK : uf_fail(UF_ERR_RANGE, UF_MONEY_E_RATE_OUT_OF_RANGE);
 }
 
-int uf_tax_of_net(long long net, int rate, int mode, long long *out)
+static int uf_tax_of_net_body(long long net, int rate, int mode, long long *out)
 {
     int rc;
     if (!out) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
@@ -54,7 +63,14 @@ int uf_tax_of_net(long long net, int rate, int mode, long long *out)
     return uf_round_div(net * rate, 100, mode, out);
 }
 
-int uf_gross_of_net(long long net, int rate, int mode, long long *out)
+int uf_tax_of_net(long long net, int rate, int mode, long long *out)
+{
+    int rc = uf_tax_of_net_body(net, rate, mode, out);
+    if (rc < 0) UF_LOOK(UF_MONEY_LOOK_TAX_TAX_OF_NET, "lii", (long long)net, (int)rate, (int)mode);
+    return rc;
+}
+
+static int uf_gross_of_net_body(long long net, int rate, int mode, long long *out)
 {
     long long tax;
     int rc = uf_tax_of_net(net, rate, mode, &tax);
@@ -63,7 +79,14 @@ int uf_gross_of_net(long long net, int rate, int mode, long long *out)
     return UF_OK;
 }
 
-int uf_tax_in_gross(long long gross, int rate, int mode, long long *out)
+int uf_gross_of_net(long long net, int rate, int mode, long long *out)
+{
+    int rc = uf_gross_of_net_body(net, rate, mode, out);
+    if (rc < 0) UF_LOOK(UF_MONEY_LOOK_TAX_GROSS_OF_NET, "lii", (long long)net, (int)rate, (int)mode);
+    return rc;
+}
+
+static int uf_tax_in_gross_body(long long gross, int rate, int mode, long long *out)
 {
     int rc;
     if (!out) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
@@ -72,7 +95,14 @@ int uf_tax_in_gross(long long gross, int rate, int mode, long long *out)
     return uf_round_div(gross * rate, 100 + rate, mode, out);
 }
 
-int uf_net_of_gross(long long gross, int rate, int mode, long long *out)
+int uf_tax_in_gross(long long gross, int rate, int mode, long long *out)
+{
+    int rc = uf_tax_in_gross_body(gross, rate, mode, out);
+    if (rc < 0) UF_LOOK(UF_MONEY_LOOK_TAX_TAX_IN_GROSS, "lii", (long long)gross, (int)rate, (int)mode);
+    return rc;
+}
+
+static int uf_net_of_gross_body(long long gross, int rate, int mode, long long *out)
 {
     long long tax;
     int rc = uf_tax_in_gross(gross, rate, mode, &tax);
@@ -81,9 +111,16 @@ int uf_net_of_gross(long long gross, int rate, int mode, long long *out)
     return UF_OK;
 }
 
+int uf_net_of_gross(long long gross, int rate, int mode, long long *out)
+{
+    int rc = uf_net_of_gross_body(gross, rate, mode, out);
+    if (rc < 0) UF_LOOK(UF_MONEY_LOOK_TAX_NET_OF_GROSS, "lii", (long long)gross, (int)rate, (int)mode);
+    return rc;
+}
+
 /* ---- インボイス ------------------------------------------------------ */
 
-int uf_invoice(const uf_invoice_line *lines, size_t n, int inclusive, int mode,
+static int uf_invoice_body(const uf_invoice_line *lines, size_t n, int inclusive, int mode,
                uf_rate_total *out, size_t outcap, size_t *outn)
 {
     long long sum[101];
@@ -135,6 +172,14 @@ int uf_invoice(const uf_invoice_line *lines, size_t n, int inclusive, int mode,
     }
     *outn = cnt;
     return UF_OK;
+}
+
+int uf_invoice(const uf_invoice_line *lines, size_t n, int inclusive, int mode, uf_rate_total *out, size_t outcap,
+               size_t *outn)
+{
+    int rc = uf_invoice_body(lines, n, inclusive, mode, out, outcap, outn);
+    if (rc < 0) UF_LOOK(UF_MONEY_LOOK_TAX_INVOICE, "nBi", n, inclusive, (int)mode);
+    return rc;
 }
 
 /* ---- 漢数字・大字・3 桁区切り ----------------------------------------- */
@@ -206,11 +251,25 @@ static int build_kanji(long long n, int daiji, char *out, size_t size)
     return finish(&b);
 }
 
-int uf_to_kanji(long long n, char *out, size_t size) { return build_kanji(n, 0, out, size); }
+static int uf_to_kanji_body(long long n, char *out, size_t size) { return build_kanji(n, 0, out, size); }
 
-int uf_to_daiji(long long n, char *out, size_t size) { return build_kanji(n, 1, out, size); }
+int uf_to_kanji(long long n, char *out, size_t size)
+{
+    int rc = uf_to_kanji_body(n, out, size);
+    if (rc < 0) UF_LOOK(UF_MONEY_LOOK_KANJI_NUMBERS_TO_KANJI, "l", (long long)n);
+    return rc;
+}
 
-int uf_receipt_amount(long long n, char *out, size_t size)
+static int uf_to_daiji_body(long long n, char *out, size_t size) { return build_kanji(n, 1, out, size); }
+
+int uf_to_daiji(long long n, char *out, size_t size)
+{
+    int rc = uf_to_daiji_body(n, out, size);
+    if (rc < 0) UF_LOOK(UF_MONEY_LOOK_KANJI_NUMBERS_TO_DAIJI, "l", (long long)n);
+    return rc;
+}
+
+static int uf_receipt_amount_body(long long n, char *out, size_t size)
 {
     sbuf b;
     char tmp[160];
@@ -226,7 +285,14 @@ int uf_receipt_amount(long long n, char *out, size_t size)
     return finish(&b);
 }
 
-int uf_with_commas(long long n, char *out, size_t size)
+int uf_receipt_amount(long long n, char *out, size_t size)
+{
+    int rc = uf_receipt_amount_body(n, out, size);
+    if (rc < 0) UF_LOOK(UF_MONEY_LOOK_KANJI_NUMBERS_RECEIPT_AMOUNT, "l", (long long)n);
+    return rc;
+}
+
+static int uf_with_commas_body(long long n, char *out, size_t size)
 {
     sbuf b;
     char digits[24], one[2] = {0, 0};
@@ -246,4 +312,11 @@ int uf_with_commas(long long n, char *out, size_t size)
         put(&b, one);
     }
     return finish(&b);
+}
+
+int uf_with_commas(long long n, char *out, size_t size)
+{
+    int rc = uf_with_commas_body(n, out, size);
+    if (rc < 0) UF_LOOK(UF_MONEY_LOOK_KANJI_NUMBERS_WITH_COMMAS, "l", (long long)n);
+    return rc;
 }

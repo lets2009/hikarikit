@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.money
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import java.util.TreeMap
 
@@ -14,7 +15,15 @@ object Tax {
 
     /** numerator / denominator を端数処理して整数にする（denominator は正） */
     fun round(numerator: Long, denominator: Long, mode: Rounding): Long {
-        if (denominator <= 0) throw HikariKitMoneyException("割る数は正にしてください: $denominator", MoneyErrorCodes.DENOMINATOR_NOT_POSITIVE)
+        try {
+            return roundImpl(numerator, denominator, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_TAX_ROUND, arrayOf<Any?>(numerator, denominator, mode.code))
+        }
+    }
+
+    private fun roundImpl(numerator: Long, denominator: Long, mode: Rounding): Long {
+        if (denominator <= 0) throw HikariKitMoneyException("割る数は正にしてください", MoneyErrorCodes.DENOMINATOR_NOT_POSITIVE)
         if (numerator == Long.MIN_VALUE) throw HikariKitMoneyException("範囲外です", ComErrorCodes.INT64_MIN)
         val a = Math.abs(numerator)
         val q = a / denominator
@@ -35,23 +44,51 @@ object Tax {
 
     /** 税抜金額の消費税（外税）。税込は net ＋ 戻り値 */
     fun taxOfNet(net: Long, rate: Int, mode: Rounding): Long {
+        try {
+            return taxOfNetImpl(net, rate, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_TAX_TAX_OF_NET, arrayOf<Any?>(net, rate, mode.code))
+        }
+    }
+
+    private fun taxOfNetImpl(net: Long, rate: Int, mode: Rounding): Long {
         checkAmount(net)
         checkRate(rate)
         return round(net * rate, 100, mode)
     }
 
     /** 税抜 → 税込 */
-    fun grossOfNet(net: Long, rate: Int, mode: Rounding): Long = net + taxOfNet(net, rate, mode)
+    fun grossOfNet(net: Long, rate: Int, mode: Rounding): Long = try {
+        grossOfNetImpl(net, rate, mode)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_TAX_GROSS_OF_NET, arrayOf<Any?>(net, rate, mode.code))
+    }
+
+    private fun grossOfNetImpl(net: Long, rate: Int, mode: Rounding): Long = net + taxOfNet(net, rate, mode)
 
     /** 税込金額に含まれる消費税（内税）＝ gross × rate ÷ (100 + rate)。税抜は gross − 戻り値 */
     fun taxInGross(gross: Long, rate: Int, mode: Rounding): Long {
+        try {
+            return taxInGrossImpl(gross, rate, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_TAX_TAX_IN_GROSS, arrayOf<Any?>(gross, rate, mode.code))
+        }
+    }
+
+    private fun taxInGrossImpl(gross: Long, rate: Int, mode: Rounding): Long {
         checkAmount(gross)
         checkRate(rate)
         return round(gross * rate, 100L + rate, mode)
     }
 
     /** 税込 → 税抜 */
-    fun netOfGross(gross: Long, rate: Int, mode: Rounding): Long = gross - taxInGross(gross, rate, mode)
+    fun netOfGross(gross: Long, rate: Int, mode: Rounding): Long = try {
+        netOfGrossImpl(gross, rate, mode)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_TAX_NET_OF_GROSS, arrayOf<Any?>(gross, rate, mode.code))
+    }
+
+    private fun netOfGrossImpl(gross: Long, rate: Int, mode: Rounding): Long = gross - taxInGross(gross, rate, mode)
 
     /** 明細 1 行（税率と金額） */
     data class Line(val rate: Int, val amount: Long)
@@ -66,6 +103,14 @@ object Tax {
      * @return 税率の大きい順の合計（10% → 8% → …）
      */
     fun invoice(lines: List<Line>, inclusive: Boolean, mode: Rounding): List<RateTotal> {
+        try {
+            return invoiceImpl(lines, inclusive, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, MoneyErrorCodes.LOOK_TAX_INVOICE, arrayOf<Any?>(lines, inclusive, mode.code))
+        }
+    }
+
+    private fun invoiceImpl(lines: List<Line>, inclusive: Boolean, mode: Rounding): List<RateTotal> {
         val totals = TreeMap<Int, Long>(Comparator { a, b -> b.compareTo(a) })
         for (l in lines) {
             checkAmount(l.amount)
@@ -86,10 +131,10 @@ object Tax {
     }
 
     private fun checkAmount(a: Long) {
-        if (a <= -LIMIT || a >= LIMIT) throw HikariKitMoneyException("金額が範囲外です（絶対値 1,000 兆円未満）: $a", MoneyErrorCodes.AMOUNT_OUT_OF_RANGE)
+        if (a <= -LIMIT || a >= LIMIT) throw HikariKitMoneyException("金額が範囲外です（絶対値 1,000 兆円未満）", MoneyErrorCodes.AMOUNT_OUT_OF_RANGE)
     }
 
     private fun checkRate(rate: Int) {
-        if (rate < 0 || rate > 100) throw HikariKitMoneyException("税率が範囲外です（0〜100）: $rate", MoneyErrorCodes.RATE_OUT_OF_RANGE)
+        if (rate < 0 || rate > 100) throw HikariKitMoneyException("税率が範囲外です（0〜100）", MoneyErrorCodes.RATE_OUT_OF_RANGE)
     }
 }

@@ -1,5 +1,6 @@
 //! 値の検査（`validate.value.*`）。
 
+use crate::com_error_detail::Look;
 use crate::bizcore::{invalid, Res};
 use crate::com_error_codes as com;
 use crate::validate::error_codes as ec;
@@ -255,16 +256,32 @@ pub fn is_integer(t: &str) -> Res<bool> {
 
 /// DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる
 pub fn is_decimal(t: &str, prec: i64, scale: i64) -> Res<bool> {
+    is_decimal_body(t, prec, scale)
+        .map_err(|e| e.look(crate::validate::error_codes::LOOK_VALUE_IS_DECIMAL, &[&t, &prec, &scale]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_decimal_body(t: &str, prec: i64, scale: i64) -> Res<bool> {
     is_decimal_inner(t, prec, scale)
 }
 
 /// 日付の形か調べる。mode 0 YYYY-MM-DD・1 YYYY/MM/DD・YYYYMMDD も・2 和暦・漢数字なども
 pub fn is_date(t: &str, mode: i64) -> Res<bool> {
+    is_date_body(t, mode).map_err(|e| e.look(crate::validate::error_codes::LOOK_VALUE_IS_DATE, &[&t, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_date_body(t: &str, mode: i64) -> Res<bool> {
     is_date_inner(t, mode)
 }
 
 /// 時刻の形か調べる
 pub fn is_time(t: &str, mode: i64) -> Res<bool> {
+    is_time_body(t, mode).map_err(|e| e.look(crate::validate::error_codes::LOOK_VALUE_IS_TIME, &[&t, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_time_body(t: &str, mode: i64) -> Res<bool> {
     is_time_inner(t, mode)
 }
 
@@ -275,25 +292,53 @@ pub fn is_year_month(t: &str) -> Res<bool> {
 
 /// 郵便番号の形か調べる（存在は調べない）
 pub fn is_postal(t: &str, mode: i64) -> Res<bool> {
+    is_postal_body(t, mode).map_err(|e| e.look(crate::validate::error_codes::LOOK_VALUE_IS_POSTAL, &[&t, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_postal_body(t: &str, mode: i64) -> Res<bool> {
     is_postal_inner(t, mode)
 }
 
 /// メールアドレスの形か調べる
 pub fn is_email(t: &str, mode: i64) -> Res<bool> {
+    is_email_body(t, mode).map_err(|e| e.look(crate::validate::error_codes::LOOK_VALUE_IS_EMAIL, &[&t, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_email_body(t: &str, mode: i64) -> Res<bool> {
     is_email_inner(t, mode)
 }
 
 /// 使える文字の種類だけでできているか調べる
 pub fn is_charset(t: &str, classes: i64) -> Res<bool> {
+    is_charset_body(t, classes)
+        .map_err(|e| e.look(crate::validate::error_codes::LOOK_VALUE_IS_CHARSET, &[&t, &classes]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_charset_body(t: &str, classes: i64) -> Res<bool> {
     is_charset_inner(t, classes)
 }
 
 /// 型（マスク）に合うか調べる（999-9999 など）
 pub fn matches_mask(t: &str, mask: &str) -> Res<bool> {
+    matches_mask_body(t, mask)
+        .map_err(|e| e.look(crate::validate::error_codes::LOOK_VALUE_MATCHES_MASK, &[&t, &mask]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn matches_mask_body(t: &str, mask: &str) -> Res<bool> {
     matches_mask_inner(t, mask)
 }
 
 /// 2 つの数を比べる（-1・0・1）
 pub fn compare_decimal(a: &str, b: &str) -> Res<i64> {
+    compare_decimal_body(a, b)
+        .map_err(|e| e.look(crate::validate::error_codes::LOOK_VALUE_COMPARE_DECIMAL, &[&a, &b]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn compare_decimal_body(a: &str, b: &str) -> Res<i64> {
     Ok(dec_cmp(&read_number(a, 0)?, &read_number(b, 0)?) as i64)
 }

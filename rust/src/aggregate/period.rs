@@ -1,5 +1,6 @@
 //! aggregate.period: 期間の名前と期間ごとの集計。
 
+use crate::com_error_detail::Look;
 use crate::bizcore::error_codes as bec;
 use crate::dates_calc::error_codes as cec;
 use crate::com_error_codes as com;
@@ -79,6 +80,12 @@ fn all_labels(n1: i64, n2: i64, unit: i64, start: i64, closing: i64, naming: i64
 
 /// aggregate.period.period_of: 日付の属する期間の名前
 pub fn period_of(date: &str, unit: i64, spec: &str) -> Res<String> {
+    period_of_body(date, unit, spec)
+        .map_err(|e| e.look(crate::aggregate::error_codes::LOOK_PERIOD_PERIOD_OF, &[&date, &unit, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn period_of_body(date: &str, unit: i64, spec: &str) -> Res<String> {
     let d = pdate(date)?;
     let u = need_unit(unit)?;
     let (start, closing, naming, _) = period_args(spec, u)?;
@@ -87,6 +94,12 @@ pub fn period_of(date: &str, unit: i64, spec: &str) -> Res<String> {
 
 /// aggregate.period.list_periods: 期間 from〜to に出てくる期間の名前の一覧（昇順）
 pub fn list_periods(from_date: &str, to_date: &str, unit: i64, spec: &str) -> Res<Vec<String>> {
+    list_periods_body(from_date, to_date, unit, spec)
+        .map_err(|e| e.look(crate::aggregate::error_codes::LOOK_PERIOD_LIST_PERIODS, &[&from_date, &to_date, &unit, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn list_periods_body(from_date: &str, to_date: &str, unit: i64, spec: &str) -> Res<Vec<String>> {
     let a = pdate(from_date)?;
     let b = pdate(to_date)?;
     let u = need_unit(unit)?;
@@ -99,6 +112,12 @@ pub fn list_periods(from_date: &str, to_date: &str, unit: i64, spec: &str) -> Re
 
 /// aggregate.period.by_period: 期間ごとの件数と合計（fill=1 で欠けた期間を 0 で補う）
 pub fn by_period(table: &[Vec<String>], unit: i64, spec: &str) -> Res<Vec<Vec<String>>> {
+    by_period_body(table, unit, spec)
+        .map_err(|e| e.look(crate::aggregate::error_codes::LOOK_PERIOD_BY_PERIOD, &[&table, &unit, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn by_period_body(table: &[Vec<String>], unit: i64, spec: &str) -> Res<Vec<Vec<String>>> {
     need_rows(table.len(), N_MAX)?;
     let u = need_unit(unit)?;
     let (start, closing, naming, fill) = period_args(spec, u)?;

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.doitsu;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.nayose.Nayose;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -302,6 +303,14 @@ public final class Score {
 
     /** 1 件 {@code a}・{@code b}（文字列の並び）を spec（{@code fields=列:種類:重み,…}）で比べる。spec が不正なら例外。 */
     public static PairScore pair(List<String> a, List<String> b, String spec) {
+        try {
+            return implPair(a, b, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DoitsuErrorCodes.LOOK_SCORE_PAIR, new Object[] {a, b, spec});
+        }
+    }
+
+    private static PairScore implPair(List<String> a, List<String> b, String spec) {
         Spec sp = parseSpec(spec, "fields");
         int[] per = new int[sp.fields.size()];
         int s = score(new NormRow(a, sp.fields), new NormRow(b, sp.fields), sp.fields, per);

@@ -111,13 +111,13 @@ end;
 procedure CheckAmount(A: Int64);
 begin
   if (A <= -MONEY_LIMIT) or (A >= MONEY_LIMIT) then
-    MoneyError('金額が範囲外です（絶対値 1,000 兆円未満）: ' + IntStr(A), MONEY_E_AMOUNT_OUT_OF_RANGE);
+    MoneyError('金額が範囲外です（絶対値 1,000 兆円未満）', MONEY_E_AMOUNT_OUT_OF_RANGE);
 end;
 
 procedure CheckRate(Rate: Integer);
 begin
   if (Rate < 0) or (Rate > 100) then
-    MoneyError('税率が範囲外です（0〜100）: ' + IntStr(Rate), MONEY_E_RATE_OUT_OF_RANGE);
+    MoneyError('税率が範囲外です（0〜100）', MONEY_E_RATE_OUT_OF_RANGE);
 end;
 
 class function TConsumptionTax.RoundDiv(Numerator, Denominator: Int64; Mode: TRounding): Int64;
@@ -125,53 +125,93 @@ var
   A, Q, R: Int64;
   Up: Boolean;
 begin
-  if Denominator <= 0 then
-    MoneyError('割る数は正にしてください: ' + IntStr(Denominator), MONEY_E_DENOMINATOR_NOT_POSITIVE);
-  if Numerator = Low(Int64) then
-    MoneyError('範囲外です', COM_E_INT64_MIN);
-  if Numerator < 0 then
-    A := -Numerator
-  else
-    A := Numerator;
-  Q := A div Denominator;
-  R := A mod Denominator;
-  case Mode of
-    rmDown: Up := False;
-    rmUp: Up := R > 0;
-    rmHalfUp: Up := R >= Denominator - R; // 2R >= D（桁あふれしない書き方）
-  else
-    Up := (R > Denominator - R) or ((R = Denominator - R) and (Q mod 2 = 1));
+  try
+    if Denominator <= 0 then
+      MoneyError('割る数は正にしてください', MONEY_E_DENOMINATOR_NOT_POSITIVE);
+    if Numerator = Low(Int64) then
+      MoneyError('範囲外です', COM_E_INT64_MIN);
+    if Numerator < 0 then
+      A := -Numerator
+    else
+      A := Numerator;
+    Q := A div Denominator;
+    R := A mod Denominator;
+    case Mode of
+      rmDown: Up := False;
+      rmUp: Up := R > 0;
+      rmHalfUp: Up := R >= Denominator - R; // 2R >= D（桁あふれしない書き方）
+    else
+      Up := (R > Denominator - R) or ((R = Denominator - R) and (Q mod 2 = 1));
+    end;
+    if Up then
+      Result := Q + 1
+    else
+      Result := Q;
+    if Numerator < 0 then
+      Result := -Result;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TAX_ROUND, [Numerator, Denominator, RoundingCode(Mode)]);
+      raise;
+    end;
   end;
-  if Up then
-    Result := Q + 1
-  else
-    Result := Q;
-  if Numerator < 0 then
-    Result := -Result;
 end;
 
 class function TConsumptionTax.TaxOfNet(Net: Int64; Rate: Integer; Mode: TRounding): Int64;
 begin
-  CheckAmount(Net);
-  CheckRate(Rate);
-  Result := RoundDiv(Net * Rate, 100, Mode);
+  try
+    CheckAmount(Net);
+    CheckRate(Rate);
+    Result := RoundDiv(Net * Rate, 100, Mode);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TAX_TAX_OF_NET, [Net, Rate, RoundingCode(Mode)]);
+      raise;
+    end;
+  end;
 end;
 
 class function TConsumptionTax.GrossOfNet(Net: Int64; Rate: Integer; Mode: TRounding): Int64;
 begin
-  Result := Net + TaxOfNet(Net, Rate, Mode);
+  try
+    Result := Net + TaxOfNet(Net, Rate, Mode);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TAX_GROSS_OF_NET, [Net, Rate, RoundingCode(Mode)]);
+      raise;
+    end;
+  end;
 end;
 
 class function TConsumptionTax.TaxInGross(Gross: Int64; Rate: Integer; Mode: TRounding): Int64;
 begin
-  CheckAmount(Gross);
-  CheckRate(Rate);
-  Result := RoundDiv(Gross * Rate, 100 + Rate, Mode);
+  try
+    CheckAmount(Gross);
+    CheckRate(Rate);
+    Result := RoundDiv(Gross * Rate, 100 + Rate, Mode);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TAX_TAX_IN_GROSS, [Gross, Rate, RoundingCode(Mode)]);
+      raise;
+    end;
+  end;
 end;
 
 class function TConsumptionTax.NetOfGross(Gross: Int64; Rate: Integer; Mode: TRounding): Int64;
 begin
-  Result := Gross - TaxInGross(Gross, Rate, Mode);
+  try
+    Result := Gross - TaxInGross(Gross, Rate, Mode);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TAX_NET_OF_GROSS, [Gross, Rate, RoundingCode(Mode)]);
+      raise;
+    end;
+  end;
 end;
 
 class function TConsumptionTax.Invoice(const Lines: TTaxLineArray; Inclusive: Boolean; Mode: TRounding): TRateTotalArray;
@@ -181,45 +221,53 @@ var
   I, N: Integer;
   T, Tax: Int64;
 begin
-  for I := 0 to 100 do
-  begin
-    Totals[I] := 0;
-    Used[I] := False;
-  end;
-  for I := 0 to High(Lines) do
-  begin
-    CheckAmount(Lines[I].Amount);
-    CheckRate(Lines[I].Rate);
-    // 1 行 1,000 兆円未満なので 9,000 行まではあふれない
-    Totals[Lines[I].Rate] := Totals[Lines[I].Rate] + Lines[I].Amount;
-    Used[Lines[I].Rate] := True;
-  end;
-  Result := nil;
-  SetLength(Result, 101);
-  N := 0;
-  for I := 100 downto 0 do
-  begin
-    if not Used[I] then
-      Continue;
-    T := Totals[I];
-    Result[N].Rate := I;
-    if Inclusive then
+  try
+    for I := 0 to 100 do
     begin
-      Tax := TaxInGross(T, I, Mode);
-      Result[N].Net := T - Tax;
-      Result[N].Tax := Tax;
-      Result[N].Gross := T;
-    end
-    else
-    begin
-      Tax := TaxOfNet(T, I, Mode);
-      Result[N].Net := T;
-      Result[N].Tax := Tax;
-      Result[N].Gross := T + Tax;
+      Totals[I] := 0;
+      Used[I] := False;
     end;
-    Inc(N);
+    for I := 0 to High(Lines) do
+    begin
+      CheckAmount(Lines[I].Amount);
+      CheckRate(Lines[I].Rate);
+      // 1 行 1,000 兆円未満なので 9,000 行まではあふれない
+      Totals[Lines[I].Rate] := Totals[Lines[I].Rate] + Lines[I].Amount;
+      Used[Lines[I].Rate] := True;
+    end;
+    Result := nil;
+    SetLength(Result, 101);
+    N := 0;
+    for I := 100 downto 0 do
+    begin
+      if not Used[I] then
+        Continue;
+      T := Totals[I];
+      Result[N].Rate := I;
+      if Inclusive then
+      begin
+        Tax := TaxInGross(T, I, Mode);
+        Result[N].Net := T - Tax;
+        Result[N].Tax := Tax;
+        Result[N].Gross := T;
+      end
+      else
+      begin
+        Tax := TaxOfNet(T, I, Mode);
+        Result[N].Net := T;
+        Result[N].Tax := Tax;
+        Result[N].Gross := T + Tax;
+      end;
+      Inc(N);
+    end;
+    SetLength(Result, N);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_TAX_INVOICE, [LkCount(Length(Lines)), Inclusive, RoundingCode(Mode)]);
+      raise;
+    end;
   end;
-  SetLength(Result, N);
 end;
 
 { ---- 漢数字 ---- }
@@ -250,7 +298,7 @@ var
   GI, K, G, D: Integer;
 begin
   if (N < 0) or (N >= KANJI_MAX) then
-    MoneyError('範囲外です（0 以上 1 京未満）: ' + IntStr(N), MONEY_E_KANJI_OUT_OF_RANGE);
+    MoneyError('範囲外です（0 以上 1 京未満）', MONEY_E_KANJI_OUT_OF_RANGE);
   if N = 0 then
   begin
     Result := '零';
@@ -288,19 +336,43 @@ end;
 
 class function TKanjiNumbers.ToKanji(N: Int64): UnicodeString;
 begin
-  Result := BuildKanji(N, False);
+  try
+    Result := BuildKanji(N, False);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KANJI_NUMBERS_TO_KANJI, [N]);
+      raise;
+    end;
+  end;
 end;
 
 class function TKanjiNumbers.ToDaiji(N: Int64): UnicodeString;
 begin
-  Result := BuildKanji(N, True);
+  try
+    Result := BuildKanji(N, True);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KANJI_NUMBERS_TO_DAIJI, [N]);
+      raise;
+    end;
+  end;
 end;
 
 class function TKanjiNumbers.ReceiptAmount(N: Int64): UnicodeString;
 begin
-  if (N <= 0) or (N >= KANJI_MAX) then
-    MoneyError('金額が範囲外です（1 以上 1 京未満）: ' + IntStr(N), MONEY_E_RECEIPT_AMOUNT_OUT_OF_RANGE);
-  Result := '金' + ToDaiji(N) + '円也';
+  try
+    if (N <= 0) or (N >= KANJI_MAX) then
+      MoneyError('金額が範囲外です（1 以上 1 京未満）', MONEY_E_RECEIPT_AMOUNT_OUT_OF_RANGE);
+    Result := '金' + ToDaiji(N) + '円也';
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KANJI_NUMBERS_RECEIPT_AMOUNT, [N]);
+      raise;
+    end;
+  end;
 end;
 
 class function TKanjiNumbers.WithCommas(N: Int64): UnicodeString;
@@ -308,25 +380,33 @@ var
   S: UnicodeString;
   First, I: Integer;
 begin
-  if N = Low(Int64) then
-    MoneyError('範囲外です', COM_E_INT64_MIN);
-  if N < 0 then
-    S := IntStr(-N)
-  else
-    S := IntStr(N);
-  if Length(S) mod 3 = 0 then
-    First := 3
-  else
-    First := Length(S) mod 3;
-  Result := Copy(S, 1, First);
-  I := First + 1;
-  while I <= Length(S) do
-  begin
-    Result := Result + ',' + Copy(S, I, 3);
-    Inc(I, 3);
+  try
+    if N = Low(Int64) then
+      MoneyError('範囲外です', COM_E_INT64_MIN);
+    if N < 0 then
+      S := IntStr(-N)
+    else
+      S := IntStr(N);
+    if Length(S) mod 3 = 0 then
+      First := 3
+    else
+      First := Length(S) mod 3;
+    Result := Copy(S, 1, First);
+    I := First + 1;
+    while I <= Length(S) do
+    begin
+      Result := Result + ',' + Copy(S, I, 3);
+      Inc(I, 3);
+    end;
+    if N < 0 then
+      Result := '-' + Result;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KANJI_NUMBERS_WITH_COMMAS, [N]);
+      raise;
+    end;
   end;
-  if N < 0 then
-    Result := '-' + Result;
 end;
 
 end.

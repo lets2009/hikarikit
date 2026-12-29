@@ -3,6 +3,7 @@ package HikariKit::DatesCalc;
 # 日付モジュール（HikariKit::Dates）に依存する（エラーの型・祝日）。仕様は docs/dates-ext.md。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Dates::ErrorCodes;
 use HikariKit::DatesCalc::ErrorCodes;
@@ -602,5 +603,60 @@ sub school_grade {
     return 0 if $g < 1;
     return $g > 12 ? 13 : $g;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::DatesCalc',
+    add_days => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ADD_DAYS, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ADD_DAYS_T],
+    add_months => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ADD_MONTHS, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ADD_MONTHS_T],
+    add_weeks => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ADD_WEEKS, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ADD_WEEKS_T],
+    add_year_month => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ADD_YEAR_MONTH, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ADD_YEAR_MONTH_T],
+    add_years => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ADD_YEARS, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ADD_YEARS_T],
+    add_ymd => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ADD_YMD, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ADD_YMD_T],
+    code_to_ymd => [HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_CODE_TO_YMD, HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_CODE_TO_YMD_T],
+    day_of_year => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DAY_OF_YEAR, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DAY_OF_YEAR_T],
+    days_in_month => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DAYS_IN_MONTH, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DAYS_IN_MONTH_T],
+    diff_days => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DIFF_DAYS, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DIFF_DAYS_T],
+    diff_months => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DIFF_MONTHS, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DIFF_MONTHS_T],
+    diff_weeks => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DIFF_WEEKS, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DIFF_WEEKS_T],
+    diff_year_month => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DIFF_YEAR_MONTH, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DIFF_YEAR_MONTH_T],
+    diff_years => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DIFF_YEARS, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DIFF_YEARS_T],
+    diff_ymd => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DIFF_YMD, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_DIFF_YMD_T],
+    end_of_month => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_END_OF_MONTH, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_END_OF_MONTH_T],
+    era_of => [HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_ERA_OF, HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_ERA_OF_T],
+    era_year => [HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_ERA_YEAR, HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_ERA_YEAR_T],
+    eto_of_day => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ETO_OF_DAY, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ETO_OF_DAY_T],
+    eto_of_year => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ETO_OF_YEAR, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ETO_OF_YEAR_T],
+    first_of_month => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_FIRST_OF_MONTH, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_FIRST_OF_MONTH_T],
+    fiscal_half => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_FISCAL_HALF, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_FISCAL_HALF_T],
+    fiscal_quarter => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_FISCAL_QUARTER, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_FISCAL_QUARTER_T],
+    fiscal_year => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_FISCAL_YEAR, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_FISCAL_YEAR_T],
+    fiscal_year_end => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_FISCAL_YEAR_END, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_FISCAL_YEAR_END_T],
+    fiscal_year_start => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_FISCAL_YEAR_START, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_FISCAL_YEAR_START_T],
+    format_with_rule => [HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_FORMAT_WITH_RULE, HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_FORMAT_WITH_RULE_T],
+    from_code => [HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_FROM_CODE, HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_FROM_CODE_T],
+    is_leap_year => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_IS_LEAP_YEAR, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_IS_LEAP_YEAR_T],
+    is_weekend => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_IS_WEEKEND, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_IS_WEEKEND_T],
+    iso_week => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ISO_WEEK, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ISO_WEEK_T],
+    iso_week_year => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ISO_WEEK_YEAR, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_ISO_WEEK_YEAR_T],
+    list_days => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_LIST_DAYS, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_LIST_DAYS_T],
+    list_year_months => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_LIST_YEAR_MONTHS, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_LIST_YEAR_MONTHS_T],
+    next_weekday => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_NEXT_WEEKDAY, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_NEXT_WEEKDAY_T],
+    nth_weekday => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_NTH_WEEKDAY, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_NTH_WEEKDAY_T],
+    overlap_days => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_OVERLAP_DAYS, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_OVERLAP_DAYS_T],
+    overlaps => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_OVERLAPS, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_OVERLAPS_T],
+    prev_weekday => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_PREV_WEEKDAY, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_PREV_WEEKDAY_T],
+    quarter_end => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_QUARTER_END, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_QUARTER_END_T],
+    quarter_start => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_QUARTER_START, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_QUARTER_START_T],
+    school_grade => [HikariKit::DatesCalc::ErrorCodes::LOOK_AGES_SCHOOL_GRADE, HikariKit::DatesCalc::ErrorCodes::LOOK_AGES_SCHOOL_GRADE_T],
+    to_code => [HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_TO_CODE, HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_TO_CODE_T],
+    to_seireki => [HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_TO_SEIREKI, HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_TO_SEIREKI_T],
+    week_end => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_WEEK_END, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_WEEK_END_T],
+    week_of_month => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_WEEK_OF_MONTH, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_WEEK_OF_MONTH_T],
+    week_start => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_WEEK_START, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_WEEK_START_T],
+    weekday => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_WEEKDAY, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_WEEKDAY_T],
+    weekday_name => [HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_WEEKDAY_NAME, HikariKit::DatesCalc::ErrorCodes::LOOK_CALC_WEEKDAY_NAME_T],
+    year_from_code => [HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_YEAR_FROM_CODE, HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_YEAR_FROM_CODE_T],
+    ymd_to_code => [HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_YMD_TO_CODE, HikariKit::DatesCalc::ErrorCodes::LOOK_WAREKI_YMD_TO_CODE_T],
+);
 
 1;

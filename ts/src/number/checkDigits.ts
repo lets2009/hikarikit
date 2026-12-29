@@ -10,6 +10,7 @@
  */
 import { HikariKitNumberError } from './error.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 // ---- 個人番号（マイナンバー） ------------------------------------------
 
@@ -18,15 +19,19 @@ import * as ec from './error_codes.js';
  * @param body 先頭 11 桁
  */
 export function myNumberCheckDigit(body: string): number {
-  requireDigits(body, 11, '個人番号の先頭 11 桁');
-  let sum = 0;
-  for (let n = 1; n <= 11; n++) {
-    const p = body.charCodeAt(11 - n) - 48;
-    const q = n <= 6 ? n + 1 : n - 5;
-    sum += p * q;
+  try {
+    requireDigits(body, 11, '個人番号の先頭 11 桁');
+    let sum = 0;
+    for (let n = 1; n <= 11; n++) {
+      const p = body.charCodeAt(11 - n) - 48;
+      const q = n <= 6 ? n + 1 : n - 5;
+      sum += p * q;
+    }
+    const r = sum % 11;
+    return r <= 1 ? 0 : 11 - r;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CHECK_DIGITS_MY_NUMBER_CHECK_DIGIT, [body]);
   }
-  const r = sum % 11;
-  return r <= 1 ? 0 : 11 - r;
 }
 
 /** 個人番号（12 桁）として正しいか */
@@ -41,13 +46,17 @@ export function isValidMyNumber(s: string | null | undefined): boolean {
  * @param body 基礎番号 12 桁
  */
 export function corporateNumberCheckDigit(body: string): number {
-  requireDigits(body, 12, '法人番号の基礎番号 12 桁');
-  let sum = 0;
-  for (let n = 1; n <= 12; n++) {
-    const p = body.charCodeAt(12 - n) - 48;
-    sum += p * (n % 2 === 1 ? 1 : 2);
+  try {
+    requireDigits(body, 12, '法人番号の基礎番号 12 桁');
+    let sum = 0;
+    for (let n = 1; n <= 12; n++) {
+      const p = body.charCodeAt(12 - n) - 48;
+      sum += p * (n % 2 === 1 ? 1 : 2);
+    }
+    return 9 - (sum % 9);
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CHECK_DIGITS_CORPORATE_NUMBER_CHECK_DIGIT, [body]);
   }
-  return 9 - (sum % 9);
 }
 
 /** 法人番号（13 桁）として正しいか */
@@ -67,17 +76,21 @@ export function isValidInvoiceNumber(s: string | null | undefined): boolean {
  * @param body 検査用数字を除いた 7・11・12・13 桁
  */
 export function gtinCheckDigit(body: string): number {
-  requireDigits(body, -1, 'GTIN');
-  const len = body.length;
-  if (len !== 7 && len !== 11 && len !== 12 && len !== 13) {
-    throw new HikariKitNumberError('GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: ' + len, ec.BAD_GTIN_LENGTH);
+  try {
+    requireDigits(body, -1, 'GTIN');
+    const len = body.length;
+    if (len !== 7 && len !== 11 && len !== 12 && len !== 13) {
+      throw new HikariKitNumberError('GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）', ec.BAD_GTIN_LENGTH);
+    }
+    let sum = 0;
+    for (let n = 1; n <= len; n++) {
+      const p = body.charCodeAt(len - n) - 48;
+      sum += p * (n % 2 === 1 ? 3 : 1);
+    }
+    return (10 - (sum % 10)) % 10;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CHECK_DIGITS_GTIN_CHECK_DIGIT, [body]);
   }
-  let sum = 0;
-  for (let n = 1; n <= len; n++) {
-    const p = body.charCodeAt(len - n) - 48;
-    sum += p * (n % 2 === 1 ? 3 : 1);
-  }
-  return (10 - (sum % 10)) % 10;
 }
 
 /** GTIN（8・12・13・14 桁）として正しいか */
@@ -96,20 +109,24 @@ export function isValidGtin(s: string | null | undefined): boolean {
 
 /** Luhn（クレジットカード番号など）の検査用数字。body は 1 桁以上 */
 export function luhnCheckDigit(body: string): number {
-  requireDigits(body, -1, 'Luhn');
-  const len = body.length;
-  let sum = 0;
-  for (let n = 1; n <= len; n++) {
-    let x = body.charCodeAt(len - n) - 48;
-    if (n % 2 === 1) {
-      x *= 2;
-      if (x > 9) {
-        x -= 9;
+  try {
+    requireDigits(body, -1, 'Luhn');
+    const len = body.length;
+    let sum = 0;
+    for (let n = 1; n <= len; n++) {
+      let x = body.charCodeAt(len - n) - 48;
+      if (n % 2 === 1) {
+        x *= 2;
+        if (x > 9) {
+          x -= 9;
+        }
       }
+      sum += x;
     }
-    sum += x;
+    return (10 - (sum % 10)) % 10;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_CHECK_DIGITS_LUHN_CHECK_DIGIT, [body]);
   }
-  return (10 - (sum % 10)) % 10;
 }
 
 /** Luhn で正しいか（2 桁以上） */
@@ -172,6 +189,6 @@ function isDigits(s: string | null | undefined, len: number): s is string {
 
 function requireDigits(s: string, len: number, what: string): void {
   if (!isDigits(s, len)) {
-    throw new HikariKitNumberError(what + 'は半角数字' + (len >= 0 ? len + ' 桁' : '') + 'で指定してください: ' + s, ec.BAD_DIGITS);
+    throw new HikariKitNumberError(what + 'は半角数字' + (len >= 0 ? len + ' 桁' : '') + 'で指定してください', ec.BAD_DIGITS);
   }
 }

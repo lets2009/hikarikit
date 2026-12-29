@@ -170,100 +170,149 @@ namespace MileageTechno.HikariKit.Delta
         /// <summary>前後の表の差分（追加・変更の列・削除）。種別|列|前|後|キーの列…（種別は A 追加・C 変更・D 削除）</summary>
         public static List<string[]> Diff(IList<string[]> before, IList<string[]> after, string spec)
         {
-            List<int> key;
-            List<Ev> events = Compute(before, after, spec, out key);
-            var output = new List<string[]>();
-            foreach (Ev e in events)
+            try
             {
-                string[] src = e.Rb ?? e.Ra;
-                var keycells = new List<string>();
-                foreach (int c in key) keycells.Add(MigrateCore.Cell(src, c));
-                if (e.Kind == 'A' || e.Kind == 'D')
+                List<int> key;
+                List<Ev> events = Compute(before, after, spec, out key);
+                var output = new List<string[]>();
+                foreach (Ev e in events)
                 {
-                    var row = new List<string> { e.Kind.ToString(), "0", "", "" };
-                    row.AddRange(keycells);
-                    output.Add(row.ToArray());
-                }
-                else if (e.Kind == 'C')
-                {
-                    foreach (int c in e.Ch)
+                    string[] src = e.Rb ?? e.Ra;
+                    var keycells = new List<string>();
+                    foreach (int c in key) keycells.Add(MigrateCore.Cell(src, c));
+                    if (e.Kind == 'A' || e.Kind == 'D')
                     {
-                        var row = new List<string> { "C", S(c), MigrateCore.Cell(e.Ra, c), MigrateCore.Cell(e.Rb, c) };
+                        var row = new List<string> { e.Kind.ToString(), "0", "", "" };
                         row.AddRange(keycells);
                         output.Add(row.ToArray());
                     }
+                    else if (e.Kind == 'C')
+                    {
+                        foreach (int c in e.Ch)
+                        {
+                            var row = new List<string> { "C", S(c), MigrateCore.Cell(e.Ra, c), MigrateCore.Cell(e.Rb, c) };
+                            row.AddRange(keycells);
+                            output.Add(row.ToArray());
+                        }
+                    }
                 }
+                return output;
             }
-            return output;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffDiff, new object[] { before, after, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>追加された行</summary>
         public static List<string[]> Added(IList<string[]> before, IList<string[]> after, string spec)
         {
-            List<int> key;
-            var output = new List<string[]>();
-            foreach (Ev e in Compute(before, after, spec, out key)) if (e.Kind == 'A') output.Add((string[])e.Rb.Clone());
-            return output;
+            try
+            {
+                List<int> key;
+                var output = new List<string[]>();
+                foreach (Ev e in Compute(before, after, spec, out key)) if (e.Kind == 'A') output.Add((string[])e.Rb.Clone());
+                return output;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffAdded, new object[] { before, after, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>削除された行</summary>
         public static List<string[]> Deleted(IList<string[]> before, IList<string[]> after, string spec)
         {
-            List<int> key;
-            var output = new List<string[]>();
-            foreach (Ev e in Compute(before, after, spec, out key)) if (e.Kind == 'D') output.Add((string[])e.Ra.Clone());
-            return output;
+            try
+            {
+                List<int> key;
+                var output = new List<string[]>();
+                foreach (Ev e in Compute(before, after, spec, out key)) if (e.Kind == 'D') output.Add((string[])e.Ra.Clone());
+                return output;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffDeleted, new object[] { before, after, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>変更された行（後の姿）</summary>
         public static List<string[]> ChangedRows(IList<string[]> before, IList<string[]> after, string spec)
         {
-            List<int> key;
-            var output = new List<string[]>();
-            foreach (Ev e in Compute(before, after, spec, out key)) if (e.Kind == 'C') output.Add((string[])e.Rb.Clone());
-            return output;
+            try
+            {
+                List<int> key;
+                var output = new List<string[]>();
+                foreach (Ev e in Compute(before, after, spec, out key)) if (e.Kind == 'C') output.Add((string[])e.Rb.Clone());
+                return output;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffChangedRows, new object[] { before, after, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>追加・変更・削除・変更なしの件数（この順）</summary>
         public static List<int> Summary(IList<string[]> before, IList<string[]> after, string spec)
         {
-            List<int> key;
-            int a = 0, c = 0, d = 0, u = 0;
-            foreach (Ev e in Compute(before, after, spec, out key))
+            try
             {
-                if (e.Kind == 'A') a++;
-                else if (e.Kind == 'C') c++;
-                else if (e.Kind == 'D') d++;
-                else u++;
+                List<int> key;
+                int a = 0, c = 0, d = 0, u = 0;
+                foreach (Ev e in Compute(before, after, spec, out key))
+                {
+                    if (e.Kind == 'A') a++;
+                    else if (e.Kind == 'C') c++;
+                    else if (e.Kind == 'D') d++;
+                    else u++;
+                }
+                return new List<int> { a, c, d, u };
             }
-            return new List<int> { a, c, d, u };
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffSummary, new object[] { before, after, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>列ごとの変更の件数（列|件数。列の番号順）</summary>
         public static List<string[]> ChangedColumns(IList<string[]> before, IList<string[]> after, string spec)
         {
-            List<int> key;
-            var cnt = new SortedDictionary<int, int>();
-            foreach (Ev e in Compute(before, after, spec, out key))
+            try
             {
-                foreach (int c in e.Ch)
+                List<int> key;
+                var cnt = new SortedDictionary<int, int>();
+                foreach (Ev e in Compute(before, after, spec, out key))
                 {
-                    int n;
-                    cnt.TryGetValue(c, out n);
-                    cnt[c] = n + 1;
+                    foreach (int c in e.Ch)
+                    {
+                        int n;
+                        cnt.TryGetValue(c, out n);
+                        cnt[c] = n + 1;
+                    }
                 }
+                var output = new List<string[]>();
+                foreach (KeyValuePair<int, int> kv in cnt) output.Add(new[] { S(kv.Key), S(kv.Value) });
+                return output;
             }
-            var output = new List<string[]>();
-            foreach (KeyValuePair<int, int> kv in cnt) output.Add(new[] { S(kv.Key), S(kv.Value) });
-            return output;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffChangedColumns, new object[] { before, after, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>前後で差分が無いか</summary>
         public static bool IsSame(IList<string[]> before, IList<string[]> after, string spec)
         {
-            List<int> key;
-            foreach (Ev e in Compute(before, after, spec, out key)) if (e.Kind != 'U') return false;
-            return true;
+            try
+            {
+                List<int> key;
+                foreach (Ev e in Compute(before, after, spec, out key)) if (e.Kind != 'U') return false;
+                return true;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DeltaErrorCodes.LookDiffIsSame, new object[] { before, after, spec }))
+            {
+                throw;
+            }
         }
     }
 }

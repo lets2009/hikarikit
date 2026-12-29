@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.ratio
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled.N_MAX
 import com.mileagetechno.hikarikit.bizcore.Scaled.divRound
@@ -18,6 +19,14 @@ object Series {
     /** 移動平均。window 件の窓。partial 0 は窓がそろうまで空、1 は足りない分だけで平均する。 */
     @JvmStatic
     fun movingAverage(values: List<String>, window: Int, partial: Int, digits: Int, mode: Int): List<String> {
+        try {
+            return movingAverageImpl(values, window, partial, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_SERIES_MOVING_AVERAGE, arrayOf<Any?>(values, window, partial, digits, mode))
+        }
+    }
+
+    private fun movingAverageImpl(values: List<String>, window: Int, partial: Int, digits: Int, mode: Int): List<String> {
         val l = parseDlist(values)
         if (window < 1 || window > N_MAX) throw HikariKitError.invalidMsg("窓は 1〜100000 です", RatioErrorCodes.BAD_WINDOW)
         val pt = needFlag(partial)
@@ -42,6 +51,14 @@ object Series {
     /** 累計。答えが 64 ビットを超えたら RANGE。 */
     @JvmStatic
     fun cumulative(values: List<String>): List<String> {
+        try {
+            return cumulativeImpl(values)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_SERIES_CUMULATIVE, arrayOf<Any?>(values))
+        }
+    }
+
+    private fun cumulativeImpl(values: List<String>): List<String> {
         val l = parseDlist(values)
         val out = ArrayList<String>()
         var t = BigInteger.ZERO
@@ -55,6 +72,14 @@ object Series {
     /** 累計構成比（累計 ÷ 合計 × 100）。合計が 0 なら null。 */
     @JvmStatic
     fun cumulativeShare(values: List<String>, digits: Int, mode: Int): List<String>? {
+        try {
+            return cumulativeShareImpl(values, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_SERIES_CUMULATIVE_SHARE, arrayOf<Any?>(values, digits, mode))
+        }
+    }
+
+    private fun cumulativeShareImpl(values: List<String>, digits: Int, mode: Int): List<String>? {
         val l = parseDlist(values)
         val d = pDigits(digits)
         val m = pMode(mode)
@@ -73,6 +98,14 @@ object Series {
     /** 指数（基準の位置（1 始まり）の値を 100 とした各値）。基準が 0 なら null。 */
     @JvmStatic
     fun index(values: List<String>, basePos: Int, digits: Int, mode: Int): List<String>? {
+        try {
+            return indexImpl(values, basePos, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RatioErrorCodes.LOOK_SERIES_INDEX, arrayOf<Any?>(values, basePos, digits, mode))
+        }
+    }
+
+    private fun indexImpl(values: List<String>, basePos: Int, digits: Int, mode: Int): List<String>? {
         val l = parseDlist(values)
         if (basePos < 1) throw HikariKitError.invalidMsg("基準の位置は 1 以上です", RatioErrorCodes.BAD_BASE_POSITION)
         val d = pDigits(digits)

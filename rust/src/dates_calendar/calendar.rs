@@ -1,5 +1,6 @@
 //! 会社のカレンダー（関数 id `dates.calendar.*`・`dates.holidays.list_year` ほか）。
 
+use crate::com_error_detail::{Lit, Look};
 use crate::com_error_codes as com;
 use crate::dates_calc::error_codes as cec;
 use crate::dates_calendar::error_codes as ec;
@@ -364,23 +365,47 @@ impl Cal {
 
 /// 定義を検査して決まった形に並べ直す。誤りは [`CalendarError`]（`location` に場所）
 pub fn normalize(calendar: &str) -> R<String> {
+    normalize_body(calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_NORMALIZE, &[&calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn normalize_body(calendar: &str) -> R<String> {
     Ok(parse_calendar(calendar)?.text.clone())
 }
 
 /// 営業日か
 pub fn is_business_day(date: Date, calendar: &str) -> R<bool> {
+    is_business_day_body(date, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_IS_BUSINESS_DAY, &[&Lit("日付"), &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_business_day_body(date: Date, calendar: &str) -> R<bool> {
     let n = ord_of(date);
     parse_calendar(calendar)?.is_bd(n)
 }
 
 /// 休みの理由（土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日）。営業日なら None
 pub fn closed_reason(date: Date, calendar: &str) -> R<Option<String>> {
+    closed_reason_body(date, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_CLOSED_REASON, &[&Lit("日付"), &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn closed_reason_body(date: Date, calendar: &str) -> R<Option<String>> {
     let n = ord_of(date);
     parse_calendar(calendar)?.closed_reason(n)
 }
 
 /// その日より後の最初の営業日
 pub fn next_business_day(date: Date, calendar: &str) -> R<Date> {
+    next_business_day_body(date, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_NEXT_BUSINESS_DAY, &[&Lit("日付"), &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn next_business_day_body(date: Date, calendar: &str) -> R<Date> {
     let n = ord_of(date);
     let c = parse_calendar(calendar)?;
     Ok(date_of(c.step(n, 1)?)?)
@@ -388,6 +413,12 @@ pub fn next_business_day(date: Date, calendar: &str) -> R<Date> {
 
 /// その日より前の最初の営業日
 pub fn prev_business_day(date: Date, calendar: &str) -> R<Date> {
+    prev_business_day_body(date, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_PREV_BUSINESS_DAY, &[&Lit("日付"), &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn prev_business_day_body(date: Date, calendar: &str) -> R<Date> {
     let n = ord_of(date);
     let c = parse_calendar(calendar)?;
     Ok(date_of(c.step(n, -1)?)?)
@@ -395,6 +426,12 @@ pub fn prev_business_day(date: Date, calendar: &str) -> R<Date> {
 
 /// n 営業日後（起点は数えない。n=0 は起点のまま、負なら前）
 pub fn add_business_days(date: Date, n: i64, calendar: &str) -> R<Date> {
+    add_business_days_body(date, n, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_ADD_BUSINESS_DAYS, &[&Lit("日付"), &n, &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn add_business_days_body(date: Date, n: i64, calendar: &str) -> R<Date> {
     let mut d = ord_of(date);
     let c = parse_calendar(calendar)?;
     let s = if n >= 0 { 1 } else { -1 };
@@ -406,6 +443,12 @@ pub fn add_business_days(date: Date, n: i64, calendar: &str) -> R<Date> {
 
 /// 営業日に寄せる（mode は `ADJUST_*`。外は INVALID）
 pub fn adjust(date: Date, mode: i64, calendar: &str) -> R<Date> {
+    adjust_body(date, mode, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_ADJUST, &[&Lit("日付"), &mode, &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn adjust_body(date: Date, mode: i64, calendar: &str) -> R<Date> {
     let n = ord_of(date);
     if !(0..=4).contains(&mode) {
         return Err(bad(com::BAD_ENUM)); // 列挙の番号の誤りは、定義の誤りより先
@@ -434,6 +477,12 @@ pub fn adjust(date: Date, mode: i64, calendar: &str) -> R<Date> {
 
 /// 両端を含む営業日数。from が後なら負
 pub fn count_business_days(from_date: Date, to_date: Date, calendar: &str) -> R<i64> {
+    count_business_days_body(from_date, to_date, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_COUNT_BUSINESS_DAYS, &[&Lit("日付"), &Lit("日付"), &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn count_business_days_body(from_date: Date, to_date: Date, calendar: &str) -> R<i64> {
     let (mut a, mut b) = (ord_of(from_date), ord_of(to_date));
     let c = parse_calendar(calendar)?;
     let mut sign = 1;
@@ -452,6 +501,12 @@ pub fn count_business_days(from_date: Date, to_date: Date, calendar: &str) -> R<
 
 /// 両端を含む営業日の一覧。3,700 個を超えると RANGE
 pub fn list_business_days(from_date: Date, to_date: Date, calendar: &str) -> R<Vec<Date>> {
+    list_business_days_body(from_date, to_date, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_LIST_BUSINESS_DAYS, &[&Lit("日付"), &Lit("日付"), &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn list_business_days_body(from_date: Date, to_date: Date, calendar: &str) -> R<Vec<Date>> {
     let (a, b) = (ord_of(from_date), ord_of(to_date));
     let c = parse_calendar(calendar)?;
     let mut out = Vec::new();
@@ -468,6 +523,12 @@ pub fn list_business_days(from_date: Date, to_date: Date, calendar: &str) -> R<V
 
 /// 休みの日と理由の表 `[[YYYY-MM-DD, 理由], ...]`。3,700 行を超えると RANGE
 pub fn list_closed_days(from_date: Date, to_date: Date, calendar: &str) -> R<Vec<Vec<String>>> {
+    list_closed_days_body(from_date, to_date, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_LIST_CLOSED_DAYS, &[&Lit("日付"), &Lit("日付"), &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn list_closed_days_body(from_date: Date, to_date: Date, calendar: &str) -> R<Vec<Vec<String>>> {
     let (a, b) = (ord_of(from_date), ord_of(to_date));
     let c = parse_calendar(calendar)?;
     let mut out = Vec::new();
@@ -484,6 +545,12 @@ pub fn list_closed_days(from_date: Date, to_date: Date, calendar: &str) -> R<Vec
 
 /// その月の営業日数
 pub fn business_days_in_month(year: i64, month: i64, calendar: &str) -> R<i64> {
+    business_days_in_month_body(year, month, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_BUSINESS_DAYS_IN_MONTH, &[&year, &month, &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn business_days_in_month_body(year: i64, month: i64, calendar: &str) -> R<i64> {
     let c = parse_calendar(calendar)?;
     need_month(month)?;
     need_year(year)?;
@@ -499,12 +566,24 @@ pub fn business_days_in_month(year: i64, month: i64, calendar: &str) -> R<i64> {
 
 /// 月の n 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID
 pub fn nth_business_day(year: i64, month: i64, n: i64, calendar: &str) -> R<Date> {
+    nth_business_day_body(year, month, n, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_NTH_BUSINESS_DAY, &[&year, &month, &n, &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn nth_business_day_body(year: i64, month: i64, n: i64, calendar: &str) -> R<Date> {
     let c = parse_calendar(calendar)?;
     Ok(date_of(c.nth_bd(year, month, n)?)?)
 }
 
 /// 月の最後の営業日
 pub fn last_business_day(year: i64, month: i64, calendar: &str) -> R<Date> {
+    last_business_day_body(year, month, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_LAST_BUSINESS_DAY, &[&year, &month, &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn last_business_day_body(year: i64, month: i64, calendar: &str) -> R<Date> {
     let c = parse_calendar(calendar)?;
     Ok(date_of(c.nth_bd(year, month, -1)?)?)
 }
@@ -526,6 +605,12 @@ fn hol_rows(a: i64, b: i64) -> R<Vec<Vec<String>>> {
 
 /// その年の祝日の表 `[[YYYY-MM-DD, 名前], ...]`（振替休日・国民の休日を含む）
 pub fn holidays_list_year(year: i64) -> R<Vec<Vec<String>>> {
+    holidays_list_year_body(year)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_HOLIDAYS_LIST_YEAR, &[&year]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn holidays_list_year_body(year: i64) -> R<Vec<Vec<String>>> {
     if !(HOL_MIN..=HOL_MAX).contains(&year) {
         return Err(range_error_code("日付が範囲外です", dec::HOLIDAY_YEAR_OUT_OF_RANGE).into());
     }
@@ -534,6 +619,12 @@ pub fn holidays_list_year(year: i64) -> R<Vec<Vec<String>>> {
 
 /// 期間の祝日の表
 pub fn holidays_list_range(from_date: Date, to_date: Date) -> R<Vec<Vec<String>>> {
+    holidays_list_range_body(from_date, to_date)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_HOLIDAYS_LIST_RANGE, &[&Lit("日付"), &Lit("日付")]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn holidays_list_range_body(from_date: Date, to_date: Date) -> R<Vec<Vec<String>>> {
     let (a, b) = (ord_of(from_date), ord_of(to_date));
     for n in [a, b] {
         if !(HOL_MIN..=HOL_MAX).contains(&from_ord(n).0) {
@@ -545,6 +636,12 @@ pub fn holidays_list_range(from_date: Date, to_date: Date) -> R<Vec<Vec<String>>
 
 /// その日より後の最初の祝日 `[YYYY-MM-DD, 名前]`。2099 年を超えるなら RANGE
 pub fn next_holiday(date: Date) -> R<Vec<String>> {
+    next_holiday_body(date)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_HOLIDAYS_NEXT_HOLIDAY, &[&Lit("日付")]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn next_holiday_body(date: Date) -> R<Vec<String>> {
     let n = ord_of(date);
     if !(HOL_MIN..=HOL_MAX).contains(&from_ord(n).0) {
         return Err(range_error_code("日付が範囲外です", dec::HOLIDAY_YEAR_OUT_OF_RANGE).into());
@@ -618,6 +715,12 @@ pub(crate) fn fmt_dt(n: i64, t: i64) -> R<String> {
 
 /// 営業時間だけを数えて minutes 分後の日時（`YYYY-MM-DD HH:MM`）。hours は `09:00-12:00,13:00-18:00` の形
 pub fn add_business_minutes(datetime: &str, minutes: i64, hours: &str, calendar: &str) -> R<String> {
+    add_business_minutes_body(datetime, minutes, hours, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_ADD_BUSINESS_MINUTES, &[&datetime, &minutes, &hours, &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn add_business_minutes_body(datetime: &str, minutes: i64, hours: &str, calendar: &str) -> R<String> {
     let (n, mut t) = parse_dt(datetime)?;
     if minutes < 0 {
         return Err(bad(ec::NEGATIVE_MINUTES));
@@ -648,6 +751,12 @@ pub fn add_business_minutes(datetime: &str, minutes: i64, hours: &str, calendar:
 
 /// 2 つの日時の間の営業時間（分）。from が後なら負
 pub fn business_minutes_between(from_datetime: &str, to_datetime: &str, hours: &str, calendar: &str) -> R<i64> {
+    business_minutes_between_body(from_datetime, to_datetime, hours, calendar)
+        .map_err(|e| e.look(crate::dates_calendar::error_codes::LOOK_CALENDAR_BUSINESS_MINUTES_BETWEEN, &[&from_datetime, &to_datetime, &hours, &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn business_minutes_between_body(from_datetime: &str, to_datetime: &str, hours: &str, calendar: &str) -> R<i64> {
     let mut a = parse_dt(from_datetime)?;
     let mut b = parse_dt(to_datetime)?;
     let periods = parse_hours(hours)?;

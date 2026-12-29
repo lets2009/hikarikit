@@ -9,6 +9,8 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\DatesCalc\Core;
 use MileageTechno\HikariKit\Bizcore\Str;
 use MileageTechno\HikariKit\Time\ErrorCodes as TimeErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Time\ErrorCodes as LookCodes;
 
 /** 日時（`YYYY-MM-DD HH:MM`）の足し引き。0001-01-01 00:00〜9999-12-31 23:59。関数 id time.datetime.*（Python の DateTime）。 */
 final class DateTimeOps
@@ -39,24 +41,32 @@ final class DateTimeOps
     /** 日時に分（負も可）を足す。0001-01-01 00:00〜9999-12-31 23:59 の外、または分の絶対値が 10^10 を超えたら !RANGE。 */
     public static function addMinutes(string $datetimeText, int $minutes): string
     {
-        $t = self::parseDt($datetimeText);
-        if (abs($minutes) > self::ADD_LIMIT) {
-            throw Err::range('分が大きすぎます', TimeErrorCodes::ADD_MINUTES_TOO_LARGE);
+        try {
+            $t = self::parseDt($datetimeText);
+            if (abs($minutes) > self::ADD_LIMIT) {
+                throw Err::range('分が大きすぎます', TimeErrorCodes::ADD_MINUTES_TOO_LARGE);
+            }
+            $t += $minutes;
+            $n = Arith::fdiv($t, 1440);
+            $hm = Arith::fmod($t, 1440);
+            if ($n < Core::MIN_ORD || $n > Core::MAX_ORD) {
+                throw Err::range('日時が範囲の外です', TimeErrorCodes::DATETIME_OUT_OF_RANGE);
+            }
+            return sprintf('%s %02d:%02d', Core::fmtDate($n), intdiv($hm, 60), $hm % 60);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_DATETIME_ADD_MINUTES, [$datetimeText, $minutes]);
         }
-        $t += $minutes;
-        $n = Arith::fdiv($t, 1440);
-        $hm = Arith::fmod($t, 1440);
-        if ($n < Core::MIN_ORD || $n > Core::MAX_ORD) {
-            throw Err::range('日時が範囲の外です', TimeErrorCodes::DATETIME_OUT_OF_RANGE);
-        }
-        return sprintf('%s %02d:%02d', Core::fmtDate($n), intdiv($hm, 60), $hm % 60);
     }
 
     /** 2 つの日時の間の分（終了 − 開始。終了が前なら負）。 */
     public static function diffMinutes(string $fromDatetime, string $toDatetime): int
     {
-        $a = self::parseDt($fromDatetime);
-        $b = self::parseDt($toDatetime);
-        return $b - $a;
+        try {
+            $a = self::parseDt($fromDatetime);
+            $b = self::parseDt($toDatetime);
+            return $b - $a;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_DATETIME_DIFF_MINUTES, [$fromDatetime, $toDatetime]);
+        }
     }
 }

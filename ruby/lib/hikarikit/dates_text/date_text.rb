@@ -32,6 +32,9 @@ module HikariKit
         # 西暦・和暦・漢数字・曜日つきの日付を読んで Date にする。
         def parse_date(text)
           C.date_of(parse_date_ord(text))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TEXT_PARSE_DATE, [text])
+          raise
         end
 
         # Excel の表示形式の日付の記号（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd "…"）で書く。
@@ -39,11 +42,17 @@ module HikariKit
           raise C.invalid('書式は文字列で指定してください') unless pattern.is_a?(String)
 
           format_date_ord(C.ord_of(date), pattern)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TEXT_FORMAT_DATE, [date, pattern])
+          raise
         end
 
         # 期間を文字にする。from が後なら INVALID。
         def format_range(from_date, to_date, style = 0)
           format_range_ord(C.ord_of(from_date, 'from'), C.ord_of(to_date, 'to'), style)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TEXT_FORMAT_RANGE, [from_date, to_date, style])
+          raise
         end
 
         # 年月を読んで YYYY-MM にする。
@@ -73,6 +82,9 @@ module HikariKit
           raise C.range_error(error_code: HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if first > C::WAREKI_MAX_ORD
 
           C.fmt_ym(gy, m)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TEXT_PARSE_YEAR_MONTH, [text])
+          raise
         end
 
         # YYYY-MM を文字にする（元号をまたぐ月は月末の日の元号）。
@@ -87,6 +99,9 @@ module HikariKit
           return "#{e[1]}#{ey}.#{m}" if style == 2
 
           format('%s%02d.%02d', e[1], ey, m)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TEXT_FORMAT_YEAR_MONTH, [ym, style])
+          raise
         end
 
         private

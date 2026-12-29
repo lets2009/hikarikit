@@ -5,6 +5,8 @@ from ..bizcore.scaled import need_list, need_rows
 from .. import com_error_codes as com
 from . import error_codes as ec
 from hikarikit.tree._load import load
+from . import error_codes as ek
+from ..com_error_detail import look
 
 SEPS = ("", "-", ".", "/", "_", ":")
 HC_KNOWN = ("widths", "sep", "pad", "chars")
@@ -128,6 +130,7 @@ class HierCode(object):
     """階層コード（hiercode.code.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_CODE_VALIDATE)
     def validate(code, spec):
         from hikarikit.bizcore import HikariKitError
         c = _cfg(spec)
@@ -138,16 +141,19 @@ class HierCode(object):
             return False
 
     @staticmethod
+    @look(ek.LOOK_CODE_LEVEL)
     def level(code, spec):
         c = _cfg(spec)
         return len(_parse_code(code, c))
 
     @staticmethod
+    @look(ek.LOOK_CODE_SEGMENTS)
     def segments(code, spec):
         c = _cfg(spec)
         return _parse_code(code, c)
 
     @staticmethod
+    @look(ek.LOOK_CODE_JOIN)
     def join(segments, spec):
         c = _cfg(spec)
         segs = need_list(segments)
@@ -159,6 +165,7 @@ class HierCode(object):
         return _fmt_code(segs, c)
 
     @staticmethod
+    @look(ek.LOOK_CODE_PARENT)
     def parent(code, spec):
         c = _cfg(spec)
         segs = _parse_code(code, c)
@@ -167,18 +174,21 @@ class HierCode(object):
         return _fmt_code(segs[:-1], c)
 
     @staticmethod
+    @look(ek.LOOK_CODE_ANCESTORS)
     def ancestors(code, spec):
         c = _cfg(spec)
         segs = _parse_code(code, c)
         return [_fmt_code(segs[:k], c) for k in range(len(segs) - 1, 0, -1)]
 
     @staticmethod
+    @look(ek.LOOK_CODE_IS_ANCESTOR)
     def is_ancestor(a, b, spec):
         c = _cfg(spec)
         sa, sb = _parse_code(a, c), _parse_code(b, c)
         return len(sa) < len(sb) and sb[:len(sa)] == sa
 
     @staticmethod
+    @look(ek.LOOK_CODE_SORT)
     def sort(codes, spec):
         c = _cfg(spec)
         cs = need_list(codes)
@@ -187,6 +197,7 @@ class HierCode(object):
         return [t[2] for t in keyed]
 
     @staticmethod
+    @look(ek.LOOK_CODE_TO_TABLE)
     def to_table(codes, spec):
         c = _cfg(spec)
         cs = need_list(codes)
@@ -197,6 +208,7 @@ class HierCode(object):
         return out
 
     @staticmethod
+    @look(ek.LOOK_CODE_FROM_TABLE)
     def from_table(table, spec):
         c = _cfg(spec)
         t = load(need_rows(table))
@@ -217,6 +229,7 @@ class HierCode(object):
         return out
 
     @staticmethod
+    @look(ek.LOOK_CODE_NEXT_SIBLING)
     def next_sibling(codes, parent, spec, fill):
         c = _cfg(spec)
         if fill < 0 or fill > 1:

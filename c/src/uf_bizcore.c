@@ -5,6 +5,7 @@
 #include "uf_bizcore.h"
 #include "uf_error.h"
 
+#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1001,7 +1002,19 @@ uf_big *uf_parse_decimal_parts(uf_ctx *c, const char *s, const char *where, int 
     return v;
 }
 
+static long long parse_dec(uf_ctx *c, const char *s, int scale, int allow_neg, const char *where, int max_int_digits, int sat);
+
 long long uf_parse_decimal(uf_ctx *c, const char *s, int scale, int allow_neg, const char *where, int max_int_digits)
+{
+    return parse_dec(c, s, scale, allow_neg, where, max_int_digits, 0);
+}
+
+long long uf_parse_decimal_sat(uf_ctx *c, const char *s, int scale, const char *where)
+{
+    return parse_dec(c, s, scale, 0, where, 0, 1);
+}
+
+static long long parse_dec(uf_ctx *c, const char *s, int scale, int allow_neg, const char *where, int max_int_digits, int sat)
 {
     int neg;
     const char *ip, *fp;
@@ -1020,7 +1033,10 @@ long long uf_parse_decimal(uf_ctx *c, const char *s, int scale, int allow_neg, c
     for (i = ipn + fpn; i < ipn + (size_t)scale; i++) digits[i] = '0';
     v = uf_big_from_digits(c, digits, ipn + (size_t)scale);
     if (neg) v = uf_big_neg(c, v);
-    if (!uf_big_fits_ll(v)) uf_throw_code(c, UF_BIZCORE_E_TOO_MANY_INT_DIGITS, UF_ERR_INVALID, where, "桁が多すぎます");
+    if (!uf_big_fits_ll(v)) {
+        if (sat) return LLONG_MAX;
+        uf_throw_code(c, UF_BIZCORE_E_TOO_MANY_INT_DIGITS, UF_ERR_INVALID, where, "桁が多すぎます");
+    }
     return uf_big_to_ll(c, v);
 }
 

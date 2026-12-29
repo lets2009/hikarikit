@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.text;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -34,11 +35,27 @@ public final class Zengin {
 
     /** 全銀フォーマット用の半角カナにする */
     public static String toZengin(String s, boolean ext) {
+        try {
+            return implToZengin(s, ext);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextErrorCodes.LOOK_ZENGIN_TO_ZENGIN, new Object[] {s, ext});
+        }
+    }
+
+    private static String implToZengin(String s, boolean ext) {
         return convert(s, ext, 0);
     }
 
     /** 全銀フォーマット用の半角カナにし、JIS X 0201（Shift_JIS の 1 バイト文字）のバイト列で返す */
     public static byte[] toZenginBytes(String s, boolean ext) {
+        try {
+            return implToZenginBytes(s, ext);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextErrorCodes.LOOK_ZENGIN_TO_ZENGIN_BYTES, new Object[] {s, ext});
+        }
+    }
+
+    private static byte[] implToZenginBytes(String s, boolean ext) {
         String z = toZengin(s, ext);
         byte[] b = new byte[z.length()];
         for (int i = 0; i < z.length(); i++) {
@@ -245,6 +262,14 @@ public final class Zengin {
      * 漢字の名称（商事 など）が残っていても {@link HikariKitTextException}（名称部分はカナで渡す）。
      */
     public static String accountName(String s, boolean ext) {
+        try {
+            return implAccountName(s, ext);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, TextErrorCodes.LOOK_ZENGIN_ACCOUNT_NAME, new Object[] {s, ext});
+        }
+    }
+
+    private static String implAccountName(String s, boolean ext) {
         int[] cps = s.codePoints().toArray();
         int start = 0;
         int end = cps.length;

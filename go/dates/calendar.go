@@ -66,6 +66,15 @@ func (c *BusinessCalendar) Flags() int { return c.flags }
 
 // IsBusinessDay は営業日なら true。祝日を見る設定で範囲外の年は RANGE。
 func (c *BusinessCalendar) IsBusinessDay(date time.Time) (bool, error) {
+	r0, err := c.isBusinessDayRaw(date)
+	if err != nil {
+		err = comcodes.Look(err, lookBusinessCalendarIsBusinessDay, date)
+	}
+	return r0, err
+}
+
+// isBusinessDayRaw は IsBusinessDay の本体（エラーの文に「見る引数」を付ける前）。
+func (c *BusinessCalendar) isBusinessDayRaw(date time.Time) (bool, error) {
 	date = day(date)
 	w := date.Weekday()
 	m, d := int(date.Month()), date.Day()
@@ -112,6 +121,15 @@ func (c *BusinessCalendar) step(d time.Time, step int) (time.Time, error) {
 
 // AddBusinessDays は n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）。
 func (c *BusinessCalendar) AddBusinessDays(date time.Time, n int) (time.Time, error) {
+	r0, err := c.addBusinessDaysRaw(date, n)
+	if err != nil {
+		err = comcodes.Look(err, lookBusinessCalendarAddBusinessDays, date, n)
+	}
+	return r0, err
+}
+
+// addBusinessDaysRaw は AddBusinessDays の本体（エラーの文に「見る引数」を付ける前）。
+func (c *BusinessCalendar) addBusinessDaysRaw(date time.Time, n int) (time.Time, error) {
 	s, cnt := 1, n
 	if n < 0 {
 		s, cnt = -1, -n
@@ -128,6 +146,15 @@ func (c *BusinessCalendar) AddBusinessDays(date time.Time, n int) (time.Time, er
 
 // Adjust は休みの日を営業日に寄せる。営業日ならそのまま。
 func (c *BusinessCalendar) Adjust(date time.Time, mode Adjust) (time.Time, error) {
+	r0, err := c.adjustRaw(date, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookBusinessCalendarAdjust, date, mode)
+	}
+	return r0, err
+}
+
+// adjustRaw は Adjust の本体（エラーの文に「見る引数」を付ける前）。
+func (c *BusinessCalendar) adjustRaw(date time.Time, mode Adjust) (time.Time, error) {
 	date = day(date)
 	if mode == AdjustNone {
 		return date, nil
@@ -168,6 +195,15 @@ func (c *BusinessCalendar) Adjust(date time.Time, mode Adjust) (time.Time, error
 
 // CountBusinessDays は from〜to（両端を含む）の営業日数。from が後なら負（Excel の NETWORKDAYS と同じ）。
 func (c *BusinessCalendar) CountBusinessDays(from, to time.Time) (int, error) {
+	r0, err := c.countBusinessDaysRaw(from, to)
+	if err != nil {
+		err = comcodes.Look(err, lookBusinessCalendarCountBusinessDays, from, to)
+	}
+	return r0, err
+}
+
+// countBusinessDaysRaw は CountBusinessDays の本体（エラーの文に「見る引数」を付ける前）。
+func (c *BusinessCalendar) countBusinessDaysRaw(from, to time.Time) (int, error) {
 	from, to = day(from), day(to)
 	sign := 1
 	if from.After(to) {
@@ -192,13 +228,22 @@ func (c *BusinessCalendar) CountBusinessDays(from, to time.Time) (int, error) {
 // PaymentDate は締め日・支払日の計算（例: 20日締め翌月10日払い）。
 //
 //	date        取引日（納品日・請求日など）
-//	closingDay  締め日。0 なら月末。月の日数より大きければ月末
+//	closingDay  締め日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
 //	monthsAfter 締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）
-//	payDay      支払日。0 なら月末。月の日数より大きければ月末
+//	payDay      支払日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
 //	mode        支払日が休みのときの寄せ方
 func (c *BusinessCalendar) PaymentDate(date time.Time, closingDay, monthsAfter, payDay int, mode Adjust) (time.Time, error) {
+	r0, err := c.paymentDateRaw(date, closingDay, monthsAfter, payDay, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookBusinessCalendarPaymentDate, date, closingDay, monthsAfter, payDay, mode)
+	}
+	return r0, err
+}
+
+// paymentDateRaw は PaymentDate の本体（エラーの文に「見る引数」を付ける前）。
+func (c *BusinessCalendar) paymentDateRaw(date time.Time, closingDay, monthsAfter, payDay int, mode Adjust) (time.Time, error) {
 	date = day(date)
-	if closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120 {
+	if closingDay < 0 || (closingDay > 31 && closingDay != 99) || payDay < 0 || (payDay > 31 && payDay != 99) || monthsAfter < 0 || monthsAfter > 120 {
 		return time.Time{}, newErr(KindInvalid, "締め日・支払日の指定が不正です", CodeBadPaymentTerms)
 	}
 	y, m := date.Year(), int(date.Month())
@@ -225,6 +270,15 @@ func (c *BusinessCalendar) PaymentDate(date time.Time, closingDay, monthsAfter, 
 // NthBusinessDayOfMonth はその月の n 番目の営業日（n=1 で月初の営業日、n=-1 で月末の営業日）。
 // n=0 や、その月の営業日の数を超える n は INVALID。
 func (c *BusinessCalendar) NthBusinessDayOfMonth(year, month, n int) (time.Time, error) {
+	r0, err := c.nthBusinessDayOfMonthRaw(year, month, n)
+	if err != nil {
+		err = comcodes.Look(err, lookBusinessCalendarNthBusinessDayOfMonth, year, month, n)
+	}
+	return r0, err
+}
+
+// nthBusinessDayOfMonthRaw は NthBusinessDayOfMonth の本体（エラーの文に「見る引数」を付ける前）。
+func (c *BusinessCalendar) nthBusinessDayOfMonthRaw(year, month, n int) (time.Time, error) {
 	if n == 0 || month < 1 || month > 12 {
 		return time.Time{}, newErr(KindInvalid, "n または月が不正です", CodeBadNthOrMonth)
 	}

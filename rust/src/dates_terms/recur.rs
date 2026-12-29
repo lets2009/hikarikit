@@ -1,5 +1,6 @@
 //! 繰り返しの予定（`dates.terms.recur_next`）。
 
+use crate::com_error_detail::{Lit, Look};
 use crate::dates_calendar::error_codes as ec_dates_calendar;
 use crate::bizcore::error_codes as bec;
 use crate::dates::error_codes as dec;
@@ -313,6 +314,12 @@ fn candidates(r: &Rule, anchor: i64, lo: i64, b: &mut Budget, f: &mut dyn FnMut(
 /// 規則 rule（type=monthly_nth;nth=2;weekday=tue など）の予定を、起点 anchor から数えて from より後（include=1 ならその日も）の
 /// n 件（1〜3700）返す。休みの日の寄せ方は規則の adjust。9999-12-31 までに n 件なければ !RANGE
 pub fn recur_next(rule_text: &str, anchor: Date, from: Date, n: i64, calendar: &str) -> Res<Vec<Date>> {
+    recur_next_body(rule_text, anchor, from, n, calendar)
+        .map_err(|e| e.look(crate::dates_terms::error_codes::LOOK_TERMS_RECUR_NEXT, &[&rule_text, &Lit("日付"), &Lit("日付"), &n, &calendar]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn recur_next_body(rule_text: &str, anchor: Date, from: Date, n: i64, calendar: &str) -> Res<Vec<Date>> {
     let rl = parse_rule(rule_text)?;
     if n < 1 {
         return Err(invalid("個数は 1 以上です").with_code(ec::BAD_COUNT));

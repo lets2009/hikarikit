@@ -1,0 +1,54 @@
+# ありえない値の正解表（report）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+report.break.break_levels		1						!INVALID
+report.break.break_levels	A|x||1|10							!INVALID@keys
+report.break.break_levels	A|x||1|10	11						!INVALID
+report.break.break_levels	a|y|m|8;a|y|m|27|25.7;b|y|m|48|63.8	1,2,3						!INVALID
+report.break.insert_totals		keys=1;sum=2						!INVALID
+report.break.insert_totals	a|1							!INVALID@spec
+report.break.insert_totals	a|1	 keys=1;sum=2						!INVALID@ keys
+report.break.insert_totals	a|1	keys=１;sum=２						!INVALID@keys
+report.break.insert_totals	a|9999999999999999999999999999999999999999	keys=1;sum=2						!RANGE
+report.break.insert_totals	|	keys=1;sum=2						!INVALID
+report.break.insert_totals	甲|a||1;甲|b||2|20;乙|a||3|30	keys=1,2;sum=4,5;labelcol=3						!INVALID
+report.break.insert_totals	甲|a||1|10;甲|b||2|20;乙|a||3|30	keys=1,2;sum=4,5;labelcol=						!INVALID@labelcol
+report.break.running_total		sum=5						!INVALID
+report.break.running_total	A|x||1|	sum=5						!INVALID
+report.break.running_total	A|x||1|10							!INVALID@sum
+report.break.running_total	A|x||1|10							!INVALID@spec
+report.break.running_total	A|x||1|10	 sum=5						!INVALID@ sum
+report.break.running_total	A|x||1|10	sum=５						!INVALID@sum
+report.break.running_total	A|x||1|9999999999999999999999999999999999999999	sum=5						!RANGE
+report.break.running_total	a|y|m|8;a|y|m|27|25.7;b|y|m|48|63.8	keys=1,2;sum=4						!INVALID
+report.format.amount		0	0	true	true			!INVALID
+report.format.amount	0	-1	0	true	true			!INVALID
+report.format.amount	0	0	5	true	true			!INVALID
+report.format.amount	9999999999999999999999999999999999999999	0	0	true	true			!RANGE
+report.format.blank_repeats		cols=1,2						!INVALID
+report.format.blank_repeats	a|b							!INVALID@spec
+report.format.blank_repeats	a|b	 cols=1,2						!INVALID@ cols
+report.format.blank_repeats	a|b	cols=1,						!INVALID@cols
+report.format.blank_repeats	甲商事|りんご;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=2,1						!INVALID
+report.format.display_width								!INVALID
+report.format.fit		3	1	1				!INVALID
+report.format.fit	a	-1	1	1				!INVALID
+report.format.fit	a	3	1	2				!INVALID
+report.format.fit	a	3	3	1				!INVALID
+report.page.breaks	;	2	keep=0					!INVALID
+report.page.breaks	D	0	keep=0					!INVALID
+report.page.breaks	D	1000000	keep=0					!RANGE
+report.page.breaks	D	2						!INVALID@spec
+report.page.breaks	D	2	 keep=0					!INVALID@ keep
+report.page.breaks	D	2	keep=					!INVALID@keep
+report.page.carry		1						!INVALID
+report.page.carry	5							!INVALID
+report.page.carry	5	-1						!INVALID
+report.page.carry	9999999999999999999999999999999999999999	1						!RANGE
+report.page.carry	;	1						!INVALID
+report.page.numbers	;	2	keep=0					!INVALID
+report.page.numbers	D	0	keep=0					!INVALID
+report.page.numbers	D	1000000	keep=0					!RANGE
+report.page.numbers	D	2						!INVALID@spec
+report.page.numbers	D	2	 keep=0					!INVALID@ keep
+report.page.numbers	D	2	keep=					!INVALID@keep

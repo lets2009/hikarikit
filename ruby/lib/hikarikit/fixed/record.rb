@@ -194,22 +194,34 @@ module HikariKit
       # レコードの長さ（バイト）
       def record_length(spec)
         reclen(parse_spec(spec))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RECORD_RECORD_LENGTH, [spec])
+        raise
       end
 
       # 1 行（文字列）を項目に切る → [[名前, 値], …]（名前が _ で始まる項目は含めない）
       def split(line, spec)
         fields = parse_spec(spec)
         split_bytes(line_bytes(line), fields)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RECORD_SPLIT, [line, spec])
+        raise
       end
 
       # 1 レコード（CP932 のバイト列）を項目に切る
       def split_hex(data, spec)
         split_bytes(data.bytes, parse_spec(spec))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RECORD_SPLIT_HEX, [data, spec])
+        raise
       end
 
       # 項目の表（[[名前, 値], …]）からレコードのバイト列を作る。足りない項目・知らない名前・重複は !INVALID@名前
       def join_hex(spec, table)
         join_bytes(spec, table).pack('C*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RECORD_JOIN_HEX, [spec, table])
+        raise
       end
 
       # 項目の表からレコードの文字列を作る（CP932 で読み戻した文字列）
@@ -223,6 +235,9 @@ module HikariKit
           i += n
         end
         out.pack('U*')
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_RECORD_JOIN, [spec, table])
+        raise
       end
     end
   end

@@ -1,5 +1,6 @@
 //! aggregate.histogram: 度数分布。
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::aggregate::error_codes as ec;
 use crate::bizcore::scaled::{ck128, fmt_dec, parse_dec, parse_dlist, realign, rescale, s_dec, N_MAX};
@@ -22,6 +23,11 @@ fn class_index(x: i64, w: i64, st: i64, right: i64) -> i128 {
 
 /// aggregate.histogram.bins: 階級ごとの [下限, 上限, 件数]（間の階級は 0 で補う）
 pub fn bins(values: &[String], spec: &str) -> Res<Vec<Vec<String>>> {
+    bins_body(values, spec).map_err(|e| e.look(crate::aggregate::error_codes::LOOK_HISTOGRAM_BINS, &[&values, &spec]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn bins_body(values: &[String], spec: &str) -> Res<Vec<Vec<String>>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     let sp = parse_spec(spec, &HIST_KNOWN, &["width"])?;
     let (wm, ws) = s_dec(&sp, "width")?;
@@ -60,6 +66,12 @@ pub fn bins(values: &[String], spec: &str) -> Res<Vec<Vec<String>>> {
 
 /// aggregate.histogram.class_of: 値の入る階級の [下限, 上限]
 pub fn class_of(value: &str, width: &str, start: &str, right: i64) -> Res<Vec<String>> {
+    class_of_body(value, width, start, right)
+        .map_err(|e| e.look(crate::aggregate::error_codes::LOOK_HISTOGRAM_CLASS_OF, &[&value, &width, &start, &right]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn class_of_body(value: &str, width: &str, start: &str, right: i64) -> Res<Vec<String>> {
     let (vm, vs) = parse_dec(value)?;
     let (wm, ws) = parse_dec(width)?;
     let (sm, ss) = parse_dec(start)?;

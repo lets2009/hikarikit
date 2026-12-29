@@ -8,6 +8,8 @@
 #include <string.h>
 #include "uf_com_errors.h"
 #include "uf_csv_errors.h"
+#include "uf_look.h"
+#include "uf_csv_look.h"
 
 #define MAX_COL 16384
 #define MAX_ROW 1048576
@@ -139,7 +141,7 @@ static void sheet_parse(uf_ctx *c, const char *text, int delim, int bom, uf_tb *
 
 /* ---- 1 件の読み書き ---- */
 
-int uf_csv_line_quote_field(uf_err *err, const char *s, int delim, int mode, char **out)
+static int uf_csv_line_quote_field_body(uf_err *err, const char *s, int delim, int mode, char **out)
 {
     UF_BEGIN(c, err);
     uf_sb b;
@@ -150,6 +152,13 @@ int uf_csv_line_quote_field(uf_err *err, const char *s, int delim, int mode, cha
     quote_into(&c, &b, s, d, mode);
     *out = uf_xstrdup(&c, uf_sb_str(&c, &b));
     return UF_END(c, err);
+}
+
+int uf_csv_line_quote_field(uf_err *err, const char *s, int delim, int mode, char **out)
+{
+    int rc = uf_csv_line_quote_field_body(err, s, delim, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_LINE_QUOTE_FIELD, "sii", s, (int)delim, (int)mode);
+    return rc;
 }
 
 int uf_csv_line_neutralize_formula(uf_err *err, const char *s, int allow_numbers, char **out)
@@ -163,7 +172,7 @@ int uf_csv_line_neutralize_formula(uf_err *err, const char *s, int allow_numbers
     return UF_END(c, err);
 }
 
-int uf_csv_line_parse_record(uf_err *err, const char *text, int delim, uf_rows *out)
+static int uf_csv_line_parse_record_body(uf_err *err, const char *text, int delim, uf_rows *out)
 {
     UF_BEGIN(c, err);
     uf_tb tb;
@@ -178,6 +187,13 @@ int uf_csv_line_parse_record(uf_err *err, const char *text, int delim, uf_rows *
     return UF_END(c, err);
 }
 
+int uf_csv_line_parse_record(uf_err *err, const char *text, int delim, uf_rows *out)
+{
+    int rc = uf_csv_line_parse_record_body(err, text, delim, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_LINE_PARSE_RECORD, "si", text, (int)delim);
+    return rc;
+}
+
 static void join_row(uf_ctx *c, uf_sb *b, const uf_row *r, char d, int mode)
 {
     size_t j;
@@ -187,7 +203,7 @@ static void join_row(uf_ctx *c, uf_sb *b, const uf_row *r, char d, int mode)
     }
 }
 
-int uf_csv_line_format_record(uf_err *err, const uf_rows *table, int delim, int mode, char **out)
+static int uf_csv_line_format_record_body(uf_err *err, const uf_rows *table, int delim, int mode, char **out)
 {
     UF_BEGIN(c, err);
     uf_sb b;
@@ -201,9 +217,16 @@ int uf_csv_line_format_record(uf_err *err, const uf_rows *table, int delim, int 
     return UF_END(c, err);
 }
 
+int uf_csv_line_format_record(uf_err *err, const uf_rows *table, int delim, int mode, char **out)
+{
+    int rc = uf_csv_line_format_record_body(err, table, delim, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_LINE_FORMAT_RECORD, "nii", (table ? table->n : (size_t)0), (int)delim, (int)mode);
+    return rc;
+}
+
 /* ---- CSV 全体 ---- */
 
-int uf_csv_sheet_parse(uf_err *err, const char *text, int delim, int bom, uf_rows *out)
+static int uf_csv_sheet_parse_body(uf_err *err, const char *text, int delim, int bom, uf_rows *out)
 {
     UF_BEGIN(c, err);
     uf_tb tb;
@@ -214,7 +237,14 @@ int uf_csv_sheet_parse(uf_err *err, const char *text, int delim, int bom, uf_row
     return UF_END(c, err);
 }
 
-int uf_csv_sheet_format(uf_err *err, const uf_rows *table, int delim, int newline, int mode, int flags, char **out)
+int uf_csv_sheet_parse(uf_err *err, const char *text, int delim, int bom, uf_rows *out)
+{
+    int rc = uf_csv_sheet_parse_body(err, text, delim, bom, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_SHEET_PARSE, "siB", text, (int)delim, (int)bom);
+    return rc;
+}
+
+static int uf_csv_sheet_format_body(uf_err *err, const uf_rows *table, int delim, int newline, int mode, int flags, char **out)
 {
     UF_BEGIN(c, err);
     uf_sb b;
@@ -235,6 +265,13 @@ int uf_csv_sheet_format(uf_err *err, const uf_rows *table, int delim, int newlin
     if ((flags & 2) && table->n) uf_sb_put(&c, &b, nl);
     *out = uf_xstrdup(&c, uf_sb_str(&c, &b));
     return UF_END(c, err);
+}
+
+int uf_csv_sheet_format(uf_err *err, const uf_rows *table, int delim, int newline, int mode, int flags, char **out)
+{
+    int rc = uf_csv_sheet_format_body(err, table, delim, newline, mode, flags, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_SHEET_FORMAT, "niiii", (table ? table->n : (size_t)0), (int)delim, (int)newline, (int)mode, (int)flags);
+    return rc;
 }
 
 int uf_csv_sheet_detect_delimiter(uf_err *err, const char *text, int *out)
@@ -266,7 +303,7 @@ int uf_csv_sheet_detect_delimiter(uf_err *err, const char *text, int *out)
     return UF_END(c, err);
 }
 
-int uf_csv_sheet_record_count(uf_err *err, const char *text, int delim, long long *out)
+static int uf_csv_sheet_record_count_body(uf_err *err, const char *text, int delim, long long *out)
 {
     UF_BEGIN(c, err);
     uf_tb tb;
@@ -276,7 +313,14 @@ int uf_csv_sheet_record_count(uf_err *err, const char *text, int delim, long lon
     return UF_END(c, err);
 }
 
-int uf_csv_sheet_column_counts(uf_err *err, const char *text, int delim, long long **out, size_t *n)
+int uf_csv_sheet_record_count(uf_err *err, const char *text, int delim, long long *out)
+{
+    int rc = uf_csv_sheet_record_count_body(err, text, delim, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_SHEET_RECORD_COUNT, "si", text, (int)delim);
+    return rc;
+}
+
+static int uf_csv_sheet_column_counts_body(uf_err *err, const char *text, int delim, long long **out, size_t *n)
 {
     UF_BEGIN(c, err);
     uf_tb tb;
@@ -292,7 +336,14 @@ int uf_csv_sheet_column_counts(uf_err *err, const char *text, int delim, long lo
     return UF_END(c, err);
 }
 
-int uf_csv_sheet_check_columns(uf_err *err, const char *text, int delim, long long expected, long long *out)
+int uf_csv_sheet_column_counts(uf_err *err, const char *text, int delim, long long **out, size_t *n)
+{
+    int rc = uf_csv_sheet_column_counts_body(err, text, delim, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_SHEET_COLUMN_COUNTS, "si", text, (int)delim);
+    return rc;
+}
+
+static int uf_csv_sheet_check_columns_body(uf_err *err, const char *text, int delim, long long expected, long long *out)
 {
     UF_BEGIN(c, err);
     uf_tb tb;
@@ -312,7 +363,14 @@ int uf_csv_sheet_check_columns(uf_err *err, const char *text, int delim, long lo
     return UF_END(c, err);
 }
 
-int uf_csv_sheet_get_cell(uf_err *err, const char *text, int delim, long long row, long long col, char **out)
+int uf_csv_sheet_check_columns(uf_err *err, const char *text, int delim, long long expected, long long *out)
+{
+    int rc = uf_csv_sheet_check_columns_body(err, text, delim, expected, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_SHEET_CHECK_COLUMNS, "sil", text, (int)delim, (long long)expected);
+    return rc;
+}
+
+static int uf_csv_sheet_get_cell_body(uf_err *err, const char *text, int delim, long long row, long long col, char **out)
 {
     UF_BEGIN(c, err);
     uf_tb tb;
@@ -322,6 +380,13 @@ int uf_csv_sheet_get_cell(uf_err *err, const char *text, int delim, long long ro
     if ((unsigned long long)row <= tb.n && (unsigned long long)col <= tb.rows[row - 1].n)
         *out = uf_xstrdup(&c, tb.rows[row - 1].cells[col - 1]);
     return UF_END(c, err);
+}
+
+int uf_csv_sheet_get_cell(uf_err *err, const char *text, int delim, long long row, long long col, char **out)
+{
+    int rc = uf_csv_sheet_get_cell_body(err, text, delim, row, col, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_SHEET_GET_CELL, "sill", text, (int)delim, (long long)row, (long long)col);
+    return rc;
 }
 
 /* ---- Excel の列名・セル番地 ---- */
@@ -377,7 +442,7 @@ static void parse_ref(uf_ctx *c, const char *s, long long *col, long long *row)
     *row = atoll(digits);
 }
 
-int uf_csv_cell_column_to_number(uf_err *err, const char *letters, int *out)
+static int uf_csv_cell_column_to_number_body(uf_err *err, const char *letters, int *out)
 {
     UF_BEGIN(c, err);
     size_t i, n = strlen(letters);
@@ -388,7 +453,14 @@ int uf_csv_cell_column_to_number(uf_err *err, const char *letters, int *out)
     return UF_END(c, err);
 }
 
-int uf_csv_cell_number_to_column(uf_err *err, long long n, char **out)
+int uf_csv_cell_column_to_number(uf_err *err, const char *letters, int *out)
+{
+    int rc = uf_csv_cell_column_to_number_body(err, letters, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_CELL_COLUMN_TO_NUMBER, "s", letters);
+    return rc;
+}
+
+static int uf_csv_cell_number_to_column_body(uf_err *err, long long n, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
@@ -396,7 +468,14 @@ int uf_csv_cell_number_to_column(uf_err *err, long long n, char **out)
     return UF_END(c, err);
 }
 
-int uf_csv_cell_parse_ref(uf_err *err, const char *ref, long long out[2])
+int uf_csv_cell_number_to_column(uf_err *err, long long n, char **out)
+{
+    int rc = uf_csv_cell_number_to_column_body(err, n, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_CELL_NUMBER_TO_COLUMN, "l", (long long)n);
+    return rc;
+}
+
+static int uf_csv_cell_parse_ref_body(uf_err *err, const char *ref, long long out[2])
 {
     UF_BEGIN(c, err);
     out[0] = out[1] = 0;
@@ -404,7 +483,14 @@ int uf_csv_cell_parse_ref(uf_err *err, const char *ref, long long out[2])
     return UF_END(c, err);
 }
 
-int uf_csv_cell_format_ref(uf_err *err, long long col, long long row, int absolute, char **out)
+int uf_csv_cell_parse_ref(uf_err *err, const char *ref, long long out[2])
+{
+    int rc = uf_csv_cell_parse_ref_body(err, ref, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_CELL_PARSE_REF, "s", ref);
+    return rc;
+}
+
+static int uf_csv_cell_format_ref_body(uf_err *err, long long col, long long row, int absolute, char **out)
 {
     UF_BEGIN(c, err);
     char *name;
@@ -418,7 +504,14 @@ int uf_csv_cell_format_ref(uf_err *err, long long col, long long row, int absolu
     return UF_END(c, err);
 }
 
-int uf_csv_cell_parse_range(uf_err *err, const char *ref, long long out[4])
+int uf_csv_cell_format_ref(uf_err *err, long long col, long long row, int absolute, char **out)
+{
+    int rc = uf_csv_cell_format_ref_body(err, col, row, absolute, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_CELL_FORMAT_REF, "lli", (long long)col, (long long)row, (int)absolute);
+    return rc;
+}
+
+static int uf_csv_cell_parse_range_body(uf_err *err, const char *ref, long long out[4])
 {
     UF_BEGIN(c, err);
     const char *colon = strchr(ref, ':');
@@ -440,4 +533,11 @@ int uf_csv_cell_parse_range(uf_err *err, const char *ref, long long out[4])
     out[2] = c1 > c2 ? c1 : c2;
     out[3] = r1 > r2 ? r1 : r2;
     return UF_END(c, err);
+}
+
+int uf_csv_cell_parse_range(uf_err *err, const char *ref, long long out[4])
+{
+    int rc = uf_csv_cell_parse_range_body(err, ref, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_CSV_LOOK_CELL_PARSE_RANGE, "s", ref);
+    return rc;
 }

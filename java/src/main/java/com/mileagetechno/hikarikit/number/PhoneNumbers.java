@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.number;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -36,6 +37,14 @@ public final class PhoneNumbers {
      * 上のどれにも当たらないものは {@link HikariKitNumberException}。
      */
     public static String formatPhone(String s) {
+        try {
+            return implFormatPhone(s);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_PHONE_NUMBERS_FORMAT_PHONE, new Object[] {s});
+        }
+    }
+
+    private static String implFormatPhone(String s) {
         String d = phoneDigits(s);
         if (d == null || !d.startsWith("0")) {
             throw invalid(s, NumberErrorCodes.CANNOT_FORMAT_PHONE);
@@ -109,6 +118,14 @@ public final class PhoneNumbers {
      * 7 桁でなければ {@link HikariKitNumberException}（実在するかは確かめない）。
      */
     public static String formatPostalCode(String s) {
+        try {
+            return implFormatPostalCode(s);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_PHONE_NUMBERS_FORMAT_POSTAL_CODE, new Object[] {s});
+        }
+    }
+
+    private static String implFormatPostalCode(String s) {
         if (s == null) {
             throw invalid(null, NumberErrorCodes.CANNOT_FORMAT_POSTAL);
         }
@@ -138,6 +155,6 @@ public final class PhoneNumbers {
     }
 
     private static HikariKitNumberException invalid(String s, String code) {
-        return new HikariKitNumberException(code, "整形できない番号です: " + s);
+        return new HikariKitNumberException(code, "整形できない番号です");
     }
 }

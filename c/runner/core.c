@@ -220,7 +220,7 @@ int rn_rc_code(rn_err *e, int rc)
     const char *kind = rn_kind_of(rc, code);
     if (!code) return rn_failf(e, "!INTERNAL", "エラー番号がありません（戻り値 %d）", rc);
     if (!kind) return rn_failf(e, "!INTERNAL", "[%s] 想定外の戻り値 %d", code, rc);
-    return rn_failf(e, kind, "[%s] 戻り値 %d", code, rc);
+    return rn_failf(e, kind, "[%s] 戻り値 %d%s", code, rc, uf_last_error_detail());   /* 末尾の「（引数 …）」は製品が付けたものをそのまま出す */
 }
 
 int rn_int(const rn_val *v)
@@ -400,7 +400,7 @@ static int parse_value(char t, const char *s, rn_val *v, rn_err *e)
     case 'd': {
         int r = parse_date(s, &v->dt);
         if (r == 0) { rn_failf(e, "!PROTOCOL", "日付（YYYY-MM-DD）ではありません: %s", s); return 0; }
-        if (r == 2) { rn_failf(e, "!INVALID", "[HK-COM-0002] 存在しない日付です: %s", s); return 0; }
+        if (r == 2) { rn_fail(e, "!INVALID", "[HK-COM-0002] 存在しない日付です"); return 0; }
         return 1;
     }
     case 'x': {
@@ -460,7 +460,7 @@ static int parse_value(char t, const char *s, rn_val *v, rn_err *e)
             char *c = unescape_cell(cells[j].p, cells[j].n);
             int ok = parse_date(c, &v->dl[v->ndl]);
             if (ok == 0) rn_failf(e, "!PROTOCOL", "日付（YYYY-MM-DD）ではありません: %s", c);
-            else if (ok == 2) rn_failf(e, "!INVALID", "[HK-COM-0002] 存在しない日付です: %s", c);
+            else if (ok == 2) rn_fail(e, "!INVALID", "[HK-COM-0002] 存在しない日付です");
             ok = ok == 1;
             free(c);
             if (!ok) { free(cells); return 0; }

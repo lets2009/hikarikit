@@ -10,6 +10,7 @@ mod tables;
 
 pub use error::NayoseError;
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::nayose::error_codes as ec;
 use std::collections::{HashMap, HashSet};
@@ -375,6 +376,12 @@ fn string(cs: &[char]) -> String {
 ///
 /// flags が 0〜255 でないときは [`NayoseError`]。
 pub fn normalize_text(s: &str, flags: i32) -> Result<String, NayoseError> {
+    normalize_text_body(s, flags)
+        .map_err(|e| e.look(crate::nayose::error_codes::LOOK_NAYOSE_NORMALIZE_TEXT, &[&s, &flags]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn normalize_text_body(s: &str, flags: i32) -> Result<String, NayoseError> {
     check_flags(flags)?;
     Ok(string(&normalize_chars(data(), &chars(s), flags)))
 }
@@ -450,6 +457,12 @@ pub fn company_parts(s: &str) -> CompanyParts {
 /// corp_mode: 0 そのまま、1 取り除く、2 統一表記（種類ごとの正式名）。
 /// flags・corp_mode が範囲外のときは [`NayoseError`]。
 pub fn normalize_company(s: &str, flags: i32, corp_mode: i32) -> Result<String, NayoseError> {
+    normalize_company_body(s, flags, corp_mode)
+        .map_err(|e| e.look(crate::nayose::error_codes::LOOK_NAYOSE_NORMALIZE_COMPANY, &[&s, &flags, &corp_mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn normalize_company_body(s: &str, flags: i32, corp_mode: i32) -> Result<String, NayoseError> {
     check_flags(flags)?;
     if !(0..=2).contains(&corp_mode) {
         return Err(NayoseError::new("corp_mode は 0〜2").with_code(com::BAD_ENUM));
@@ -474,6 +487,12 @@ pub fn normalize_company(s: &str, flags: i32, corp_mode: i32) -> Result<String, 
 
 /// 個人の氏名のそろえ。前後の空白を取り除いてから [`normalize_text`]。
 pub fn normalize_person(s: &str, flags: i32) -> Result<String, NayoseError> {
+    normalize_person_body(s, flags)
+        .map_err(|e| e.look(crate::nayose::error_codes::LOOK_NAYOSE_NORMALIZE_PERSON, &[&s, &flags]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn normalize_person_body(s: &str, flags: i32) -> Result<String, NayoseError> {
     check_flags(flags)?;
     let d = data();
     let cs = chars(s);
@@ -482,6 +501,12 @@ pub fn normalize_person(s: &str, flags: i32) -> Result<String, NayoseError> {
 
 /// 読みのカナのそろえ。ひらがな→カタカナを行い、WIDTH を必ず付けて [`normalize_text`]。
 pub fn normalize_kana(s: &str, flags: i32) -> Result<String, NayoseError> {
+    normalize_kana_body(s, flags)
+        .map_err(|e| e.look(crate::nayose::error_codes::LOOK_NAYOSE_NORMALIZE_KANA, &[&s, &flags]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn normalize_kana_body(s: &str, flags: i32) -> Result<String, NayoseError> {
     check_flags(flags)?;
     let cs: Vec<char> = s
         .chars()
@@ -657,6 +682,12 @@ fn address_rules(t: &[char]) -> Vec<char> {
 
 /// 住所のそろえ。COMPAT・WIDTH・HYPHEN を必ず付けて [`normalize_text`] し、漢数字・丁目番地号・ヶ・ノ をそろえる。
 pub fn normalize_address(s: &str, flags: i32) -> Result<String, NayoseError> {
+    normalize_address_body(s, flags)
+        .map_err(|e| e.look(crate::nayose::error_codes::LOOK_NAYOSE_NORMALIZE_ADDRESS, &[&s, &flags]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn normalize_address_body(s: &str, flags: i32) -> Result<String, NayoseError> {
     check_flags(flags)?;
     let t = normalize_chars(data(), &chars(s), flags | WIDTH | COMPAT | HYPHEN);
     Ok(string(&address_rules(&t)))

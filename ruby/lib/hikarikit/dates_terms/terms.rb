@@ -166,17 +166,26 @@ module HikariKit
       # 締めと支払いの書き方を spec（close=20;after=1;pay=10）にする
       def parse(text)
         read_terms(text).spec
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_PARSE, [text])
+        raise
       end
 
       # 書き方か spec を日本語の書き方（20日締め翌月10日払い）にする
       def format(text)
         read_terms(text).japanese
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_FORMAT, [text])
+        raise
       end
 
       # date を含む締めの期間の締め日
       def closing_date(date, closing_day)
         need_close(closing_day)
         C.date_of(U.closing_ord(C.ord_of(date), closing_day))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_CLOSING_DATE, [date, closing_day])
+        raise
       end
 
       # date を含む締めの期間 [初日, 締め日]
@@ -185,6 +194,9 @@ module HikariKit
         e = U.closing_ord(C.ord_of(date), closing_day)
         y, m, = C.from_ord(e)
         [C.date_of(prev_close_next_day(y, m, closing_day)), C.date_of(e)]
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_CLOSING_PERIOD, [date, closing_day])
+        raise
       end
 
       # 年月 from_ym〜to_ym（YYYY-MM）の月ごとの締め日の一覧。1,200 か月まで
@@ -197,6 +209,9 @@ module HikariKit
           y, m = C.ym_add(ya, ma, k)
           C.date_of(U.close_of(y, m, closing_day))
         end
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_CLOSING_DATES, [from_ym, to_ym, closing_day])
+        raise
       end
 
       # date の月度（YYYY-MM）
@@ -207,6 +222,9 @@ module HikariKit
         y, m, = C.from_ord(U.closing_ord(C.ord_of(date), closing_day))
         y, m = C.ym_add(y, m, -1) if naming == 1 && closing_day != 0
         C.fmt_ym(y, m)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_FISCAL_MONTH, [date, closing_day, naming])
+        raise
       end
 
       # 月度 ym（YYYY-MM）の期間 [初日, 末日]
@@ -220,6 +238,9 @@ module HikariKit
           return [C.date_of(U.close_of(y, m, closing_day) + 1), C.date_of(U.close_of(y2, m2, closing_day))]
         end
         [C.date_of(prev_close_next_day(y, m, closing_day)), C.date_of(U.close_of(y, m, closing_day))]
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_FISCAL_MONTH_RANGE, [ym, closing_day, naming])
+        raise
       end
 
       # 取引日 date の支払日
@@ -228,6 +249,9 @@ module HikariKit
         t = read_terms(terms)
         cal = U.parse_calendar(calendar)
         C.date_of(U.adjust_day(cal, pay_ord(C.ord_of(date), t), adjust))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_PAYMENT_DATE, [date, terms, calendar, adjust])
+        raise
       end
 
       # 年月 from_ym〜to_ym の月ごとの支払日の一覧。1,200 か月まで
@@ -242,6 +266,9 @@ module HikariKit
           y, m = C.ym_add(ya, ma, k)
           C.date_of(U.adjust_day(cal, pay_ord(U.close_of(y, m, t.close), t), adjust))
         end
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_PAYMENT_DATES, [from_ym, to_ym, terms, calendar, adjust])
+        raise
       end
 
       # 手形のサイト（90日・3か月・90d・3m）の満期日
@@ -273,6 +300,9 @@ module HikariKit
           d = U.add_months_ord(base, v, 0)
         end
         C.date_of(U.adjust_day(cal, d, adjust))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_TERMS_BILL_DUE_DATE, [date, site, calendar, adjust])
+        raise
       end
     end
   end

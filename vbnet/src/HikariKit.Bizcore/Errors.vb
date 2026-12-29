@@ -57,6 +57,13 @@ Namespace MileageTechno.HikariKit.Bizcore
                 Return "!" & _kind.ToString().ToUpperInvariant() & If(_where IsNot Nothing, "@" & _where, "")
             End Get
         End Property
+
+        ''' <summary>エラーの文（公開の関数の出入口で「（引数 名前: 形）」が付いていれば、それを含む）</summary>
+        Public Overrides ReadOnly Property Message As String
+            Get
+                Return MileageTechno.HikariKit.ErrorLook.Text(Me, MyBase.Message)
+            End Get
+        End Property
     End Class
 
     ''' <summary>例外を作る小さな部品</summary>

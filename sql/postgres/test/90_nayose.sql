@@ -6203,3 +6203,9 @@ select uf_test.chk('nayose_misc', '吉AB', $uf$(hikarikit.nayose_nayose_normaliz
 select uf_test.chk('nayose_misc', '(null)', $uf$coalesce((hikarikit.nayose_nayose_normalize_text(null, 63)), '(null)')$uf$);
 select uf_test.chk('errcode', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_kana('', -1))$uf$, '番号まで');
 select uf_test.chk('errcode', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_text('', -1))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_address('ヶ', -1))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_company('(株)', -1, 0))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-COM-0001]', $uf$(hikarikit.nayose_nayose_normalize_company('(株)', 0, 3))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_kana('ﾞ', -1))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_person('　', -1))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_text('羚', -1))$uf$, '番号まで');

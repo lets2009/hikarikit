@@ -29,3 +29,10 @@ const (
 	// CodeAmountOutOfRange は「金額が範囲の外です」。
 	CodeAmountOutOfRange = "HK-TSUGO-0012"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookMatchReconcile  = "left,right,spec|HK-TSUGO-0001=2 HK-TSUGO-0002=2 HK-TSUGO-0004=2 HK-TSUGO-0005=2 HK-TSUGO-0007=2 HK-TSUGO-0008=0.1"
+	lookMatchSummary    = "result|HK-TSUGO-0009=0"
+	lookCombinationFind = "amounts,target,spec|HK-TSUGO-0001=2 HK-TSUGO-0010=2 HK-TSUGO-0012=0.1"
+)

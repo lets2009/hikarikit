@@ -11,6 +11,11 @@ const
   // 同じ種類の略語が 2 回あります
   TEXT_E_DUPLICATE_ABBREVIATION = 'HK-TEXT-0002';
 
+  // エラーの文に足す引数の指定（内部用。LookDetail に渡す）
+  LOOK_ZENGIN_TO_ZENGIN = 'input,ext=|HK-TEXT-0001=0';
+  LOOK_ZENGIN_TO_ZENGIN_BYTES = 'input,ext=|HK-TEXT-0001=0';
+  LOOK_ZENGIN_ACCOUNT_NAME = 'input,ext=|HK-TEXT-0001=0 HK-TEXT-0002=0';
+
 implementation
 
 end.

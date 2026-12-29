@@ -298,17 +298,31 @@ namespace MileageTechno.HikariKit.Validate
         /// <summary>値を検査の種類 1 つで調べる（0 なら合格、外れたら理由の番号）</summary>
         public static int CheckValue(string text, string kind, IList<string> parameters)
         {
-            object[] p = NormRuleParams(kind, parameters);
-            if (kind == "required") return MigrateCore.Strip(text).Length == 0 ? 101 : 0;
-            if (MigrateCore.Strip(text).Length == 0) return 0;
-            return RunRuleSafe(kind, text, p) ? 0 : Find(kind).Code;
+            try
+            {
+                object[] p = NormRuleParams(kind, parameters);
+                if (kind == "required") return MigrateCore.Strip(text).Length == 0 ? 101 : 0;
+                if (MigrateCore.Strip(text).Length == 0) return 0;
+                return RunRuleSafe(kind, text, p) ? 0 : Find(kind).Code;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, ValidateErrorCodes.LookRuleCheckValue, new object[] { text, kind, parameters }))
+            {
+                throw;
+            }
         }
 
         /// <summary>検査の定義の誤りを調べる（規則の数を返す）</summary>
         public static int CheckRules(IList<string[]> rules)
         {
-            PrepRules(rules);
-            return rules.Count;
+            try
+            {
+                PrepRules(rules);
+                return rules.Count;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, ValidateErrorCodes.LookRuleCheckRules, new object[] { rules }))
+            {
+                throw;
+            }
         }
     }
 }

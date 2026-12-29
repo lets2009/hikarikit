@@ -2,6 +2,7 @@
 import * as Nayose from '../nayose/nayose.js';
 import { HikariKitTsugoError } from './error.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 export type MatchStatus = 'MATCH' | 'DIFF' | 'LEFT' | 'RIGHT' | 'BAD';
 
@@ -198,110 +199,114 @@ export function reconcile(
   right: readonly (readonly string[])[],
   spec: string,
 ): MatchRow[] {
-  const sp = parseSpec(spec);
-  const tables = [left, right];
-  for (const side of [0, 1] as const) {
-    const tbl = tables[side]!;
-    if (tbl.length === 0) {
-      continue;
-    }
-    let width = 0;
-    for (const r of tbl) {
-      width = Math.max(width, r.length);
-    }
-    for (const k of sp.keys) {
-      if (k[side] > width) {
-        throw new HikariKitTsugoError('列の番号が表の幅を超えています', ec.COLUMN_BEYOND_WIDTH);
+  try {
+    const sp = parseSpec(spec);
+    const tables = [left, right];
+    for (const side of [0, 1] as const) {
+      const tbl = tables[side]!;
+      if (tbl.length === 0) {
+        continue;
       }
-    }
-    for (const c of sp.cmps) {
-      if ((side === 0 ? c.left : c.right) > width) {
-        throw new HikariKitTsugoError('列の番号が表の幅を超えています', ec.COLUMN_BEYOND_WIDTH);
+      let width = 0;
+      for (const r of tbl) {
+        width = Math.max(width, r.length);
       }
-    }
-  }
-  const lkeys: (string | null)[] = [];
-  const rkeys: (string | null)[] = [];
-  const lby = new Map<string, number[]>();
-  const rby = new Map<string, number[]>();
-  const push = (m: Map<string, number[]>, k: string, v: number): void => {
-    const a = m.get(k);
-    if (a) {
-      a.push(v);
-    } else {
-      m.set(k, [v]);
-    }
-  };
-  left.forEach((row, i) => {
-    const k = keyOf(row, sp, 0);
-    lkeys.push(k);
-    if (k !== null) {
-      push(lby, k, i + 1);
-    }
-  });
-  right.forEach((row, j) => {
-    const k = keyOf(row, sp, 1);
-    rkeys.push(k);
-    if (k !== null) {
-      push(rby, k, j + 1);
-    }
-  });
-  const pairs = new Map<number, Eval>();
-  const usedRight = new Set<number>();
-  for (const [key, ls] of lby) {
-    const rs = rby.get(key);
-    if (!rs) {
-      continue;
-    }
-    const chosen: Eval[] = [];
-    if (!sp.best) {
-      for (let t = 0; t < Math.min(ls.length, rs.length); t++) {
-        const l = ls[t]!;
-        const r = rs[t]!;
-        chosen.push(evaluate(left[l - 1]!, right[r - 1]!, sp, l, r));
-      }
-    } else {
-      const all: Eval[] = [];
-      for (const l of ls) {
-        for (const r of rs) {
-          all.push(evaluate(left[l - 1]!, right[r - 1]!, sp, l, r));
+      for (const k of sp.keys) {
+        if (k[side] > width) {
+          throw new HikariKitTsugoError('列の番号が表の幅を超えています', ec.COLUMN_BEYOND_WIDTH);
         }
       }
-      all.sort((a, b) => a.cost - b.cost || a.left - b.left || a.right - b.right);
-      const ul = new Set<number>();
-      const ur = new Set<number>();
-      for (const ev of all) {
-        if (!ul.has(ev.left) && !ur.has(ev.right)) {
-          ul.add(ev.left);
-          ur.add(ev.right);
-          chosen.push(ev);
+      for (const c of sp.cmps) {
+        if ((side === 0 ? c.left : c.right) > width) {
+          throw new HikariKitTsugoError('列の番号が表の幅を超えています', ec.COLUMN_BEYOND_WIDTH);
         }
       }
     }
-    for (const ev of chosen) {
-      pairs.set(ev.left, ev);
-      usedRight.add(ev.right);
+    const lkeys: (string | null)[] = [];
+    const rkeys: (string | null)[] = [];
+    const lby = new Map<string, number[]>();
+    const rby = new Map<string, number[]>();
+    const push = (m: Map<string, number[]>, k: string, v: number): void => {
+      const a = m.get(k);
+      if (a) {
+        a.push(v);
+      } else {
+        m.set(k, [v]);
+      }
+    };
+    left.forEach((row, i) => {
+      const k = keyOf(row, sp, 0);
+      lkeys.push(k);
+      if (k !== null) {
+        push(lby, k, i + 1);
+      }
+    });
+    right.forEach((row, j) => {
+      const k = keyOf(row, sp, 1);
+      rkeys.push(k);
+      if (k !== null) {
+        push(rby, k, j + 1);
+      }
+    });
+    const pairs = new Map<number, Eval>();
+    const usedRight = new Set<number>();
+    for (const [key, ls] of lby) {
+      const rs = rby.get(key);
+      if (!rs) {
+        continue;
+      }
+      const chosen: Eval[] = [];
+      if (!sp.best) {
+        for (let t = 0; t < Math.min(ls.length, rs.length); t++) {
+          const l = ls[t]!;
+          const r = rs[t]!;
+          chosen.push(evaluate(left[l - 1]!, right[r - 1]!, sp, l, r));
+        }
+      } else {
+        const all: Eval[] = [];
+        for (const l of ls) {
+          for (const r of rs) {
+            all.push(evaluate(left[l - 1]!, right[r - 1]!, sp, l, r));
+          }
+        }
+        all.sort((a, b) => a.cost - b.cost || a.left - b.left || a.right - b.right);
+        const ul = new Set<number>();
+        const ur = new Set<number>();
+        for (const ev of all) {
+          if (!ul.has(ev.left) && !ur.has(ev.right)) {
+            ul.add(ev.left);
+            ur.add(ev.right);
+            chosen.push(ev);
+          }
+        }
+      }
+      for (const ev of chosen) {
+        pairs.set(ev.left, ev);
+        usedRight.add(ev.right);
+      }
     }
-  }
-  const out: MatchRow[] = [];
-  for (let i = 1; i <= left.length; i++) {
-    const ev = pairs.get(i);
-    if (lkeys[i - 1] === null) {
-      out.push({ status: 'BAD', left: i, right: 0, columns: '' });
-    } else if (ev) {
-      out.push({ status: ev.status, left: i, right: ev.right, columns: ev.cols.join(',') });
-    } else {
-      out.push({ status: 'LEFT', left: i, right: 0, columns: '' });
+    const out: MatchRow[] = [];
+    for (let i = 1; i <= left.length; i++) {
+      const ev = pairs.get(i);
+      if (lkeys[i - 1] === null) {
+        out.push({ status: 'BAD', left: i, right: 0, columns: '' });
+      } else if (ev) {
+        out.push({ status: ev.status, left: i, right: ev.right, columns: ev.cols.join(',') });
+      } else {
+        out.push({ status: 'LEFT', left: i, right: 0, columns: '' });
+      }
     }
-  }
-  for (let j = 1; j <= right.length; j++) {
-    if (rkeys[j - 1] === null) {
-      out.push({ status: 'BAD', left: 0, right: j, columns: '' });
-    } else if (!usedRight.has(j)) {
-      out.push({ status: 'RIGHT', left: 0, right: j, columns: '' });
+    for (let j = 1; j <= right.length; j++) {
+      if (rkeys[j - 1] === null) {
+        out.push({ status: 'BAD', left: 0, right: j, columns: '' });
+      } else if (!usedRight.has(j)) {
+        out.push({ status: 'RIGHT', left: 0, right: j, columns: '' });
+      }
     }
+    return out;
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_MATCH_RECONCILE, [left, right, spec]);
   }
-  return out;
 }
 
 /**
@@ -310,13 +315,17 @@ export function reconcile(
  * @throws HikariKitTsugoError 知らない状態があるとき
  */
 export function summary(result: readonly { readonly status: string }[]): string {
-  const counts = STATUSES.map(() => 0);
-  for (const r of result) {
-    const i = (STATUSES as string[]).indexOf(r.status);
-    if (i < 0) {
-      throw new HikariKitTsugoError('状態が不正です: ' + r.status, ec.BAD_STATUS);
+  try {
+    const counts = STATUSES.map(() => 0);
+    for (const r of result) {
+      const i = (STATUSES as string[]).indexOf(r.status);
+      if (i < 0) {
+        throw new HikariKitTsugoError('状態が不正です', ec.BAD_STATUS);
+      }
+      counts[i]!++;
     }
-    counts[i]!++;
+    return STATUSES.map((s, i) => s + ' ' + counts[i]).join('|');
+  } catch (err) {
+    throw lookAt(err, ec.LOOK_MATCH_SUMMARY, [result]);
   }
-  return STATUSES.map((s, i) => s + ' ' + counts[i]).join('|');
 }

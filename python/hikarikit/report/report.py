@@ -4,6 +4,8 @@ from hikarikit.bizcore import invalid, parse_spec, range_error, spec_int
 from ..bizcore.scaled import fmt_ans, fmt_dec, need_list, need_rows, parse_dec, rescale
 from .. import com_error_codes as com
 from . import error_codes as ec
+from . import error_codes as ek
+from ..com_error_detail import look
 
 KEY_MAX = 8
 PER_PAGE_MAX = 1000
@@ -65,6 +67,7 @@ class Break(object):
     """キーが変わる所（report.break.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_BREAK_INSERT_TOTALS)
     def insert_totals(table, spec):
         rows = need_rows(table)
         sp = parse_spec(spec, BREAK_KNOWN)
@@ -149,6 +152,7 @@ class Break(object):
         return out
 
     @staticmethod
+    @look(ek.LOOK_BREAK_BREAK_LEVELS)
     def break_levels(table, keys):
         rows = need_rows(table)
         ks = _cols(keys, "keys")
@@ -160,6 +164,7 @@ class Break(object):
         return _levels(rows, ks)
 
     @staticmethod
+    @look(ek.LOOK_BREAK_RUNNING_TOTAL)
     def running_total(table, spec):
         rows = need_rows(table)
         sp = parse_spec(spec, RUN_KNOWN)
@@ -243,6 +248,7 @@ class Page(object):
     """改ページ（report.page.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_PAGE_BREAKS)
     def breaks(kinds, per_page, spec):
         ks = _kinds(need_list(kinds))
         pp = _per_page(per_page)
@@ -250,6 +256,7 @@ class Page(object):
         return [s + 1 for s in _page_starts(ks, pp, sp)]
 
     @staticmethod
+    @look(ek.LOOK_PAGE_NUMBERS)
     def numbers(kinds, per_page, spec):
         ks = _kinds(need_list(kinds))
         pp = _per_page(per_page)
@@ -266,6 +273,7 @@ class Page(object):
         return out
 
     @staticmethod
+    @look(ek.LOOK_PAGE_CARRY)
     def carry(amounts, pages):
         items = need_list(amounts)
         ps = need_list(pages)
@@ -317,6 +325,7 @@ class Format(object):
     """表示の整え（report.format.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_FORMAT_BLANK_REPEATS)
     def blank_repeats(table, spec):
         rows = need_rows(table)
         sp = parse_spec(spec, BLANK_KNOWN)
@@ -345,10 +354,12 @@ class Format(object):
         return out
 
     @staticmethod
+    @look(ek.LOOK_FORMAT_DISPLAY_WIDTH)
     def display_width(text):
         return _width(text)
 
     @staticmethod
+    @look(ek.LOOK_FORMAT_FIT)
     def fit(text, width, align, overflow):
         w = _need_range(width, 0, 1000, ec.BAD_WIDTH)
         al = _need_range(align, 0, 2)
@@ -371,6 +382,7 @@ class Format(object):
         return " " * left + text + " " * (extra - left)
 
     @staticmethod
+    @look(ek.LOOK_FORMAT_AMOUNT)
     def amount(value, width, neg_style, comma, fullwidth):
         m, sc = parse_dec(value)
         w = _need_range(width, 0, 1000, ec.BAD_WIDTH)

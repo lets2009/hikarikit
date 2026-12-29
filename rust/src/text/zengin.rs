@@ -9,6 +9,7 @@
 //! - 長音・ハイフン類（ー ｰ ‐ − – — ― －）→ -。中黒（・ ･）→ .
 //! - それ以外の文字（漢字・、 。 , & など）は [`TextError`]。位置は [`TextError::index`] で分かる。
 
+use crate::com_error_detail::Look;
 use crate::text::error_codes as ec;
 use super::error::TextError;
 use super::kana;
@@ -23,11 +24,22 @@ const DASHES: &str = "ーｰ-‐‑–—―−";
 
 /// 全銀フォーマット用の半角カナにする
 pub fn to_zengin(s: &str, ext: bool) -> Result<String, TextError> {
+    to_zengin_body(s, ext).map_err(|e| e.look(crate::text::error_codes::LOOK_ZENGIN_TO_ZENGIN, &[&s, &ext]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn to_zengin_body(s: &str, ext: bool) -> Result<String, TextError> {
     convert(s, ext, 0)
 }
 
 /// 全銀フォーマット用の半角カナにし、JIS X 0201（Shift_JIS の 1 バイト文字）のバイト列で返す
 pub fn to_zengin_bytes(s: &str, ext: bool) -> Result<Vec<u8>, TextError> {
+    to_zengin_bytes_body(s, ext)
+        .map_err(|e| e.look(crate::text::error_codes::LOOK_ZENGIN_TO_ZENGIN_BYTES, &[&s, &ext]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn to_zengin_bytes_body(s: &str, ext: bool) -> Result<Vec<u8>, TextError> {
     let z = to_zengin(s, ext)?;
     Ok(z.chars()
         .map(|c| {
@@ -252,6 +264,11 @@ fn is_space(c: char) -> bool {
 /// 略語に隣り合う空白と、前後の空白は取り除く。同じ種類の略語が 2 回出たら [`TextError`]。
 /// 漢字の名称（商事 など）が残っていても [`TextError`]（名称部分はカナで渡す）。
 pub fn account_name(s: &str, ext: bool) -> Result<String, TextError> {
+    account_name_body(s, ext).map_err(|e| e.look(crate::text::error_codes::LOOK_ZENGIN_ACCOUNT_NAME, &[&s, &ext]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn account_name_body(s: &str, ext: bool) -> Result<String, TextError> {
     let cps: Vec<char> = s.chars().collect();
     let mut start = 0;
     let mut end = cps.len();

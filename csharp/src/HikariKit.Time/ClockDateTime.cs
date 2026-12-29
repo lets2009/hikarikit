@@ -1,3 +1,4 @@
+using System;
 using MileageTechno.HikariKit.Bizcore;
 using MileageTechno.HikariKit.DatesCalc;
 
@@ -37,20 +38,34 @@ namespace MileageTechno.HikariKit.Time
         /// <summary>日時に分（負も可）を足す。0001-01-01 00:00〜9999-12-31 23:59 の外、または分の絶対値が 10^10 を超えたら !RANGE</summary>
         public static string AddMinutes(string datetimeText, long minutes)
         {
-            long t = ParseDt(datetimeText);
-            if (minutes > AddLimit || minutes < -AddLimit) throw Fail.Range("分が大きすぎます", TimeErrorCodes.AddMinutesTooLarge);
-            t += minutes;
-            long n = DateCore.FloorDiv(t, 1440), hm = DateCore.FloorMod(t, 1440);
-            if (n < DateCore.MinOrd || n > DateCore.MaxOrd) throw Fail.Range("日時が範囲の外です", TimeErrorCodes.DatetimeOutOfRange);
-            return DateCore.FmtDate(n) + " " + TimeText.Pad(hm / 60, 2) + ":" + TimeText.Pad(hm % 60, 2);
+            try
+            {
+                long t = ParseDt(datetimeText);
+                if (minutes > AddLimit || minutes < -AddLimit) throw Fail.Range("分が大きすぎます", TimeErrorCodes.AddMinutesTooLarge);
+                t += minutes;
+                long n = DateCore.FloorDiv(t, 1440), hm = DateCore.FloorMod(t, 1440);
+                if (n < DateCore.MinOrd || n > DateCore.MaxOrd) throw Fail.Range("日時が範囲の外です", TimeErrorCodes.DatetimeOutOfRange);
+                return DateCore.FmtDate(n) + " " + TimeText.Pad(hm / 60, 2) + ":" + TimeText.Pad(hm % 60, 2);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TimeErrorCodes.LookDatetimeAddMinutes, new object[] { datetimeText, minutes }))
+            {
+                throw;
+            }
         }
 
         /// <summary>2 つの日時の間の分（終了 − 開始。終了が前なら負）</summary>
         public static long DiffMinutes(string fromDatetime, string toDatetime)
         {
-            long a = ParseDt(fromDatetime);
-            long b = ParseDt(toDatetime);
-            return b - a;
+            try
+            {
+                long a = ParseDt(fromDatetime);
+                long b = ParseDt(toDatetime);
+                return b - a;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TimeErrorCodes.LookDatetimeDiffMinutes, new object[] { fromDatetime, toDatetime }))
+            {
+                throw;
+            }
         }
     }
 }

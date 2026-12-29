@@ -15193,5 +15193,7 @@ begin
   exception when others then t.err('number_misc', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(None)', null); end;
   begin t.chk('errcode', '!INVALID[HK-NUM-0002]', to_char(hikarikit.number_check_digits_gtin_check_digit('1')), 'number.check_digits.gtin_check_digit(''1'')', '番号まで');
   exception when others then t.err('errcode', '!INVALID[HK-NUM-0002]', sqlcode, sqlerrm, 'number.check_digits.gtin_check_digit(''1'')', '番号まで'); end;
+  begin t.chk('bad', '!INVALID[HK-NUM-0002]', to_char(hikarikit.number_check_digits_gtin_check_digit('0')), 'number.check_digits.gtin_check_digit(''0'')', '番号まで');
+  exception when others then t.err('bad', '!INVALID[HK-NUM-0002]', sqlcode, sqlerrm, 'number.check_digits.gtin_check_digit(''0'')', '番号まで'); end;
 end;
 /

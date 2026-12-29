@@ -2,6 +2,7 @@
 //!
 //! 金額の絶対値は 1,000 兆円未満（10^15 未満）、税率は 0〜100（%）の整数。範囲外は [`MoneyError`]。
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::money::error_codes as ec;
 use super::error::MoneyError;
@@ -13,8 +14,14 @@ pub const LIMIT: i64 = 1_000_000_000_000_000;
 
 /// numerator / denominator を端数処理して整数にする（denominator は正）
 pub fn round(numerator: i64, denominator: i64, mode: Rounding) -> Result<i64, MoneyError> {
+    round_body(numerator, denominator, mode)
+        .map_err(|e| e.look(crate::money::error_codes::LOOK_TAX_ROUND, &[&numerator, &denominator, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn round_body(numerator: i64, denominator: i64, mode: Rounding) -> Result<i64, MoneyError> {
     if denominator <= 0 {
-        return Err(MoneyError::new(format!("割る数は正にしてください: {}", denominator)).with_code(ec::DENOMINATOR_NOT_POSITIVE));
+        return Err(MoneyError::new("割る数は正にしてください").with_code(ec::DENOMINATOR_NOT_POSITIVE));
     }
     if numerator == i64::MIN {
         return Err(MoneyError::new("範囲外です").with_code(com::INT64_MIN));
@@ -43,6 +50,12 @@ fn round_i128(numerator: i128, denominator: i128, mode: Rounding) -> i128 {
 
 /// 税抜金額の消費税（外税）。税込は net ＋ 戻り値
 pub fn tax_of_net(net: i64, rate: i32, mode: Rounding) -> Result<i64, MoneyError> {
+    tax_of_net_body(net, rate, mode)
+        .map_err(|e| e.look(crate::money::error_codes::LOOK_TAX_TAX_OF_NET, &[&net, &rate, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn tax_of_net_body(net: i64, rate: i32, mode: Rounding) -> Result<i64, MoneyError> {
     check_amount(net)?;
     check_rate(rate)?;
     Ok(round_i128(i128::from(net) * i128::from(rate), 100, mode) as i64)
@@ -50,11 +63,23 @@ pub fn tax_of_net(net: i64, rate: i32, mode: Rounding) -> Result<i64, MoneyError
 
 /// 税抜 → 税込
 pub fn gross_of_net(net: i64, rate: i32, mode: Rounding) -> Result<i64, MoneyError> {
+    gross_of_net_body(net, rate, mode)
+        .map_err(|e| e.look(crate::money::error_codes::LOOK_TAX_GROSS_OF_NET, &[&net, &rate, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn gross_of_net_body(net: i64, rate: i32, mode: Rounding) -> Result<i64, MoneyError> {
     Ok(net + tax_of_net(net, rate, mode)?)
 }
 
 /// 税込金額に含まれる消費税（内税）＝ gross × rate ÷ (100 + rate)。税抜は gross − 戻り値
 pub fn tax_in_gross(gross: i64, rate: i32, mode: Rounding) -> Result<i64, MoneyError> {
+    tax_in_gross_body(gross, rate, mode)
+        .map_err(|e| e.look(crate::money::error_codes::LOOK_TAX_TAX_IN_GROSS, &[&gross, &rate, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn tax_in_gross_body(gross: i64, rate: i32, mode: Rounding) -> Result<i64, MoneyError> {
     check_amount(gross)?;
     check_rate(rate)?;
     Ok(round_i128(
@@ -66,6 +91,12 @@ pub fn tax_in_gross(gross: i64, rate: i32, mode: Rounding) -> Result<i64, MoneyE
 
 /// 税込 → 税抜
 pub fn net_of_gross(gross: i64, rate: i32, mode: Rounding) -> Result<i64, MoneyError> {
+    net_of_gross_body(gross, rate, mode)
+        .map_err(|e| e.look(crate::money::error_codes::LOOK_TAX_NET_OF_GROSS, &[&gross, &rate, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn net_of_gross_body(gross: i64, rate: i32, mode: Rounding) -> Result<i64, MoneyError> {
     Ok(gross - tax_in_gross(gross, rate, mode)?)
 }
 
@@ -103,6 +134,12 @@ pub struct RateTotal {
 /// `inclusive` が true なら明細の金額は税込、false なら税抜。
 /// 戻り値は税率の大きい順の合計（10% → 8% → …）。
 pub fn invoice(lines: &[Line], inclusive: bool, mode: Rounding) -> Result<Vec<RateTotal>, MoneyError> {
+    invoice_body(lines, inclusive, mode)
+        .map_err(|e| e.look(crate::money::error_codes::LOOK_TAX_INVOICE, &[&lines, &inclusive, &mode]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn invoice_body(lines: &[Line], inclusive: bool, mode: Rounding) -> Result<Vec<RateTotal>, MoneyError> {
     let mut totals: BTreeMap<i32, i128> = BTreeMap::new();
     for l in lines {
         check_amount(l.amount)?;
@@ -125,17 +162,14 @@ pub fn invoice(lines: &[Line], inclusive: bool, mode: Rounding) -> Result<Vec<Ra
 
 fn check_amount(a: i64) -> Result<(), MoneyError> {
     if a <= -LIMIT || a >= LIMIT {
-        return Err(MoneyError::new(format!(
-            "金額が範囲外です（絶対値 1,000 兆円未満）: {}",
-            a
-        )).with_code(ec::AMOUNT_OUT_OF_RANGE));
+        return Err(MoneyError::new("金額が範囲外です（絶対値 1,000 兆円未満）").with_code(ec::AMOUNT_OUT_OF_RANGE));
     }
     Ok(())
 }
 
 fn check_rate(rate: i32) -> Result<(), MoneyError> {
     if !(0..=100).contains(&rate) {
-        return Err(MoneyError::new(format!("税率が範囲外です（0〜100）: {}", rate)).with_code(ec::RATE_OUT_OF_RANGE));
+        return Err(MoneyError::new("税率が範囲外です（0〜100）").with_code(ec::RATE_OUT_OF_RANGE));
     }
     Ok(())
 }

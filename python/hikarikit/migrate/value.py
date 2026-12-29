@@ -5,6 +5,8 @@ from ..bizcore import invalid, range_error
 from . import error_codes as ec
 from ._core import (MAX_DIGITS, MAX_LEN, _surrogate_free, char_len, fmt_dec, is_blank, ndigits, parse_bool,
     read_number, rescale, text_length)
+from . import error_codes as ek
+from ..com_error_detail import look
 
 
 def _need_mode4(m):
@@ -21,11 +23,13 @@ class MigrateValue:
         return is_blank(t)
 
     @staticmethod
+    @look(ek.LOOK_VALUE_PARSE_BOOL)
     def parse_bool(t):
         """真偽のゆれ（1・Y・有・○ など）を真偽にする"""
         return parse_bool(t)
 
     @staticmethod
+    @look(ek.LOOK_VALUE_PARSE_NUMBER)
     def parse_number(t, mode):
         """数のゆれ（1,234・△5・(5)・¥1,234円・全角）を数にする"""
         if mode not in (0, 1, 2):
@@ -34,6 +38,7 @@ class MigrateValue:
         return fmt_dec(v, s)
 
     @staticmethod
+    @look(ek.LOOK_VALUE_SET_SCALE)
     def set_scale(t, scale, mode):
         """小数点以下の桁数をそろえる（端数処理を選ぶ）"""
         if scale < 0 or scale > 18:
@@ -46,6 +51,7 @@ class MigrateValue:
         return fmt_dec(r, scale)
 
     @staticmethod
+    @look(ek.LOOK_VALUE_FIT_DECIMAL)
     def fit_decimal(t, prec, scale, mode):
         """DECIMAL(全体の桁数, 小数点以下)に収める（整数部が溢れたら誤り）"""
         if prec < 1 or prec > MAX_DIGITS or scale < 0 or scale > prec:
@@ -60,6 +66,7 @@ class MigrateValue:
         return fmt_dec(r, scale)
 
     @staticmethod
+    @look(ek.LOOK_VALUE_FIT_INT)
     def fit_int(t, bits, signed):
         """整数の型（8・16・32・64 ビット）に収まるか確かめる"""
         if bits not in (8, 16, 32, 64):
@@ -71,6 +78,7 @@ class MigrateValue:
         return str(v)
 
     @staticmethod
+    @look(ek.LOOK_VALUE_LENGTH)
     def length(t, unit):
         """文字列の長さを数える（文字数・CP932 のバイト数・UTF-8 のバイト数）"""
         if unit not in (0, 1, 2):
@@ -79,6 +87,7 @@ class MigrateValue:
         return text_length(t, unit)
 
     @staticmethod
+    @look(ek.LOOK_VALUE_FIT_TEXT)
     def fit_text(t, mx, unit, mode):
         """文字列を上限の長さに切る／誤りにする"""
         if mx < 1:
@@ -98,6 +107,7 @@ class MigrateValue:
         return t[:k]
 
     @staticmethod
+    @look(ek.LOOK_VALUE_PAD)
     def pad(t, w, fill, side):
         """決まった幅まで詰める（ゼロ埋めなど）"""
         if w < 0:
@@ -112,6 +122,7 @@ class MigrateValue:
         return fill * (w - n) + t if side == 0 else t + fill * (w - n)
 
     @staticmethod
+    @look(ek.LOOK_VALUE_SUBSTR)
     def substr(t, start, ln):
         """文字列を切り出す（1 始まり・文字単位）"""
         if start < 1 or ln < 0:
@@ -121,6 +132,7 @@ class MigrateValue:
         return t[start - 1:start - 1 + ln]
 
     @staticmethod
+    @look(ek.LOOK_VALUE_SPLIT_PART)
     def split_part(t, delim, idx):
         """区切り文字で分けて n 番目を取る"""
         if delim == "" or idx < 1:

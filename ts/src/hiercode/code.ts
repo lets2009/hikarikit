@@ -4,6 +4,7 @@ import { needList, needRows } from '../bizcore/scaled.js';
 import { load } from '../tree/load.js';
 import * as com from '../com_error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 const SEPS = ['', '-', '.', '/', '_', ':'];
 const HC_KNOWN = ['widths', 'sep', 'pad', 'chars'];
@@ -147,115 +148,159 @@ function cmpSegs(a: readonly string[], b: readonly string[]): number {
 /** 階層コード（hiercode.code.*）。 */
 export class HierCode {
   static validate(code: string, spec: string): boolean {
-    const c = cfgOf(spec);
     try {
-      parseCode(code, c);
-      return true;
-    } catch (e) {
-      /* node:coverage ignore next 4 */
-      if (e instanceof HikariKitError && e.kind === 'INVALID' && e.where === null) return false;
-      throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
+      const c = cfgOf(spec);
+      try {
+        parseCode(code, c);
+        return true;
+      } catch (e) {
+        /* node:coverage ignore next 4 */
+        if (e instanceof HikariKitError && e.kind === 'INVALID' && e.where === null) return false;
+        throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
+      }
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CODE_VALIDATE, [code, spec]);
     }
   }
 
   static level(code: string, spec: string): number {
-    const c = cfgOf(spec);
-    return parseCode(code, c).length;
+    try {
+      const c = cfgOf(spec);
+      return parseCode(code, c).length;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CODE_LEVEL, [code, spec]);
+    }
   }
 
   static segments(code: string, spec: string): string[] {
-    const c = cfgOf(spec);
-    return parseCode(code, c);
+    try {
+      const c = cfgOf(spec);
+      return parseCode(code, c);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CODE_SEGMENTS, [code, spec]);
+    }
   }
 
   static join(segments: string[], spec: string): string {
-    const c = cfgOf(spec);
-    const segs = needList(segments);
-    if (segs.length === 0 || segs.length > c.K) throw invalid(null, '段の数が不正です', ec.BAD_LEVEL_COUNT);
-    for (let i = 0; i < segs.length; i++) {
-      if (!okseg(segs[i]!, c.w[i]!, c) || segs[i] === '0'.repeat(c.w[i]!)) throw invalid(null, '段の書き方が不正です', ec.BAD_SEGMENT);
+    try {
+      const c = cfgOf(spec);
+      const segs = needList(segments);
+      if (segs.length === 0 || segs.length > c.K) throw invalid(null, '段の数が不正です', ec.BAD_LEVEL_COUNT);
+      for (let i = 0; i < segs.length; i++) {
+        if (!okseg(segs[i]!, c.w[i]!, c) || segs[i] === '0'.repeat(c.w[i]!)) throw invalid(null, '段の書き方が不正です', ec.BAD_SEGMENT);
+      }
+      return fmtCode(segs, c);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CODE_JOIN, [segments, spec]);
     }
-    return fmtCode(segs, c);
   }
 
   static parent(code: string, spec: string): string | null {
-    const c = cfgOf(spec);
-    const segs = parseCode(code, c);
-    if (segs.length === 1) return null;
-    return fmtCode(segs.slice(0, -1), c);
+    try {
+      const c = cfgOf(spec);
+      const segs = parseCode(code, c);
+      if (segs.length === 1) return null;
+      return fmtCode(segs.slice(0, -1), c);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CODE_PARENT, [code, spec]);
+    }
   }
 
   static ancestors(code: string, spec: string): string[] {
-    const c = cfgOf(spec);
-    const segs = parseCode(code, c);
-    const out: string[] = [];
-    for (let k = segs.length - 1; k > 0; k--) out.push(fmtCode(segs.slice(0, k), c));
-    return out;
+    try {
+      const c = cfgOf(spec);
+      const segs = parseCode(code, c);
+      const out: string[] = [];
+      for (let k = segs.length - 1; k > 0; k--) out.push(fmtCode(segs.slice(0, k), c));
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CODE_ANCESTORS, [code, spec]);
+    }
   }
 
   static isAncestor(a: string, b: string, spec: string): boolean {
-    const c = cfgOf(spec);
-    const sa = parseCode(a, c);
-    const sb = parseCode(b, c);
-    return sa.length < sb.length && cmpSegs(sb.slice(0, sa.length), sa) === 0;
+    try {
+      const c = cfgOf(spec);
+      const sa = parseCode(a, c);
+      const sb = parseCode(b, c);
+      return sa.length < sb.length && cmpSegs(sb.slice(0, sa.length), sa) === 0;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CODE_IS_ANCESTOR, [a, b, spec]);
+    }
   }
 
   static sort(codes: string[], spec: string): string[] {
-    const c = cfgOf(spec);
-    const cs = needList(codes);
-    const keyed = cs.map((x, i): [string[], number, string] => [parseCode(x, c), i, x]);
-    keyed.sort((p, q) => cmpSegs(p[0], q[0]) || p[1] - q[1]);
-    return keyed.map((t) => t[2]);
+    try {
+      const c = cfgOf(spec);
+      const cs = needList(codes);
+      const keyed = cs.map((x, i): [string[], number, string] => [parseCode(x, c), i, x]);
+      keyed.sort((p, q) => cmpSegs(p[0], q[0]) || p[1] - q[1]);
+      return keyed.map((t) => t[2]);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CODE_SORT, [codes, spec]);
+    }
   }
 
   static toTable(codes: string[], spec: string): string[][] {
-    const c = cfgOf(spec);
-    const cs = needList(codes);
-    const out: string[][] = [];
-    for (const x of cs) {
-      const segs = parseCode(x, c);
-      out.push([x, segs.length > 1 ? fmtCode(segs.slice(0, -1), c) : '']);
+    try {
+      const c = cfgOf(spec);
+      const cs = needList(codes);
+      const out: string[][] = [];
+      for (const x of cs) {
+        const segs = parseCode(x, c);
+        out.push([x, segs.length > 1 ? fmtCode(segs.slice(0, -1), c) : '']);
+      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CODE_TO_TABLE, [codes, spec]);
     }
-    return out;
   }
 
   static fromTable(table: string[][], spec: string): string[][] {
-    const c = cfgOf(spec);
-    const t = load(needRows(table));
-    const out: string[][] = [];
-    const stack: [string, number, string[]][] = [];
-    for (let i = t.roots.length - 1; i >= 0; i--) stack.push([t.roots[i]!, i + 1, []]);
-    while (stack.length > 0) {
-      const [k, no, psegs] = stack.pop()!;
-      const L = psegs.length + 1;
-      if (L > c.K) throw rangeError('段の数が多すぎます', ec.TOO_MANY_LEVELS);
-      const segs = [...psegs, segstr(no, c.w[L - 1]!, c)];
-      out.push([k, fmtCode(segs, c)]);
-      const ch = t.kids.get(k)!;
-      for (let i = ch.length - 1; i >= 0; i--) stack.push([ch[i]!, i + 1, segs]);
+    try {
+      const c = cfgOf(spec);
+      const t = load(needRows(table));
+      const out: string[][] = [];
+      const stack: [string, number, string[]][] = [];
+      for (let i = t.roots.length - 1; i >= 0; i--) stack.push([t.roots[i]!, i + 1, []]);
+      while (stack.length > 0) {
+        const [k, no, psegs] = stack.pop()!;
+        const L = psegs.length + 1;
+        if (L > c.K) throw rangeError('段の数が多すぎます', ec.TOO_MANY_LEVELS);
+        const segs = [...psegs, segstr(no, c.w[L - 1]!, c)];
+        out.push([k, fmtCode(segs, c)]);
+        const ch = t.kids.get(k)!;
+        for (let i = ch.length - 1; i >= 0; i--) stack.push([ch[i]!, i + 1, segs]);
+      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CODE_FROM_TABLE, [table, spec]);
     }
-    return out;
   }
 
   static nextSibling(codes: string[], parent: string, spec: string, fill: number): string {
-    const c = cfgOf(spec);
-    if (fill < 0 || fill > 1) throw invalid(null, 'fill は 0 か 1 です', com.BAD_ENUM);
-    const cs = needList(codes).map((x) => parseCode(x, c));
-    const psegs = parent === '' ? [] : parseCode(parent, c);
-    const L = psegs.length + 1;
-    if (L > c.K) throw rangeError('段の数が多すぎます', ec.TOO_MANY_LEVELS);
-    const used = new Set<number>();
-    for (const s of cs) {
-      if (s.length === L && cmpSegs(s.slice(0, L - 1), psegs) === 0) used.add(segval(s[s.length - 1]!, c));
+    try {
+      const c = cfgOf(spec);
+      if (fill < 0 || fill > 1) throw invalid(null, 'fill は 0 か 1 です', com.BAD_ENUM);
+      const cs = needList(codes).map((x) => parseCode(x, c));
+      const psegs = parent === '' ? [] : parseCode(parent, c);
+      const L = psegs.length + 1;
+      if (L > c.K) throw rangeError('段の数が多すぎます', ec.TOO_MANY_LEVELS);
+      const used = new Set<number>();
+      for (const s of cs) {
+        if (s.length === L && cmpSegs(s.slice(0, L - 1), psegs) === 0) used.add(segval(s[s.length - 1]!, c));
+      }
+      let v: number;
+      if (fill === 0) {
+        v = 1;
+        for (const u of used) if (u + 1 > v) v = u + 1;
+      } else {
+        v = 1;
+        while (used.has(v)) v += 1;
+      }
+      return fmtCode([...psegs, segstr(v, c.w[L - 1]!, c)], c);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_CODE_NEXT_SIBLING, [codes, parent, spec, fill]);
     }
-    let v: number;
-    if (fill === 0) {
-      v = 1;
-      for (const u of used) if (u + 1 > v) v = u + 1;
-    } else {
-      v = 1;
-      while (used.has(v)) v += 1;
-    }
-    return fmtCode([...psegs, segstr(v, c.w[L - 1]!, c)], c);
   }
 }

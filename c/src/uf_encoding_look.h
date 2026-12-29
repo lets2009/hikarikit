@@ -1,0 +1,20 @@
+/* encoding のエラーの文に足す「（引数 …）」の指定（内部用。公開しない。src/uf_look.h の UF_LOOK に渡す）。tools/gen_error_codes.py で生成。手で編集しない */
+#ifndef UF_ENCODING_LOOK_H
+#define UF_ENCODING_LOOK_H
+
+#define UF_ENCODING_LOOK_CONVERT_APPLY_REPLACE_TABLE "input,map|HK-ENC-0001=1"
+#define UF_ENCODING_LOOK_UTF8_DECODE "data|HK-ENC-0003=0"
+#define UF_ENCODING_LOOK_UTF16_ENCODE "input,endian=,bom=|HK-COM-0001=1"
+#define UF_ENCODING_LOOK_UTF16_DECODE "data,endian=|HK-COM-0001=1 HK-ENC-0004=0 HK-ENC-0005=0"
+#define UF_ENCODING_LOOK_CP932_ENCODE "input,on_error=,map|HK-COM-0001=1 HK-ENC-0001=2 HK-ENC-0006=0"
+#define UF_ENCODING_LOOK_CP932_FIND_UNCONVERTIBLE "input,map|HK-ENC-0001=1"
+#define UF_ENCODING_LOOK_CP932_DECODE "data,on_error=|HK-COM-0001=1 HK-ENC-0007=0"
+#define UF_ENCODING_LOOK_EBCDIC_ENCODE "input,ccsid=,on_error=|HK-COM-0001=1.2 HK-ENC-0006=0"
+#define UF_ENCODING_LOOK_EBCDIC_DECODE "data,ccsid=,on_error=|HK-COM-0001=1.2"
+#define UF_ENCODING_LOOK_EBCDIC_FIND_UNCONVERTIBLE "input,ccsid=|HK-COM-0001=1"
+#define UF_ENCODING_LOOK_EBCDIC_IS_VALID "data,ccsid=|HK-COM-0001=1"
+#define UF_ENCODING_LOOK_CUSTOM_CHECK_TABLE "table|HK-ENC-0008=0"
+#define UF_ENCODING_LOOK_CUSTOM_ENCODE "input,table,on_error=|HK-COM-0001=2 HK-ENC-0008=1"
+#define UF_ENCODING_LOOK_CUSTOM_DECODE "data,table,on_error=|HK-COM-0001=2 HK-ENC-0007=0.1 HK-ENC-0008=1"
+
+#endif

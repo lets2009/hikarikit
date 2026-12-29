@@ -10,6 +10,7 @@ import (
 	"mileage-techno.com/hikarikit/bizcore/bz"
 	"mileage-techno.com/hikarikit/dates"
 	dt "mileage-techno.com/hikarikit/dates_text"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 	"mileage-techno.com/hikarikit/nayose"
 	"mileage-techno.com/hikarikit/number"
 	"mileage-techno.com/hikarikit/text"
@@ -431,6 +432,15 @@ func prepLimits(limits [][]string) []limit {
 
 // ConvertValue は値を 1 つ、名前で選んだ変換にかける。
 func ConvertValue(text, kind string, params []string) (r string, err error) {
+	r, err = convertValueRaw(text, kind, params)
+	if err != nil {
+		err = comcodes.Look(err, lookConvertValue, text, kind, params)
+	}
+	return
+}
+
+// convertValueRaw は ConvertValue の本体（エラーの文に「見る引数」を付ける前）。
+func convertValueRaw(text, kind string, params []string) (r string, err error) {
 	defer bz.Catch(&err)
 	return convertValue(text, kind, params), nil
 }
@@ -448,6 +458,15 @@ func ConvertKinds() (r []string, err error) {
 
 // ConvertApply は表を、定義（新しい列 ← 元の列・種類・引数）で一括変換する。
 func ConvertApply(table, defs [][]string, options string) (r [][]string, err error) {
+	r, err = convertApplyRaw(table, defs, options)
+	if err != nil {
+		err = comcodes.Look(err, lookConvertApply, table, defs, options)
+	}
+	return
+}
+
+// convertApplyRaw は ConvertApply の本体（エラーの文に「見る引数」を付ける前）。
+func convertApplyRaw(table, defs [][]string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	header, onError := convOpts(options)
 	rules := prepDefs(defs, Width(table))
@@ -456,6 +475,15 @@ func ConvertApply(table, defs [][]string, options string) (r [][]string, err err
 
 // ConvertCheckDefs は変換の定義の誤りを調べる。
 func ConvertCheckDefs(defs [][]string, ncols int) (r int, err error) {
+	r, err = convertCheckDefsRaw(defs, ncols)
+	if err != nil {
+		err = comcodes.Look(err, lookConvertCheckDefs, defs, ncols)
+	}
+	return
+}
+
+// convertCheckDefsRaw は ConvertCheckDefs の本体（エラーの文に「見る引数」を付ける前）。
+func convertCheckDefsRaw(defs [][]string, ncols int) (r int, err error) {
 	defer bz.Catch(&err)
 	if ncols < 0 {
 		panic(bz.Invalid("不正な値です", CodeBadArgument))
@@ -465,6 +493,15 @@ func ConvertCheckDefs(defs [][]string, ncols int) (r int, err error) {
 
 // ConvertErrors は変換で誤りになったセルの一覧（移行の報告書の材料）。
 func ConvertErrors(table, defs [][]string, options string) (r [][]string, err error) {
+	r, err = convertErrorsRaw(table, defs, options)
+	if err != nil {
+		err = comcodes.Look(err, lookConvertErrors, table, defs, options)
+	}
+	return
+}
+
+// convertErrorsRaw は ConvertErrors の本体（エラーの文に「見る引数」を付ける前）。
+func convertErrorsRaw(table, defs [][]string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	header, _ := convOpts(options)
 	rules := prepDefs(defs, Width(table))
@@ -475,6 +512,15 @@ func ConvertErrors(table, defs [][]string, options string) (r [][]string, err er
 
 // ConvertApplyColumn は表の 1 列だけを変換する。
 func ConvertApplyColumn(table [][]string, col int, kind string, params []string, options string) (r [][]string, err error) {
+	r, err = convertApplyColumnRaw(table, col, kind, params, options)
+	if err != nil {
+		err = comcodes.Look(err, lookConvertApplyColumn, table, col, kind, params, options)
+	}
+	return
+}
+
+// convertApplyColumnRaw は ConvertApplyColumn の本体（エラーの文に「見る引数」を付ける前）。
+func convertApplyColumnRaw(table [][]string, col int, kind string, params []string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	header, onError := convOpts(options)
 	NeedCol(col)
@@ -512,6 +558,15 @@ func ConvertApplyColumn(table [][]string, col int, kind string, params []string,
 
 // ConvertFindOverflow は桁あふれ・文字数あふれのセルを探す。
 func ConvertFindOverflow(table, limits [][]string, options string) (r [][]string, err error) {
+	r, err = convertFindOverflowRaw(table, limits, options)
+	if err != nil {
+		err = comcodes.Look(err, lookConvertFindOverflow, table, limits, options)
+	}
+	return
+}
+
+// convertFindOverflowRaw は ConvertFindOverflow の本体（エラーの文に「見る引数」を付ける前）。
+func convertFindOverflowRaw(table, limits [][]string, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	o := ParseOpts(options, []string{"header"})
 	header := OptInt(o, "header", 0, 1, 0) == 1

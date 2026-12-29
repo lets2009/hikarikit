@@ -12,6 +12,8 @@ use MileageTechno\HikariKit\DatesText\DateText;
 use MileageTechno\HikariKit\Migrate\Core;
 use MileageTechno\HikariKit\Validate\ErrorCodes as ValidateErrorCodes;
 use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Validate\ErrorCodes as LookCodes;
 
 /**
  * 値 1 つの形の検査: 整数・小数・日付・時刻・年月・郵便番号・メール・文字の種類・マスク・数の比較
@@ -168,56 +170,68 @@ final class ValueCheck
     /** DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる */
     public static function isDecimal(string $t, int $prec, int $scale): bool
     {
-        if ($prec < 1 || $prec > 38 || $scale < 0 || $scale > $prec) {
-            throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_DECIMAL_SPEC);
+        try {
+            if ($prec < 1 || $prec > 38 || $scale < 0 || $scale > $prec) {
+                throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_DECIMAL_SPEC);
+            }
+            $body = ($t !== '' && ($t[0] === '+' || $t[0] === '-')) ? Str::sub($t, 1) : $t;
+            list($ip, $dot, $fp) = Str::partition($body, '.');
+            if (!Core::isDig($ip) || ($dot !== '' && !Core::isDig($fp))) {
+                return false;
+            }
+            $ip = ltrim($ip, '0');
+            return strlen($fp) <= $scale && strlen($ip) <= $prec - $scale;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_VALUE_IS_DECIMAL, [$t, $prec, $scale]);
         }
-        $body = ($t !== '' && ($t[0] === '+' || $t[0] === '-')) ? Str::sub($t, 1) : $t;
-        list($ip, $dot, $fp) = Str::partition($body, '.');
-        if (!Core::isDig($ip) || ($dot !== '' && !Core::isDig($fp))) {
-            return false;
-        }
-        $ip = ltrim($ip, '0');
-        return strlen($fp) <= $scale && strlen($ip) <= $prec - $scale;
     }
 
     /** 日付の形か調べる */
     public static function isDate(string $t, int $mode): bool
     {
-        if ($mode < 0 || $mode > 2) {
-            throw Err::invalid(null, '不正な値です', ComErrorCodes::BAD_ENUM);
+        try {
+            if ($mode < 0 || $mode > 2) {
+                throw Err::invalid(null, '不正な値です', ComErrorCodes::BAD_ENUM);
+            }
+            if ($mode === 2) {
+                return self::dateOk($t);
+            }
+            if (self::dateParts($t, '-') !== null) {
+                return true;
+            }
+            return $mode === 1 && (self::dateParts($t, '/') !== null || self::dateParts($t, '') !== null);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_VALUE_IS_DATE, [$t, $mode]);
         }
-        if ($mode === 2) {
-            return self::dateOk($t);
-        }
-        if (self::dateParts($t, '-') !== null) {
-            return true;
-        }
-        return $mode === 1 && (self::dateParts($t, '/') !== null || self::dateParts($t, '') !== null);
     }
 
     /** 時刻の形か調べる */
     public static function isTime(string $t, int $mode): bool
     {
-        if ($mode < 0 || $mode > 2) {
-            throw Err::invalid(null, '不正な値です', ComErrorCodes::BAD_ENUM);
+        try {
+            if ($mode < 0 || $mode > 2) {
+                throw Err::invalid(null, '不正な値です', ComErrorCodes::BAD_ENUM);
+            }
+            $n = $mode === 2 ? 8 : 5;
+            if (strlen($t) !== $n || $t[2] !== ':' || ($mode === 2 && $t[5] !== ':')) {
+                return false;
+            }
+            $hh = substr($t, 0, 2);
+            $mm = substr($t, 3, 2);
+            $ss = $mode === 2 ? substr($t, 6) : '00';
+            if (!(Core::isDig($hh) && Core::isDig($mm) && Core::isDig($ss))) {
+                return false;
+            }
+            $h = (int) $hh;
+            $m = (int) $mm;
+            $s = (int) $ss;
+            if ($mode === 1 && $h === 24) {
+                return $m === 0;
+            }
+            return $h <= 23 && $m <= 59 && $s <= 59;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_VALUE_IS_TIME, [$t, $mode]);
         }
-        $n = $mode === 2 ? 8 : 5;
-        if (strlen($t) !== $n || $t[2] !== ':' || ($mode === 2 && $t[5] !== ':')) {
-            return false;
-        }
-        $hh = substr($t, 0, 2);
-        $mm = substr($t, 3, 2);
-        $ss = $mode === 2 ? substr($t, 6) : '00';
-        if (!(Core::isDig($hh) && Core::isDig($mm) && Core::isDig($ss))) {
-            return false;
-        }
-        $h = (int) $hh;
-        $m = (int) $mm;
-        $s = (int) $ss;
-        if ($mode === 1 && $h === 24) {
-            return $m === 0;
-        }
-        return $h <= 23 && $m <= 59 && $s <= 59;
     }
 
     /** 年月（YYYY-MM）の形か調べる */
@@ -233,13 +247,17 @@ final class ValueCheck
     /** 郵便番号の形か調べる（存在は調べない） */
     public static function isPostal(string $t, int $mode): bool
     {
-        if ($mode < 0 || $mode > 1) {
-            throw Err::invalid(null, '不正な値です', ComErrorCodes::BAD_ENUM);
+        try {
+            if ($mode < 0 || $mode > 1) {
+                throw Err::invalid(null, '不正な値です', ComErrorCodes::BAD_ENUM);
+            }
+            if (strlen($t) === 8 && $t[3] === '-') {
+                return Core::isDig(substr($t, 0, 3)) && Core::isDig(substr($t, 4));
+            }
+            return $mode === 1 && strlen($t) === 7 && Core::isDig($t);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_VALUE_IS_POSTAL, [$t, $mode]);
         }
-        if (strlen($t) === 8 && $t[3] === '-') {
-            return Core::isDig(substr($t, 0, 3)) && Core::isDig(substr($t, 4));
-        }
-        return $mode === 1 && strlen($t) === 7 && Core::isDig($t);
     }
 
     /** メールアドレスの local 部に使える文字か（`A-Za-z0-9` と ``!#$%&'*+/=?^_`{|}~.-``） */
@@ -251,84 +269,100 @@ final class ValueCheck
     /** メールアドレスの形か調べる */
     public static function isEmail(string $t, int $mode): bool
     {
-        if ($mode < 0 || $mode > 1) {
-            throw Err::invalid(null, '不正な値です', ComErrorCodes::BAD_ENUM);
-        }
-        $alnum = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-        $atext = $alnum . "!#$%&'*+/=?^_`{|}~.-";
-        if (strlen($t) > 254 || substr_count($t, '@') !== 1) {
-            return false;
-        }
-        list($local, $_at, $domain) = Str::partition($t, '@');
-        $ll = strlen($local);
-        if ($ll < 1 || $ll > 64 || !self::allIn($local, $atext)) {
-            return false;
-        }
-        if ($mode === 0 && ($local[0] === '.' || $local[$ll - 1] === '.' || strpos($local, '..') !== false)) {
-            return false;
-        }
-        $labels = explode('.', $domain);
-        if (count($labels) < 2) {
-            return false;
-        }
-        foreach ($labels as $lb) {
-            $n = strlen($lb);
-            if ($n < 1 || $n > 63 || $lb[0] === '-' || $lb[$n - 1] === '-' || !self::allIn($lb, $alnum . '-')) {
+        try {
+            if ($mode < 0 || $mode > 1) {
+                throw Err::invalid(null, '不正な値です', ComErrorCodes::BAD_ENUM);
+            }
+            $alnum = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+            $atext = $alnum . "!#$%&'*+/=?^_`{|}~.-";
+            if (strlen($t) > 254 || substr_count($t, '@') !== 1) {
                 return false;
             }
+            list($local, $_at, $domain) = Str::partition($t, '@');
+            $ll = strlen($local);
+            if ($ll < 1 || $ll > 64 || !self::allIn($local, $atext)) {
+                return false;
+            }
+            if ($mode === 0 && ($local[0] === '.' || $local[$ll - 1] === '.' || strpos($local, '..') !== false)) {
+                return false;
+            }
+            $labels = explode('.', $domain);
+            if (count($labels) < 2) {
+                return false;
+            }
+            foreach ($labels as $lb) {
+                $n = strlen($lb);
+                if ($n < 1 || $n > 63 || $lb[0] === '-' || $lb[$n - 1] === '-' || !self::allIn($lb, $alnum . '-')) {
+                    return false;
+                }
+            }
+            return !Core::isDig($labels[count($labels) - 1]);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_VALUE_IS_EMAIL, [$t, $mode]);
         }
-        return !Core::isDig($labels[count($labels) - 1]);
     }
 
     /** 使える文字の種類だけでできているか調べる */
     public static function isCharset(string $t, int $classes): bool
     {
-        if ($classes < 1 || $classes > 2047) {
-            throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_CHARSET_CLASSES);
-        }
-        $bits = [];
-        for ($b = 1; $b <= 1024; $b <<= 1) {
-            if (($classes & $b) !== 0) {
-                $bits[] = $b;
+        try {
+            if ($classes < 1 || $classes > 2047) {
+                throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_CHARSET_CLASSES);
             }
-        }
-        foreach (Utf8::cps($t) as $o) {
-            $ok = false;
-            foreach ($bits as $b) {
-                if (self::classHas($b, $o)) {
-                    $ok = true;
-                    break;
+            $bits = [];
+            for ($b = 1; $b <= 1024; $b <<= 1) {
+                if (($classes & $b) !== 0) {
+                    $bits[] = $b;
                 }
             }
-            if (!$ok) {
-                return false;
+            foreach (Utf8::cps($t) as $o) {
+                $ok = false;
+                foreach ($bits as $b) {
+                    if (self::classHas($b, $o)) {
+                        $ok = true;
+                        break;
+                    }
+                }
+                if (!$ok) {
+                    return false;
+                }
             }
+            return true;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_VALUE_IS_CHARSET, [$t, $classes]);
         }
-        return true;
     }
 
     /** 型（マスク）に合うか調べる（999-9999 など） */
     public static function matchesMask(string $t, string $mask): bool
     {
-        $m = self::maskParse($mask);
-        if (count($m) === 0) {
-            throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_MASK);
-        }
-        $cps = Utf8::cps($t);
-        if (count($cps) !== count($m)) {
-            return false;
-        }
-        foreach ($m as $i => $km) {
-            if (!self::maskOk($km[0], $km[1], $cps[$i])) {
+        try {
+            $m = self::maskParse($mask);
+            if (count($m) === 0) {
+                throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_MASK);
+            }
+            $cps = Utf8::cps($t);
+            if (count($cps) !== count($m)) {
                 return false;
             }
+            foreach ($m as $i => $km) {
+                if (!self::maskOk($km[0], $km[1], $cps[$i])) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_VALUE_MATCHES_MASK, [$t, $mask]);
         }
-        return true;
     }
 
     /** 2 つの数を比べる（-1・0・1） */
     public static function compareDecimal(string $a, string $b): int
     {
-        return Core::decCmp(Core::readNumber($a, 0), Core::readNumber($b, 0));
+        try {
+            return Core::decCmp(Core::readNumber($a, 0), Core::readNumber($b, 0));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_VALUE_COMPARE_DECIMAL, [$a, $b]);
+        }
     }
 }

@@ -5,6 +5,8 @@
 #include <string.h>
 #include "uf_com_errors.h"
 #include "uf_ranking_errors.h"
+#include "uf_look.h"
+#include "uf_ranking_look.h"
 
 typedef struct { long long x; size_t i; } kv;
 
@@ -109,7 +111,7 @@ static uf_row make_list(uf_ctx *c, char **items, size_t n)
     return r;
 }
 
-int uf_ranking_rank(uf_err *err, char *const *items, size_t n, long long order, long long ties, uf_row *out)
+static int uf_ranking_rank_body(uf_err *err, char *const *items, size_t n, long long order, long long ties, uf_row *out)
 {
     int S;
     long long *xs;
@@ -125,7 +127,14 @@ int uf_ranking_rank(uf_err *err, char *const *items, size_t n, long long order, 
     return UF_END(cx, err);
 }
 
-int uf_ranking_rank_table(uf_err *err, const uf_rows *table, long long order, long long ties, uf_rows *out)
+int uf_ranking_rank(uf_err *err, char *const *items, size_t n, long long order, long long ties, uf_row *out)
+{
+    int rc = uf_ranking_rank_body(err, items, n, order, ties, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RANKING_LOOK_RANK_RANK, "nll", (size_t)n, (long long)order, (long long)ties);
+    return rc;
+}
+
+static int uf_ranking_rank_table_body(uf_err *err, const uf_rows *table, long long order, long long ties, uf_rows *out)
 {
     int S;
     long long *xs;
@@ -150,7 +159,14 @@ int uf_ranking_rank_table(uf_err *err, const uf_rows *table, long long order, lo
     return UF_END(cx, err);
 }
 
-int uf_ranking_top_n(uf_err *err, const uf_rows *table, long long n, long long order, int with_ties, uf_rows *out)
+int uf_ranking_rank_table(uf_err *err, const uf_rows *table, long long order, long long ties, uf_rows *out)
+{
+    int rc = uf_ranking_rank_table_body(err, table, order, ties, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RANKING_LOOK_RANK_RANK_TABLE, "nll", (table ? table->n : (size_t)0), (long long)order, (long long)ties);
+    return rc;
+}
+
+static int uf_ranking_top_n_body(uf_err *err, const uf_rows *table, long long n, long long order, int with_ties, uf_rows *out)
 {
     int S;
     long long *xs;
@@ -181,7 +197,14 @@ int uf_ranking_top_n(uf_err *err, const uf_rows *table, long long n, long long o
     return UF_END(cx, err);
 }
 
-int uf_ranking_percent_rank(uf_err *err, char *const *items, size_t n, const char *value, long long digits, long long mode,
+int uf_ranking_top_n(uf_err *err, const uf_rows *table, long long n, long long order, int with_ties, uf_rows *out)
+{
+    int rc = uf_ranking_top_n_body(err, table, n, order, with_ties, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RANKING_LOOK_RANK_TOP_N, "nllB", (table ? table->n : (size_t)0), (long long)n, (long long)order, (int)with_ties);
+    return rc;
+}
+
+static int uf_ranking_percent_rank_body(uf_err *err, char *const *items, size_t n, const char *value, long long digits, long long mode,
                             char **out)
 {
     int S, vs, S2, d, m;
@@ -209,7 +232,15 @@ int uf_ranking_percent_rank(uf_err *err, char *const *items, size_t n, const cha
     return UF_END(cx, err);
 }
 
-int uf_ranking_deviation_score(uf_err *err, char *const *items, size_t n, long long digits, long long mode, uf_row *out)
+int uf_ranking_percent_rank(uf_err *err, char *const *items, size_t n, const char *value, long long digits,
+                            long long mode, char **out)
+{
+    int rc = uf_ranking_percent_rank_body(err, items, n, value, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RANKING_LOOK_RANK_PERCENT_RANK, "nsll", (size_t)n, value, (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_ranking_deviation_score_body(uf_err *err, char *const *items, size_t n, long long digits, long long mode, uf_row *out)
 {
     int S, d, m;
     long long *xs, base;
@@ -247,6 +278,14 @@ int uf_ranking_deviation_score(uf_err *err, char *const *items, size_t n, long l
     return UF_END(cx, err);
 }
 
+int uf_ranking_deviation_score(uf_err *err, char *const *items, size_t n, long long digits, long long mode,
+                               uf_row *out)
+{
+    int rc = uf_ranking_deviation_score_body(err, items, n, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RANKING_LOOK_RANK_DEVIATION_SCORE, "nll", (size_t)n, (long long)digits, (long long)mode);
+    return rc;
+}
+
 /* spec の百分率（小数点以下 2 桁まで）→ 1/100 % 単位 */
 static long long pct2_spec(uf_ctx *c, const uf_spec *sp, const char *name)
 {
@@ -266,7 +305,7 @@ static long long pct2_arg(uf_ctx *c, const char *s)
     return mm;
 }
 
-int uf_ranking_abc_classify(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
+static int uf_ranking_abc_classify_body(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
 {
     static const char *const known[] = {"a", "b", "edge", "digits", "mode", NULL};
     static const char *const req[] = {"a", "b", NULL};
@@ -318,7 +357,14 @@ int uf_ranking_abc_classify(uf_err *err, const uf_rows *table, const char *spec,
     return UF_END(cx, err);
 }
 
-int uf_ranking_abc_summary(uf_err *err, const uf_rows *result, long long digits, long long mode, uf_rows *out)
+int uf_ranking_abc_classify(uf_err *err, const uf_rows *table, const char *spec, uf_rows *out)
+{
+    int rc = uf_ranking_abc_classify_body(err, table, spec, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RANKING_LOOK_ABC_CLASSIFY, "ns", (table ? table->n : (size_t)0), spec);
+    return rc;
+}
+
+static int uf_ranking_abc_summary_body(uf_err *err, const uf_rows *result, long long digits, long long mode, uf_rows *out)
 {
     int S, d, m;
     long long *xs;
@@ -361,7 +407,14 @@ int uf_ranking_abc_summary(uf_err *err, const uf_rows *result, long long digits,
     return UF_END(cx, err);
 }
 
-int uf_ranking_abc_pareto_count(uf_err *err, char *const *items, size_t n, const char *pct, long long *out, int *found)
+int uf_ranking_abc_summary(uf_err *err, const uf_rows *result, long long digits, long long mode, uf_rows *out)
+{
+    int rc = uf_ranking_abc_summary_body(err, result, digits, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RANKING_LOOK_ABC_SUMMARY, "nll", (result ? result->n : (size_t)0), (long long)digits, (long long)mode);
+    return rc;
+}
+
+static int uf_ranking_abc_pareto_count_body(uf_err *err, char *const *items, size_t n, const char *pct, long long *out, int *found)
 {
     int S;
     long long *xs, p, *ys;
@@ -389,4 +442,12 @@ int uf_ranking_abc_pareto_count(uf_err *err, char *const *items, size_t n, const
     }
     (void)ys;
     return UF_END(cx, err);
+}
+
+int uf_ranking_abc_pareto_count(uf_err *err, char *const *items, size_t n, const char *pct, long long *out,
+                                int *found)
+{
+    int rc = uf_ranking_abc_pareto_count_body(err, items, n, pct, out, found);
+    if (rc < 0) UF_LOOK_ERR(err, UF_RANKING_LOOK_ABC_PARETO_COUNT, "ns", (size_t)n, pct);
+    return rc;
 }

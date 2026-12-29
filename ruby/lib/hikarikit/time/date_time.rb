@@ -33,6 +33,9 @@ module HikariKit
         raise B.range_error('日時が範囲の外です', error_code: ErrorCodes::DATETIME_OUT_OF_RANGE) if n < C::MIN_ORD || n > C::MAX_ORD
 
         format('%s %02d:%02d', C.fmt_date(n), hm / 60, hm % 60)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DATETIME_ADD_MINUTES, [datetime_text, minutes])
+        raise
       end
 
       # 2 つの日時の間の分（終了 − 開始。終了が前なら負）
@@ -40,6 +43,9 @@ module HikariKit
         a = parse_dt(from_datetime)
         b = parse_dt(to_datetime)
         b - a
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_DATETIME_DIFF_MINUTES, [from_datetime, to_datetime])
+        raise
       end
     end
   end

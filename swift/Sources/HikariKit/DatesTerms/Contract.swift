@@ -79,18 +79,24 @@ public enum Contract {
         firstDay == 0 ? start : try DatesCore.chk(start + 1)
     }
 
-    public static func contractEnd(_ start: CalendarDate, _ term: String, _ firstDay: Int) throws -> CalendarDate {
+    public static func contractEnd(_ start: CalendarDate, _ term: String, _ firstDay: Int) throws -> CalendarDate { do {
         try TermsCore.needEnum(firstDay, [0, 1])
         let (kind, n) = try parsePeriod(term)
         return try DatesCore.dateOf(try periodEnd(try firstBase(try DatesCore.ordOf(start), firstDay), kind, n))
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_CONTRACT_END, [start, term, firstDay])
+        }
     }
 
-    public static func warrantyEnd(_ delivery: CalendarDate, _ term: String) throws -> CalendarDate {
+    public static func warrantyEnd(_ delivery: CalendarDate, _ term: String) throws -> CalendarDate { do {
         let (kind, n) = try parsePeriod(term)
         return try DatesCore.dateOf(try periodEnd(try DatesCore.chk(try DatesCore.ordOf(delivery) + 1), kind, n))
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_WARRANTY_END, [delivery, term])
+        }
     }
 
-    public static func renewalEnd(_ start: CalendarDate, _ term: String, _ n: Int, _ firstDay: Int) throws -> CalendarDate {
+    public static func renewalEnd(_ start: CalendarDate, _ term: String, _ n: Int, _ firstDay: Int) throws -> CalendarDate { do {
         try TermsCore.needEnum(firstDay, [0, 1])
         let (kind, k) = try parsePeriod(term)
         if n < 0 { throw BizError.invalid("更新の回数が負です", errorCode: DatesTermsErrorCodes.badCount) }
@@ -98,9 +104,12 @@ public enum Contract {
         var e = try periodEnd(try firstBase(try DatesCore.ordOf(start), firstDay), kind, k)
         for _ in 0..<n { e = try periodEnd(try DatesCore.chk(e + 1), kind, k) }
         return try DatesCore.dateOf(e)
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_RENEWAL_END, [start, term, n, firstDay])
+        }
     }
 
-    public static func currentTerm(_ start: CalendarDate, _ term: String, _ on: CalendarDate, _ firstDay: Int) throws -> [CalendarDate] {
+    public static func currentTerm(_ start: CalendarDate, _ term: String, _ on: CalendarDate, _ firstDay: Int) throws -> [CalendarDate] { do {
         try TermsCore.needEnum(firstDay, [0, 1])
         let (kind, k) = try parsePeriod(term)
         let s = try DatesCore.ordOf(start)
@@ -117,10 +126,13 @@ public enum Contract {
             if cnt > TermsCore.renewLimit { throw BizError.range("更新の回数が 10000 を超えます", errorCode: DatesTermsErrorCodes.tooManyRenewals) }
         }
         return [try DatesCore.dateOf(frm), try DatesCore.dateOf(e)]
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_CURRENT_TERM, [start, term, on, firstDay])
+        }
     }
 
     public static func noticeDeadline(_ base: CalendarDate, _ notice: String, _ endMode: Int, _ calendar: String,
-                                      _ adjust: Int) throws -> CalendarDate {
+                                      _ adjust: Int) throws -> CalendarDate { do {
         try TermsCore.needEnum(endMode, [0, 1, 2])
         try TermsCore.needEnum(adjust, [0, 1, 2, 3, 4])
         let (kind, n) = try parsePeriod(notice)
@@ -128,5 +140,8 @@ public enum Contract {
         let b = try DatesCore.ordOf(base)
         let d = kind == "d" ? try DatesCore.chk(b - n) : try DateCalc.addMonthsOrd(b, -n, endMode)
         return try DatesCore.dateOf(try TermsCore.adjustDay(cal, d, adjust))
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_NOTICE_DEADLINE, [base, notice, endMode, calendar, adjust])
+        }
     }
 }

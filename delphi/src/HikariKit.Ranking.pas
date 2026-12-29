@@ -130,10 +130,18 @@ var
   S: Integer;
   Idx: TIntArray;
 begin
-  ParseDList(Values, Xs, S);
-  Need01(Order);
-  NeedTies(Ties);
-  Result := Ranks(Xs, Integer(Order), Integer(Ties), Idx);
+  try
+    ParseDList(Values, Xs, S);
+    Need01(Order);
+    NeedTies(Ties);
+    Result := Ranks(Xs, Integer(Order), Integer(Ties), Idx);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_RANK_RANK, [LkCount(Length(Values)), Order, Ties]);
+      raise;
+    end;
+  end;
 end;
 
 class function TRank.RankTable(const Table: TBizTable; Order, Ties: Int64): TBizTable;
@@ -143,15 +151,23 @@ var
   Rk: TUniStringArray;
   Idx: TIntArray;
 begin
-  NeedRows(Length(Table));
-  Need01(Order);
-  NeedTies(Ties);
-  ColDec(Table, 1, Xs, S);
-  Rk := Ranks(Xs, Integer(Order), Integer(Ties), Idx);
-  Result := nil;
-  SetLength(Result, Length(Idx));
-  for I := 0 to High(Idx) do
-    Result[I] := Cells([Table[Idx[I]][0], Table[Idx[I]][1], Rk[Idx[I]]]);
+  try
+    NeedRows(Length(Table));
+    Need01(Order);
+    NeedTies(Ties);
+    ColDec(Table, 1, Xs, S);
+    Rk := Ranks(Xs, Integer(Order), Integer(Ties), Idx);
+    Result := nil;
+    SetLength(Result, Length(Idx));
+    for I := 0 to High(Idx) do
+      Result[I] := Cells([Table[Idx[I]][0], Table[Idx[I]][1], Rk[Idx[I]]]);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_RANK_RANK_TABLE, [LkCount(Length(Table)), Order, Ties]);
+      raise;
+    end;
+  end;
 end;
 
 class function TRank.TopN(const Table: TBizTable; N, Order: Int64; WithTies: Boolean): TBizTable;
@@ -161,26 +177,34 @@ var
   Rk: TUniStringArray;
   Idx: TIntArray;
 begin
-  NeedRows(Length(Table));
-  if N < 0 then
-    RaiseInvalid('件数が負です', RANKING_E_TOP_N_NEGATIVE);
-  if N > SC_N_MAX then
-    RaiseRange('件数が多すぎます', RANKING_E_TOP_N_TOO_LARGE);
-  Need01(Order);
-  ColDec(Table, 1, Xs, S);
-  Rk := Ranks(Xs, Integer(Order), 0, Idx);
-  Result := nil;
-  if (N = 0) or (Length(Table) = 0) then
-    Exit;
-  Cut := Length(Idx);
-  if N < Cut then
-    Cut := Integer(N);
-  if WithTies then
-    while (Cut < Length(Idx)) and (Xs[Idx[Cut]] = Xs[Idx[Cut - 1]]) do
-      Inc(Cut);
-  SetLength(Result, Cut);
-  for I := 0 to Cut - 1 do
-    Result[I] := Cells([Rk[Idx[I]], Table[Idx[I]][0], Table[Idx[I]][1]]);
+  try
+    NeedRows(Length(Table));
+    if N < 0 then
+      RaiseInvalid('件数が負です', RANKING_E_TOP_N_NEGATIVE);
+    if N > SC_N_MAX then
+      RaiseRange('件数が多すぎます', RANKING_E_TOP_N_TOO_LARGE);
+    Need01(Order);
+    ColDec(Table, 1, Xs, S);
+    Rk := Ranks(Xs, Integer(Order), 0, Idx);
+    Result := nil;
+    if (N = 0) or (Length(Table) = 0) then
+      Exit;
+    Cut := Length(Idx);
+    if N < Cut then
+      Cut := Integer(N);
+    if WithTies then
+      while (Cut < Length(Idx)) and (Xs[Idx[Cut]] = Xs[Idx[Cut - 1]]) do
+        Inc(Cut);
+    SetLength(Result, Cut);
+    for I := 0 to Cut - 1 do
+      Result[I] := Cells([Rk[Idx[I]], Table[Idx[I]][0], Table[Idx[I]][1]]);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_RANK_TOP_N, [LkCount(Length(Table)), N, Order, WithTies]);
+      raise;
+    end;
+  end;
 end;
 
 class function TRank.PercentRank(const Values: TUniStringArray; const Value: UnicodeString; Digits, Mode: Int64): UnicodeString;
@@ -192,30 +216,38 @@ var
   Found: Boolean;
   Less: Int64;
 begin
-  ParseDList(Values, Xs, S);
-  V := ParseDec(Value);
-  D := PDigits(Digits);
-  M := PMode(Mode);
-  S2 := S;
-  if V.Sc > S2 then
-    S2 := V.Sc;
-  Xs2 := Realign(Xs, S, S2);
-  V2 := Rescale(V.M, V.Sc, S2);
-  N := Length(Xs2);
-  Found := False;
-  for I := 0 to N - 1 do
-    if Xs2[I] = V2 then
-      Found := True;
-  if (N < 2) or not Found then
-  begin
-    Result := NULL_STR;
-    Exit;
+  try
+    ParseDList(Values, Xs, S);
+    V := ParseDec(Value);
+    D := PDigits(Digits);
+    M := PMode(Mode);
+    S2 := S;
+    if V.Sc > S2 then
+      S2 := V.Sc;
+    Xs2 := Realign(Xs, S, S2);
+    V2 := Rescale(V.M, V.Sc, S2);
+    N := Length(Xs2);
+    Found := False;
+    for I := 0 to N - 1 do
+      if Xs2[I] = V2 then
+        Found := True;
+    if (N < 2) or not Found then
+    begin
+      Result := NULL_STR;
+      Exit;
+    end;
+    Less := 0;
+    for I := 0 to N - 1 do
+      if Xs2[I] < V2 then
+        Inc(Less);
+    Result := FmtDec(ScaledDiv(BigOf(Less * 100), BigOf(N - 1), 0, D, M), D);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_RANK_PERCENT_RANK, [LkCount(Length(Values)), Value, Digits, Mode]);
+      raise;
+    end;
   end;
-  Less := 0;
-  for I := 0 to N - 1 do
-    if Xs2[I] < V2 then
-      Inc(Less);
-  Result := FmtDec(ScaledDiv(BigOf(Less * 100), BigOf(N - 1), 0, D, M), D);
 end;
 
 class function TRank.DeviationScore(const Values: TUniStringArray; Digits, Mode: Int64): TUniStringArray;
@@ -225,29 +257,37 @@ var
   W, Tt, Dev, V, Base: TBig;
   VR: Int64;
 begin
-  ParseDList(Values, Xs, S);
-  D := PDigits(Digits);
-  M := PMode(Mode);
-  N := Length(Xs);
-  Result := nil;
-  if N = 0 then
-    Exit;
-  W := SSum(Xs, Tt);
-  SetLength(Result, N);
-  Base := BigOf(50) * PowTen(D);
-  for I := 0 to N - 1 do
-  begin
-    if BigIsZero(W) then
+  try
+    ParseDList(Values, Xs, S);
+    D := PDigits(Digits);
+    M := PMode(Mode);
+    N := Length(Xs);
+    Result := nil;
+    if N = 0 then
+      Exit;
+    W := SSum(Xs, Tt);
+    SetLength(Result, N);
+    Base := BigOf(50) * PowTen(D);
+    for I := 0 to N - 1 do
     begin
-      Result[I] := FmtDecBig(Base, D);
-      Continue;
+      if BigIsZero(W) then
+      begin
+        Result[I] := FmtDecBig(Base, D);
+        Continue;
+      end;
+      Dev := BigOf(N) * BigOf(Xs[I] - Xs[0]) - Tt;
+      VR := SqrtRatioRound(Dev * Dev, W, D + 1, M);
+      V := BigOf(VR);
+      if Dev.Neg then
+        V := -V;
+      Result[I] := FmtAnsBig(Base + V, D);
     end;
-    Dev := BigOf(N) * BigOf(Xs[I] - Xs[0]) - Tt;
-    VR := SqrtRatioRound(Dev * Dev, W, D + 1, M);
-    V := BigOf(VR);
-    if Dev.Neg then
-      V := -V;
-    Result[I] := FmtAnsBig(Base + V, D);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_RANK_DEVIATION_SCORE, [LkCount(Length(Values)), Digits, Mode]);
+      raise;
+    end;
   end;
 end;
 
@@ -284,64 +324,72 @@ var
   Cls: UnicodeString;
   Buf: TRowBuf;
 begin
-  NeedRows(Length(Table));
-  Sp := ParseSpec(Spec, ['a', 'b', 'edge', 'digits', 'mode'], ['a', 'b']);
-  A100 := Pct2(Sp, 'a');
-  B100 := Pct2(Sp, 'b');
-  if not ((0 < A100) and (A100 < B100) and (B100 <= 10000)) then
-    RaiseInvalidAt('b', '境目は 0 < a < b <= 100 です', RANKING_E_BAD_ABC_BOUNDARY);
-  Edge := SpecIntDef(Sp, 'edge', 0, 1, 0);
-  D := SpecIntDef(Sp, 'digits', 0, SC_DIG_FRAC, 2);
-  M := SpecIntDef(Sp, 'mode', 0, 3, 1);
-  ColDec(Table, 1, Xs, S);
-  for I := 0 to High(Xs) do
-    if Xs[I] < 0 then
-      RaiseInvalid('金額が負です', RANKING_E_NEGATIVE_AMOUNT);
-  Result := nil;
-  if Length(Table) = 0 then
-    Exit;
-  Total := BigOf(0);
-  for I := 0 to High(Xs) do
-    Total := Total + BigOf(Xs[I]);
-  if BigIsZero(Total) then
-    RaiseInvalid('合計が 0 です', RANKING_E_TOTAL_ZERO);
-  Idx := SortedIdx(Xs, True);
-  Buf.N := 0;
-  Buf.A := nil;
-  Cum := BigOf(0);
-  for K := 0 to High(Idx) do
-  begin
-    I := Idx[K];
-    Before := Cum;
-    Cum := Cum + BigOf(Xs[I]);
-    if Edge = 0 then
-      Ref := Cum
-    else
-      Ref := Before;
-    Lhs := Ref * BigOf(10000);
-    if Edge = 0 then
+  try
+    NeedRows(Length(Table));
+    Sp := ParseSpec(Spec, ['a', 'b', 'edge', 'digits', 'mode'], ['a', 'b']);
+    A100 := Pct2(Sp, 'a');
+    B100 := Pct2(Sp, 'b');
+    if not ((0 < A100) and (A100 < B100) and (B100 <= 10000)) then
+      RaiseInvalidAt('b', '境目は 0 < a < b <= 100 です', RANKING_E_BAD_ABC_BOUNDARY);
+    Edge := SpecIntDef(Sp, 'edge', 0, 1, 0);
+    D := SpecIntDef(Sp, 'digits', 0, SC_DIG_FRAC, 2);
+    M := SpecIntDef(Sp, 'mode', 0, 3, 1);
+    ColDec(Table, 1, Xs, S);
+    for I := 0 to High(Xs) do
+      if Xs[I] < 0 then
+        RaiseInvalid('金額が負です', RANKING_E_NEGATIVE_AMOUNT);
+    Result := nil;
+    if Length(Table) = 0 then
+      Exit;
+    Total := BigOf(0);
+    for I := 0 to High(Xs) do
+      Total := Total + BigOf(Xs[I]);
+    if BigIsZero(Total) then
+      RaiseInvalid('合計が 0 です', RANKING_E_TOTAL_ZERO);
+    Idx := SortedIdx(Xs, True);
+    Buf.N := 0;
+    Buf.A := nil;
+    Cum := BigOf(0);
+    for K := 0 to High(Idx) do
     begin
-      if Lhs <= BigOf(A100) * Total then
-        Cls := 'A'
-      else if Lhs <= BigOf(B100) * Total then
-        Cls := 'B'
+      I := Idx[K];
+      Before := Cum;
+      Cum := Cum + BigOf(Xs[I]);
+      if Edge = 0 then
+        Ref := Cum
       else
-        Cls := 'C';
-    end
-    else
-    begin
-      if Lhs < BigOf(A100) * Total then
-        Cls := 'A'
-      else if Lhs < BigOf(B100) * Total then
-        Cls := 'B'
+        Ref := Before;
+      Lhs := Ref * BigOf(10000);
+      if Edge = 0 then
+      begin
+        if Lhs <= BigOf(A100) * Total then
+          Cls := 'A'
+        else if Lhs <= BigOf(B100) * Total then
+          Cls := 'B'
+        else
+          Cls := 'C';
+      end
       else
-        Cls := 'C';
+      begin
+        if Lhs < BigOf(A100) * Total then
+          Cls := 'A'
+        else if Lhs < BigOf(B100) * Total then
+          Cls := 'B'
+        else
+          Cls := 'C';
+      end;
+      Share := ScaledDiv(BigOf(Xs[I]) * BigOf(100), Total, 0, Integer(D), Integer(M));
+      Cs := ScaledDiv(Cum * BigOf(100), Total, 0, Integer(D), Integer(M));
+      RowAdd(Buf, Cells([IntStr(K + 1), Table[I][0], FmtDec(Xs[I], S), FmtDec(Share, Integer(D)), FmtDec(Cs, Integer(D)), Cls]));
     end;
-    Share := ScaledDiv(BigOf(Xs[I]) * BigOf(100), Total, 0, Integer(D), Integer(M));
-    Cs := ScaledDiv(Cum * BigOf(100), Total, 0, Integer(D), Integer(M));
-    RowAdd(Buf, Cells([IntStr(K + 1), Table[I][0], FmtDec(Xs[I], S), FmtDec(Share, Integer(D)), FmtDec(Cs, Integer(D)), Cls]));
+    Result := RowDone(Buf);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_ABC_CLASSIFY, [LkCount(Length(Table)), Spec]);
+      raise;
+    end;
   end;
-  Result := RowDone(Buf);
 end;
 
 class function TAbc.Summary(const Res: TBizTable; Digits, Mode: Int64): TBizTable;
@@ -355,38 +403,46 @@ var
   Cl: Char;
   Share: Int64;
 begin
-  NeedRows(Length(Res));
-  D := PDigits(Digits);
-  M := PMode(Mode);
-  ColDec(Res, 2, Xs, S);
-  for I := 0 to High(Res) do
-    if (Length(Res[I]) < 6) or ((Res[I][5] <> 'A') and (Res[I][5] <> 'B') and (Res[I][5] <> 'C')) then
-      RaiseInvalid('classify の結果の形ではありません', RANKING_E_BAD_CLASSIFY_RESULT);
-  for C := 0 to 2 do
-  begin
-    Cnt[C] := 0;
-    Amt[C] := BigOf(0);
-  end;
-  Total := BigOf(0);
-  for I := 0 to High(Res) do
-  begin
-    C := Ord(Res[I][5][1]) - Ord('A');
-    Inc(Cnt[C]);
-    Amt[C] := Amt[C] + BigOf(Xs[I]);
-    Total := Total + BigOf(Xs[I]);
-  end;
-  if BigIsZero(Total) then
-  begin
-    Result := NullTable;
-    Exit;
-  end;
-  Result := nil;
-  SetLength(Result, 3);
-  for C := 0 to 2 do
-  begin
-    Cl := Chr(Ord('A') + C);
-    Share := ScaledDiv(Amt[C] * BigOf(100), Total, 0, D, M);
-    Result[C] := Cells([UnicodeString(Cl), IntStr(Cnt[C]), FmtAnsBig(Amt[C], S), FmtDec(Share, D)]);
+  try
+    NeedRows(Length(Res));
+    D := PDigits(Digits);
+    M := PMode(Mode);
+    ColDec(Res, 2, Xs, S);
+    for I := 0 to High(Res) do
+      if (Length(Res[I]) < 6) or ((Res[I][5] <> 'A') and (Res[I][5] <> 'B') and (Res[I][5] <> 'C')) then
+        RaiseInvalid('classify の結果の形ではありません', RANKING_E_BAD_CLASSIFY_RESULT);
+    for C := 0 to 2 do
+    begin
+      Cnt[C] := 0;
+      Amt[C] := BigOf(0);
+    end;
+    Total := BigOf(0);
+    for I := 0 to High(Res) do
+    begin
+      C := Ord(Res[I][5][1]) - Ord('A');
+      Inc(Cnt[C]);
+      Amt[C] := Amt[C] + BigOf(Xs[I]);
+      Total := Total + BigOf(Xs[I]);
+    end;
+    if BigIsZero(Total) then
+    begin
+      Result := NullTable;
+      Exit;
+    end;
+    Result := nil;
+    SetLength(Result, 3);
+    for C := 0 to 2 do
+    begin
+      Cl := Chr(Ord('A') + C);
+      Share := ScaledDiv(Amt[C] * BigOf(100), Total, 0, D, M);
+      Result[C] := Cells([UnicodeString(Cl), IntStr(Cnt[C]), FmtAnsBig(Amt[C], S), FmtDec(Share, D)]);
+    end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_ABC_SUMMARY, [LkCount(Length(Res)), Digits, Mode]);
+      raise;
+    end;
   end;
 end;
 
@@ -398,33 +454,41 @@ var
   Total, Cum: TBig;
   Idx: TIntArray;
 begin
-  ParseDList(Values, Xs, S);
-  P := Pct2Arg(Pct);
-  if not ((0 < P) and (P <= 10000)) then
-    RaiseInvalid('累積構成比は 0 より大きく 100 以下です', RANKING_E_BAD_PARETO_PERCENT);
-  for I := 0 to High(Xs) do
-    if Xs[I] < 0 then
-      RaiseInvalid('金額が負です', RANKING_E_NEGATIVE_AMOUNT);
-  Total := BigOf(0);
-  for I := 0 to High(Xs) do
-    Total := Total + BigOf(Xs[I]);
-  if BigIsZero(Total) then
-  begin
-    Result := NULL_INT;
-    Exit;
-  end;
-  Idx := SortedIdx(Xs, True);
-  Cum := BigOf(0);
-  for K := 0 to High(Idx) do
-  begin
-    Cum := Cum + BigOf(Xs[Idx[K]]);
-    if Cum * BigOf(10000) >= BigOf(P) * Total then
+  try
+    ParseDList(Values, Xs, S);
+    P := Pct2Arg(Pct);
+    if not ((0 < P) and (P <= 10000)) then
+      RaiseInvalid('累積構成比は 0 より大きく 100 以下です', RANKING_E_BAD_PARETO_PERCENT);
+    for I := 0 to High(Xs) do
+      if Xs[I] < 0 then
+        RaiseInvalid('金額が負です', RANKING_E_NEGATIVE_AMOUNT);
+    Total := BigOf(0);
+    for I := 0 to High(Xs) do
+      Total := Total + BigOf(Xs[I]);
+    if BigIsZero(Total) then
     begin
-      Result := K + 1;
+      Result := NULL_INT;
       Exit;
     end;
+    Idx := SortedIdx(Xs, True);
+    Cum := BigOf(0);
+    for K := 0 to High(Idx) do
+    begin
+      Cum := Cum + BigOf(Xs[Idx[K]]);
+      if Cum * BigOf(10000) >= BigOf(P) * Total then
+      begin
+        Result := K + 1;
+        Exit;
+      end;
+    end;
+    Result := Length(Xs);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_ABC_PARETO_COUNT, [LkCount(Length(Values)), Pct]);
+      raise;
+    end;
   end;
-  Result := Length(Xs);
 end;
 
 end.

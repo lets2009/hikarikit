@@ -3,6 +3,7 @@ package HikariKit::Csv;
 # 表は「行 × 文字列の列」（配列リファレンスの配列リファレンス）。区切り delim: 0 ``,``・1 タブ・2 ``;``・3 ``|``。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Csv::ErrorCodes;
 use utf8;
@@ -262,5 +263,23 @@ sub cell_parse_range {
     my ($c2, $r2) = _parse_ref($b);
     return [ ($c1 < $c2 ? $c1 : $c2), ($r1 < $r2 ? $r1 : $r2), ($c1 > $c2 ? $c1 : $c2), ($r1 > $r2 ? $r1 : $r2) ];
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Csv',
+    cell_column_to_number => [HikariKit::Csv::ErrorCodes::LOOK_CELL_COLUMN_TO_NUMBER, HikariKit::Csv::ErrorCodes::LOOK_CELL_COLUMN_TO_NUMBER_T],
+    cell_format_ref => [HikariKit::Csv::ErrorCodes::LOOK_CELL_FORMAT_REF, HikariKit::Csv::ErrorCodes::LOOK_CELL_FORMAT_REF_T],
+    cell_number_to_column => [HikariKit::Csv::ErrorCodes::LOOK_CELL_NUMBER_TO_COLUMN, HikariKit::Csv::ErrorCodes::LOOK_CELL_NUMBER_TO_COLUMN_T],
+    cell_parse_range => [HikariKit::Csv::ErrorCodes::LOOK_CELL_PARSE_RANGE, HikariKit::Csv::ErrorCodes::LOOK_CELL_PARSE_RANGE_T],
+    cell_parse_ref => [HikariKit::Csv::ErrorCodes::LOOK_CELL_PARSE_REF, HikariKit::Csv::ErrorCodes::LOOK_CELL_PARSE_REF_T],
+    line_format_record => [HikariKit::Csv::ErrorCodes::LOOK_LINE_FORMAT_RECORD, HikariKit::Csv::ErrorCodes::LOOK_LINE_FORMAT_RECORD_T],
+    line_parse_record => [HikariKit::Csv::ErrorCodes::LOOK_LINE_PARSE_RECORD, HikariKit::Csv::ErrorCodes::LOOK_LINE_PARSE_RECORD_T],
+    line_quote_field => [HikariKit::Csv::ErrorCodes::LOOK_LINE_QUOTE_FIELD, HikariKit::Csv::ErrorCodes::LOOK_LINE_QUOTE_FIELD_T],
+    sheet_check_columns => [HikariKit::Csv::ErrorCodes::LOOK_SHEET_CHECK_COLUMNS, HikariKit::Csv::ErrorCodes::LOOK_SHEET_CHECK_COLUMNS_T],
+    sheet_column_counts => [HikariKit::Csv::ErrorCodes::LOOK_SHEET_COLUMN_COUNTS, HikariKit::Csv::ErrorCodes::LOOK_SHEET_COLUMN_COUNTS_T],
+    sheet_format => [HikariKit::Csv::ErrorCodes::LOOK_SHEET_FORMAT, HikariKit::Csv::ErrorCodes::LOOK_SHEET_FORMAT_T],
+    sheet_get_cell => [HikariKit::Csv::ErrorCodes::LOOK_SHEET_GET_CELL, HikariKit::Csv::ErrorCodes::LOOK_SHEET_GET_CELL_T],
+    sheet_parse => [HikariKit::Csv::ErrorCodes::LOOK_SHEET_PARSE, HikariKit::Csv::ErrorCodes::LOOK_SHEET_PARSE_T],
+    sheet_record_count => [HikariKit::Csv::ErrorCodes::LOOK_SHEET_RECORD_COUNT, HikariKit::Csv::ErrorCodes::LOOK_SHEET_RECORD_COUNT_T],
+);
 
 1;

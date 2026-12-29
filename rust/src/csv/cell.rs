@@ -1,5 +1,6 @@
 //! Excel の列名・セル番地（`csv.cell.*`）。
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::csv::error_codes as ec;
 use super::*;
@@ -72,6 +73,12 @@ fn ref_of(s: &str) -> Res<(i64, i64)> {
 
 /// 列名 → 列番号（A=1・XFD=16384。大文字小文字は区別しない）。英字以外は !INVALID・XFD を超えると !RANGE
 pub fn column_to_number(letters: &str) -> Res<i64> {
+    column_to_number_body(letters)
+        .map_err(|e| e.look(crate::csv::error_codes::LOOK_CELL_COLUMN_TO_NUMBER, &[&letters]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn column_to_number_body(letters: &str) -> Res<i64> {
     if !is_letters(letters) {
         return Err(invalid("列名ではありません").with_code(ec::BAD_COLUMN_NAME));
     }
@@ -80,17 +87,33 @@ pub fn column_to_number(letters: &str) -> Res<i64> {
 
 /// 列番号 → 列名。1 未満は !INVALID・16384 超は !RANGE
 pub fn number_to_column(n: i64) -> Res<String> {
+    number_to_column_body(n).map_err(|e| e.look(crate::csv::error_codes::LOOK_CELL_NUMBER_TO_COLUMN, &[&n]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn number_to_column_body(n: i64) -> Res<String> {
     col_name(n)
 }
 
 /// セル番地（B2・$B$2・$B2・B$2）→ [列番号, 行番号]
 pub fn parse_ref(reference: &str) -> Res<Vec<i64>> {
+    parse_ref_body(reference).map_err(|e| e.look(crate::csv::error_codes::LOOK_CELL_PARSE_REF, &[&reference]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn parse_ref_body(reference: &str) -> Res<Vec<i64>> {
     let (c, r) = ref_of(reference)?;
     Ok(vec![c, r])
 }
 
 /// 列番号・行番号 → セル番地。absolute 0 B2・1 $B$2・2 $B2・3 B$2
 pub fn format_ref(col: i64, row: i64, absolute: i64) -> Res<String> {
+    format_ref_body(col, row, absolute)
+        .map_err(|e| e.look(crate::csv::error_codes::LOOK_CELL_FORMAT_REF, &[&col, &row, &absolute]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn format_ref_body(col: i64, row: i64, absolute: i64) -> Res<String> {
     if !(0..=3).contains(&absolute) {
         return Err(invalid("絶対参照の番号が不正です").with_code(com::BAD_ENUM));
     }
@@ -108,6 +131,11 @@ pub fn format_ref(col: i64, row: i64, absolute: i64) -> Res<String> {
 
 /// 範囲（A1:C3・1 つのセルも可）→ [左の列, 上の行, 右の列, 下の行]
 pub fn parse_range(reference: &str) -> Res<Vec<i64>> {
+    parse_range_body(reference).map_err(|e| e.look(crate::csv::error_codes::LOOK_CELL_PARSE_RANGE, &[&reference]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn parse_range_body(reference: &str) -> Res<Vec<i64>> {
     if reference.matches(':').count() > 1 {
         return Err(invalid("範囲の書き方が不正です").with_code(ec::BAD_RANGE));
     }

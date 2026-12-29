@@ -7328,3 +7328,13 @@ select uf_test.chk('errcode', '!INVALID[HK-NUM-0003]', $uf$(hikarikit.number_pub
 select uf_test.chk('errcode', '!INVALID[HK-NUM-0003]', $uf$(hikarikit.number_public_codes_insurer_number_check_digit(''))::text$uf$, '番号まで');
 select uf_test.chk('errcode', '!INVALID[HK-NUM-0004]', $uf$(hikarikit.number_phone_numbers_format_phone(''))$uf$, '番号まで');
 select uf_test.chk('errcode', '!INVALID[HK-NUM-0005]', $uf$(hikarikit.number_phone_numbers_format_postal_code(''))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NUM-0001]', $uf$(hikarikit.number_check_digits_corporate_number_check_digit(''))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NUM-0001]', $uf$(hikarikit.number_check_digits_gtin_check_digit(''))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NUM-0002]', $uf$(hikarikit.number_check_digits_gtin_check_digit('0'))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NUM-0001]', $uf$(hikarikit.number_check_digits_luhn_check_digit(''))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NUM-0001]', $uf$(hikarikit.number_check_digits_my_number_check_digit(''))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NUM-0004]', $uf$(hikarikit.number_phone_numbers_format_phone(''))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NUM-0005]', $uf$(hikarikit.number_phone_numbers_format_postal_code(''))$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NUM-0003]', $uf$(hikarikit.number_public_codes_insurer_number_check_digit(''))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NUM-0003]', $uf$(hikarikit.number_public_codes_local_government_code_check_digit(''))::text$uf$, '番号まで');
+select uf_test.chk('bad', '!INVALID[HK-NUM-0003]', $uf$(hikarikit.number_public_codes_school_code_check_digit(''))::text$uf$, '番号まで');

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.tsugo
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.nayose.Nayose
 
 /** 2 つの表の突合。仕様は docs/tsugo.md。浮動小数点は使わない。 */
@@ -139,6 +140,14 @@ object Match {
      * @throws HikariKitTsugoException spec が不正、列の番号が表の幅を超えるとき
      */
     fun reconcile(left: List<List<String>>, right: List<List<String>>, spec: String): List<MatchRow> {
+        try {
+            return reconcileImpl(left, right, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TsugoErrorCodes.LOOK_MATCH_RECONCILE, arrayOf<Any?>(left, right, spec))
+        }
+    }
+
+    private fun reconcileImpl(left: List<List<String>>, right: List<List<String>>, spec: String): List<MatchRow> {
         val sp = parseSpec(spec)
         val tables = listOf(left, right)
         for (side in 0..1) {
@@ -218,10 +227,18 @@ object Match {
      * @throws HikariKitTsugoException 知らない状態があるとき
      */
     fun summary(result: List<MatchRow>): String {
+        try {
+            return summaryImpl(result)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, TsugoErrorCodes.LOOK_MATCH_SUMMARY, arrayOf<Any?>(result))
+        }
+    }
+
+    private fun summaryImpl(result: List<MatchRow>): String {
         val counts = IntArray(STATUSES.size)
         for (r in result) {
             val i = STATUSES.indexOf(r.status)
-            if (i < 0) throw bad(TsugoErrorCodes.BAD_STATUS, "状態が不正です: ${r.status}")
+            if (i < 0) throw bad(TsugoErrorCodes.BAD_STATUS, "状態が不正です")
             counts[i]++
         }
         return STATUSES.indices.joinToString("|") { STATUSES[it] + " " + counts[it] }

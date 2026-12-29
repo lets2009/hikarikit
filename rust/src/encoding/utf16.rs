@@ -1,11 +1,18 @@
 //! UTF-16（`encoding.utf16.*`）。
 
+use crate::com_error_detail::{Bytes, Look};
 use crate::com_error_codes as com;
 use super::*;
 use crate::encoding::error_codes as ec;
 
 /// 文字列 → UTF-16 のバイト列。endian 0 ビッグ・1 リトル。bom が true なら先頭に BOM（U+FEFF）を付ける
 pub fn encode(s: &str, endian: i64, bom: bool) -> Res<Vec<u8>> {
+    encode_body(s, endian, bom)
+        .map_err(|e| e.look(crate::encoding::error_codes::LOOK_UTF16_ENCODE, &[&s, &endian, &bom]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn encode_body(s: &str, endian: i64, bom: bool) -> Res<Vec<u8>> {
     if endian != 0 && endian != 1 {
         return Err(invalid("バイト順が不正です").with_code(com::BAD_ENUM));
     }
@@ -39,6 +46,11 @@ pub fn encode(s: &str, endian: i64, bom: bool) -> Res<Vec<u8>> {
 /// UTF-16 のバイト列 → 文字列。対のないサロゲート・奇数の長さは !INVALID@バイト位置。
 /// endian 2 は先頭の BOM で判定して取り除く（無ければ !INVALID@0）
 pub fn decode(d: &[u8], endian: i64) -> Res<String> {
+    decode_body(d, endian).map_err(|e| e.look(crate::encoding::error_codes::LOOK_UTF16_DECODE, &[&Bytes(d), &endian]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn decode_body(d: &[u8], endian: i64) -> Res<String> {
     if !(0..=2).contains(&endian) {
         return Err(invalid("バイト順が不正です").with_code(com::BAD_ENUM));
     }

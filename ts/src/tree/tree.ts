@@ -5,6 +5,7 @@ import { load } from './load.js';
 import type { Loaded } from './load.js';
 import * as com from '../com_error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 const OUTLINE_CHARS = 10000000; // dfs_order の番号の長さの合計の上限
 
@@ -98,174 +99,246 @@ function need01(v: number): number {
 /** 親子の表（tree.tree.*）。 */
 export class Tree {
   static check(table: string[][]): string[][] {
-    const t = load(needRows(table), true);
-    const out: string[][] = [];
-    for (const k of t.ids) {
-      if (t.dups.has(k)) out.push(['DUPLICATE', k, String(t.dups.get(k))]);
+    try {
+      const t = load(needRows(table), true);
+      const out: string[][] = [];
+      for (const k of t.ids) {
+        if (t.dups.has(k)) out.push(['DUPLICATE', k, String(t.dups.get(k))]);
+      }
+      for (const k of t.orphans) out.push(['ORPHAN', k, t.rawpar.get(k)!]);
+      for (const k of t.ids) {
+        if (t.cyc.has(k)) out.push(['CYCLE', k, '']);
+      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_CHECK, [table]);
     }
-    for (const k of t.orphans) out.push(['ORPHAN', k, t.rawpar.get(k)!]);
-    for (const k of t.ids) {
-      if (t.cyc.has(k)) out.push(['CYCLE', k, '']);
-    }
-    return out;
   }
 
   static hasCycle(table: string[][]): boolean {
-    return load(needRows(table), true).cyc.size > 0;
+    try {
+      return load(needRows(table), true).cyc.size > 0;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_HAS_CYCLE, [table]);
+    }
   }
 
   static cycleMembers(table: string[][]): string[] {
-    const t = load(needRows(table), true);
-    return t.ids.filter((k) => t.cyc.has(k));
+    try {
+      const t = load(needRows(table), true);
+      return t.ids.filter((k) => t.cyc.has(k));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_CYCLE_MEMBERS, [table]);
+    }
   }
 
   static roots(table: string[][]): string[] {
-    return [...tree(table).roots];
+    try {
+      return [...tree(table).roots];
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_ROOTS, [table]);
+    }
   }
 
   static orphans(table: string[][]): string[] {
-    return [...tree(table).orphans];
+    try {
+      return [...tree(table).orphans];
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_ORPHANS, [table]);
+    }
   }
 
   static children(table: string[][], id: string): string[] {
-    const t = tree(table);
-    need(t, id);
-    return [...t.kids.get(id)!];
+    try {
+      const t = tree(table);
+      need(t, id);
+      return [...t.kids.get(id)!];
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_CHILDREN, [table, id]);
+    }
   }
 
   static descendants(table: string[][], id: string, includeSelf: boolean): string[] {
-    const t = tree(table);
-    need(t, id);
-    return (includeSelf ? [id] : []).concat(descend(t, id));
+    try {
+      const t = tree(table);
+      need(t, id);
+      return (includeSelf ? [id] : []).concat(descend(t, id));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_DESCENDANTS, [table, id, includeSelf]);
+    }
   }
 
   static ancestors(table: string[][], id: string): string[] {
-    const t = tree(table);
-    need(t, id);
-    return up(t, id);
+    try {
+      const t = tree(table);
+      need(t, id);
+      return up(t, id);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_ANCESTORS, [table, id]);
+    }
   }
 
   static path(table: string[][], id: string, sep: string): string {
-    const t = tree(table);
-    need(t, id);
-    const label = (k: string): string => {
-      const r = t.row.get(k)!;
-      return r.length >= 3 && r[2] !== '' ? r[2]! : k;
-    };
-    const chain = [id, ...up(t, id)];
-    chain.reverse();
-    return chain.map(label).join(sep);
+    try {
+      const t = tree(table);
+      need(t, id);
+      const label = (k: string): string => {
+        const r = t.row.get(k)!;
+        return r.length >= 3 && r[2] !== '' ? r[2]! : k;
+      };
+      const chain = [id, ...up(t, id)];
+      chain.reverse();
+      return chain.map(label).join(sep);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_PATH, [table, id, sep]);
+    }
   }
 
   static depth(table: string[][], id: string, base: number): number {
-    const t = tree(table);
-    const b = need01(base);
-    need(t, id);
-    return up(t, id).length + b;
+    try {
+      const t = tree(table);
+      const b = need01(base);
+      need(t, id);
+      return up(t, id).length + b;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_DEPTH, [table, id, base]);
+    }
   }
 
   static isLeaf(table: string[][], id: string): boolean {
-    const t = tree(table);
-    need(t, id);
-    return t.kids.get(id)!.length === 0;
+    try {
+      const t = tree(table);
+      need(t, id);
+      return t.kids.get(id)!.length === 0;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_IS_LEAF, [table, id]);
+    }
   }
 
   static leaves(table: string[][]): string[] {
-    const t = tree(table);
-    return preorder(t)
-      .filter(([k]) => t.kids.get(k)!.length === 0)
-      .map(([k]) => k);
+    try {
+      const t = tree(table);
+      return preorder(t)
+        .filter(([k]) => t.kids.get(k)!.length === 0)
+        .map(([k]) => k);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_LEAVES, [table]);
+    }
   }
 
   static subtreeSize(table: string[][], id: string): number {
-    const t = tree(table);
-    need(t, id);
-    return 1 + descend(t, id).length;
+    try {
+      const t = tree(table);
+      need(t, id);
+      return 1 + descend(t, id).length;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_SUBTREE_SIZE, [table, id]);
+    }
   }
 
   static isDescendant(table: string[][], id: string, ancestor: string): boolean {
-    const t = tree(table);
-    need(t, id);
-    need(t, ancestor);
-    return up(t, id).includes(ancestor);
+    try {
+      const t = tree(table);
+      need(t, id);
+      need(t, ancestor);
+      return up(t, id).includes(ancestor);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_IS_DESCENDANT, [table, id, ancestor]);
+    }
   }
 
   static lowestCommonAncestor(table: string[][], a: string, b: string): string | null {
-    const t = tree(table);
-    need(t, a);
-    need(t, b);
-    const sa = new Set([a, ...up(t, a)]);
-    for (const k of [b, ...up(t, b)]) {
-      if (sa.has(k)) return k;
+    try {
+      const t = tree(table);
+      need(t, a);
+      need(t, b);
+      const sa = new Set([a, ...up(t, a)]);
+      for (const k of [b, ...up(t, b)]) {
+        if (sa.has(k)) return k;
+      }
+      return null;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_LOWEST_COMMON_ANCESTOR, [table, a, b]);
     }
-    return null;
   }
 
   static wouldCycle(table: string[][], id: string, newParent: string): boolean {
-    const t = tree(table);
-    need(t, id);
-    if (newParent === '') return false;
-    need(t, newParent);
-    return newParent === id || up(t, newParent).includes(id);
+    try {
+      const t = tree(table);
+      need(t, id);
+      if (newParent === '') return false;
+      need(t, newParent);
+      return newParent === id || up(t, newParent).includes(id);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_WOULD_CYCLE, [table, id, newParent]);
+    }
   }
 
   static dfsOrder(table: string[][], sort: number): string[][] {
-    const t = tree(table);
-    const s = need01(sort);
-    return preorder(t, s, true).map(([k, dep, num]) => [num as string, k, String(dep)]);
+    try {
+      const t = tree(table);
+      const s = need01(sort);
+      return preorder(t, s, true).map(([k, dep, num]) => [num as string, k, String(dep)]);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_DFS_ORDER, [table, sort]);
+    }
   }
 
   static rollup(table: string[][], agg: number): string[][] {
-    const rows = needRows(table);
-    if (agg < 0 || agg > 3) throw invalid(null, '集計は 0〜3 です', com.BAD_ENUM);
-    const t = load(rows);
-    const vals = new Map<string, bigint>();
-    const ps: [string, bigint, number][] = [];
-    for (const k of t.ids) {
-      const r = t.row.get(k)!;
-      if (r.length >= 3 && r[2] !== '') {
-        const [m, sc] = parseDec(r[2]!);
-        ps.push([k, m, sc]);
+    try {
+      const rows = needRows(table);
+      if (agg < 0 || agg > 3) throw invalid(null, '集計は 0〜3 です', com.BAD_ENUM);
+      const t = load(rows);
+      const vals = new Map<string, bigint>();
+      const ps: [string, bigint, number][] = [];
+      for (const k of t.ids) {
+        const r = t.row.get(k)!;
+        if (r.length >= 3 && r[2] !== '') {
+          const [m, sc] = parseDec(r[2]!);
+          ps.push([k, m, sc]);
+        }
       }
+      let s = 0;
+      for (const [, , sc] of ps) if (sc > s) s = sc;
+      for (const [k, m, sc] of ps) vals.set(k, rescale(m, sc, s));
+      const order = preorder(t);
+      // 子の合計を親へ（先祖が先に出る順の逆）
+      const cnt = new Map<string, number>();
+      const tot = new Map<string, bigint>();
+      const mx = new Map<string, bigint | null>();
+      const mn = new Map<string, bigint | null>();
+      for (const k of t.ids) {
+        cnt.set(k, vals.has(k) ? 1 : 0);
+        tot.set(k, vals.get(k) ?? 0n);
+        mx.set(k, vals.get(k) ?? null);
+        mn.set(k, vals.get(k) ?? null);
+      }
+      for (let i = order.length - 1; i >= 0; i--) {
+        const k = order[i]![0];
+        const p = t.par.get(k)!;
+        if (p === null) continue;
+        cnt.set(p, cnt.get(p)! + cnt.get(k)!);
+        tot.set(p, tot.get(p)! + tot.get(k)!);
+        const mxk = mx.get(k)!;
+        const mxp = mx.get(p)!;
+        if (mxk !== null && (mxp === null || mxk > mxp)) mx.set(p, mxk);
+        const mnk = mn.get(k)!;
+        const mnp = mn.get(p)!;
+        if (mnk !== null && (mnp === null || mnk < mnp)) mn.set(p, mnk);
+      }
+      const out: string[][] = [];
+      for (const [k] of order) {
+        const own = vals.has(k) ? fmtDec(vals.get(k)!, s) : '';
+        let tv: string;
+        if (agg === 0) tv = fmtDec(ck(tot.get(k)!), s);
+        else if (agg === 1) tv = String(cnt.get(k)!);
+        else if (agg === 2) tv = mx.get(k)! !== null ? fmtDec(mx.get(k)!, s) : '';
+        else tv = mn.get(k)! !== null ? fmtDec(mn.get(k)!, s) : '';
+        out.push([k, own, tv]);
+      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TREE_ROLLUP, [table, agg]);
     }
-    let s = 0;
-    for (const [, , sc] of ps) if (sc > s) s = sc;
-    for (const [k, m, sc] of ps) vals.set(k, rescale(m, sc, s));
-    const order = preorder(t);
-    // 子の合計を親へ（先祖が先に出る順の逆）
-    const cnt = new Map<string, number>();
-    const tot = new Map<string, bigint>();
-    const mx = new Map<string, bigint | null>();
-    const mn = new Map<string, bigint | null>();
-    for (const k of t.ids) {
-      cnt.set(k, vals.has(k) ? 1 : 0);
-      tot.set(k, vals.get(k) ?? 0n);
-      mx.set(k, vals.get(k) ?? null);
-      mn.set(k, vals.get(k) ?? null);
-    }
-    for (let i = order.length - 1; i >= 0; i--) {
-      const k = order[i]![0];
-      const p = t.par.get(k)!;
-      if (p === null) continue;
-      cnt.set(p, cnt.get(p)! + cnt.get(k)!);
-      tot.set(p, tot.get(p)! + tot.get(k)!);
-      const mxk = mx.get(k)!;
-      const mxp = mx.get(p)!;
-      if (mxk !== null && (mxp === null || mxk > mxp)) mx.set(p, mxk);
-      const mnk = mn.get(k)!;
-      const mnp = mn.get(p)!;
-      if (mnk !== null && (mnp === null || mnk < mnp)) mn.set(p, mnk);
-    }
-    const out: string[][] = [];
-    for (const [k] of order) {
-      const own = vals.has(k) ? fmtDec(vals.get(k)!, s) : '';
-      let tv: string;
-      if (agg === 0) tv = fmtDec(ck(tot.get(k)!), s);
-      else if (agg === 1) tv = String(cnt.get(k)!);
-      else if (agg === 2) tv = mx.get(k)! !== null ? fmtDec(mx.get(k)!, s) : '';
-      else tv = mn.get(k)! !== null ? fmtDec(mn.get(k)!, s) : '';
-      out.push([k, own, tv]);
-    }
-    return out;
   }
 }

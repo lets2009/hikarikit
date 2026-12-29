@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.number
 
+import com.mileagetechno.hikarikit.ComErrorDetail
+
 /**
  * 番号の検査用数字（チェックデジット）。
  *
@@ -20,6 +22,14 @@ object CheckDigits {
      */
     @JvmStatic
     fun myNumberCheckDigit(body: String): Int {
+        try {
+            return myNumberCheckDigitImpl(body)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_CHECK_DIGITS_MY_NUMBER_CHECK_DIGIT, arrayOf<Any?>(body))
+        }
+    }
+
+    private fun myNumberCheckDigitImpl(body: String): Int {
         requireDigits(body, 11, "個人番号の先頭 11 桁")
         var sum = 0
         for (n in 1..11) {
@@ -44,6 +54,14 @@ object CheckDigits {
      */
     @JvmStatic
     fun corporateNumberCheckDigit(body: String): Int {
+        try {
+            return corporateNumberCheckDigitImpl(body)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_CHECK_DIGITS_CORPORATE_NUMBER_CHECK_DIGIT, arrayOf<Any?>(body))
+        }
+    }
+
+    private fun corporateNumberCheckDigitImpl(body: String): Int {
         requireDigits(body, 12, "法人番号の基礎番号 12 桁")
         var sum = 0
         for (n in 1..12) {
@@ -71,10 +89,18 @@ object CheckDigits {
      */
     @JvmStatic
     fun gtinCheckDigit(body: String): Int {
+        try {
+            return gtinCheckDigitImpl(body)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_CHECK_DIGITS_GTIN_CHECK_DIGIT, arrayOf<Any?>(body))
+        }
+    }
+
+    private fun gtinCheckDigitImpl(body: String): Int {
         requireDigits(body, -1, "GTIN")
         val len = body.length
         if (len != 7 && len != 11 && len != 12 && len != 13) {
-            throw HikariKitNumberException("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: $len", NumberErrorCodes.BAD_GTIN_LENGTH)
+            throw HikariKitNumberException("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）", NumberErrorCodes.BAD_GTIN_LENGTH)
         }
         var sum = 0
         for (n in 1..len) {
@@ -102,6 +128,14 @@ object CheckDigits {
     /** Luhn（クレジットカード番号など）の検査用数字。body は 1 桁以上 */
     @JvmStatic
     fun luhnCheckDigit(body: String): Int {
+        try {
+            return luhnCheckDigitImpl(body)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_CHECK_DIGITS_LUHN_CHECK_DIGIT, arrayOf<Any?>(body))
+        }
+    }
+
+    private fun luhnCheckDigitImpl(body: String): Int {
         requireDigits(body, -1, "Luhn")
         val len = body.length
         var sum = 0
@@ -167,7 +201,7 @@ object CheckDigits {
 
     private fun requireDigits(s: String, len: Int, what: String) {
         if (!isDigits(s, len)) {
-            throw HikariKitNumberException(what + "は半角数字" + (if (len >= 0) "$len 桁" else "") + "で指定してください: " + s, NumberErrorCodes.BAD_DIGITS)
+            throw HikariKitNumberException(what + "は半角数字" + (if (len >= 0) "$len 桁" else "") + "で指定してください", NumberErrorCodes.BAD_DIGITS)
         }
     }
 }

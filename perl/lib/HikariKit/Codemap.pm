@@ -3,6 +3,7 @@ package HikariKit::Codemap;
 # Python 版 hikarikit/codemap の Perl 版（docs/migrate.md）。表は「旧|新」の 2 列の行（足りない行は INVALID@map:行）。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::Codemap::ErrorCodes;
 use HikariKit::ComErrorCodes;
 use utf8;
@@ -334,5 +335,21 @@ sub map_compose {
     }
     return \@out;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Codemap',
+    map_apply => [HikariKit::Codemap::ErrorCodes::LOOK_MAP_APPLY, HikariKit::Codemap::ErrorCodes::LOOK_MAP_APPLY_T],
+    map_apply_all => [HikariKit::Codemap::ErrorCodes::LOOK_MAP_APPLY_ALL, HikariKit::Codemap::ErrorCodes::LOOK_MAP_APPLY_ALL_T],
+    map_apply_column => [HikariKit::Codemap::ErrorCodes::LOOK_MAP_APPLY_COLUMN, HikariKit::Codemap::ErrorCodes::LOOK_MAP_APPLY_COLUMN_T],
+    map_check => [HikariKit::Codemap::ErrorCodes::LOOK_MAP_CHECK, HikariKit::Codemap::ErrorCodes::LOOK_MAP_CHECK_T],
+    map_compose => [HikariKit::Codemap::ErrorCodes::LOOK_MAP_COMPOSE, HikariKit::Codemap::ErrorCodes::LOOK_MAP_COMPOSE_T],
+    map_find_cycles => [HikariKit::Codemap::ErrorCodes::LOOK_MAP_FIND_CYCLES, HikariKit::Codemap::ErrorCodes::LOOK_MAP_FIND_CYCLES_T],
+    map_invert => [HikariKit::Codemap::ErrorCodes::LOOK_MAP_INVERT, HikariKit::Codemap::ErrorCodes::LOOK_MAP_INVERT_T],
+    map_many_to_one => [HikariKit::Codemap::ErrorCodes::LOOK_MAP_MANY_TO_ONE, HikariKit::Codemap::ErrorCodes::LOOK_MAP_MANY_TO_ONE_T],
+    map_normalize_key => [HikariKit::Codemap::ErrorCodes::LOOK_MAP_NORMALIZE_KEY, HikariKit::Codemap::ErrorCodes::LOOK_MAP_NORMALIZE_KEY_T],
+    map_one_to_many => [HikariKit::Codemap::ErrorCodes::LOOK_MAP_ONE_TO_MANY, HikariKit::Codemap::ErrorCodes::LOOK_MAP_ONE_TO_MANY_T],
+    map_unmapped => [HikariKit::Codemap::ErrorCodes::LOOK_MAP_UNMAPPED, HikariKit::Codemap::ErrorCodes::LOOK_MAP_UNMAPPED_T],
+    map_unused => [HikariKit::Codemap::ErrorCodes::LOOK_MAP_UNUSED, HikariKit::Codemap::ErrorCodes::LOOK_MAP_UNUSED_T],
+);
 
 1;

@@ -46,4 +46,15 @@ final class ErrorCodes
 
     /** 金額が範囲の外です */
     public const AMOUNT_OUT_OF_RANGE = 'HK-TSUGO-0012';
+
+    // エラーの文に足す引数の指定（内部用。ComErrorDetail::look に渡す）
+
+    /** @internal */
+    public const LOOK_MATCH_RECONCILE = 'left,right,spec|HK-TSUGO-0001=2 HK-TSUGO-0002=2 HK-TSUGO-0004=2 HK-TSUGO-0005=2 HK-TSUGO-0007=2 HK-TSUGO-0008=0.1';
+
+    /** @internal */
+    public const LOOK_MATCH_SUMMARY = 'result|HK-TSUGO-0009=0';
+
+    /** @internal */
+    public const LOOK_COMBINATION_FIND = 'amounts,target,spec|HK-TSUGO-0001=2 HK-TSUGO-0010=2 HK-TSUGO-0012=0.1';
 }

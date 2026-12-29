@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
 import java.math.BigInteger;
@@ -19,6 +20,14 @@ public final class Fixed {
      * @return 変えたあとの固定小数の整数
      */
     public static long rescale(long value, int fromScale, int toScale, int rounding) {
+        try {
+            return implRescale(value, fromScale, toScale, rounding);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_FIXED_RESCALE, new Object[] {value, fromScale, toScale, rounding});
+        }
+    }
+
+    private static long implRescale(long value, int fromScale, int toScale, int rounding) {
         Check.mode(rounding);
         Num.checkLongArg(value);
         if (fromScale < 0 || fromScale > 18 || toScale < 0 || toScale > 18) {

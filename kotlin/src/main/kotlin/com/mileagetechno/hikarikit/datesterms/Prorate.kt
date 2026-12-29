@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datesterms
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
 import com.mileagetechno.hikarikit.datescalc.DateCore
@@ -28,6 +29,14 @@ object Prorate {
      */
     @JvmStatic
     fun prorate(amount: Long, fromDate: LocalDate, toDate: LocalDate, basis: Int, mode: Int): Long {
+        try {
+            return prorateImpl(amount, fromDate, toDate, basis, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_PRORATE, arrayOf<Any?>(amount, fromDate, toDate, basis, mode))
+        }
+    }
+
+    private fun prorateImpl(amount: Long, fromDate: LocalDate, toDate: LocalDate, basis: Int, mode: Int): Long {
         TermsUtil.needEnum(basis.toLong(), 0, 1)
         TermsUtil.needEnum(mode.toLong(), 0, 3)
         val a = DateCore.ordOf(fromDate)
@@ -43,6 +52,14 @@ object Prorate {
     /** 月額 amount を営業日の数で日割りする（その月の営業日のうち fromDate〜toDate にある日数 ÷ その月の営業日数）。 */
     @JvmStatic
     fun prorateBusiness(amount: Long, fromDate: LocalDate, toDate: LocalDate, calendar: String, mode: Int): Long {
+        try {
+            return prorateBusinessImpl(amount, fromDate, toDate, calendar, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_PRORATE_BUSINESS, arrayOf<Any?>(amount, fromDate, toDate, calendar, mode))
+        }
+    }
+
+    private fun prorateBusinessImpl(amount: Long, fromDate: LocalDate, toDate: LocalDate, calendar: String, mode: Int): Long {
         TermsUtil.needEnum(mode.toLong(), 0, 3)
         val a = DateCore.ordOf(fromDate)
         val b = DateCore.ordOf(toDate)

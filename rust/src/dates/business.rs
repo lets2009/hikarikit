@@ -1,3 +1,4 @@
+use crate::com_error_detail::{Lit, Look};
 use crate::dates::error_codes as ec;
 use super::adjust::Adjust;
 use super::date::{days_in_month, Date, Weekday};
@@ -75,6 +76,12 @@ impl BusinessCalendar {
 
     /// 営業日なら true。祝日を見る設定で 1955〜2099 年の外は RANGE。
     pub fn is_business_day(&self, date: Date) -> Result<bool, DateError> {
+        self.is_business_day_body(date)
+            .map_err(|e| e.look(crate::dates::error_codes::LOOK_BUSINESS_CALENDAR_IS_BUSINESS_DAY, &[&Lit("日付")]))
+    }
+
+    // 中身（エラーの文に「見る引数」を足す前）
+    fn is_business_day_body(&self, date: Date) -> Result<bool, DateError> {
         let w = date.weekday();
         let m = date.month();
         let d = date.day();
@@ -111,6 +118,12 @@ impl BusinessCalendar {
 
     /// n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）。
     pub fn add_business_days(&self, date: Date, n: i32) -> Result<Date, DateError> {
+        self.add_business_days_body(date, n)
+            .map_err(|e| e.look(crate::dates::error_codes::LOOK_BUSINESS_CALENDAR_ADD_BUSINESS_DAYS, &[&Lit("日付"), &n]))
+    }
+
+    // 中身（エラーの文に「見る引数」を足す前）
+    fn add_business_days_body(&self, date: Date, n: i32) -> Result<Date, DateError> {
         let s = if n >= 0 { 1 } else { -1 };
         let mut d = date;
         for _ in 0..i64::from(n).abs() {
@@ -121,6 +134,12 @@ impl BusinessCalendar {
 
     /// 休みの日を営業日に寄せる。営業日ならそのまま。
     pub fn adjust(&self, date: Date, mode: Adjust) -> Result<Date, DateError> {
+        self.adjust_body(date, mode)
+            .map_err(|e| e.look(crate::dates::error_codes::LOOK_BUSINESS_CALENDAR_ADJUST, &[&Lit("日付"), &mode]))
+    }
+
+    // 中身（エラーの文に「見る引数」を足す前）
+    fn adjust_body(&self, date: Date, mode: Adjust) -> Result<Date, DateError> {
         if mode == Adjust::None || self.is_business_day(date)? {
             return Ok(date);
         }
@@ -148,6 +167,12 @@ impl BusinessCalendar {
 
     /// from〜to（両端を含む）の営業日数。from が後なら負（Excel の NETWORKDAYS と同じ）。
     pub fn count_business_days(&self, from: Date, to: Date) -> Result<i64, DateError> {
+        self.count_business_days_body(from, to)
+            .map_err(|e| e.look(crate::dates::error_codes::LOOK_BUSINESS_CALENDAR_COUNT_BUSINESS_DAYS, &[&Lit("日付"), &Lit("日付")]))
+    }
+
+    // 中身（エラーの文に「見る引数」を足す前）
+    fn count_business_days_body(&self, from: Date, to: Date) -> Result<i64, DateError> {
         let (from, to, sign) = if from > to { (to, from, -1) } else { (from, to, 1) };
         let mut c = 0i64;
         let days = from.days_until(to);
@@ -162,9 +187,9 @@ impl BusinessCalendar {
     /// 締め日・支払日の計算（例: 20日締め翌月10日払い）。
     ///
     /// - `date` 取引日（納品日・請求日など）
-    /// - `closing_day` 締め日。0 なら月末。月の日数より大きければ月末
+    /// - `closing_day` 締め日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
     /// - `months_after` 締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）
-    /// - `pay_day` 支払日。0 なら月末。月の日数より大きければ月末
+    /// - `pay_day` 支払日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
     /// - `mode` 支払日が休みのときの寄せ方
     pub fn payment_date(
         &self,
@@ -174,7 +199,20 @@ impl BusinessCalendar {
         pay_day: i32,
         mode: Adjust,
     ) -> Result<Date, DateError> {
-        if closing_day < 0 || pay_day < 0 || !(0..=120).contains(&months_after) {
+        self.payment_date_body(date, closing_day, months_after, pay_day, mode)
+            .map_err(|e| e.look(crate::dates::error_codes::LOOK_BUSINESS_CALENDAR_PAYMENT_DATE, &[&Lit("日付"), &closing_day, &months_after, &pay_day, &mode]))
+    }
+
+    // 中身（エラーの文に「見る引数」を足す前）
+    fn payment_date_body(
+        &self,
+        date: Date,
+        closing_day: i32,
+        months_after: i32,
+        pay_day: i32,
+        mode: Adjust,
+    ) -> Result<Date, DateError> {
+        if closing_day < 0 || (closing_day > 31 && closing_day != 99) || pay_day < 0 || (pay_day > 31 && pay_day != 99) || !(0..=120).contains(&months_after) {
             return Err(DateError::invalid("締め日・支払日の指定が不正です").with_code(ec::BAD_PAYMENT_TERMS));
         }
         let mut y = date.year();
@@ -207,6 +245,17 @@ impl BusinessCalendar {
     /// その月の n 番目の営業日（n=1 で月初の営業日、n=-1 で月末の営業日）。
     /// n=0 や、その月の営業日の数を超える n は INVALID。
     pub fn nth_business_day_of_month(
+        &self,
+        year: i32,
+        month: u32,
+        n: i32,
+    ) -> Result<Date, DateError> {
+        self.nth_business_day_of_month_body(year, month, n)
+            .map_err(|e| e.look(crate::dates::error_codes::LOOK_BUSINESS_CALENDAR_NTH_BUSINESS_DAY_OF_MONTH, &[&year, &month, &n]))
+    }
+
+    // 中身（エラーの文に「見る引数」を足す前）
+    fn nth_business_day_of_month_body(
         &self,
         year: i32,
         month: u32,

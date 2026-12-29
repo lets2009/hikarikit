@@ -35,7 +35,7 @@ namespace MileageTechno.HikariKit.Dates
             date = date.Date;
             if (date < MinDate)
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません: " + Iso(date), DatesErrorCodes.WarekiOutOfRange);
+                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません", DatesErrorCodes.WarekiOutOfRange);
             }
             for (int e = 5; e >= 2; e--)
             {
@@ -59,21 +59,21 @@ namespace MileageTechno.HikariKit.Dates
             int startYear = era.Start().Year;
             if (eraYear < 1 || eraYear > 9999 - startYear + 1)
             {
-                throw Invalid("和暦の年が不正です: " + eraYear, DatesErrorCodes.BadEraYear);
+                throw Invalid("和暦の年が不正です", DatesErrorCodes.BadEraYear);
             }
             int y = startYear + eraYear - 1;
             if (month < 1 || month > 12 || day < 1 || day > DateTime.DaysInMonth(y, month))
             {
-                throw Invalid("存在しない日付です: " + era.Kanji() + eraYear + "年" + month + "月" + day + "日", ComErrorCodes.NoSuchDate);
+                throw Invalid("存在しない日付です", ComErrorCodes.NoSuchDate);
             }
             var d = new DateTime(y, month, day);
             if (d < MinDate)
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません: " + Iso(d), DatesErrorCodes.WarekiOutOfRange);
+                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません", DatesErrorCodes.WarekiOutOfRange);
             }
             if (EraOf(d) != era)
             {
-                throw Invalid(era.Kanji() + "の期間外です: " + era.Kanji() + eraYear + "年" + month + "月" + day + "日", DatesErrorCodes.OutsideEra);
+                throw Invalid(era.Kanji() + "の期間外です", DatesErrorCodes.OutsideEra);
             }
             return d;
         }
@@ -81,23 +81,30 @@ namespace MileageTechno.HikariKit.Dates
         /// <summary>和暦の文字列にする</summary>
         public static string Format(DateTime date, WarekiStyle style = WarekiStyle.Kanji)
         {
-            Era era = EraOf(date);
-            int ey = EraYear(date);
-            int m = date.Month;
-            int d = date.Day;
-            var ci = CultureInfo.InvariantCulture;
-            switch (style)
+            try
             {
-                case WarekiStyle.Kanji:
-                    return era.Kanji() + (ey == 1 ? "元" : ey.ToString(ci)) + "年" + m.ToString(ci) + "月" + d.ToString(ci) + "日";
-                case WarekiStyle.KanjiNum:
-                    return era.Kanji() + ey.ToString(ci) + "年" + m.ToString(ci) + "月" + d.ToString(ci) + "日";
-                case WarekiStyle.Alpha:
-                    return era.Letter() + ey.ToString(ci) + "." + m.ToString(ci) + "." + d.ToString(ci);
-                case WarekiStyle.AlphaPad:
-                    return era.Letter() + ey.ToString("00", ci) + "." + m.ToString("00", ci) + "." + d.ToString("00", ci);
-                default:
-                    throw Invalid("書式が不正です: " + (int)style, ComErrorCodes.BadEnum);
+                Era era = EraOf(date);
+                int ey = EraYear(date);
+                int m = date.Month;
+                int d = date.Day;
+                var ci = CultureInfo.InvariantCulture;
+                switch (style)
+                {
+                    case WarekiStyle.Kanji:
+                        return era.Kanji() + (ey == 1 ? "元" : ey.ToString(ci)) + "年" + m.ToString(ci) + "月" + d.ToString(ci) + "日";
+                    case WarekiStyle.KanjiNum:
+                        return era.Kanji() + ey.ToString(ci) + "年" + m.ToString(ci) + "月" + d.ToString(ci) + "日";
+                    case WarekiStyle.Alpha:
+                        return era.Letter() + ey.ToString(ci) + "." + m.ToString(ci) + "." + d.ToString(ci);
+                    case WarekiStyle.AlphaPad:
+                        return era.Letter() + ey.ToString("00", ci) + "." + m.ToString("00", ci) + "." + d.ToString("00", ci);
+                    default:
+                        throw Invalid("書式が不正です: " + (int)style, ComErrorCodes.BadEnum);
+                }
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesErrorCodes.LookWarekiFormat, new object[] { date, style }))
+            {
+                throw;
             }
         }
 
@@ -124,83 +131,90 @@ namespace MileageTechno.HikariKit.Dates
         /// </summary>
         public static DateTime Parse(string text)
         {
-            if (text == null)
+            try
             {
-                throw ParseError(null, DatesErrorCodes.WarekiUnreadable);
-            }
-            string s = Normalize(text);
-            if (System.Text.RegularExpressions.Regex.IsMatch(s, @"\A[1-5][0-9]{6}\z"))
-            {
-                // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
-                s = ((Era)(s[0] - '0')).Letter() + s.Substring(1, 2) + "." + s.Substring(3, 2) + "." + s.Substring(5, 2);
-            }
-            int pos = 0;
-            Era? era = null;
+                if (text == null)
+                {
+                    throw ParseError(null, DatesErrorCodes.WarekiUnreadable);
+                }
+                string s = Normalize(text);
+                if (System.Text.RegularExpressions.Regex.IsMatch(s, @"\A[1-5][0-9]{6}\z"))
+                {
+                    // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+                    s = ((Era)(s[0] - '0')).Letter() + s.Substring(1, 2) + "." + s.Substring(3, 2) + "." + s.Substring(5, 2);
+                }
+                int pos = 0;
+                Era? era = null;
 
-            for (int e = 1; e <= 5 && era == null; e++)
-            {
-                if (s.StartsWith(((Era)e).Kanji(), StringComparison.Ordinal))
-                {
-                    era = (Era)e;
-                    pos = 2;
-                }
-            }
-            for (int e = 1; e <= 5 && era == null; e++)
-            {
-                if (s.StartsWith(ShortKanji[e], StringComparison.Ordinal))
-                {
-                    era = (Era)e;
-                    pos = 1;
-                }
-            }
-            if (era == null && s.Length > 0 && s[0] < 0x80)
-            {
-                char c = char.ToUpperInvariant(s[0]);
                 for (int e = 1; e <= 5 && era == null; e++)
                 {
-                    if (c == ((Era)e).Letter())
+                    if (s.StartsWith(((Era)e).Kanji(), StringComparison.Ordinal))
+                    {
+                        era = (Era)e;
+                        pos = 2;
+                    }
+                }
+                for (int e = 1; e <= 5 && era == null; e++)
+                {
+                    if (s.StartsWith(ShortKanji[e], StringComparison.Ordinal))
                     {
                         era = (Era)e;
                         pos = 1;
                     }
                 }
-            }
-            if (era == null)
-            {
-                throw ParseError(text, DatesErrorCodes.WarekiUnreadable);
-            }
+                if (era == null && s.Length > 0 && s[0] < 0x80)
+                {
+                    char c = char.ToUpperInvariant(s[0]);
+                    for (int e = 1; e <= 5 && era == null; e++)
+                    {
+                        if (c == ((Era)e).Letter())
+                        {
+                            era = (Era)e;
+                            pos = 1;
+                        }
+                    }
+                }
+                if (era == null)
+                {
+                    throw ParseError(text, DatesErrorCodes.WarekiUnreadable);
+                }
 
-            int ey;
-            if (pos < s.Length && s[pos] == '元')
-            {
-                ey = 1;
-                pos++;
+                int ey;
+                if (pos < s.Length && s[pos] == '元')
+                {
+                    ey = 1;
+                    pos++;
+                }
+                else
+                {
+                    ey = ReadNumber(s, ref pos, text);
+                }
+                int sep1 = ReadSeparator(s, ref pos, '年');
+                if (sep1 == 0)
+                {
+                    throw ParseError(text, DatesErrorCodes.WarekiUnreadable);
+                }
+                int m = ReadNumber(s, ref pos, text);
+                int sep2 = ReadSeparator(s, ref pos, '月');
+                if (sep2 == 0 || sep1 != sep2)
+                {
+                    throw ParseError(text, DatesErrorCodes.WarekiUnreadable);
+                }
+                int d = ReadNumber(s, ref pos, text);
+                if (sep1 == 1 && pos < s.Length && s[pos] == '日')
+                {
+                    pos++;
+                }
+                if (pos != s.Length)
+                {
+                    throw ParseError(text, DatesErrorCodes.WarekiUnreadable);
+                }
+                return ToDate(era.Value, ey, m, d);
             }
-            else
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesErrorCodes.LookWarekiParse, new object[] { text }))
             {
-                ey = ReadNumber(s, ref pos, text);
+                throw;
             }
-            int sep1 = ReadSeparator(s, ref pos, '年');
-            if (sep1 == 0)
-            {
-                throw ParseError(text, DatesErrorCodes.WarekiUnreadable);
-            }
-            int m = ReadNumber(s, ref pos, text);
-            int sep2 = ReadSeparator(s, ref pos, '月');
-            if (sep2 == 0 || sep1 != sep2)
-            {
-                throw ParseError(text, DatesErrorCodes.WarekiUnreadable);
-            }
-            int d = ReadNumber(s, ref pos, text);
-            if (sep1 == 1 && pos < s.Length && s[pos] == '日')
-            {
-                pos++;
-            }
-            if (pos != s.Length)
-            {
-                throw ParseError(text, DatesErrorCodes.WarekiUnreadable);
-            }
-            return ToDate(era.Value, ey, m, d);
         }
 
         /// <summary>全角英数記号→半角、空白を除く</summary>
@@ -271,7 +285,7 @@ namespace MileageTechno.HikariKit.Dates
 
         private static HikariKitDateException ParseError(string text, string errorCode = null)
         {
-            return new HikariKitDateException(HikariKitDateErrorKind.Parse, "和暦として読めません: " + text, errorCode);
+            return new HikariKitDateException(HikariKitDateErrorKind.Parse, "和暦として読めません", errorCode);
         }
 
         private static HikariKitDateException Invalid(string message, string errorCode = null)

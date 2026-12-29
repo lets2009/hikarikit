@@ -1,0 +1,76 @@
+# ありえない値の正解表（migrate）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+migrate.convert.apply	a|b							!INVALID@defs:0
+migrate.convert.apply	a|b	;						!INVALID@defs:1
+migrate.convert.apply	a|b	y|1|const						!INVALID@defs:1
+migrate.convert.apply	a|b	y||const|q						!INVALID@defs:1
+migrate.convert.apply	h1|h2	A|1|copy						!INVALID@spec
+migrate.convert.apply	h1|h2	A|1|copy	 header=1					!INVALID@ header
+migrate.convert.apply	h1|h2	A|1|copy	header=					!INVALID@header
+migrate.convert.apply_column	1|令和8年1月5日|有|1,234|ﾔﾏﾀﾞ|0312345678;2|R7.12.31|無|△500|ｽｽﾞｷ|090-1234-5678;3||-|||;4|2026-02-30|x|abc|ｻﾄｳ|123	0	const	K	on_error=1			!INVALID
+migrate.convert.apply_column	1|令和8年1月5日|有|1,234|ﾔﾏﾀﾞ|0312345678;2|R7.12.31|無|△500|ｽｽﾞｷ|090-1234-5678;3||-|||;4|2026-02-30|x|abc|ｻﾄｳ|123	1000000	const	K	on_error=1			!RANGE
+migrate.convert.apply_column	1|令和8年1月5日|有|1,234|ﾔﾏﾀﾞ|0312345678;2|R7.12.31|無|△500|ｽｽﾞｷ|090-1234-5678;3||-|||;4|2026-02-30|x|abc|ｻﾄｳ|123	3	bool	Y|N				!INVALID@4:3
+migrate.convert.apply_column	1|令和8年1月5日|有|1,234|ﾔﾏﾀﾞ|0312345678;2|R7.12.31|無|△500|ｽｽﾞｷ|090-1234-5678;3||-|||;4|2026-02-30|x|abc|ｻﾄｳ|123	7		K	on_error=1			!INVALID
+migrate.convert.apply_column	1|令和8年1月5日|有|1,234|ﾔﾏﾀﾞ|0312345678;2|R7.12.31|無|△500|ｽｽﾞｷ|090-1234-5678;3||-|||;4|2026-02-30|x|abc|ｻﾄｳ|123	7	const		on_error=1			!INVALID
+migrate.convert.apply_column	1|令和8年1月5日|有|1,234|ﾔﾏﾀﾞ|0312345678;2|R7.12.31|無|△500|ｽｽﾞｷ|090-1234-5678;3||-|||;4|2026-02-30|x|abc|ｻﾄｳ|123	7	const	K				!INVALID@spec
+migrate.convert.apply_column	1|令和8年1月5日|有|1,234|ﾔﾏﾀﾞ|0312345678;2|R7.12.31|無|△500|ｽｽﾞｷ|090-1234-5678;3||-|||;4|2026-02-30|x|abc|ｻﾄｳ|123	7	const	K	 on_error=1			!INVALID@ on_error
+migrate.convert.apply_column	1|令和8年1月5日|有|1,234|ﾔﾏﾀﾞ|0312345678;2|R7.12.31|無|△500|ｽｽﾞｷ|090-1234-5678;3||-|||;4|2026-02-30|x|abc|ｻﾄｳ|123	7	const	K	on_error=			!INVALID@on_error
+migrate.convert.check_defs		1						!INVALID@defs:0
+migrate.convert.check_defs	;	1						!INVALID@defs:1
+migrate.convert.check_defs	a|1|copy	-1						!INVALID
+migrate.convert.check_defs	a|1|copy|x	1						!INVALID@defs:1
+migrate.convert.check_defs	a||copy	1						!INVALID@defs:1
+migrate.convert.errors	1,234|1|0312345678;abc|有|1							!INVALID@defs:0
+migrate.convert.errors	1,234|1|0312345678;abc|有|1	0|3|number;1|3|bool						!INVALID@spec
+migrate.convert.errors	1,234|1|0312345678;abc|有|1	0|3|number|x;1|3|bool						!INVALID@defs:1
+migrate.convert.errors	1,234|1|0312345678;abc|有|1	0||number;1|3|bool						!INVALID@defs:1
+migrate.convert.errors	1,234|1|0312345678;abc|有|1	;						!INVALID@defs:1
+migrate.convert.errors	1|令和8年1月5日|有|1,234|ﾔﾏﾀﾞ|0312345678;2|R7.12.31|無|△500|ｽｽﾞｷ|090-1234-5678;3||-|||;4|2026-02-30|x|abc|ｻﾄｳ|123	ID|1|pad|5|0;日付|2|wareki;有無|3|bool|1|0;金額|4|number|1;カナ|5|zenkaku;電話|6|phone	 header=1					!INVALID@ header
+migrate.convert.errors	1|令和8年1月5日|有|1,234|ﾔﾏﾀﾞ|0312345678;2|R7.12.31|無|△500|ｽｽﾞｷ|090-1234-5678;3||-|||;4|2026-02-30|x|abc|ｻﾄｳ|123	ID|1|pad|5|0;日付|2|wareki;有無|3|bool|1|0;金額|4|number|1;カナ|5|zenkaku;電話|6|phone	header=					!INVALID@header
+migrate.convert.errors	;	0|3|number;1|3|bool						!INVALID@defs:1
+migrate.convert.find_overflow	1|あいうえ|x|999.99|ｱｲｳｴｵ|0312345678;200|abc|x|1000|abcd|あいうえ;-129||x||😀|日本語テキスト;12|abcd|x|-99.995|ｱ|x;a|あ|x|abc||12345678901	2|chars|3;4|decimal|5|2;1|int|8|1;5|cp932|4;6|utf8|10	 header=1					!INVALID@ header
+migrate.convert.find_overflow	1|あいうえ|x|999.99|ｱｲｳｴｵ|0312345678;200|abc|x|1000|abcd|あいうえ;-129||x||😀|日本語テキスト;12|abcd|x|-99.995|ｱ|x;a|あ|x|abc||12345678901	2|chars|3;4|decimal|5|2;1|int|8|1;5|cp932|4;6|utf8|10	header=					!INVALID@header
+migrate.convert.find_overflow	|1,234|令和8年1月5日;1,234|1|1;2026-02-30|2|abc;1|1,234|1,234	3|int|8|0;2|cp932|3						!INVALID@spec
+migrate.convert.find_overflow	|1,234|令和8年1月5日;1,234|1|1;2026-02-30|2|abc;1|1,234|1,234	;						!INVALID@limits:1
+migrate.convert.value		int						!PARSE
+migrate.convert.value	1.5	int						!INVALID
+migrate.convert.value	12		5					!INVALID
+migrate.convert.value	12	pad						!INVALID
+migrate.convert.value	9999999999999999999999999999999999999999	int						!RANGE
+migrate.value.fit_decimal		5	2	0				!PARSE
+migrate.value.fit_decimal	0	0	2	1				!INVALID
+migrate.value.fit_decimal	0	5	-1	1				!INVALID
+migrate.value.fit_decimal	0	5	2	4				!INVALID
+migrate.value.fit_decimal	9999999999999999999999999999999999999999	5	2	0				!RANGE
+migrate.value.fit_int		8	true					!PARSE
+migrate.value.fit_int	-1	8	false					!RANGE
+migrate.value.fit_int	0	0	true					!INVALID
+migrate.value.fit_int	1.5	8	true					!INVALID
+migrate.value.fit_int	9999999999999999999999999999999999999999	8	true					!RANGE
+migrate.value.fit_text	2026-02-30	6	0	1				!RANGE
+migrate.value.fit_text	①	0	0	0				!INVALID
+migrate.value.fit_text	①	1	0	2				!INVALID
+migrate.value.fit_text	①	1	3	0				!INVALID
+migrate.value.fit_text	①	2147483647	0	0				!RANGE
+migrate.value.length	~	3						!INVALID
+migrate.value.length	😀	1						!INVALID
+migrate.value.pad	5	-1	0	0				!INVALID
+migrate.value.pad	5	2147483647	0	0				!RANGE
+migrate.value.pad	5	3		0				!INVALID
+migrate.value.pad	5	3	0	2				!INVALID
+migrate.value.parse_bool								!INVALID
+migrate.value.parse_number		0						!PARSE
+migrate.value.parse_number	0	3						!INVALID
+migrate.value.parse_number	9999999999999999999999999999999999999999	0						!RANGE
+migrate.value.set_scale		0	0					!PARSE
+migrate.value.set_scale	0	-1	0					!INVALID
+migrate.value.set_scale	0	0	4					!INVALID
+migrate.value.set_scale	9999999999999999999999999999999999999999	0	0					!RANGE
+migrate.value.split_part	b		2					!INVALID
+migrate.value.split_part	b	あ	0					!INVALID
+migrate.value.split_part	b	あ	2147483647					!RANGE
+migrate.value.substr	b	0	3					!INVALID
+migrate.value.substr	b	2147483647	3					!RANGE
+migrate.value.substr	b	7	-1					!INVALID
+migrate.value.substr	b	7	2147483647					!RANGE

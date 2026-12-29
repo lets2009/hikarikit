@@ -429,27 +429,39 @@ public enum DateText {
 
     // ---------------------------------------------------------------- 公開
     /// 西暦・和暦・漢数字・曜日つきの日付を読んで `DatesDate` にする。
-    public static func parseDate(_ text: String) throws -> DatesDate {
-        try DatesCore.dateOf(try parseDateOrd(text))
+    public static func parseDate(_ text: String) throws -> DatesDate { do {
+        return try DatesCore.dateOf(try parseDateOrd(text))
+        } catch let lookError {
+            throw lookAt(lookError, DatesTextErrorCodes.LOOK_TEXT_PARSE_DATE, [text])
+        }
     }
 
     /// Excel の表示形式の日付の記号（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd "…"）で書く。
-    public static func formatDate(_ date: DatesDate, _ pattern: String) throws -> String {
-        try formatDateOrd(try DatesCore.ordOf(date), pattern)
+    public static func formatDate(_ date: DatesDate, _ pattern: String) throws -> String { do {
+        return try formatDateOrd(try DatesCore.ordOf(date), pattern)
+        } catch let lookError {
+            throw lookAt(lookError, DatesTextErrorCodes.LOOK_TEXT_FORMAT_DATE, [date, pattern])
+        }
     }
 
     /// 期間を文字にする。from が後なら INVALID。
-    public static func formatRange(_ from: DatesDate, _ to: DatesDate, style: Int = 0) throws -> String {
-        try formatRangeOrd(try DatesCore.ordOf(from), try DatesCore.ordOf(to), style)
+    public static func formatRange(_ from: DatesDate, _ to: DatesDate, style: Int = 0) throws -> String { do {
+        return try formatRangeOrd(try DatesCore.ordOf(from), try DatesCore.ordOf(to), style)
+        } catch let lookError {
+            throw lookAt(lookError, DatesTextErrorCodes.LOOK_TEXT_FORMAT_RANGE, [from, to, style])
+        }
     }
 
     /// 年月を読んで `YYYY-MM` にする。
-    public static func parseYearMonth(_ text: String) throws -> String {
-        try parseYearMonthText(text)
+    public static func parseYearMonth(_ text: String) throws -> String { do {
+        return try parseYearMonthText(text)
+        } catch let lookError {
+            throw lookAt(lookError, DatesTextErrorCodes.LOOK_TEXT_PARSE_YEAR_MONTH, [text])
+        }
     }
 
     /// `YYYY-MM` を文字にする（元号をまたぐ月は月末の日の元号）。
-    public static func formatYearMonth(_ ym: String, style: Int = 0) throws -> String {
+    public static func formatYearMonth(_ ym: String, style: Int = 0) throws -> String { do {
         let (y, m) = try DatesCore.parseYm(ym)
         if style == 0 { return "\(y)年\(m)月" }
         if style < 1 || style > 3 { throw DatesCore.invalid(errorCode: ComErrorCodes.badEnum) }
@@ -458,5 +470,8 @@ public enum DateText {
         if style == 1 { return "\(e.name)\(fmtEraYear(ey, true))年\(m)月" }
         if style == 2 { return String(e.abbr) + "\(ey).\(m)" }
         return String(e.abbr) + DatesCore.zpad(ey, 2) + "." + DatesCore.zpad(m, 2)
+        } catch let lookError {
+            throw lookAt(lookError, DatesTextErrorCodes.LOOK_TEXT_FORMAT_YEAR_MONTH, [ym, style])
+        }
     }
 }

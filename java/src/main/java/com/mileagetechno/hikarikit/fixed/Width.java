@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.fixed;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.encoding.Cp932;
@@ -74,12 +75,28 @@ public final class Width {
 
     /** CP932 に直したときのバイト数（表示幅も同じ）。 */
     public static long byteLength(String s, int other) {
+        try {
+            return implByteLength(s, other);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_WIDTH_BYTE_LENGTH, new Object[] {s, other});
+        }
+    }
+
+    private static long implByteLength(String s, int other) {
         otherOk(other);
         return byteLen(s, other);
     }
 
     /** width バイトに収まるか。width が負は !INVALID・100000 超は !RANGE。 */
     public static boolean fits(String s, long width, int other) {
+        try {
+            return implFits(s, width, other);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_WIDTH_FITS, new Object[] {s, width, other});
+        }
+    }
+
+    private static boolean implFits(String s, long width, int other) {
         otherOk(other);
         widthArg(width);
         return byteLen(s, other) <= width;
@@ -87,6 +104,14 @@ public final class Width {
 
     /** width バイトに収まる先頭の部分（全角を半分に切らない）。 */
     public static String truncate(String s, long width, int other) {
+        try {
+            return implTruncate(s, width, other);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_WIDTH_TRUNCATE, new Object[] {s, width, other});
+        }
+    }
+
+    private static String implTruncate(String s, long width, int other) {
         otherOk(other);
         widthArg(width);
         return truncateTo(s, width, other);

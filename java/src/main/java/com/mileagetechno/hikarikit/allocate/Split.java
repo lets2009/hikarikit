@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.allocate;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
 import com.mileagetechno.hikarikit.money.Rounding;
@@ -132,6 +133,14 @@ public final class Split {
      * @return 配った金額の一覧
      */
     public static List<Long> byRatio(long total, List<Long> weights, int remainder) {
+        try {
+            return implByRatio(total, weights, remainder);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_SPLIT_BY_RATIO, new Object[] {total, weights, remainder});
+        }
+    }
+
+    private static List<Long> implByRatio(long total, List<Long> weights, int remainder) {
         Dec.checkEnum(remainder, REMAINDER_MODES);
         Num.checkLongArg(total);
         Dec.checkLongs(weights);
@@ -149,6 +158,14 @@ public final class Split {
      * @return 配った金額の一覧
      */
     public static List<Long> equal(long total, int n, int remainder) {
+        try {
+            return implEqual(total, n, remainder);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_SPLIT_EQUAL, new Object[] {total, n, remainder});
+        }
+    }
+
+    private static List<Long> implEqual(long total, int n, int remainder) {
         Dec.checkEnum(remainder, 4);
         Num.checkLongArg(total);
         if (n < 1) {
@@ -226,6 +243,14 @@ public final class Split {
      * @return 値引き後の金額の一覧
      */
     public static List<Long> discount(List<Long> amounts, long discount, int remainder) {
+        try {
+            return implDiscount(amounts, discount, remainder);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_SPLIT_DISCOUNT, new Object[] {amounts, discount, remainder});
+        }
+    }
+
+    private static List<Long> implDiscount(List<Long> amounts, long discount, int remainder) {
         Dec.checkEnum(remainder, REMAINDER_MODES);
         Dec.checkLongs(amounts);
         Num.checkLongArg(discount);
@@ -261,6 +286,14 @@ public final class Split {
      * @return 行ごとの {税抜, 消費税, 税込}
      */
     public static List<List<String>> taxToLines(List<Long> nets, int rate, int rounding, int remainder) {
+        try {
+            return implTaxToLines(nets, rate, rounding, remainder);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AllocateErrorCodes.LOOK_SPLIT_TAX_TO_LINES, new Object[] {nets, rate, rounding, remainder});
+        }
+    }
+
+    private static List<List<String>> implTaxToLines(List<Long> nets, int rate, int rounding, int remainder) {
         Dec.checkEnum(rounding, 4);
         Dec.checkEnum(remainder, REMAINDER_MODES);
         Dec.checkLongs(nets);

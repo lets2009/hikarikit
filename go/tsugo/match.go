@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"mileage-techno.com/hikarikit/internal/comcodes"
 	"mileage-techno.com/hikarikit/nayose"
 )
 
@@ -254,6 +255,15 @@ func joinInts(a []int) string {
 // Reconcile は left・right（文字列の表）を spec に従って突き合わせる。
 // spec が不正、列の番号が表の幅を超えるときは *Error（KindInvalid）。
 func Reconcile(left, right [][]string, specText string) ([]Row, error) {
+	r0, err := reconcileRaw(left, right, specText)
+	if err != nil {
+		err = comcodes.Look(err, lookMatchReconcile, left, right, specText)
+	}
+	return r0, err
+}
+
+// reconcileRaw は Reconcile の本体（エラーの文に「見る引数」を付ける前）。
+func reconcileRaw(left, right [][]string, specText string) ([]Row, error) {
 	sp, err := parseSpec(specText)
 	if err != nil {
 		return nil, err
@@ -372,6 +382,15 @@ func Reconcile(left, right [][]string, specText string) ([]Row, error) {
 // Summary は結果を数えて「MATCH 件数|DIFF 件数|LEFT 件数|RIGHT 件数|BAD 件数」にする。
 // 知らない状態があるときは *Error（KindInvalid）。引数は結果の 1 列目（状態）の並び。
 func Summary(statusList []string) (string, error) {
+	r0, err := summaryRaw(statusList)
+	if err != nil {
+		err = comcodes.Look(err, lookMatchSummary, statusList)
+	}
+	return r0, err
+}
+
+// summaryRaw は Summary の本体（エラーの文に「見る引数」を付ける前）。
+func summaryRaw(statusList []string) (string, error) {
 	counts := make([]int, len(statuses))
 	for _, st := range statusList {
 		found := false

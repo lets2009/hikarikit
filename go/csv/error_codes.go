@@ -33,3 +33,21 @@ const (
 	// CodeBadRange は「範囲の書き方が不正です」。
 	CodeBadRange = "HK-CSV-0014"
 )
+
+// エラーの文に足す引数の指定（内部用。comcodes.Look に渡す）
+const (
+	lookLineQuoteField     = "input,delim=,mode=|HK-COM-0001=1.2"
+	lookLineParseRecord    = "text,delim=|HK-COM-0001=1 HK-CSV-0001=0 HK-CSV-0004=0"
+	lookLineFormatRecord   = "fields,delim=,mode=|HK-COM-0001=1.2 HK-CSV-0005=0"
+	lookSheetParse         = "text,delim=,bom=|HK-COM-0001=1"
+	lookSheetFormat        = "table,delim=,newline=,mode=,flags=|HK-COM-0001=1.2.3 HK-CSV-0006=4"
+	lookSheetRecordCount   = "text,delim=|HK-COM-0001=1 HK-CSV-0002=0"
+	lookSheetColumnCounts  = "text,delim=|HK-COM-0001=1"
+	lookSheetCheckColumns  = "text,delim=,expected|HK-COM-0001=1 HK-COM-0005=2 HK-CSV-0007=2"
+	lookSheetGetCell       = "text,delim=,row,col|HK-COM-0001=1 HK-COM-0005=2.3 HK-CSV-0008=2.3"
+	lookCellColumnToNumber = "name|HK-CSV-0009=0 HK-CSV-0010=0"
+	lookCellNumberToColumn = "n|HK-COM-0005=0 HK-CSV-0009=0 HK-CSV-0011=0"
+	lookCellParseRef       = "ref|HK-CSV-0010=0 HK-CSV-0012=0"
+	lookCellFormatRef      = "col,row,absolute=|HK-COM-0001=2 HK-COM-0005=0.1 HK-CSV-0009=0 HK-CSV-0011=0 HK-CSV-0012=1 HK-CSV-0013=1"
+	lookCellParseRange     = "range|HK-CSV-0010=0 HK-CSV-0012=0 HK-CSV-0014=0"
+)

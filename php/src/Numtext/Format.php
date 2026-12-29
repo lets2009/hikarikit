@@ -10,6 +10,8 @@ use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Str;
 use MileageTechno\HikariKit\Numtext\ErrorCodes as NumtextErrorCodes;
 use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Numtext\ErrorCodes as LookCodes;
 
 /** 固定小数・負の金額・万億の形・単位の書き出しと換算。 */
 final class Format
@@ -32,61 +34,73 @@ final class Format
      */
     public static function fixed(int $value, int $scale, bool $withComma): string
     {
-        Arith::checkLongArg($value);
-        if ($scale < 0 || $scale > 18) {
-            throw Err::invalid(null, '小数点以下の桁数が 0〜18 の外です', NumtextErrorCodes::SCALE_OUT_OF_RANGE);
+        try {
+            Arith::checkLongArg($value);
+            if ($scale < 0 || $scale > 18) {
+                throw Err::invalid(null, '小数点以下の桁数が 0〜18 の外です', NumtextErrorCodes::SCALE_OUT_OF_RANGE);
+            }
+            $neg = $value < 0;
+            $s = str_pad(self::absStr($value), $scale + 1, '0', STR_PAD_LEFT);
+            if ($scale > 0) {
+                $ip = Str::sub($s, 0, strlen($s) - $scale);
+                $fp = Str::sub($s, strlen($s) - $scale);
+            } else {
+                $ip = $s;
+                $fp = '';
+            }
+            if ($withComma) {
+                $ip = Util::commas($ip);
+            }
+            return ($neg ? '-' : '') . $ip . ($scale > 0 ? '.' . $fp : '');
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_FORMAT_FIXED, [$value, $scale, $withComma]);
         }
-        $neg = $value < 0;
-        $s = str_pad(self::absStr($value), $scale + 1, '0', STR_PAD_LEFT);
-        if ($scale > 0) {
-            $ip = Str::sub($s, 0, strlen($s) - $scale);
-            $fp = Str::sub($s, strlen($s) - $scale);
-        } else {
-            $ip = $s;
-            $fp = '';
-        }
-        if ($withComma) {
-            $ip = Util::commas($ip);
-        }
-        return ($neg ? '-' : '') . $ip . ($scale > 0 ? '.' . $fp : '');
     }
 
     /** 負の金額の書き方（3 桁区切りつき）。style: 0 `-1,234`・1 `▲1,234`・2 `△1,234`・3 `(1,234)`。0 以上は符号なし。 */
     public static function negative(int $amount, int $style): string
     {
-        Util::checkEnum($style, 4);
-        Arith::checkLongArg($amount);
-        $s = Util::commas(self::absStr($amount));
-        if ($amount >= 0) {
-            return $s;
+        try {
+            Util::checkEnum($style, 4);
+            Arith::checkLongArg($amount);
+            $s = Util::commas(self::absStr($amount));
+            if ($amount >= 0) {
+                return $s;
+            }
+            return ['-' . $s, '▲' . $s, '△' . $s, '(' . $s . ')'][$style];
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_FORMAT_NEGATIVE, [$amount, $style]);
         }
-        return ['-' . $s, '▲' . $s, '△' . $s, '(' . $s . ')'][$style];
     }
 
     /** `3億5,000万` の形にする。style: 0 そのまま・1 末尾に 円。絶対値が 1 京未満（外は !RANGE）。 */
     public static function manOku(int $amount, int $style): string
     {
-        Util::checkEnum($style, 2);
-        Arith::checkLongArg($amount);
-        $a = $amount < 0 ? -$amount : $amount;
-        if ($a >= 10000000000000000) {
-            throw Err::range('範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
-        }
-        $parts = [[intdiv($a, 1000000000000), '兆'], [intdiv($a, 100000000) % 10000, '億'],
-            [intdiv($a, 10000) % 10000, '万'], [$a % 10000, '']];
-        $s = '';
-        foreach ($parts as $p) {
-            if ($p[0] !== 0) {
-                $s .= Util::commas((string) $p[0]) . $p[1];
+        try {
+            Util::checkEnum($style, 2);
+            Arith::checkLongArg($amount);
+            $a = $amount < 0 ? -$amount : $amount;
+            if ($a >= 10000000000000000) {
+                throw Err::range('範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
             }
+            $parts = [[intdiv($a, 1000000000000), '兆'], [intdiv($a, 100000000) % 10000, '億'],
+                [intdiv($a, 10000) % 10000, '万'], [$a % 10000, '']];
+            $s = '';
+            foreach ($parts as $p) {
+                if ($p[0] !== 0) {
+                    $s .= Util::commas((string) $p[0]) . $p[1];
+                }
+            }
+            if ($s === '') {
+                $s = '0';
+            }
+            if ($style === 1) {
+                $s .= '円';
+            }
+            return ($amount < 0 ? '-' : '') . $s;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_FORMAT_MAN_OKU, [$amount, $style]);
         }
-        if ($s === '') {
-            $s = '0';
-        }
-        if ($style === 1) {
-            $s .= '円';
-        }
-        return ($amount < 0 ? '-' : '') . $s;
     }
 
     /**
@@ -95,38 +109,46 @@ final class Format
      */
     public static function toUnit(int $amount, int $unit, int $scale, int $rounding): int
     {
-        Util::checkEnum($unit, 6);
-        Util::checkMode($rounding);
-        Arith::checkLongArg($amount);
-        if ($scale < 0 || $scale > 9) {
-            throw Err::invalid(null, '小数点以下の桁数が 0〜9 の外です', BizcoreErrorCodes::BAD_DIGITS);
+        try {
+            Util::checkEnum($unit, 6);
+            Util::checkMode($rounding);
+            Arith::checkLongArg($amount);
+            if ($scale < 0 || $scale > 9) {
+                throw Err::invalid(null, '小数点以下の桁数が 0〜9 の外です', BizcoreErrorCodes::BAD_DIGITS);
+            }
+            if (N::cmp(N::abs($amount), Util::AMOUNT_LIMIT) >= 0) {
+                throw Err::range('金額が範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
+            }
+            $v = N::roundDiv(N::mul($amount, N::pow10($scale)), self::UNIT_FACTOR[$unit], $rounding);
+            if (N::cmp(N::abs($v), Util::FIXED_LIMIT) >= 0) {
+                throw Err::range('結果が範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
+            }
+            return (int) $v;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_FORMAT_TO_UNIT, [$amount, $unit, $scale, $rounding]);
         }
-        if (N::cmp(N::abs($amount), Util::AMOUNT_LIMIT) >= 0) {
-            throw Err::range('金額が範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
-        }
-        $v = N::roundDiv(N::mul($amount, N::pow10($scale)), self::UNIT_FACTOR[$unit], $rounding);
-        if (N::cmp(N::abs($v), Util::FIXED_LIMIT) >= 0) {
-            throw Err::range('結果が範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
-        }
-        return (int) $v;
     }
 
     /** 単位つきの固定小数（value・小数点以下 scale 桁）を円にする。toUnit の逆。|value| ≥ 10^18・結果 ≥ 10^15 は !RANGE。 */
     public static function fromUnit(int $value, int $scale, int $unit, int $rounding): int
     {
-        Util::checkEnum($unit, 6);
-        Util::checkMode($rounding);
-        Arith::checkLongArg($value);
-        if ($scale < 0 || $scale > 9) {
-            throw Err::invalid(null, '小数点以下の桁数が 0〜9 の外です', BizcoreErrorCodes::BAD_DIGITS);
+        try {
+            Util::checkEnum($unit, 6);
+            Util::checkMode($rounding);
+            Arith::checkLongArg($value);
+            if ($scale < 0 || $scale > 9) {
+                throw Err::invalid(null, '小数点以下の桁数が 0〜9 の外です', BizcoreErrorCodes::BAD_DIGITS);
+            }
+            if (N::cmp(N::abs($value), Util::FIXED_LIMIT) >= 0) {
+                throw Err::range('値が範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
+            }
+            $v = N::roundDiv(N::mul($value, self::UNIT_FACTOR[$unit]), N::pow10($scale), $rounding);
+            if (N::cmp(N::abs($v), Util::AMOUNT_LIMIT) >= 0) {
+                throw Err::range('結果が範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
+            }
+            return (int) $v;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_FORMAT_FROM_UNIT, [$value, $scale, $unit, $rounding]);
         }
-        if (N::cmp(N::abs($value), Util::FIXED_LIMIT) >= 0) {
-            throw Err::range('値が範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
-        }
-        $v = N::roundDiv(N::mul($value, self::UNIT_FACTOR[$unit]), N::pow10($scale), $rounding);
-        if (N::cmp(N::abs($v), Util::AMOUNT_LIMIT) >= 0) {
-            throw Err::range('結果が範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
-        }
-        return (int) $v;
     }
 }

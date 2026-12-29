@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datestext
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.date.DateErrorCodes
 import com.mileagetechno.hikarikit.datescalc.DateCore
@@ -460,16 +461,36 @@ object DateText {
     // ---------------------------------------------------------------- 公開 API
     /** 西暦・和暦・漢数字・曜日つきの日付を読んで [LocalDate] にする。 */
     @JvmStatic
-    fun parseDate(text: String): LocalDate = dateOf(parseDateOrd(text).toLong())
+    fun parseDate(text: String): LocalDate = try {
+        parseDateImpl(text)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DatesTextErrorCodes.LOOK_TEXT_PARSE_DATE, arrayOf<Any?>(text))
+    }
+
+    private fun parseDateImpl(text: String): LocalDate = dateOf(parseDateOrd(text).toLong())
 
     /** Excel の表示形式の日付の記号（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd "…"）で書く。 */
     @JvmStatic
-    fun formatDate(date: LocalDate, pattern: String): String = formatDateOrd(ordOf(date), pattern)
+    fun formatDate(date: LocalDate, pattern: String): String = try {
+        formatDateImpl(date, pattern)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DatesTextErrorCodes.LOOK_TEXT_FORMAT_DATE, arrayOf<Any?>(date, pattern))
+    }
+
+    private fun formatDateImpl(date: LocalDate, pattern: String): String = formatDateOrd(ordOf(date), pattern)
 
     /** 期間を文字にする。from が後なら INVALID。 */
     @JvmStatic
     @JvmOverloads
     fun formatRange(from: LocalDate, to: LocalDate, style: Int = RANGE_SEIREKI): String {
+        try {
+            return formatRangeImpl(from, to, style)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DatesTextErrorCodes.LOOK_TEXT_FORMAT_RANGE, arrayOf<Any?>(from, to, style))
+        }
+    }
+
+    private fun formatRangeImpl(from: LocalDate, to: LocalDate, style: Int): String {
         val a = ordOf(from)
         val b = ordOf(to)
         return formatRangeOrd(a, b, style)
@@ -477,10 +498,22 @@ object DateText {
 
     /** 年月を読んで `YYYY-MM` にする。 */
     @JvmStatic
-    fun parseYearMonth(text: String): String = parseYearMonthText(text)
+    fun parseYearMonth(text: String): String = try {
+        parseYearMonthImpl(text)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DatesTextErrorCodes.LOOK_TEXT_PARSE_YEAR_MONTH, arrayOf<Any?>(text))
+    }
+
+    private fun parseYearMonthImpl(text: String): String = parseYearMonthText(text)
 
     /** `YYYY-MM` を文字にする（元号をまたぐ月は月末の日の元号）。 */
     @JvmStatic
     @JvmOverloads
-    fun formatYearMonth(ym: String, style: Int = YM_SEIREKI): String = formatYearMonthText(ym, style)
+    fun formatYearMonth(ym: String, style: Int = YM_SEIREKI): String = try {
+        formatYearMonthImpl(ym, style)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, DatesTextErrorCodes.LOOK_TEXT_FORMAT_YEAR_MONTH, arrayOf<Any?>(ym, style))
+    }
+
+    private fun formatYearMonthImpl(ym: String, style: Int): String = formatYearMonthText(ym, style)
 }

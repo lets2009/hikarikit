@@ -192,23 +192,31 @@ var
   Cps: TUniCodePoints;
   I, O: Integer;
 begin
-  FlagsOk(Flags, 3);
-  Result := False;
-  if S = '' then
-    Exit;
-  Cps := ToCodePoints(S);
-  for I := 0 to High(Cps) do
-  begin
-    O := Cps[I];
-    if ZKana(O) then
-      Continue;
-    if ((Flags and 1) <> 0) and ((O = SPACE_FULL) or (O = SPACE_HALF)) then
-      Continue;
-    if ((Flags and 2) <> 0) and (O = $30FB) then
-      Continue;
-    Exit;
+  try
+    FlagsOk(Flags, 3);
+    Result := False;
+    if S = '' then
+      Exit;
+    Cps := ToCodePoints(S);
+    for I := 0 to High(Cps) do
+    begin
+      O := Cps[I];
+      if ZKana(O) then
+        Continue;
+      if ((Flags and 1) <> 0) and ((O = SPACE_FULL) or (O = SPACE_HALF)) then
+        Continue;
+      if ((Flags and 2) <> 0) and (O = $30FB) then
+        Continue;
+      Exit;
+    end;
+    Result := True;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KIND_IS_ZENKAKU_KANA, [S, Flags]);
+      raise;
+    end;
   end;
-  Result := True;
 end;
 
 class function TKind.IsHankakuKana(const S: UnicodeString; Flags: Int64): Boolean;
@@ -216,25 +224,33 @@ var
   Cps: TUniCodePoints;
   I, O: Integer;
 begin
-  FlagsOk(Flags, 7);
-  Result := False;
-  if S = '' then
-    Exit;
-  Cps := ToCodePoints(S);
-  for I := 0 to High(Cps) do
-  begin
-    O := Cps[I];
-    if HKana(O) then
-      Continue;
-    if ((Flags and 1) <> 0) and (O = SPACE_HALF) then
-      Continue;
-    if ((Flags and 2) <> 0) and (O = $FF65) then
-      Continue;
-    if ((Flags and 4) <> 0) and (O >= $FF61) and (O <= $FF64) then
-      Continue;
-    Exit;
+  try
+    FlagsOk(Flags, 7);
+    Result := False;
+    if S = '' then
+      Exit;
+    Cps := ToCodePoints(S);
+    for I := 0 to High(Cps) do
+    begin
+      O := Cps[I];
+      if HKana(O) then
+        Continue;
+      if ((Flags and 1) <> 0) and (O = SPACE_HALF) then
+        Continue;
+      if ((Flags and 2) <> 0) and (O = $FF65) then
+        Continue;
+      if ((Flags and 4) <> 0) and (O >= $FF61) and (O <= $FF64) then
+        Continue;
+      Exit;
+    end;
+    Result := True;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KIND_IS_HANKAKU_KANA, [S, Flags]);
+      raise;
+    end;
   end;
-  Result := True;
 end;
 
 class function TKind.IsHiragana(const S: UnicodeString; Flags: Int64): Boolean;
@@ -242,23 +258,31 @@ var
   Cps: TUniCodePoints;
   I, O: Integer;
 begin
-  FlagsOk(Flags, 3);
-  Result := False;
-  if S = '' then
-    Exit;
-  Cps := ToCodePoints(S);
-  for I := 0 to High(Cps) do
-  begin
-    O := Cps[I];
-    if Hira(O) then
-      Continue;
-    if ((Flags and 1) <> 0) and ((O = SPACE_FULL) or (O = SPACE_HALF)) then
-      Continue;
-    if ((Flags and 2) <> 0) and (O = $30FB) then
-      Continue;
-    Exit;
+  try
+    FlagsOk(Flags, 3);
+    Result := False;
+    if S = '' then
+      Exit;
+    Cps := ToCodePoints(S);
+    for I := 0 to High(Cps) do
+    begin
+      O := Cps[I];
+      if Hira(O) then
+        Continue;
+      if ((Flags and 1) <> 0) and ((O = SPACE_FULL) or (O = SPACE_HALF)) then
+        Continue;
+      if ((Flags and 2) <> 0) and (O = $30FB) then
+        Continue;
+      Exit;
+    end;
+    Result := True;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KIND_IS_HIRAGANA, [S, Flags]);
+      raise;
+    end;
   end;
-  Result := True;
 end;
 
 class function TKind.IsAlnum(const S: UnicodeString; Width: Int64): Boolean;
@@ -266,16 +290,24 @@ var
   Cps: TUniCodePoints;
   I: Integer;
 begin
-  if (Width < 0) or (Width > 2) then
-    RaiseInvalid('幅の番号が不正です', COM_E_BAD_ENUM);
-  Result := False;
-  if S = '' then
-    Exit;
-  Cps := ToCodePoints(S);
-  for I := 0 to High(Cps) do
-    if not AlnumCh(Cps[I], Width, True) then
+  try
+    if (Width < 0) or (Width > 2) then
+      RaiseInvalid('幅の番号が不正です', COM_E_BAD_ENUM);
+    Result := False;
+    if S = '' then
       Exit;
-  Result := True;
+    Cps := ToCodePoints(S);
+    for I := 0 to High(Cps) do
+      if not AlnumCh(Cps[I], Width, True) then
+        Exit;
+    Result := True;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KIND_IS_ALNUM, [S, Width]);
+      raise;
+    end;
+  end;
 end;
 
 class function TKind.IsDigits(const S: UnicodeString; Width: Int64): Boolean;
@@ -283,16 +315,24 @@ var
   Cps: TUniCodePoints;
   I: Integer;
 begin
-  if (Width < 0) or (Width > 2) then
-    RaiseInvalid('幅の番号が不正です', COM_E_BAD_ENUM);
-  Result := False;
-  if S = '' then
-    Exit;
-  Cps := ToCodePoints(S);
-  for I := 0 to High(Cps) do
-    if not AlnumCh(Cps[I], Width, False) then
+  try
+    if (Width < 0) or (Width > 2) then
+      RaiseInvalid('幅の番号が不正です', COM_E_BAD_ENUM);
+    Result := False;
+    if S = '' then
       Exit;
-  Result := True;
+    Cps := ToCodePoints(S);
+    for I := 0 to High(Cps) do
+      if not AlnumCh(Cps[I], Width, False) then
+        Exit;
+    Result := True;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KIND_IS_DIGITS, [S, Width]);
+      raise;
+    end;
+  end;
 end;
 
 class function TKind.FindPlatformDependent(const S: UnicodeString): Int64;
@@ -321,10 +361,18 @@ class function TKind.JisLevel(const Ch: UnicodeString): Int64;
 var
   Cps: TUniCodePoints;
 begin
-  Cps := ToCodePoints(Ch);
-  if Length(Cps) <> 1 then
-    RaiseInvalid('1 文字ではありません', TEXT_CHECK_E_NOT_ONE_CHAR);
-  Result := Level(Cps[0]);
+  try
+    Cps := ToCodePoints(Ch);
+    if Length(Cps) <> 1 then
+      RaiseInvalid('1 文字ではありません', TEXT_CHECK_E_NOT_ONE_CHAR);
+    Result := Level(Cps[0]);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KIND_JIS_LEVEL, [Ch]);
+      raise;
+    end;
+  end;
 end;
 
 class function TKind.IsJisX0208(const S: UnicodeString; MaxLevel: Int64; SingleByte: Boolean): Boolean;
@@ -332,30 +380,38 @@ var
   Cps: TUniCodePoints;
   I, Lv: Integer;
 begin
-  if (MaxLevel <> 1) and (MaxLevel <> 2) then
-    RaiseInvalid('水準が不正です', TEXT_CHECK_E_BAD_LEVEL);
-  Result := False;
-  if S = '' then
-    Exit;
-  Cps := ToCodePoints(S);
-  for I := 0 to High(Cps) do
-  begin
-    Lv := Level(Cps[I]);
-    if Lv = 0 then
-    begin
-      if not SingleByte then
-        Exit;
-    end
-    else if (Lv = 1) or (Lv = 2) then
-    else if Lv = 3 then
-    begin
-      if MaxLevel < 2 then
-        Exit;
-    end
-    else
+  try
+    if (MaxLevel <> 1) and (MaxLevel <> 2) then
+      RaiseInvalid('水準が不正です', TEXT_CHECK_E_BAD_LEVEL);
+    Result := False;
+    if S = '' then
       Exit;
+    Cps := ToCodePoints(S);
+    for I := 0 to High(Cps) do
+    begin
+      Lv := Level(Cps[I]);
+      if Lv = 0 then
+      begin
+        if not SingleByte then
+          Exit;
+      end
+      else if (Lv = 1) or (Lv = 2) then
+      else if Lv = 3 then
+      begin
+        if MaxLevel < 2 then
+          Exit;
+      end
+      else
+        Exit;
+    end;
+    Result := True;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KIND_IS_JIS_X0208, [S, MaxLevel, SingleByte]);
+      raise;
+    end;
   end;
-  Result := True;
 end;
 
 class function TKind.FindNonBmp(const S: UnicodeString): Int64;
@@ -390,33 +446,57 @@ var
   Cps: TUniCodePoints;
   I: Integer;
 begin
-  FlagsOk(Flags, 15);
-  Cps := ToCodePoints(S);
-  for I := 0 to High(Cps) do
-    if IsCtl(Cps[I], Flags) then
+  try
+    FlagsOk(Flags, 15);
+    Cps := ToCodePoints(S);
+    for I := 0 to High(Cps) do
+      if IsCtl(Cps[I], Flags) then
+      begin
+        Result := I;
+        Exit;
+      end;
+    Result := -1;
+  except
+    on LookE: Exception do
     begin
-      Result := I;
-      Exit;
+      LookDetail(LookE, LOOK_KIND_FIND_CONTROL, [S, Flags]);
+      raise;
     end;
-  Result := -1;
+  end;
 end;
 
 class function TKind.IsPostalCode(const S: UnicodeString; Style: Int64): Boolean;
 begin
-  Result := PostalDigits(S, Style) <> '';
+  try
+    Result := PostalDigits(S, Style) <> '';
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KIND_IS_POSTAL_CODE, [S, Style]);
+      raise;
+    end;
+  end;
 end;
 
 class function TKind.FormatPostalCode(const S: UnicodeString; Hyphen: Boolean): UnicodeString;
 var
   D: UnicodeString;
 begin
-  D := PostalDigits(S, 2);
-  if D = '' then
-    RaiseInvalid('郵便番号の形ではありません', TEXT_CHECK_E_BAD_POSTAL_FORMAT);
-  if Hyphen then
-    Result := Copy(D, 1, 3) + '-' + Copy(D, 4, 4)
-  else
-    Result := D;
+  try
+    D := PostalDigits(S, 2);
+    if D = '' then
+      RaiseInvalid('郵便番号の形ではありません', TEXT_CHECK_E_BAD_POSTAL_FORMAT);
+    if Hyphen then
+      Result := Copy(D, 1, 3) + '-' + Copy(D, 4, 4)
+    else
+      Result := D;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KIND_FORMAT_POSTAL_CODE, [S, Hyphen]);
+      raise;
+    end;
+  end;
 end;
 
 function IsAtext(C: WideChar): Boolean;
@@ -514,28 +594,36 @@ var
   end;
 
 begin
-  if (Kind < 0) or (Kind > 2) or (Sep < 0) or (Sep > 2) then
-    RaiseInvalid('種類・区切りの番号が不正です', COM_E_BAD_ENUM);
-  Cps := ToCodePoints(S);
-  Spaces := nil;
-  for I := 0 to High(Cps) do
-    if (Cps[I] = SPACE_HALF) or (Cps[I] = SPACE_FULL) then
+  try
+    if (Kind < 0) or (Kind > 2) or (Sep < 0) or (Sep > 2) then
+      RaiseInvalid('種類・区切りの番号が不正です', COM_E_BAD_ENUM);
+    Cps := ToCodePoints(S);
+    Spaces := nil;
+    for I := 0 to High(Cps) do
+      if (Cps[I] = SPACE_HALF) or (Cps[I] = SPACE_FULL) then
+      begin
+        SetLength(Spaces, Length(Spaces) + 1);
+        Spaces[High(Spaces)] := I;
+      end;
+    if Length(Spaces) = 0 then
     begin
-      SetLength(Spaces, Length(Spaces) + 1);
-      Spaces[High(Spaces)] := I;
+      Result := ((Sep = 1) or (Sep = 2)) and Part(0, Length(Cps));
+      Exit;
     end;
-  if Length(Spaces) = 0 then
-  begin
-    Result := ((Sep = 1) or (Sep = 2)) and Part(0, Length(Cps));
-    Exit;
+    if (Length(Spaces) <> 1) or (Sep = 1) then
+    begin
+      Result := False;
+      Exit;
+    end;
+    Idx := Spaces[0];
+    Result := Part(0, Idx) and Part(Idx + 1, Length(Cps));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_KIND_IS_KANA_NAME, [S, Kind, Sep]);
+      raise;
+    end;
   end;
-  if (Length(Spaces) <> 1) or (Sep = 1) then
-  begin
-    Result := False;
-    Exit;
-  end;
-  Idx := Spaces[0];
-  Result := Part(0, Idx) and Part(Idx + 1, Length(Cps));
 end;
 
 { ---- TClean ---- }
@@ -558,18 +646,26 @@ class function TClean.Trim(const S: UnicodeString; Scope, Mode: Int64): UnicodeS
 var
   A, B: Integer;
 begin
-  NeedScope(Scope);
-  if (Mode < 0) or (Mode > 2) then
-    RaiseInvalid('取り除く側の番号が不正です', COM_E_BAD_ENUM);
-  A := 1;
-  B := Length(S);
-  if (Mode = 0) or (Mode = 1) then
-    while (A <= B) and IsWs(Ord(S[A]), Scope) do
-      Inc(A);
-  if (Mode = 0) or (Mode = 2) then
-    while (B >= A) and IsWs(Ord(S[B]), Scope) do
-      Dec(B);
-  Result := Copy(S, A, B - A + 1);
+  try
+    NeedScope(Scope);
+    if (Mode < 0) or (Mode > 2) then
+      RaiseInvalid('取り除く側の番号が不正です', COM_E_BAD_ENUM);
+    A := 1;
+    B := Length(S);
+    if (Mode = 0) or (Mode = 1) then
+      while (A <= B) and IsWs(Ord(S[A]), Scope) do
+        Inc(A);
+    if (Mode = 0) or (Mode = 2) then
+      while (B >= A) and IsWs(Ord(S[B]), Scope) do
+        Dec(B);
+    Result := Copy(S, A, B - A + 1);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CLEAN_TRIM, [S, Scope, Mode]);
+      raise;
+    end;
+  end;
 end;
 
 class function TClean.SqueezeSpaces(const S: UnicodeString; Scope, Keep: Int64): UnicodeString;
@@ -577,36 +673,44 @@ var
   I, J, K: Integer;
   R: UnicodeString;
 begin
-  NeedScope(Scope);
-  if (Keep <> 0) and (Keep <> 1) then
-    RaiseInvalid('残し方の番号が不正です', COM_E_BAD_ENUM);
-  R := '';
-  SetLength(R, Length(S));
-  K := 0;
-  I := 1;
-  while I <= Length(S) do
-  begin
-    if IsWs(Ord(S[I]), Scope) then
+  try
+    NeedScope(Scope);
+    if (Keep <> 0) and (Keep <> 1) then
+      RaiseInvalid('残し方の番号が不正です', COM_E_BAD_ENUM);
+    R := '';
+    SetLength(R, Length(S));
+    K := 0;
+    I := 1;
+    while I <= Length(S) do
     begin
-      J := I;
-      while (J <= Length(S)) and IsWs(Ord(S[J]), Scope) do
-        Inc(J);
-      Inc(K);
-      if Keep = 0 then
-        R[K] := ' '
+      if IsWs(Ord(S[I]), Scope) then
+      begin
+        J := I;
+        while (J <= Length(S)) and IsWs(Ord(S[J]), Scope) do
+          Inc(J);
+        Inc(K);
+        if Keep = 0 then
+          R[K] := ' '
+        else
+          R[K] := S[I];
+        I := J;
+      end
       else
+      begin
+        Inc(K);
         R[K] := S[I];
-      I := J;
-    end
-    else
+        Inc(I);
+      end;
+    end;
+    SetLength(R, K);
+    Result := R;
+  except
+    on LookE: Exception do
     begin
-      Inc(K);
-      R[K] := S[I];
-      Inc(I);
+      LookDetail(LookE, LOOK_CLEAN_SQUEEZE_SPACES, [S, Scope, Keep]);
+      raise;
     end;
   end;
-  SetLength(R, K);
-  Result := R;
 end;
 
 class function TClean.NormalizeNewline(const S: UnicodeString; Style: Int64): UnicodeString;
@@ -614,45 +718,53 @@ var
   Nl, R: UnicodeString;
   I, K, L: Integer;
 begin
-  if (Style < 0) or (Style > 2) then
-    RaiseInvalid('改行の番号が不正です', COM_E_BAD_ENUM);
-  case Style of
-    0: Nl := #13#10;
-    1: Nl := #10;
-  else
-    Nl := #13;
-  end;
-  L := Length(Nl);
-  R := '';
-  SetLength(R, Length(S) * 2 + 1);
-  K := 0;
-  I := 1;
-  while I <= Length(S) do
-  begin
-    if S[I] = #13 then
-    begin
-      Move(Nl[1], R[K + 1], L * SizeOf(WideChar));
-      Inc(K, L);
-      if (I < Length(S)) and (S[I + 1] = #10) then
-        Inc(I, 2)
-      else
-        Inc(I);
-    end
-    else if S[I] = #10 then
-    begin
-      Move(Nl[1], R[K + 1], L * SizeOf(WideChar));
-      Inc(K, L);
-      Inc(I);
-    end
+  try
+    if (Style < 0) or (Style > 2) then
+      RaiseInvalid('改行の番号が不正です', COM_E_BAD_ENUM);
+    case Style of
+      0: Nl := #13#10;
+      1: Nl := #10;
     else
+      Nl := #13;
+    end;
+    L := Length(Nl);
+    R := '';
+    SetLength(R, Length(S) * 2 + 1);
+    K := 0;
+    I := 1;
+    while I <= Length(S) do
     begin
-      Inc(K);
-      R[K] := S[I];
-      Inc(I);
+      if S[I] = #13 then
+      begin
+        Move(Nl[1], R[K + 1], L * SizeOf(WideChar));
+        Inc(K, L);
+        if (I < Length(S)) and (S[I + 1] = #10) then
+          Inc(I, 2)
+        else
+          Inc(I);
+      end
+      else if S[I] = #10 then
+      begin
+        Move(Nl[1], R[K + 1], L * SizeOf(WideChar));
+        Inc(K, L);
+        Inc(I);
+      end
+      else
+      begin
+        Inc(K);
+        R[K] := S[I];
+        Inc(I);
+      end;
+    end;
+    SetLength(R, K);
+    Result := R;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CLEAN_NORMALIZE_NEWLINE, [S, Style]);
+      raise;
     end;
   end;
-  SetLength(R, K);
-  Result := R;
 end;
 
 class function TClean.HasBom(const S: UnicodeString): Boolean;
@@ -682,18 +794,26 @@ var
   Out_: TUniCodePoints;
   I, N: Integer;
 begin
-  FlagsOk(Flags, 15);
-  Cps := ToCodePoints(S);
-  Out_ := nil;
-  SetLength(Out_, Length(Cps));
-  N := 0;
-  for I := 0 to High(Cps) do
-    if not IsCtl(Cps[I], Flags) then
+  try
+    FlagsOk(Flags, 15);
+    Cps := ToCodePoints(S);
+    Out_ := nil;
+    SetLength(Out_, Length(Cps));
+    N := 0;
+    for I := 0 to High(Cps) do
+      if not IsCtl(Cps[I], Flags) then
+      begin
+        Out_[N] := Cps[I];
+        Inc(N);
+      end;
+    Result := FromCodePoints(Out_, 0, N);
+  except
+    on LookE: Exception do
     begin
-      Out_[N] := Cps[I];
-      Inc(N);
+      LookDetail(LookE, LOOK_CLEAN_REMOVE_CONTROL, [S, Flags]);
+      raise;
     end;
-  Result := FromCodePoints(Out_, 0, N);
+  end;
 end;
 
 end.

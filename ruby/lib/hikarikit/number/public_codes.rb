@@ -33,12 +33,15 @@ module HikariKit
 
       # 全国地方公共団体コードの検査数字（総務省「全国地方公共団体コード仕様」第 11 項）。body は第 1〜5 桁。
       def local_government_code_check_digit(body)
-        raise NumberError.new("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: #{body}", error_code: ErrorCodes::BAD_PUBLIC_CODE_BODY) unless digits?(body, 5)
+        raise NumberError.new("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください", error_code: ErrorCodes::BAD_PUBLIC_CODE_BODY) unless digits?(body, 5)
 
         w = [6, 5, 4, 3, 2]
         sum = 0
         5.times { |i| sum += (body[i].ord - 48) * w[i] }
         (11 - sum % 11) % 10
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PUBLIC_CODES_LOCAL_GOVERNMENT_CODE_CHECK_DIGIT, [body])
+        raise
       end
 
       # 全国地方公共団体コード（6 桁。都道府県番号 01〜47）として正しいか。
@@ -55,10 +58,13 @@ module HikariKit
       # body は先頭 12 桁（例 "B14821234567"）。
       def school_code_check_digit(body)
         if !body.is_a?(String) || body.length != 12 || body[0] < 'A' || body[0] > 'H' || !digits?(body[1..], 11)
-          raise NumberError.new("学校コードの先頭 12 桁が不正です: #{body}", error_code: ErrorCodes::BAD_PUBLIC_CODE_BODY)
+          raise NumberError.new("学校コードの先頭 12 桁が不正です", error_code: ErrorCodes::BAD_PUBLIC_CODE_BODY)
         end
 
         school_cd(body, true)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PUBLIC_CODES_SCHOOL_CODE_CHECK_DIGIT, [body])
+        raise
       end
 
       # 学校コード（13 桁）として正しいか。lenient が true なら「積の桁を足さない計算」の検査数字も正しいとする。
@@ -104,7 +110,7 @@ module HikariKit
       # body は検証番号を除いた 7 桁（国民健康保険は 5 桁）。
       def insurer_number_check_digit(body)
         unless digits?(body, 7) || digits?(body, 5)
-          raise NumberError.new("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: #{body}", error_code: ErrorCodes::BAD_PUBLIC_CODE_BODY)
+          raise NumberError.new("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください", error_code: ErrorCodes::BAD_PUBLIC_CODE_BODY)
         end
 
         sum = 0
@@ -113,6 +119,9 @@ module HikariKit
           sum += p / 10 + p % 10
         end
         (10 - sum % 10) % 10
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_PUBLIC_CODES_INSURER_NUMBER_CHECK_DIGIT, [body])
+        raise
       end
 
       # 保険者番号（8 桁。国民健康保険は 6 桁）として正しいか。

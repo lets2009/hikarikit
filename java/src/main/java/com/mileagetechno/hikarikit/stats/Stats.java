@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.stats;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.ck;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtAns;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtDec;
@@ -182,17 +183,41 @@ public final class Stats {
 
     /** 件数。 */
     public static long count(List<String> values) {
+        try {
+            return implCount(values);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_COUNT, new Object[] {values});
+        }
+    }
+
+    private static long implCount(List<String> values) {
         return parseDlist(values).xs.size();
     }
 
     /** 合計（答えが 64 ビットを超えたら RANGE）。 */
     public static String sum(List<String> values) {
+        try {
+            return implSum(values);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_SUM, new Object[] {values});
+        }
+    }
+
+    private static String implSum(List<String> values) {
         DList l = parseDlist(values);
         return fmtAns(total(l.xs), l.s);
     }
 
     /** 最小値。値が無ければ null。 */
     public static String min(List<String> values) {
+        try {
+            return implMin(values);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_MIN, new Object[] {values});
+        }
+    }
+
+    private static String implMin(List<String> values) {
         DList l = parseDlist(values);
         if (l.xs.isEmpty()) {
             return null;
@@ -202,6 +227,14 @@ public final class Stats {
 
     /** 最大値。値が無ければ null。 */
     public static String max(List<String> values) {
+        try {
+            return implMax(values);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_MAX, new Object[] {values});
+        }
+    }
+
+    private static String implMax(List<String> values) {
         DList l = parseDlist(values);
         if (l.xs.isEmpty()) {
             return null;
@@ -211,6 +244,14 @@ public final class Stats {
 
     /** 範囲（最大 − 最小）。値が無ければ null。 */
     public static String range(List<String> values) {
+        try {
+            return implRange(values);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_RANGE, new Object[] {values});
+        }
+    }
+
+    private static String implRange(List<String> values) {
         DList l = parseDlist(values);
         if (l.xs.isEmpty()) {
             return null;
@@ -220,6 +261,14 @@ public final class Stats {
 
     /** 平均。値が無ければ null。 */
     public static String mean(List<String> values, int digits, int mode) {
+        try {
+            return implMean(values, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_MEAN, new Object[] {values, digits, mode});
+        }
+    }
+
+    private static String implMean(List<String> values, int digits, int mode) {
         DList l = parseDlist(values);
         int d = pDigits(digits);
         int m = pMode(mode);
@@ -231,6 +280,14 @@ public final class Stats {
 
     /** 中央値。値が無ければ null。 */
     public static String median(List<String> values, int digits, int mode) {
+        try {
+            return implMedian(values, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_MEDIAN, new Object[] {values, digits, mode});
+        }
+    }
+
+    private static String implMedian(List<String> values, int digits, int mode) {
         DList l = parseDlist(values);
         int d = pDigits(digits);
         int m = pMode(mode);
@@ -247,6 +304,14 @@ public final class Stats {
 
     /** 最頻値（tie 0 は小さい方、1 は大きい方）。全部が 1 回ずつなら null。 */
     public static String mode(List<String> values, int tie) {
+        try {
+            return implMode(values, tie);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_MODE, new Object[] {values, tie});
+        }
+    }
+
+    private static String implMode(List<String> values, int tie) {
         DList l = parseDlist(values);
         int t = needFlag(tie);
         if (l.xs.isEmpty()) {
@@ -269,6 +334,14 @@ public final class Stats {
 
     /** 最頻値の一覧（昇順）。全部が 1 回ずつなら null。 */
     public static List<String> modes(List<String> values) {
+        try {
+            return implModes(values);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_MODES, new Object[] {values});
+        }
+    }
+
+    private static List<String> implModes(List<String> values) {
         DList l = parseDlist(values);
         if (l.xs.isEmpty()) {
             return null;
@@ -294,6 +367,14 @@ public final class Stats {
 
     /** 分位（方法 1〜9）。p は 0〜1 の小数（小数点以下 4 桁まで）。値が無ければ null。 */
     public static String quantile(List<String> values, String p, int method, int digits, int mode) {
+        try {
+            return implQuantile(values, p, method, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_QUANTILE, new Object[] {values, p, method, digits, mode});
+        }
+    }
+
+    private static String implQuantile(List<String> values, String p, int method, int digits, int mode) {
         DList l = parseDlist(values);
         long[] pr = parseP(p);
         int meth = needMethod(method);
@@ -308,6 +389,14 @@ public final class Stats {
 
     /** 四分位範囲（第 3 四分位 − 第 1 四分位）。値が無ければ null。 */
     public static String iqr(List<String> values, int method, int digits, int mode) {
+        try {
+            return implIqr(values, method, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_IQR, new Object[] {values, method, digits, mode});
+        }
+    }
+
+    private static String implIqr(List<String> values, int method, int digits, int mode) {
         DList l = parseDlist(values);
         int meth = needMethod(method);
         int d = pDigits(digits);
@@ -324,6 +413,14 @@ public final class Stats {
 
     /** 分散（kind 0 は母分散、1 は不偏分散）。 */
     public static String variance(List<String> values, int kind, int digits, int mode) {
+        try {
+            return implVariance(values, kind, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_VARIANCE, new Object[] {values, kind, digits, mode});
+        }
+    }
+
+    private static String implVariance(List<String> values, int kind, int digits, int mode) {
         DList l = parseDlist(values);
         int k = needFlag(kind);
         int d = pDigits(digits);
@@ -338,6 +435,14 @@ public final class Stats {
 
     /** 標準偏差（kind 0 は母集団、1 は不偏）。 */
     public static String stddev(List<String> values, int kind, int digits, int mode) {
+        try {
+            return implStddev(values, kind, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_STDDEV, new Object[] {values, kind, digits, mode});
+        }
+    }
+
+    private static String implStddev(List<String> values, int kind, int digits, int mode) {
         DList l = parseDlist(values);
         int k = needFlag(kind);
         int d = pDigits(digits);
@@ -352,6 +457,14 @@ public final class Stats {
 
     /** 共分散。件数が違えば INVALID。 */
     public static String covariance(List<String> xsIn, List<String> ysIn, int kind, int digits, int mode) {
+        try {
+            return implCovariance(xsIn, ysIn, kind, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_COVARIANCE, new Object[] {xsIn, ysIn, kind, digits, mode});
+        }
+    }
+
+    private static String implCovariance(List<String> xsIn, List<String> ysIn, int kind, int digits, int mode) {
         DList x = parseDlist(xsIn);
         DList y = parseDlist(ysIn);
         int k = needFlag(kind);
@@ -380,6 +493,14 @@ public final class Stats {
 
     /** 加重平均。重みの合計が 0 なら null。 */
     public static String weightedMean(List<String> values, List<String> weights, int digits, int mode) {
+        try {
+            return implWeightedMean(values, weights, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_WEIGHTED_MEAN, new Object[] {values, weights, digits, mode});
+        }
+    }
+
+    private static String implWeightedMean(List<String> values, List<String> weights, int digits, int mode) {
         DList x = parseDlist(values);
         DList w = parseDlist(weights);
         int d = pDigits(digits);
@@ -408,6 +529,14 @@ public final class Stats {
 
     /** 平方根。負の値は INVALID。 */
     public static String sqrt(String value, int digits, int mode) {
+        try {
+            return implSqrt(value, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_SQRT, new Object[] {value, digits, mode});
+        }
+    }
+
+    private static String implSqrt(String value, int digits, int mode) {
         Dec v = parseDec(value);
         int d = pDigits(digits);
         int m = pMode(mode);
@@ -419,6 +548,14 @@ public final class Stats {
 
     /** 端数処理（小数点以下 digits 桁に）。 */
     public static String round(String value, int digits, int mode) {
+        try {
+            return implRound(value, digits, mode);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, StatsErrorCodes.LOOK_BASIC_ROUND, new Object[] {value, digits, mode});
+        }
+    }
+
+    private static String implRound(String value, int digits, int mode) {
         Dec v = parseDec(value);
         int d = pDigits(digits);
         int m = pMode(mode);

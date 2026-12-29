@@ -43,6 +43,9 @@ module HikariKit
           return w % 7 if style == 1
 
           raise C.invalid('style は 0 か 1 です', error_code: ComErrorCodes::BAD_ENUM)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_WEEKDAY, [date, style])
+          raise
         end
 
         # 曜日の名前。style 0 `月`・1 `月曜日`・2 `Mon`・3 `Monday`。
@@ -55,10 +58,16 @@ module HikariKit
           when 3 then C::WD_EN[w]
           else raise C.invalid('style は 0〜3 です', error_code: ComErrorCodes::BAD_ENUM)
           end
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_WEEKDAY_NAME, [date, style])
+          raise
         end
 
         def weekend?(date)
           C.iso_wd(C.ord_of(date)) >= 6
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_IS_WEEKEND, [date])
+          raise
         end
 
         # その日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める。
@@ -69,6 +78,9 @@ module HikariKit
           delta = (weekday - C.iso_wd(n)) % 7
           delta = 7 if delta.zero? && !include
           C.date_of(n + delta)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_NEXT_WEEKDAY, [date, weekday, include])
+          raise
         end
 
         def prev_weekday(date, weekday, include = false)
@@ -78,6 +90,9 @@ module HikariKit
           delta = (C.iso_wd(n) - weekday) % 7
           delta = 7 if delta.zero? && !include
           C.date_of(n - delta)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_PREV_WEEKDAY, [date, weekday, include])
+          raise
         end
 
         # 第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ INVALID。
@@ -96,20 +111,32 @@ module HikariKit
           raise C.invalid('その月に該当の日がありません', error_code: ErrorCodes::NO_SUCH_WEEKDAY_IN_MONTH) if day < 1 || day > dm
 
           C.date_of(first + day - 1)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_NTH_WEEKDAY, [year, month, n, weekday])
+          raise
         end
 
         # ---------------------------------------------------------------- 足し引き
 
         def add_days(date, n)
           C.date_of(C.ord_of(date) + n)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_ADD_DAYS, [date, n])
+          raise
         end
 
         def add_weeks(date, n)
           C.date_of(C.ord_of(date) + 7 * n)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_ADD_WEEKS, [date, n])
+          raise
         end
 
         def add_months(date, n, end_mode = 0)
           C.date_of(add_months_ord(C.ord_of(date), n, end_mode))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_ADD_MONTHS, [date, n, end_mode])
+          raise
         end
 
         # 年を足す。2/29 だけ leap_mode（0: 2/28、1: 3/1）で扱う。
@@ -122,30 +149,48 @@ module HikariKit
           return C.date_of(leap_mode.zero? ? C.to_ord(y2, 2, 28) : C.to_ord(y2, 3, 1)) if m == 2 && d == 29 && !C.leap?(y2)
 
           C.date_of(C.to_ord(y2, m, d))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_ADD_YEARS, [date, n, leap_mode])
+          raise
         end
 
         def add_ymd(date, years, months, days, end_mode = 0)
           r = add_months_ord(C.ord_of(date), years * 12 + months, end_mode)
           C.date_of(r + days)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_ADD_YMD, [date, years, months, days, end_mode])
+          raise
         end
 
         # ---------------------------------------------------------------- 差
 
         def diff_days(from_date, to_date)
           C.ord_of(to_date, 'to') - C.ord_of(from_date, 'from')
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_DIFF_DAYS, [from_date, to_date])
+          raise
         end
 
         def diff_weeks(from_date, to_date)
           tdiv(C.ord_of(to_date, 'to') - C.ord_of(from_date, 'from'), 7)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_DIFF_WEEKS, [from_date, to_date])
+          raise
         end
 
         # 満の月数（add_months(from, m, 丸める) が to 以下となる最大の m。to が前なら符号を逆にする）。
         def diff_months(from_date, to_date)
           diff_months_ord(C.ord_of(from_date, 'from'), C.ord_of(to_date, 'to'))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_DIFF_MONTHS, [from_date, to_date])
+          raise
         end
 
         def diff_years(from_date, to_date)
           tdiv(diff_months_ord(C.ord_of(from_date, 'from'), C.ord_of(to_date, 'to')), 12)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_DIFF_YEARS, [from_date, to_date])
+          raise
         end
 
         # [年, 月, 日]（整数 3 つ）。to が from より前なら INVALID。
@@ -157,6 +202,9 @@ module HikariKit
           m = diff_months_ord(a, b)
           base = add_months_ord(a, m, 0)
           [m / 12, m % 12, b - base]
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_DIFF_YMD, [from_date, to_date])
+          raise
         end
 
         # ---------------------------------------------------------------- 月・年
@@ -164,40 +212,61 @@ module HikariKit
         def first_of_month(date)
           y, m, = C.from_ord(C.ord_of(date))
           C.date_of(C.to_ord(y, m, 1))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_FIRST_OF_MONTH, [date])
+          raise
         end
 
         def end_of_month(date)
           y, m, = C.from_ord(C.ord_of(date))
           C.date_of(C.to_ord(y, m, C.dim(y, m)))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_END_OF_MONTH, [date])
+          raise
         end
 
         def days_in_month(year, month)
           C.need_month(month)
           C.need_year(year)
           C.dim(year, month)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_DAYS_IN_MONTH, [year, month])
+          raise
         end
 
         def leap_year?(year)
           C.need_year(year)
           C.leap?(year)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_IS_LEAP_YEAR, [year])
+          raise
         end
 
         def day_of_year(date)
           n = C.ord_of(date)
           y, = C.from_ord(n)
           n - C.to_ord(y, 1, 1) + 1
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_DAY_OF_YEAR, [date])
+          raise
         end
 
         def add_year_month(ym, n)
           y, m = C.parse_ym(ym)
           y2, m2 = C.ym_add(y, m, n)
           C.fmt_ym(y2, m2)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_ADD_YEAR_MONTH, [ym, n])
+          raise
         end
 
         def diff_year_month(from_ym, to_ym)
           fy, fm = C.parse_ym(from_ym)
           ty, tm = C.parse_ym(to_ym)
           (ty * 12 + tm) - (fy * 12 + fm)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_DIFF_YEAR_MONTH, [from_ym, to_ym])
+          raise
         end
 
         # 両端を含む年月（YYYY-MM）の一覧。from が後なら空。3,700 個を超えると RANGE。
@@ -209,6 +278,9 @@ module HikariKit
           raise C.range_error('一覧が 3,700 個を超えます', error_code: ErrorCodes::LIST_TOO_LONG) if cnt > C::LIST_LIMIT
 
           (0...cnt).map { |i| C.fmt_ym(*C.ym_add(fy, fm, i)) }
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_LIST_YEAR_MONTHS, [from_ym, to_ym])
+          raise
         end
 
         # ---------------------------------------------------------------- 週
@@ -216,11 +288,17 @@ module HikariKit
         def week_start(date, start = 0)
           n = C.ord_of(date)
           C.date_of(n - week_offset(n, start))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_WEEK_START, [date, start])
+          raise
         end
 
         def week_end(date, start = 0)
           n = C.ord_of(date)
           C.date_of(n - week_offset(n, start) + 6)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_WEEK_END, [date, start])
+          raise
         end
 
         def iso_week(date)
@@ -228,11 +306,17 @@ module HikariKit
           th = n - C.iso_wd(n) + 4 # その週の木曜日
           y, = C.from_ord(th)
           (th - C.to_ord(y, 1, 1)) / 7 + 1
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_ISO_WEEK, [date])
+          raise
         end
 
         def iso_week_year(date)
           n = C.ord_of(date)
           C.from_ord(n - C.iso_wd(n) + 4)[0]
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_ISO_WEEK_YEAR, [date])
+          raise
         end
 
         # 1 日を含む週を第 1 週として、何週目か。
@@ -240,6 +324,9 @@ module HikariKit
           y, m, d = C.from_ord(C.ord_of(date))
           off = week_offset(C.to_ord(y, m, 1), start)
           (off + d - 1) / 7 + 1
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_WEEK_OF_MONTH, [date, start])
+          raise
         end
 
         # ---------------------------------------------------------------- 年度・期
@@ -249,12 +336,18 @@ module HikariKit
           need_start(start_month)
           y, m, = C.from_ord(C.ord_of(date))
           m >= start_month ? y : y - 1
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_FISCAL_YEAR, [date, start_month])
+          raise
         end
 
         def fiscal_year_start(fiscal_year, start_month = 4)
           need_start(start_month)
           C.need_year(fiscal_year)
           C.date_of(C.to_ord(fiscal_year, start_month, 1))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_FISCAL_YEAR_START, [fiscal_year, start_month])
+          raise
         end
 
         def fiscal_year_end(fiscal_year, start_month = 4)
@@ -264,11 +357,17 @@ module HikariKit
 
           C.need_year(fiscal_year + 1)
           C.date_of(C.to_ord(fiscal_year + 1, start_month, 1) - 1)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_FISCAL_YEAR_END, [fiscal_year, start_month])
+          raise
         end
 
         def fiscal_quarter(date, start_month = 4)
           need_start(start_month)
           fiscal_k(C.ord_of(date), start_month)[2] / 3 + 1
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_FISCAL_QUARTER, [date, start_month])
+          raise
         end
 
         def quarter_start(date, start_month = 4)
@@ -276,6 +375,9 @@ module HikariKit
           y, m, k = fiscal_k(C.ord_of(date), start_month)
           y2, m2 = C.ym_add(y, m, -(k % 3))
           C.date_of(C.to_ord(y2, m2, 1))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_QUARTER_START, [date, start_month])
+          raise
         end
 
         def quarter_end(date, start_month = 4)
@@ -283,12 +385,18 @@ module HikariKit
           y, m, k = fiscal_k(C.ord_of(date), start_month)
           y2, m2 = C.ym_add(y, m, 3 - (k % 3)) # 次の四半期の最初の月
           C.date_of(C.to_ord(y2, m2, 1) - 1)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_QUARTER_END, [date, start_month])
+          raise
         end
 
         # 1 上期・2 下期。
         def fiscal_half(date, start_month = 4)
           need_start(start_month)
           fiscal_k(C.ord_of(date), start_month)[2] < 6 ? 1 : 2
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_FISCAL_HALF, [date, start_month])
+          raise
         end
 
         # ---------------------------------------------------------------- 期間
@@ -298,6 +406,9 @@ module HikariKit
           raise C.invalid('期間の始めが終わりより後です', error_code: ErrorCodes::PERIOD_REVERSED) if af > at || bf > bt
 
           [af, bf].max <= [at, bt].min
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_OVERLAPS, [a_from, a_to, b_from, b_to])
+          raise
         end
 
         def overlap_days(a_from, a_to, b_from, b_to)
@@ -305,6 +416,9 @@ module HikariKit
           raise C.invalid('期間の始めが終わりより後です', error_code: ErrorCodes::PERIOD_REVERSED) if af > at || bf > bt
 
           [0, [at, bt].min - [af, bf].max + 1].max
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_OVERLAP_DAYS, [a_from, a_to, b_from, b_to])
+          raise
         end
 
         # 期間の日付の一覧（weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ）。
@@ -321,6 +435,9 @@ module HikariKit
             raise C.range_error('一覧が 3,700 個を超えます', error_code: ErrorCodes::LIST_TOO_LONG) if out.length > C::LIST_LIMIT
           end
           out
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_LIST_DAYS, [from_date, to_date, weekdays])
+          raise
         end
 
         # YYYY-MM-DD（ゼロ埋め必須）で、0001-01-01〜9999-12-31 の実在する日なら true。
@@ -338,11 +455,17 @@ module HikariKit
         # 元号（令和 など）。1873-01-01〜2099-12-31 の外は RANGE。
         def era_of(date)
           C.era_of_ord(C.ord_of(date))[0]
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WAREKI_ERA_OF, [date])
+          raise
         end
 
         # 元号の年（元年は 1）。
         def era_year(date)
           C.era_parts(C.ord_of(date))[1]
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WAREKI_ERA_YEAR, [date])
+          raise
         end
 
         # 元号の表 [[元号, 略記, 初日, 末日], ...]（末日の無い令和は空文字）。
@@ -360,6 +483,9 @@ module HikariKit
           raise C.range_error('和暦は 1873〜2099 年だけです', error_code: HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if gy < C::WAREKI_MIN_YEAR || gy > C::WAREKI_MAX_YEAR
 
           gy
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WAREKI_TO_SEIREKI, [era, year])
+          raise
         end
 
         # 元号の切り替わりのルール
@@ -373,6 +499,9 @@ module HikariKit
         def year_from_code(text, rule = 0)
           g, yy = split_code(text, 3)
           code_year(g, yy, need_rule(rule))
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WAREKI_YEAR_FROM_CODE, [text, rule])
+          raise
         end
 
         # 元号の番号つきの日付 GYYMMDD（例 "5040401" = 令和 4 年 4 月 1 日）を日付にする。
@@ -390,6 +519,9 @@ module HikariKit
           raise C.invalid('その元号の期間にない日です', error_code: HikariKit::Dates::ErrorCodes::OUTSIDE_ERA) if era_index(n, r) != g
 
           C.date_of(n)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WAREKI_FROM_CODE, [text, rule])
+          raise
         end
 
         # 日付を元号の番号つきの 7 けた GYYMMDD にする（例 2022-04-01 → "5040401"）。
@@ -401,6 +533,9 @@ module HikariKit
           g, yy = era_index_year(n, r)
           _, m, d = C.from_ord(n)
           format('%d%02d%02d%02d', g, yy, m, d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WAREKI_TO_CODE, [date, rule])
+          raise
         end
 
         # 元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。
@@ -408,6 +543,9 @@ module HikariKit
         def code_to_ymd(text, rule = 0)
           y, m, d = C.from_ord(C.ord_of(from_code(text, rule)))
           format('%04d%02d%02d', y, m, d)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WAREKI_CODE_TO_YMD, [text, rule])
+          raise
         end
 
         # 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
@@ -421,6 +559,9 @@ module HikariKit
           raise C.invalid('存在しない日です', error_code: ComErrorCodes::NO_SUCH_DATE) if y < 1 || m < 1 || m > 12 || d < 1 || d > C.dim(y, m)
 
           to_code(C.date_of(C.to_ord(y, m, d)), rule)
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WAREKI_YMD_TO_CODE, [text, rule])
+          raise
         end
 
         # 元号の切り替わりのルールを選んで和暦の文字列にする。style は dates.wareki.format と同じ
@@ -442,6 +583,9 @@ module HikariKit
           when 2 then "#{letter}#{ey}.#{m}.#{d}"
           else format('%s%02d.%02d.%02d', letter, ey, m, d)
           end
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_WAREKI_FORMAT_WITH_RULE, [date, style, rule])
+          raise
         end
 
         # 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）。
@@ -449,6 +593,9 @@ module HikariKit
           C.need_year(year)
           i = (year - 4) % 60 # 4 年が甲子
           STEMS[i % 10] + BRANCHES[i % 12]
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_ETO_OF_YEAR, [year])
+          raise
         end
 
         # 日の干支（60 日の周期。2000-01-01 は戊午）。
@@ -456,6 +603,9 @@ module HikariKit
           n = C.ord_of(date)
           i = (n + C::JDN_OFFSET + 49) % 60 # 通日 + 1721425 = ユリウス通日。(JDN + 49) mod 60 が 0 なら甲子
           STEMS[i % 10] + BRANCHES[i % 12]
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_CALC_ETO_OF_DAY, [date])
+          raise
         end
 
         # 基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる）。
@@ -472,6 +622,9 @@ module HikariKit
           return 0 if g < 1
 
           g > 12 ? 13 : g
+        rescue ErrorCoded => look_err
+          ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_AGES_SCHOOL_GRADE, [birth, on])
+          raise
         end
 
         private

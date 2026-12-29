@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datesterms;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.datesterms.TermsUtil.RENEW_LIMIT;
 import static com.mileagetechno.hikarikit.datesterms.TermsUtil.TERM_DAYS_MAX;
 import static com.mileagetechno.hikarikit.datesterms.TermsUtil.TERM_MONTHS_MAX;
@@ -172,6 +173,14 @@ public final class Contract {
 
     /** 開始日 start から期間 term の契約が満了する日。 */
     public static LocalDate contractEnd(LocalDate start, String term, int firstDay) {
+        try {
+            return implContractEnd(start, term, firstDay);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_CONTRACT_END, new Object[] {start, term, firstDay});
+        }
+    }
+
+    private static LocalDate implContractEnd(LocalDate start, String term, int firstDay) {
         needFirstDay(firstDay);
         Period p = parsePeriod(term);
         return DateCore.dateOf(periodEnd(firstBase(DateCore.ordOf(start), firstDay), p));
@@ -179,12 +188,28 @@ public final class Contract {
 
     /** 引渡日 delivery の翌日から数えた保証期間の満了日。 */
     public static LocalDate warrantyEnd(LocalDate delivery, String term) {
+        try {
+            return implWarrantyEnd(delivery, term);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_WARRANTY_END, new Object[] {delivery, term});
+        }
+    }
+
+    private static LocalDate implWarrantyEnd(LocalDate delivery, String term) {
         Period p = parsePeriod(term);
         return DateCore.dateOf(periodEnd(DateCore.chk((long) DateCore.ordOf(delivery) + 1), p));
     }
 
     /** 更新ごとの期間 term で n 回更新した後の満了日（n=0 は最初の期間の満了日。10,000 回まで）。 */
     public static LocalDate renewalEnd(LocalDate start, String term, int n, int firstDay) {
+        try {
+            return implRenewalEnd(start, term, n, firstDay);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_RENEWAL_END, new Object[] {start, term, n, firstDay});
+        }
+    }
+
+    private static LocalDate implRenewalEnd(LocalDate start, String term, int n, int firstDay) {
         needFirstDay(firstDay);
         Period p = parsePeriod(term);
         if (n < 0) {
@@ -202,6 +227,14 @@ public final class Contract {
 
     /** 日 on を含む期間 [初日, 満了日]（開始日 start から更新を繰り返したもの）。on が start より前なら INVALID。 */
     public static List<LocalDate> currentTerm(LocalDate start, String term, LocalDate on, int firstDay) {
+        try {
+            return implCurrentTerm(start, term, on, firstDay);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_CURRENT_TERM, new Object[] {start, term, on, firstDay});
+        }
+    }
+
+    private static List<LocalDate> implCurrentTerm(LocalDate start, String term, LocalDate on, int firstDay) {
         needFirstDay(firstDay);
         Period p = parsePeriod(term);
         int s = DateCore.ordOf(start);
@@ -232,6 +265,14 @@ public final class Contract {
      * endMode は月の戻し方（0 月末に収める・1 あふれた日数を翌月へ・2 月末は月末へ）、休みの日は adjust で寄せる。
      */
     public static LocalDate noticeDeadline(LocalDate base, String notice, int endMode, String calendar, int adjust) {
+        try {
+            return implNoticeDeadline(base, notice, endMode, calendar, adjust);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesTermsErrorCodes.LOOK_TERMS_NOTICE_DEADLINE, new Object[] {base, notice, endMode, calendar, adjust});
+        }
+    }
+
+    private static LocalDate implNoticeDeadline(LocalDate base, String notice, int endMode, String calendar, int adjust) {
         TermsUtil.needEnum(endMode, 0, 2);
         TermsUtil.needEnum(adjust, 0, 4);
         Period p = parsePeriod(notice);

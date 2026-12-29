@@ -2,6 +2,7 @@ package HikariKit::Report;
 # 帳票の組み立て（report.break.*・report.page.*・report.format.*）。Python 版 hikarikit/report の Perl 版。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Report::ErrorCodes;
 use utf8;
@@ -408,5 +409,19 @@ sub amount {
     }
     return $s;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Report',
+    amount => [HikariKit::Report::ErrorCodes::LOOK_FORMAT_AMOUNT, HikariKit::Report::ErrorCodes::LOOK_FORMAT_AMOUNT_T],
+    blank_repeats => [HikariKit::Report::ErrorCodes::LOOK_FORMAT_BLANK_REPEATS, HikariKit::Report::ErrorCodes::LOOK_FORMAT_BLANK_REPEATS_T],
+    break_levels => [HikariKit::Report::ErrorCodes::LOOK_BREAK_BREAK_LEVELS, HikariKit::Report::ErrorCodes::LOOK_BREAK_BREAK_LEVELS_T],
+    breaks => [HikariKit::Report::ErrorCodes::LOOK_PAGE_BREAKS, HikariKit::Report::ErrorCodes::LOOK_PAGE_BREAKS_T],
+    carry => [HikariKit::Report::ErrorCodes::LOOK_PAGE_CARRY, HikariKit::Report::ErrorCodes::LOOK_PAGE_CARRY_T],
+    display_width => [HikariKit::Report::ErrorCodes::LOOK_FORMAT_DISPLAY_WIDTH, HikariKit::Report::ErrorCodes::LOOK_FORMAT_DISPLAY_WIDTH_T],
+    fit => [HikariKit::Report::ErrorCodes::LOOK_FORMAT_FIT, HikariKit::Report::ErrorCodes::LOOK_FORMAT_FIT_T],
+    insert_totals => [HikariKit::Report::ErrorCodes::LOOK_BREAK_INSERT_TOTALS, HikariKit::Report::ErrorCodes::LOOK_BREAK_INSERT_TOTALS_T],
+    numbers => [HikariKit::Report::ErrorCodes::LOOK_PAGE_NUMBERS, HikariKit::Report::ErrorCodes::LOOK_PAGE_NUMBERS_T],
+    running_total => [HikariKit::Report::ErrorCodes::LOOK_BREAK_RUNNING_TOTAL, HikariKit::Report::ErrorCodes::LOOK_BREAK_RUNNING_TOTAL_T],
+);
 
 1;

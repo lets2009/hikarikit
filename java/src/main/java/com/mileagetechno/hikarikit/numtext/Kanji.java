@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
 import java.math.BigInteger;
@@ -38,6 +39,14 @@ public final class Kanji {
      * @return 数
      */
     public static long parse(String text) {
+        try {
+            return implParse(text);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_KANJI_PARSE, new Object[] {text});
+        }
+    }
+
+    private static long implParse(String text) {
         if (text.codePointCount(0, text.length()) > KANJI_MAX) {
             throw HikariKitError.parse("文字列が長すぎます", null, NumtextErrorCodes.TEXT_TOO_LONG);
         }
@@ -136,6 +145,14 @@ public final class Kanji {
      * @return 位取りの漢数字
      */
     public static String toPositional(long number) {
+        try {
+            return implToPositional(number);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_KANJI_TO_POSITIONAL, new Object[] {number});
+        }
+    }
+
+    private static String implToPositional(long number) {
         Num.checkLongArg(number);
         if (number < 0 || BigInteger.valueOf(number).compareTo(VALUE_LIMIT) >= 0) {
             throw HikariKitError.range("範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE);

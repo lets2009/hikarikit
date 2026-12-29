@@ -77,67 +77,88 @@ namespace MileageTechno.HikariKit.Report
         /// <summary>改ページの行（1 始まり）。kinds は行の種類（D・S1〜S8・G）</summary>
         public static IList<long> Breaks(IList<string> kinds, long perPage, string spec)
         {
-            Scaled.NeedList(kinds.Count);
-            IList<string> ks = Kinds(kinds);
-            long pp = PerPage(perPage);
-            Spec sp = Spec.Parse(spec, PageKnown);
-            return PageStarts(ks, pp, sp).Select(s => (long)(s + 1)).ToList();
+            try
+            {
+                Scaled.NeedList(kinds.Count);
+                IList<string> ks = Kinds(kinds);
+                long pp = PerPage(perPage);
+                Spec sp = Spec.Parse(spec, PageKnown);
+                return PageStarts(ks, pp, sp).Select(s => (long)(s + 1)).ToList();
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, ReportErrorCodes.LookPageBreaks, new object[] { kinds, perPage, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>各行のページ番号（1 始まり）</summary>
         public static IList<long> Numbers(IList<string> kinds, long perPage, string spec)
         {
-            Scaled.NeedList(kinds.Count);
-            IList<string> ks = Kinds(kinds);
-            long pp = PerPage(perPage);
-            Spec sp = Spec.Parse(spec, PageKnown);
-            List<int> starts = PageStarts(ks, pp, sp);
-            var res = new List<long>();
-            int pg = 0, nxt = 0;
-            for (int i = 0; i < ks.Count; i++)
+            try
             {
-                while (nxt < starts.Count && starts[nxt] <= i)
+                Scaled.NeedList(kinds.Count);
+                IList<string> ks = Kinds(kinds);
+                long pp = PerPage(perPage);
+                Spec sp = Spec.Parse(spec, PageKnown);
+                List<int> starts = PageStarts(ks, pp, sp);
+                var res = new List<long>();
+                int pg = 0, nxt = 0;
+                for (int i = 0; i < ks.Count; i++)
                 {
-                    pg++;
-                    nxt++;
+                    while (nxt < starts.Count && starts[nxt] <= i)
+                    {
+                        pg++;
+                        nxt++;
+                    }
+                    res.Add(pg);
                 }
-                res.Add(pg);
+                return res;
             }
-            return res;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, ReportErrorCodes.LookPageNumbers, new object[] { kinds, perPage, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>ページごとの繰越（ページ番号・前ページからの繰越・このページの計・次ページへの繰越）</summary>
         public static IList<string[]> Carry(IList<string> amounts, IList<long> pages)
         {
-            Scaled.NeedList(amounts.Count);
-            Scaled.NeedList(pages.Count);
-            var res = new List<string[]>();
-            if (amounts.Count != pages.Count) throw Fail.Invalid(null, "件数が違います", ReportErrorCodes.CountMismatch);
-            if (pages.Count == 0) return res;
-            bool bad = pages[0] != 1;
-            for (int i = 0; i + 1 < pages.Count && !bad; i++)
+            try
             {
-                long diff = pages[i + 1] - pages[i];
-                if (diff != 0 && diff != 1) bad = true;
+                Scaled.NeedList(amounts.Count);
+                Scaled.NeedList(pages.Count);
+                var res = new List<string[]>();
+                if (amounts.Count != pages.Count) throw Fail.Invalid(null, "件数が違います", ReportErrorCodes.CountMismatch);
+                if (pages.Count == 0) return res;
+                bool bad = pages[0] != 1;
+                for (int i = 0; i + 1 < pages.Count && !bad; i++)
+                {
+                    long diff = pages[i + 1] - pages[i];
+                    if (diff != 0 && diff != 1) bad = true;
+                }
+                if (bad) throw Fail.Invalid(null, "ページ番号は 1 から 0 か 1 ずつ増えます", ReportErrorCodes.BadPageNumbers);
+                var parsed = new List<Dec?>();
+                foreach (string a in amounts) parsed.Add(a != "" ? (Dec?)Scaled.ParseDec(a) : null);
+                int S = 0;
+                foreach (Dec? p in parsed) if (p.HasValue && p.Value.Sc > S) S = p.Value.Sc;
+                var xs = new List<BigInteger>();
+                foreach (Dec? p in parsed) xs.Add(p.HasValue ? Scaled.Rescale(p.Value.M, p.Value.Sc, S) : BigInteger.Zero);
+                int npage = (int)pages[pages.Count - 1];
+                var tot = new BigInteger[npage + 1];
+                for (int i = 0; i < pages.Count; i++) tot[(int)pages[i]] += xs[i];
+                BigInteger cin = BigInteger.Zero;
+                for (int p = 1; p <= npage; p++)
+                {
+                    BigInteger cout = cin + tot[p];
+                    res.Add(new[] { ReportCommon.Str(p), Scaled.FmtAns(cin, S), Scaled.FmtAns(tot[p], S), Scaled.FmtAns(cout, S) });
+                    cin = cout;
+                }
+                return res;
             }
-            if (bad) throw Fail.Invalid(null, "ページ番号は 1 から 0 か 1 ずつ増えます", ReportErrorCodes.BadPageNumbers);
-            var parsed = new List<Dec?>();
-            foreach (string a in amounts) parsed.Add(a != "" ? (Dec?)Scaled.ParseDec(a) : null);
-            int S = 0;
-            foreach (Dec? p in parsed) if (p.HasValue && p.Value.Sc > S) S = p.Value.Sc;
-            var xs = new List<BigInteger>();
-            foreach (Dec? p in parsed) xs.Add(p.HasValue ? Scaled.Rescale(p.Value.M, p.Value.Sc, S) : BigInteger.Zero);
-            int npage = (int)pages[pages.Count - 1];
-            var tot = new BigInteger[npage + 1];
-            for (int i = 0; i < pages.Count; i++) tot[(int)pages[i]] += xs[i];
-            BigInteger cin = BigInteger.Zero;
-            for (int p = 1; p <= npage; p++)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, ReportErrorCodes.LookPageCarry, new object[] { amounts, pages }))
             {
-                BigInteger cout = cin + tot[p];
-                res.Add(new[] { ReportCommon.Str(p), Scaled.FmtAns(cin, S), Scaled.FmtAns(tot[p], S), Scaled.FmtAns(cout, S) });
-                cin = cout;
+                throw;
             }
-            return res;
         }
     }
 }

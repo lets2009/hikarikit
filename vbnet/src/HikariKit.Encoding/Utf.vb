@@ -104,7 +104,11 @@ Namespace MileageTechno.HikariKit.CharEncoding
 
         ''' <summary>UTF-8 のバイト列 → 文字列。最短形でない・サロゲート・U+10FFFF 超は !INVALID@不正な並びの先頭のバイト位置。BOM は残す</summary>
         Public Shared Function Decode(data As Byte()) As String
-            Return Decode0(data)
+            Try
+                Return Decode0(data)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookUtf8Decode, New Object() {data})
+                Throw
+            End Try
         End Function
 
         ''' <summary>UTF-8 として正しいか</summary>
@@ -126,30 +130,34 @@ Namespace MileageTechno.HikariKit.CharEncoding
 
         ''' <summary>文字列 → UTF-16 のバイト列。bom が true なら先頭に BOM（U+FEFF）を付ける</summary>
         Public Shared Function Encode(s As String, endian As Integer, bom As Boolean) As Byte()
-            If endian <> 0 AndAlso endian <> 1 Then Throw Fail.Invalid(Nothing, "バイト順が不正です", ComErrorCodes.BadEnum)
-            Dim units As New List(Of Integer)()
-            If bom Then units.Add(&HFEFF)
-            For Each c0 As Integer In CodePoints.ToArray(s)
-                Dim c As Integer = c0
-                If c >= &H10000 Then
-                    c -= &H10000
-                    units.Add(&HD800 Or (c >> 10))
-                    units.Add(&HDC00 Or (c And &H3FF))
-                Else
-                    units.Add(c)
-                End If
-            Next
-            Dim o As New List(Of Byte)()
-            For Each u As Integer In units
-                If endian = 0 Then
-                    o.Add(CByte((u >> 8) And &HFF))
-                    o.Add(CByte(u And &HFF))
-                Else
-                    o.Add(CByte(u And &HFF))
-                    o.Add(CByte((u >> 8) And &HFF))
-                End If
-            Next
-            Return o.ToArray()
+            Try
+                If endian <> 0 AndAlso endian <> 1 Then Throw Fail.Invalid(Nothing, "バイト順が不正です", ComErrorCodes.BadEnum)
+                Dim units As New List(Of Integer)()
+                If bom Then units.Add(&HFEFF)
+                For Each c0 As Integer In CodePoints.ToArray(s)
+                    Dim c As Integer = c0
+                    If c >= &H10000 Then
+                        c -= &H10000
+                        units.Add(&HD800 Or (c >> 10))
+                        units.Add(&HDC00 Or (c And &H3FF))
+                    Else
+                        units.Add(c)
+                    End If
+                Next
+                Dim o As New List(Of Byte)()
+                For Each u As Integer In units
+                    If endian = 0 Then
+                        o.Add(CByte((u >> 8) And &HFF))
+                        o.Add(CByte(u And &HFF))
+                    Else
+                        o.Add(CByte(u And &HFF))
+                        o.Add(CByte((u >> 8) And &HFF))
+                    End If
+                Next
+                Return o.ToArray()
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookUtf16Encode, New Object() {s, endian, bom})
+                Throw
+            End Try
         End Function
 
         ''' <summary>
@@ -157,39 +165,44 @@ Namespace MileageTechno.HikariKit.CharEncoding
         ''' endian 2 は先頭の BOM で判定して取り除く（無ければ !INVALID@0）
         ''' </summary>
         Public Shared Function Decode(data As Byte(), endian As Integer) As String
-            If endian < 0 OrElse endian > 2 Then Throw Fail.Invalid(Nothing, "バイト順が不正です", ComErrorCodes.BadEnum)
-            Dim d As Byte() = data
-            Dim start As Integer = 0
-            If endian = 2 Then
-                If d.Length >= 2 AndAlso d(0) = &HFE AndAlso d(1) = &HFF Then
-                    endian = 0
-                ElseIf d.Length >= 2 AndAlso d(0) = &HFF AndAlso d(1) = &HFE Then
-                    endian = 1
-                Else
-                    Throw Fail.Invalid("0", "不正な値です", EncodingErrorCodes.NoBom)
+            Dim lookEndian = endian
+            Try
+                If endian < 0 OrElse endian > 2 Then Throw Fail.Invalid(Nothing, "バイト順が不正です", ComErrorCodes.BadEnum)
+                Dim d As Byte() = data
+                Dim start As Integer = 0
+                If endian = 2 Then
+                    If d.Length >= 2 AndAlso d(0) = &HFE AndAlso d(1) = &HFF Then
+                        endian = 0
+                    ElseIf d.Length >= 2 AndAlso d(0) = &HFF AndAlso d(1) = &HFE Then
+                        endian = 1
+                    Else
+                        Throw Fail.Invalid("0", "不正な値です", EncodingErrorCodes.NoBom)
+                    End If
+                    start = 2
                 End If
-                start = 2
-            End If
-            Dim sb As New StringBuilder()
-            Dim i As Integer = start
-            Dim n As Integer = d.Length
-            While i < n
-                If i + 1 >= n Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16)
-                Dim u As Integer = If(endian = 0, (CInt(d(i)) << 8) Or CInt(d(i + 1)), (CInt(d(i + 1)) << 8) Or CInt(d(i)))
-                If u >= &HD800 AndAlso u <= &HDBFF Then
-                    If i + 3 >= n Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16)
-                    Dim v As Integer = If(endian = 0, (CInt(d(i + 2)) << 8) Or CInt(d(i + 3)), (CInt(d(i + 3)) << 8) Or CInt(d(i + 2)))
-                    If v < &HDC00 OrElse v > &HDFFF Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16)
-                    sb.Append(CodePoints.ToStr(&H10000 + ((u - &HD800) << 10) + (v - &HDC00)))
-                    i += 4
-                ElseIf u >= &HDC00 AndAlso u <= &HDFFF Then
-                    Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16)
-                Else
-                    sb.Append(ChrW(u))
-                    i += 2
-                End If
-            End While
-            Return sb.ToString()
+                Dim sb As New StringBuilder()
+                Dim i As Integer = start
+                Dim n As Integer = d.Length
+                While i < n
+                    If i + 1 >= n Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16)
+                    Dim u As Integer = If(endian = 0, (CInt(d(i)) << 8) Or CInt(d(i + 1)), (CInt(d(i + 1)) << 8) Or CInt(d(i)))
+                    If u >= &HD800 AndAlso u <= &HDBFF Then
+                        If i + 3 >= n Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16)
+                        Dim v As Integer = If(endian = 0, (CInt(d(i + 2)) << 8) Or CInt(d(i + 3)), (CInt(d(i + 3)) << 8) Or CInt(d(i + 2)))
+                        If v < &HDC00 OrElse v > &HDFFF Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16)
+                        sb.Append(CodePoints.ToStr(&H10000 + ((u - &HD800) << 10) + (v - &HDC00)))
+                        i += 4
+                    ElseIf u >= &HDC00 AndAlso u <= &HDFFF Then
+                        Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16)
+                    Else
+                        sb.Append(ChrW(u))
+                        i += 2
+                    End If
+                End While
+                Return sb.ToString()
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, EncodingErrorCodes.LookUtf16Decode, New Object() {data, lookEndian})
+                Throw
+            End Try
         End Function
     End Class
 

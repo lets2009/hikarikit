@@ -12,6 +12,8 @@ from .. import com_error_codes as com
 from ..dates import error_codes as dec
 from ..dates.errors import HikariKitDateError
 from . import error_codes as ec
+from . import error_codes as ek
+from ..com_error_detail import look
 
 _STEMS = "甲乙丙丁戊己庚辛壬癸"
 _BRANCHES = "子丑寅卯辰巳午未申酉戌亥"
@@ -157,6 +159,7 @@ class DateCalc:
 
     # ---------------------------------------------------------------- 曜日
     @staticmethod
+    @look(ek.LOOK_CALC_WEEKDAY)
     def weekday(date, style=0):
         """曜日の番号。style 0: ISO（1=月〜7=日）、1: 0=日〜6=土。"""
         w = iso_wd(ord_of(date))
@@ -167,6 +170,7 @@ class DateCalc:
         raise invalid("style は 0 か 1 です", com.BAD_ENUM)
 
     @staticmethod
+    @look(ek.LOOK_CALC_WEEKDAY_NAME)
     def weekday_name(date, style=0):
         """曜日の名前。style 0 `月`・1 `月曜日`・2 `Mon`・3 `Monday`。"""
         w = iso_wd(ord_of(date)) - 1
@@ -181,10 +185,12 @@ class DateCalc:
         raise invalid("style は 0〜3 です", com.BAD_ENUM)
 
     @staticmethod
+    @look(ek.LOOK_CALC_IS_WEEKEND)
     def is_weekend(date):
         return iso_wd(ord_of(date)) >= 6
 
     @staticmethod
+    @look(ek.LOOK_CALC_NEXT_WEEKDAY)
     def next_weekday(date, weekday, include=False):
         """その日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める。"""
         n = ord_of(date)
@@ -196,6 +202,7 @@ class DateCalc:
         return date_of(n + delta)
 
     @staticmethod
+    @look(ek.LOOK_CALC_PREV_WEEKDAY)
     def prev_weekday(date, weekday, include=False):
         n = ord_of(date)
         if weekday < 1 or weekday > 7:
@@ -206,6 +213,7 @@ class DateCalc:
         return date_of(n - delta)
 
     @staticmethod
+    @look(ek.LOOK_CALC_NTH_WEEKDAY)
     def nth_weekday(year, month, n, weekday):
         """第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ INVALID。"""
         need_month(month)
@@ -224,18 +232,22 @@ class DateCalc:
 
     # ---------------------------------------------------------------- 足し引き
     @staticmethod
+    @look(ek.LOOK_CALC_ADD_DAYS)
     def add_days(date, n):
         return date_of(ord_of(date) + n)
 
     @staticmethod
+    @look(ek.LOOK_CALC_ADD_WEEKS)
     def add_weeks(date, n):
         return date_of(ord_of(date) + 7 * n)
 
     @staticmethod
+    @look(ek.LOOK_CALC_ADD_MONTHS)
     def add_months(date, n, end_mode=0):
         return date_of(add_months_ord(ord_of(date), n, end_mode))
 
     @staticmethod
+    @look(ek.LOOK_CALC_ADD_YEARS)
     def add_years(date, n, leap_mode=0):
         """年を足す。2/29 だけ leap_mode（0: 2/28、1: 3/1）で扱う。"""
         if leap_mode not in (0, 1):
@@ -248,29 +260,35 @@ class DateCalc:
         return date_of(to_ord(y2, m, d))
 
     @staticmethod
+    @look(ek.LOOK_CALC_ADD_YMD)
     def add_ymd(date, years, months, days, end_mode=0):
         r = add_months_ord(ord_of(date), years * 12 + months, end_mode)
         return date_of(r + days)
 
     # ---------------------------------------------------------------- 差
     @staticmethod
+    @look(ek.LOOK_CALC_DIFF_DAYS)
     def diff_days(from_date, to_date):
         return ord_of(to_date, "to") - ord_of(from_date, "from")
 
     @staticmethod
+    @look(ek.LOOK_CALC_DIFF_WEEKS)
     def diff_weeks(from_date, to_date):
         return _tdiv(ord_of(to_date, "to") - ord_of(from_date, "from"), 7)
 
     @staticmethod
+    @look(ek.LOOK_CALC_DIFF_MONTHS)
     def diff_months(from_date, to_date):
         """満の月数（add_months(from, m, 丸める) が to 以下となる最大の m。to が前なら符号を逆にする）。"""
         return _diff_months(ord_of(from_date, "from"), ord_of(to_date, "to"))
 
     @staticmethod
+    @look(ek.LOOK_CALC_DIFF_YEARS)
     def diff_years(from_date, to_date):
         return _tdiv(_diff_months(ord_of(from_date, "from"), ord_of(to_date, "to")), 12)
 
     @staticmethod
+    @look(ek.LOOK_CALC_DIFF_YMD)
     def diff_ymd(from_date, to_date):
         """``[年, 月, 日]``。to が from より前なら INVALID。"""
         a, b = ord_of(from_date, "from"), ord_of(to_date, "to")
@@ -282,45 +300,53 @@ class DateCalc:
 
     # ---------------------------------------------------------------- 月・年
     @staticmethod
+    @look(ek.LOOK_CALC_FIRST_OF_MONTH)
     def first_of_month(date):
         y, m, _ = from_ord(ord_of(date))
         return date_of(to_ord(y, m, 1))
 
     @staticmethod
+    @look(ek.LOOK_CALC_END_OF_MONTH)
     def end_of_month(date):
         y, m, _ = from_ord(ord_of(date))
         return date_of(to_ord(y, m, dim(y, m)))
 
     @staticmethod
+    @look(ek.LOOK_CALC_DAYS_IN_MONTH)
     def days_in_month(year, month):
         need_month(month)
         need_year(year)
         return dim(year, month)
 
     @staticmethod
+    @look(ek.LOOK_CALC_IS_LEAP_YEAR)
     def is_leap_year(year):
         need_year(year)
         return is_leap(year)
 
     @staticmethod
+    @look(ek.LOOK_CALC_DAY_OF_YEAR)
     def day_of_year(date):
         n = ord_of(date)
         y, _, _ = from_ord(n)
         return n - to_ord(y, 1, 1) + 1
 
     @staticmethod
+    @look(ek.LOOK_CALC_ADD_YEAR_MONTH)
     def add_year_month(ym, n):
         y, m = parse_ym(ym)
         y2, m2 = ym_add(y, m, n)
         return fmt_ym(y2, m2)
 
     @staticmethod
+    @look(ek.LOOK_CALC_DIFF_YEAR_MONTH)
     def diff_year_month(from_ym, to_ym):
         fy, fm = parse_ym(from_ym)
         ty, tm = parse_ym(to_ym)
         return (ty * 12 + tm) - (fy * 12 + fm)
 
     @staticmethod
+    @look(ek.LOOK_CALC_LIST_YEAR_MONTHS)
     def list_year_months(from_ym, to_ym):
         """両端を含む年月（YYYY-MM）の一覧。from が後なら空。3,700 個を超えると RANGE。"""
         fy, fm = parse_ym(from_ym)
@@ -334,16 +360,19 @@ class DateCalc:
 
     # ---------------------------------------------------------------- 週
     @staticmethod
+    @look(ek.LOOK_CALC_WEEK_START)
     def week_start(date, start=0):
         n = ord_of(date)
         return date_of(n - _week_offset(n, start))
 
     @staticmethod
+    @look(ek.LOOK_CALC_WEEK_END)
     def week_end(date, start=0):
         n = ord_of(date)
         return date_of(n - _week_offset(n, start) + 6)
 
     @staticmethod
+    @look(ek.LOOK_CALC_ISO_WEEK)
     def iso_week(date):
         n = ord_of(date)
         th = n - iso_wd(n) + 4          # その週の木曜日
@@ -351,12 +380,14 @@ class DateCalc:
         return (th - to_ord(y, 1, 1)) // 7 + 1
 
     @staticmethod
+    @look(ek.LOOK_CALC_ISO_WEEK_YEAR)
     def iso_week_year(date):
         n = ord_of(date)
         th = n - iso_wd(n) + 4
         return from_ord(th)[0]
 
     @staticmethod
+    @look(ek.LOOK_CALC_WEEK_OF_MONTH)
     def week_of_month(date, start=0):
         """1 日を含む週を第 1 週として、何週目か。"""
         y, m, d = from_ord(ord_of(date))
@@ -365,6 +396,7 @@ class DateCalc:
 
     # ---------------------------------------------------------------- 年度・期
     @staticmethod
+    @look(ek.LOOK_CALC_FISCAL_YEAR)
     def fiscal_year(date, start_month=4):
         """年度（名前は始まる年。4 月始まりで 2027-03-31 は 2026 年度）。"""
         _need_start(start_month)
@@ -372,12 +404,14 @@ class DateCalc:
         return y if m >= start_month else y - 1
 
     @staticmethod
+    @look(ek.LOOK_CALC_FISCAL_YEAR_START)
     def fiscal_year_start(fiscal_year, start_month=4):
         _need_start(start_month)
         need_year(fiscal_year)
         return date_of(to_ord(fiscal_year, start_month, 1))
 
     @staticmethod
+    @look(ek.LOOK_CALC_FISCAL_YEAR_END)
     def fiscal_year_end(fiscal_year, start_month=4):
         _need_start(start_month)
         need_year(fiscal_year)
@@ -387,11 +421,13 @@ class DateCalc:
         return date_of(to_ord(fiscal_year + 1, start_month, 1) - 1)
 
     @staticmethod
+    @look(ek.LOOK_CALC_FISCAL_QUARTER)
     def fiscal_quarter(date, start_month=4):
         _need_start(start_month)
         return _fiscal_k(ord_of(date), start_month)[2] // 3 + 1
 
     @staticmethod
+    @look(ek.LOOK_CALC_QUARTER_START)
     def quarter_start(date, start_month=4):
         _need_start(start_month)
         y, m, k = _fiscal_k(ord_of(date), start_month)
@@ -399,6 +435,7 @@ class DateCalc:
         return date_of(to_ord(y2, m2, 1))
 
     @staticmethod
+    @look(ek.LOOK_CALC_QUARTER_END)
     def quarter_end(date, start_month=4):
         _need_start(start_month)
         y, m, k = _fiscal_k(ord_of(date), start_month)
@@ -406,6 +443,7 @@ class DateCalc:
         return date_of(to_ord(y2, m2, 1) - 1)
 
     @staticmethod
+    @look(ek.LOOK_CALC_FISCAL_HALF)
     def fiscal_half(date, start_month=4):
         """1 上期・2 下期。"""
         _need_start(start_month)
@@ -413,6 +451,7 @@ class DateCalc:
 
     # ---------------------------------------------------------------- 期間
     @staticmethod
+    @look(ek.LOOK_CALC_OVERLAPS)
     def overlaps(a_from, a_to, b_from, b_to):
         af, at, bf, bt = (ord_of(x) for x in (a_from, a_to, b_from, b_to))
         if af > at or bf > bt:
@@ -420,6 +459,7 @@ class DateCalc:
         return max(af, bf) <= min(at, bt)
 
     @staticmethod
+    @look(ek.LOOK_CALC_OVERLAP_DAYS)
     def overlap_days(a_from, a_to, b_from, b_to):
         af, at, bf, bt = (ord_of(x) for x in (a_from, a_to, b_from, b_to))
         if af > at or bf > bt:
@@ -427,6 +467,7 @@ class DateCalc:
         return max(0, min(at, bt) - max(af, bf) + 1)
 
     @staticmethod
+    @look(ek.LOOK_CALC_LIST_DAYS)
     def list_days(from_date, to_date, weekdays=127):
         """期間の日付の一覧（weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ）。"""
         f, t = ord_of(from_date, "from"), ord_of(to_date, "to")
@@ -451,11 +492,13 @@ class DateCalc:
 
     # ---------------------------------------------------------------- 暦の周辺
     @staticmethod
+    @look(ek.LOOK_WAREKI_ERA_OF)
     def era_of(date):
         """元号（令和 など）。1873-01-01〜2099-12-31 の外は RANGE。"""
         return era_of_ord(ord_of(date))[0]
 
     @staticmethod
+    @look(ek.LOOK_WAREKI_ERA_YEAR)
     def era_year(date):
         """元号の年（元年は 1）。"""
         return era_parts(ord_of(date))[1]
@@ -466,6 +509,7 @@ class DateCalc:
         return [[e[0], e[1], fmt_date(e[3]), "" if e[4] is None else fmt_date(e[4])] for e in ERAS]
 
     @staticmethod
+    @look(ek.LOOK_WAREKI_TO_SEIREKI)
     def to_seireki(era, year):
         """元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE。"""
         e = _era_by_name(era)
@@ -483,6 +527,7 @@ class DateCalc:
     ERA_RULE_FISCAL = 1   # 年度（4 月 1 日始まり）で切り替える。年度の初日の元号を使い、年の数え方はふつうの年のまま
 
     @staticmethod
+    @look(ek.LOOK_WAREKI_YEAR_FROM_CODE)
     def year_from_code(text, rule=0):
         """元号の番号つきの年 ``GYY``（例 ``"504"`` = 令和 4 年）から西暦の年。
 
@@ -494,6 +539,7 @@ class DateCalc:
         return _code_year(g, yy, _need_rule(rule))
 
     @staticmethod
+    @look(ek.LOOK_WAREKI_FROM_CODE)
     def from_code(text, rule=0):
         """元号の番号つきの日付 ``GYYMMDD``（例 ``"5040401"`` = 令和 4 年 4 月 1 日）を日付にする。
 
@@ -512,6 +558,7 @@ class DateCalc:
         return date_of(n)
 
     @staticmethod
+    @look(ek.LOOK_WAREKI_TO_CODE)
     def to_code(date, rule=0):
         """日付を元号の番号つきの 7 けた ``GYYMMDD`` にする（例 2022-04-01 → ``"5040401"``）。1873-01-01〜2099-12-31 の外は RANGE。"""
         n = ord_of(date)
@@ -522,12 +569,14 @@ class DateCalc:
         return "%d%02d%02d%02d" % (g, yy, m, d)
 
     @staticmethod
+    @look(ek.LOOK_WAREKI_CODE_TO_YMD)
     def code_to_ymd(text, rule=0):
         """元号の番号つきの 7 けた GYYMMDD（例 ``5080401`` = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（``20260401``）にする。決まりは from_code と同じ。"""
         y, m, d = from_ord(ord_of(DateCalc.from_code(text, rule)))
         return "%04d%02d%02d" % (y, m, d)
 
     @staticmethod
+    @look(ek.LOOK_WAREKI_YMD_TO_CODE)
     def ymd_to_code(text, rule=0):
         """西暦の 8 けた YYYYMMDD（例 ``20260401``）を元号の番号つきの 7 けた GYYMMDD（``5080401``）にする。
 
@@ -541,6 +590,7 @@ class DateCalc:
         return DateCalc.to_code(date_of(to_ord(y, m, d)), rule)
 
     @staticmethod
+    @look(ek.LOOK_WAREKI_FORMAT_WITH_RULE)
     def format_with_rule(date, style, rule):
         """元号の切り替わりのルールを選んで和暦の文字列にする。style は dates.wareki.format と同じ
         （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は dates.wareki.format と同じ答え。
@@ -562,6 +612,7 @@ class DateCalc:
         return "%s%02d.%02d.%02d" % (letter, ey, m, d)
 
     @staticmethod
+    @look(ek.LOOK_CALC_ETO_OF_YEAR)
     def eto_of_year(year):
         """年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）。"""
         need_year(year)
@@ -569,6 +620,7 @@ class DateCalc:
         return _STEMS[i % 10] + _BRANCHES[i % 12]
 
     @staticmethod
+    @look(ek.LOOK_CALC_ETO_OF_DAY)
     def eto_of_day(date):
         """日の干支（60 日の周期。2000-01-01 は戊午）。"""
         n = ord_of(date)
@@ -576,6 +628,7 @@ class DateCalc:
         return _STEMS[i % 10] + _BRANCHES[i % 12]
 
     @staticmethod
+    @look(ek.LOOK_AGES_SCHOOL_GRADE)
     def school_grade(birth, on):
         """基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる）。"""
         b, o = ord_of(birth, "birth"), ord_of(on, "on")

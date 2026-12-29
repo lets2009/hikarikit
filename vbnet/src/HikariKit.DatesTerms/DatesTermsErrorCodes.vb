@@ -55,6 +55,26 @@ Namespace MileageTechno.HikariKit.DatesTerms
         ''' <summary>探す範囲が広すぎます</summary>
         Public Const SearchTooWide As String = "HK-TERMS-0016"
 
+        ' エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        Friend Const LookTermsParse As String = "text|HK-TERMS-0001=0"
+        Friend Const LookTermsFormat As String = "text|HK-BIZ-0005=0 HK-BIZ-0018=0 HK-TERMS-0001=0"
+        Friend Const LookTermsClosingDate As String = "date,closing_day|HK-COM-0002=0 HK-COM-0005=1 HK-DATE-0002=0 HK-TERMS-0003=1"
+        Friend Const LookTermsClosingPeriod As String = "date,closing_day|HK-COM-0002=0 HK-COM-0005=1 HK-DATE-0002=0 HK-TERMS-0003=1"
+        Friend Const LookTermsClosingDates As String = "from_ym,to_ym,closing_day=|HK-CALC-0002=0.1 HK-TERMS-0003=2"
+        Friend Const LookTermsFiscalMonth As String = "date,closing_day=,naming=|HK-COM-0001=2 HK-COM-0002=0 HK-DATE-0002=0 HK-TERMS-0003=1"
+        Friend Const LookTermsFiscalMonthRange As String = "ym,closing_day=,naming=|HK-CALC-0002=0 HK-COM-0001=2 HK-TERMS-0003=1"
+        Friend Const LookTermsPaymentDate As String = "date,terms,calendar,adjust=|HK-CAL-0001=2 HK-CAL-0003=2 HK-CAL-0004=2 HK-COM-0001=3 HK-COM-0002=0 HK-DATE-0002=0 HK-TERMS-0001=1"
+        Friend Const LookTermsPaymentDates As String = "from_ym,to_ym,terms,calendar,adjust=|HK-CAL-0001=3 HK-CAL-0003=3 HK-CALC-0002=0.1 HK-COM-0001=4 HK-TERMS-0001=2"
+        Friend Const LookTermsBillDueDate As String = "date,site,calendar,adjust=|HK-CAL-0001=2 HK-CAL-0003=2 HK-COM-0001=3 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0 HK-TERMS-0001=1"
+        Friend Const LookTermsProrate As String = "amount,from,to,basis=,mode=|HK-CALC-0007=1.2 HK-COM-0001=3.4 HK-COM-0002=1.2 HK-COM-0005=0 HK-TERMS-0011=0 HK-TERMS-0012=0 HK-TERMS-0013=1.2"
+        Friend Const LookTermsProrateBusiness As String = "amount,from,to,calendar,mode=|HK-CAL-0001=3 HK-CAL-0003=3 HK-CAL-0004=3 HK-CALC-0007=1.2 HK-COM-0001=4 HK-COM-0002=1.2 HK-COM-0005=0 HK-TERMS-0011=0 HK-TERMS-0012=0 HK-TERMS-0013=1.2"
+        Friend Const LookTermsContractEnd As String = "start,term,first_day=|HK-COM-0001=2 HK-COM-0002=0 HK-DATE-0002=0 HK-TERMS-0001=1"
+        Friend Const LookTermsWarrantyEnd As String = "delivery,term|HK-COM-0002=0 HK-DATE-0002=0 HK-TERMS-0001=1"
+        Friend Const LookTermsRenewalEnd As String = "start,term,n=,first_day=|HK-COM-0001=3 HK-COM-0002=0 HK-DATE-0002=0 HK-TERMS-0001=1 HK-TERMS-0008=2 HK-TERMS-0009=2"
+        Friend Const LookTermsCurrentTerm As String = "start,term,on,first_day=|HK-COM-0001=3 HK-COM-0002=0.2 HK-DATE-0002=2 HK-TERMS-0001=1 HK-TERMS-0009=0.2 HK-TERMS-0010=0.2"
+        Friend Const LookTermsNoticeDeadline As String = "base,notice,end_mode=,calendar,adjust=|HK-CAL-0001=3 HK-CAL-0003=3 HK-CAL-0004=3 HK-COM-0001=2.4 HK-COM-0002=0 HK-DATE-0001=0 HK-DATE-0002=0 HK-TERMS-0001=1"
+        Friend Const LookTermsRecurNext As String = "rule,anchor,from,n=,calendar|HK-BIZ-0005=0 HK-BIZ-0014=3 HK-BIZ-0017=0 HK-BIZ-0018=0 HK-CAL-0001=4 HK-CAL-0003=4 HK-COM-0002=1.2 HK-DATE-0001=1.2 HK-DATE-0002=1.2 HK-TERMS-0008=3 HK-TERMS-0015=0"
+
     End Module
 
 End Namespace

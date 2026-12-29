@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MileageTechno\HikariKit\Number;
 
 use MileageTechno\HikariKit\Number\ErrorCodes as NumberErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Number\ErrorCodes as LookCodes;
 
 /**
  * 公的なコードの検査数字（全国地方公共団体コード・学校コード・保険者番号）と都道府県コード。
@@ -52,17 +54,21 @@ final class PublicCodes
      */
     public static function localGovernmentCodeCheckDigit(?string $body): int
     {
-        if (!self::isDigits($body, 5)) {
-            throw new HikariKitNumberException(
-                '地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: ' . ($body ?? 'null')
-            , NumberErrorCodes::BAD_PUBLIC_CODE_BODY);
+        try {
+            if (!self::isDigits($body, 5)) {
+                throw new HikariKitNumberException(
+                    '地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください'
+                , NumberErrorCodes::BAD_PUBLIC_CODE_BODY);
+            }
+            $w = [6, 5, 4, 3, 2];
+            $sum = 0;
+            for ($i = 0; $i < 5; $i++) {
+                $sum += (int) $body[$i] * $w[$i];
+            }
+            return (11 - $sum % 11) % 10;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_PUBLIC_CODES_LOCAL_GOVERNMENT_CODE_CHECK_DIGIT, [$body]);
         }
-        $w = [6, 5, 4, 3, 2];
-        $sum = 0;
-        for ($i = 0; $i < 5; $i++) {
-            $sum += (int) $body[$i] * $w[$i];
-        }
-        return (11 - $sum % 11) % 10;
     }
 
     /** 全国地方公共団体コード（6 桁。都道府県番号 01〜47）として正しいか */
@@ -85,11 +91,15 @@ final class PublicCodes
      */
     public static function schoolCodeCheckDigit(?string $body): int
     {
-        if ($body === null || strlen($body) !== 12 || $body[0] < 'A' || $body[0] > 'H'
-            || !self::isDigits(substr($body, 1), 11)) {
-            throw new HikariKitNumberException('学校コードの先頭 12 桁が不正です: ' . ($body ?? 'null'), NumberErrorCodes::BAD_PUBLIC_CODE_BODY);
+        try {
+            if ($body === null || strlen($body) !== 12 || $body[0] < 'A' || $body[0] > 'H'
+                || !self::isDigits(substr($body, 1), 11)) {
+                throw new HikariKitNumberException('学校コードの先頭 12 桁が不正です', NumberErrorCodes::BAD_PUBLIC_CODE_BODY);
+            }
+            return self::schoolCd($body, true);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_PUBLIC_CODES_SCHOOL_CODE_CHECK_DIGIT, [$body]);
         }
-        return self::schoolCd($body, true);
     }
 
     /**
@@ -149,18 +159,22 @@ final class PublicCodes
      */
     public static function insurerNumberCheckDigit(?string $body): int
     {
-        if (!self::isDigits($body, 7) && !self::isDigits($body, 5)) {
-            throw new HikariKitNumberException(
-                '保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: ' . ($body ?? 'null')
-            , NumberErrorCodes::BAD_PUBLIC_CODE_BODY);
+        try {
+            if (!self::isDigits($body, 7) && !self::isDigits($body, 5)) {
+                throw new HikariKitNumberException(
+                    '保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください'
+                , NumberErrorCodes::BAD_PUBLIC_CODE_BODY);
+            }
+            $len = strlen($body);
+            $sum = 0;
+            for ($n = 1; $n <= $len; $n++) {
+                $p = (int) $body[$len - $n] * ($n % 2 === 1 ? 2 : 1);
+                $sum += intdiv($p, 10) + $p % 10;
+            }
+            return (10 - $sum % 10) % 10;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_PUBLIC_CODES_INSURER_NUMBER_CHECK_DIGIT, [$body]);
         }
-        $len = strlen($body);
-        $sum = 0;
-        for ($n = 1; $n <= $len; $n++) {
-            $p = (int) $body[$len - $n] * ($n % 2 === 1 ? 2 : 1);
-            $sum += intdiv($p, 10) + $p % 10;
-        }
-        return (10 - $sum % 10) % 10;
     }
 
     /** 保険者番号（8 桁。国民健康保険は 6 桁）として正しいか */

@@ -75,23 +75,29 @@ public enum AggPeriod {
         return (start, closing, naming, fill)
     }
 
-    public static func periodOf(_ date: String, _ unit: Int, _ spec: String) throws -> String {
+    public static func periodOf(_ date: String, _ unit: Int, _ spec: String) throws -> String { do {
         let n = try pdateOrd(date)
         let u = try needUnit(unit)
         let (start, closing, naming, _) = try periodArgs(spec, u)
         return try periodLabel(n, u, start, closing, naming)
+        } catch let lookError {
+            throw lookAt(lookError, AggregateErrorCodes.LOOK_PERIOD_PERIOD_OF, [date, unit, spec])
+        }
     }
 
-    public static func listPeriods(_ fromDate: String, _ toDate: String, _ unit: Int, _ spec: String) throws -> [String] {
+    public static func listPeriods(_ fromDate: String, _ toDate: String, _ unit: Int, _ spec: String) throws -> [String] { do {
         let a = try pdateOrd(fromDate)
         let b = try pdateOrd(toDate)
         let u = try needUnit(unit)
         let (start, closing, naming, _) = try periodArgs(spec, u)
         if a > b { throw BizError.invalid("開始が終了より後です", errorCode: DatesCalcErrorCodes.periodReversed) }
         return try allLabels(a, b, u, start, closing, naming)
+        } catch let lookError {
+            throw lookAt(lookError, AggregateErrorCodes.LOOK_PERIOD_LIST_PERIODS, [fromDate, toDate, unit, spec])
+        }
     }
 
-    public static func byPeriod(_ table: [[String]], _ unit: Int, _ spec: String) throws -> [[String]] {
+    public static func byPeriod(_ table: [[String]], _ unit: Int, _ spec: String) throws -> [[String]] { do {
         let rows = try Bz.needRows(table)
         let u = try needUnit(unit)
         let (start, closing, naming, fill) = try periodArgs(spec, u)
@@ -124,6 +130,9 @@ public enum AggPeriod {
             let v = agg[cps(lab)] ?? (0, Big.zero)
             return [lab, String(v.0), try Bz.fmtAns(v.1, S)]
         }
+        } catch let lookError {
+            throw lookAt(lookError, AggregateErrorCodes.LOOK_PERIOD_BY_PERIOD, [table, unit, spec])
+        }
     }
 }
 
@@ -136,16 +145,19 @@ public enum AggAge {
         return a
     }
 
-    public static func ageBand(_ age: Int, _ width: Int, _ openFrom: Int) throws -> String {
+    public static func ageBand(_ age: Int, _ width: Int, _ openFrom: Int) throws -> String { do {
         if age < 0 { throw BizError.invalid("年齢が負です", errorCode: AggregateErrorCodes.ageNegative) }
         if age > ageMax { throw BizError.range("年齢は 200 までです", errorCode: AggregateErrorCodes.ageTooLarge) }
         try needBand(width, openFrom)
         if openFrom > 0 && age >= openFrom { return "\(openFrom)+" }
         let lo = age / width * width
         return "\(lo)-\(lo + width - 1)"
+        } catch let lookError {
+            throw lookAt(lookError, AggregateErrorCodes.LOOK_AGE_AGE_BAND, [age, width, openFrom])
+        }
     }
 
-    public static func byAgeBand(_ births: [String], _ asof: String, _ width: Int, _ openFrom: Int) throws -> [[String]] {
+    public static func byAgeBand(_ births: [String], _ asof: String, _ width: Int, _ openFrom: Int) throws -> [[String]] { do {
         let bs = try Bz.needList(births)
         let on = try pdateOrd(asof)
         try needBand(width, openFrom)
@@ -167,6 +179,9 @@ public enum AggAge {
             k += width
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, AggregateErrorCodes.LOOK_AGE_BY_AGE_BAND, [births, asof, width, openFrom])
+        }
     }
 }
 
@@ -179,7 +194,7 @@ private func classIndex(_ x: Int, _ w: Int, _ st: Int, _ right: Int) -> Int {
 public enum AggHistogram {
     private static let known = ["width", "start", "right"]
 
-    public static func bins(_ values: [String], _ spec: String) throws -> [[String]] {
+    public static func bins(_ values: [String], _ spec: String) throws -> [[String]] { do {
         let (xs, S) = try Bz.parseDlist(values)
         let sp = try Bz.parseSpec(spec, allowed: known, required: ["width"])
         let (wm, ws) = try Bz.sDec(sp, "width")
@@ -203,9 +218,12 @@ public enum AggHistogram {
             out.append([try Bz.fmtAns(lo, sh), try Bz.fmtAns(lo + w, sh), String(cnt[k] ?? 0)])
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, AggregateErrorCodes.LOOK_HISTOGRAM_BINS, [values, spec])
+        }
     }
 
-    public static func classOf(_ value: String, _ width: String, _ start: String, _ right: Int) throws -> [String] {
+    public static func classOf(_ value: String, _ width: String, _ start: String, _ right: Int) throws -> [String] { do {
         let (vm, vs) = try Bz.parseDec(value)
         let (wm, ws) = try Bz.parseDec(width)
         let (sm, ss) = try Bz.parseDec(start)
@@ -218,6 +236,9 @@ public enum AggHistogram {
         let k = classIndex(x, w, st, right)
         let lo = st + k * w
         return [try Bz.fmtAns(lo, sh), try Bz.fmtAns(lo + w, sh)]
+        } catch let lookError {
+            throw lookAt(lookError, AggregateErrorCodes.LOOK_HISTOGRAM_CLASS_OF, [value, width, start, right])
+        }
     }
 }
 
@@ -229,7 +250,7 @@ private func orderKeys(_ keys: [String], _ order: String) -> [String] {
 public enum AggCross {
     private static let known = ["agg", "order", "total", "label"]
 
-    public static func crosstab(_ table: [[String]], _ spec: String) throws -> [[String]] {
+    public static func crosstab(_ table: [[String]], _ spec: String) throws -> [[String]] { do {
         let rows = try Bz.needRows(table)
         let sp = try Bz.parseSpec(spec, allowed: known)
         let agg = sp.get("agg") ?? "sum"
@@ -296,13 +317,16 @@ public enum AggCross {
             out.append(last)
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, AggregateErrorCodes.LOOK_CROSS_CROSSTAB, [table, spec])
+        }
     }
 }
 
 public enum AggGroup {
     private static let known = ["order", "digits", "mode"]
 
-    public static func groupBy(_ table: [[String]], _ spec: String) throws -> [[String]] {
+    public static func groupBy(_ table: [[String]], _ spec: String) throws -> [[String]] { do {
         let rows = try Bz.needRows(table)
         let sp = try Bz.parseSpec(spec, allowed: known)
         let order = sp.get("order") ?? "first"
@@ -331,5 +355,8 @@ public enum AggGroup {
                         Bz.fmtDec(try Bz.scaledDiv(t, Big(v.count), S, d, m), d)])
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, AggregateErrorCodes.LOOK_GROUP_GROUP_BY, [table, spec])
+        }
     }
 }

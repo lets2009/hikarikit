@@ -22,4 +22,16 @@ public final class MoneyErrorCodes {
 
     /** 表の欄が整数ではありません */
     public static final String CELL_NOT_INTEGER = "HK-MONEY-0006";
+
+    // エラーの文に足す引数の指定（内部用。ComErrorDetail.look に渡す。公開しない）
+    static final String LOOK_TAX_ROUND = "numerator,denominator,mode=|HK-COM-0001=2 HK-COM-0005=0 HK-MONEY-0003=1";
+    static final String LOOK_TAX_TAX_OF_NET = "net,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1";
+    static final String LOOK_TAX_GROSS_OF_NET = "net,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1";
+    static final String LOOK_TAX_TAX_IN_GROSS = "gross,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1";
+    static final String LOOK_TAX_NET_OF_GROSS = "gross,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1";
+    static final String LOOK_TAX_INVOICE = "lines,inclusive=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=0 HK-MONEY-0006=0";
+    static final String LOOK_KANJI_NUMBERS_TO_KANJI = "number|HK-MONEY-0004=0";
+    static final String LOOK_KANJI_NUMBERS_TO_DAIJI = "number|HK-MONEY-0004=0";
+    static final String LOOK_KANJI_NUMBERS_RECEIPT_AMOUNT = "number|HK-MONEY-0005=0";
+    static final String LOOK_KANJI_NUMBERS_WITH_COMMAS = "number|HK-COM-0005=0";
 }

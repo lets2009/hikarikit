@@ -1,5 +1,6 @@
 //! バイナリ（COMP。`decimal_format.binary.*`）。
 
+use crate::com_error_detail::{Bytes, Look};
 use crate::bizcore::error_codes as bec;
 use crate::decimal_format::error_codes as ec;
 use super::*;
@@ -25,6 +26,12 @@ fn bin_size(digits: usize, table: i64) -> usize {
 
 /// 桁数 → バイト数
 pub fn size(digits: i64, table: i64) -> Res<i64> {
+    size_body(digits, table)
+        .map_err(|e| e.look(crate::decimal_format::error_codes::LOOK_BINARY_SIZE, &[&digits, &table]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn size_body(digits: i64, table: i64) -> Res<i64> {
     check_enum(table, 2)?;
     let digits = check_digits(digits)?;
     Ok(bin_size(digits, table) as i64)
@@ -33,6 +40,12 @@ pub fn size(digits: i64, table: i64) -> Res<i64> {
 /// 値をバイナリにする。endian: 0 ビッグ・1 リトル。overflow: 0 入らなければ !RANGE・1 桁数で上位を切り捨てる・
 /// 2 TRUNC(BIN)（バイト数の境界で切る・2 の補数）
 pub fn encode(value: i64, digits: i64, signed: bool, endian: i64, table: i64, overflow: i64) -> Res<Vec<u8>> {
+    encode_body(value, digits, signed, endian, table, overflow)
+        .map_err(|e| e.look(crate::decimal_format::error_codes::LOOK_BINARY_ENCODE, &[&value, &digits, &signed, &endian, &table, &overflow]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn encode_body(value: i64, digits: i64, signed: bool, endian: i64, table: i64, overflow: i64) -> Res<Vec<u8>> {
     check_enum(endian, 2)?;
     check_enum(table, 2)?;
     check_enum(overflow, 3)?;
@@ -59,6 +72,12 @@ pub fn encode(value: i64, digits: i64, signed: bool, endian: i64, table: i64, ov
 
 /// バイナリを読む。長さが合わなければ !PARSE。check なら PICTURE の桁数に収まらない値は !RANGE
 pub fn decode(data: &[u8], digits: i64, signed: bool, endian: i64, table: i64, check: bool) -> Res<i64> {
+    decode_body(data, digits, signed, endian, table, check)
+        .map_err(|e| e.look(crate::decimal_format::error_codes::LOOK_BINARY_DECODE, &[&Bytes(data), &digits, &signed, &endian, &table, &check]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn decode_body(data: &[u8], digits: i64, signed: bool, endian: i64, table: i64, check: bool) -> Res<i64> {
     check_enum(endian, 2)?;
     check_enum(table, 2)?;
     let digits = check_digits(digits)?;

@@ -83,12 +83,30 @@ func durationMinutes(text string) int {
 // DurationParse は時間の書き方（7:30・7時間30分・7時間半・7.75時間・450分。全角数字も読む）を分にする。
 // 読めない形は !PARSE、小数が分で割り切れないものは !INVALID、99999 時間 59 分の外は !RANGE。
 func DurationParse(text string) (r int, err error) {
+	r, err = durationParseRaw(text)
+	if err != nil {
+		err = comcodes.Look(err, lookDurationParse, text)
+	}
+	return
+}
+
+// durationParseRaw は DurationParse の本体（エラーの文に「見る引数」を付ける前）。
+func durationParseRaw(text string) (r int, err error) {
 	defer bz.Catch(&err)
 	return durationMinutes(text), nil // 99999 時間 59 分を超える値は durationMinutes が !RANGE にする
 }
 
 // DurationFormat は分を時間の書き方にする。style: 0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く。0〜5,999,999 分。
 func DurationFormat(minutes int64, style int) (r string, err error) {
+	r, err = durationFormatRaw(minutes, style)
+	if err != nil {
+		err = comcodes.Look(err, lookDurationFormat, minutes, style)
+	}
+	return
+}
+
+// durationFormatRaw は DurationFormat の本体（エラーの文に「見る引数」を付ける前）。
+func durationFormatRaw(minutes int64, style int) (r string, err error) {
 	defer bz.Catch(&err)
 	if style < 0 || style > 3 {
 		panic(bz.Invalid("書き方の番号が不正です", comcodes.CodeBadEnum))
@@ -116,6 +134,15 @@ func DurationFormat(minutes int64, style int) (r string, err error) {
 
 // DurationToDecimal は分を小数の時間にする（例: 465 分 → 7.75）。digits は小数点以下の桁数（0〜4）、mode は端数処理（0〜3）。
 func DurationToDecimal(minutes int64, digitsN int, mode int) (r string, err error) {
+	r, err = durationToDecimalRaw(minutes, digitsN, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookDurationToDecimal, minutes, digitsN, mode)
+	}
+	return
+}
+
+// durationToDecimalRaw は DurationToDecimal の本体（エラーの文に「見る引数」を付ける前）。
+func durationToDecimalRaw(minutes int64, digitsN int, mode int) (r string, err error) {
 	defer bz.Catch(&err)
 	bz.CheckRoundMode(mode)
 	if digitsN < 0 || digitsN > 4 {
@@ -137,6 +164,15 @@ func DurationToDecimal(minutes int64, digitsN int, mode int) (r string, err erro
 
 // DurationFromDecimal は小数の時間（7.75。全角数字も読む）を分にする。小数点以下は 4 桁まで。
 func DurationFromDecimal(text string, mode int) (r int, err error) {
+	r, err = durationFromDecimalRaw(text, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookDurationFromDecimal, text, mode)
+	}
+	return
+}
+
+// durationFromDecimalRaw は DurationFromDecimal の本体（エラーの文に「見る引数」を付ける前）。
+func durationFromDecimalRaw(text string, mode int) (r int, err error) {
 	defer bz.Catch(&err)
 	bz.CheckRoundMode(mode)
 	s := readText(text)
@@ -163,6 +199,15 @@ func DurationFromDecimal(text string, mode int) (r int, err error) {
 
 // DurationHmsToSeconds は H:MM:SS を秒にする（全角数字も読む）。読めない形は !PARSE、分・秒が 60 以上は !INVALID。
 func DurationHmsToSeconds(text string) (r int, err error) {
+	r, err = durationHmsToSecondsRaw(text)
+	if err != nil {
+		err = comcodes.Look(err, lookDurationHmsToSeconds, text)
+	}
+	return
+}
+
+// durationHmsToSecondsRaw は DurationHmsToSeconds の本体（エラーの文に「見る引数」を付ける前）。
+func durationHmsToSecondsRaw(text string) (r int, err error) {
 	defer bz.Catch(&err)
 	s := readText(text)
 	parts := strings.Split(s, ":")
@@ -181,6 +226,15 @@ func DurationHmsToSeconds(text string) (r int, err error) {
 
 // DurationSecondsToHms は秒を H:MM:SS にする。0〜359,999,999 秒の外は !RANGE。
 func DurationSecondsToHms(seconds int64) (r string, err error) {
+	r, err = durationSecondsToHmsRaw(seconds)
+	if err != nil {
+		err = comcodes.Look(err, lookDurationSecondsToHms, seconds)
+	}
+	return
+}
+
+// durationSecondsToHmsRaw は DurationSecondsToHms の本体（エラーの文に「見る引数」を付ける前）。
+func durationSecondsToHmsRaw(seconds int64) (r string, err error) {
 	defer bz.Catch(&err)
 	if seconds < 0 || seconds > secMax {
 		panic(bz.RangeErr("秒は 0〜359999999 です", CodeDurationOutOfRange))
@@ -190,6 +244,15 @@ func DurationSecondsToHms(seconds int64) (r string, err error) {
 
 // DurationRoundMinutes は分を unit 分（1〜1440）の単位に丸める（例: 62 分を 15 分単位で切り上げ → 75）。
 func DurationRoundMinutes(minutes int64, unit int, mode int) (r int64, err error) {
+	r, err = durationRoundMinutesRaw(minutes, unit, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookDurationRoundMinutes, minutes, unit, mode)
+	}
+	return
+}
+
+// durationRoundMinutesRaw は DurationRoundMinutes の本体（エラーの文に「見る引数」を付ける前）。
+func durationRoundMinutesRaw(minutes int64, unit int, mode int) (r int64, err error) {
 	defer bz.Catch(&err)
 	bz.CheckRoundMode(mode)
 	if unit < 1 || unit > 1440 {

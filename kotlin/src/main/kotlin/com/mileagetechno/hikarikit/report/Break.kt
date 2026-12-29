@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.report
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled
 import com.mileagetechno.hikarikit.bizcore.Spec
@@ -35,6 +36,14 @@ object Break {
      */
     @JvmStatic
     fun insertTotals(table: List<List<String>>, spec: String): List<List<String>> {
+        try {
+            return insertTotalsImpl(table, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_BREAK_INSERT_TOTALS, arrayOf<Any?>(table, spec))
+        }
+    }
+
+    private fun insertTotalsImpl(table: List<List<String>>, spec: String): List<List<String>> {
         val rows = Scaled.needRows(table)
         val sp = Spec.parse(spec, BREAK_KNOWN, Util.NONE)
         val keys = Util.cols(if (sp.containsKey("keys")) sp["keys"]!! else "", "keys")
@@ -169,6 +178,14 @@ object Break {
     /** 各行の「ここで切れる」段（0 は切れない・1 が最上位のキー）。keys は列番号のカンマ区切り。 */
     @JvmStatic
     fun breakLevels(table: List<List<String>>, keys: String): List<Int> {
+        try {
+            return breakLevelsImpl(table, keys)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_BREAK_BREAK_LEVELS, arrayOf<Any?>(table, keys))
+        }
+    }
+
+    private fun breakLevelsImpl(table: List<List<String>>, keys: String): List<Int> {
         val rows = Scaled.needRows(table)
         val ks = Util.cols(keys, "keys")
         if (ks.size > Util.KEY_MAX) {
@@ -190,6 +207,14 @@ object Break {
     /** キーが変わるたびに 0 に戻る累計。spec: keys・sum（列 1 つ）。 */
     @JvmStatic
     fun runningTotal(table: List<List<String>>, spec: String): List<String> {
+        try {
+            return runningTotalImpl(table, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ReportErrorCodes.LOOK_BREAK_RUNNING_TOTAL, arrayOf<Any?>(table, spec))
+        }
+    }
+
+    private fun runningTotalImpl(table: List<List<String>>, spec: String): List<String> {
         val rows = Scaled.needRows(table)
         val sp = Spec.parse(spec, RUN_KNOWN, Util.NONE)
         val keys = Util.cols(if (sp.containsKey("keys")) sp["keys"]!! else "", "keys")

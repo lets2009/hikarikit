@@ -11,6 +11,8 @@ use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\Stats\ErrorCodes as StatsErrorCodes;
 use MileageTechno\HikariKit\ComErrorCodes;
 use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Stats\ErrorCodes as LookCodes;
 
 /**
  * 基本の統計（stats.basic.*。件数・合計・平均・中央値・最頻値・分位・分散・標準偏差・共分散・加重平均・平方根・端数処理）。
@@ -163,248 +165,316 @@ final class Stats
 
     public static function count(array $values): int
     {
-        [$xs] = Scaled::parseDlist($values);
-        return count($xs);
+        try {
+            [$xs] = Scaled::parseDlist($values);
+            return count($xs);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_COUNT, [$values]);
+        }
     }
 
     public static function sum(array $values): string
     {
-        [$xs, $S] = Scaled::parseDlist($values);
-        return Scaled::fmtAns(N::sum($xs), $S);
+        try {
+            [$xs, $S] = Scaled::parseDlist($values);
+            return Scaled::fmtAns(N::sum($xs), $S);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_SUM, [$values]);
+        }
     }
 
     public static function min(array $values): ?string
     {
-        [$xs, $S] = Scaled::parseDlist($values);
-        return $xs ? Scaled::fmtDec(min($xs), $S) : null;
+        try {
+            [$xs, $S] = Scaled::parseDlist($values);
+            return $xs ? Scaled::fmtDec(min($xs), $S) : null;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_MIN, [$values]);
+        }
     }
 
     public static function max(array $values): ?string
     {
-        [$xs, $S] = Scaled::parseDlist($values);
-        return $xs ? Scaled::fmtDec(max($xs), $S) : null;
+        try {
+            [$xs, $S] = Scaled::parseDlist($values);
+            return $xs ? Scaled::fmtDec(max($xs), $S) : null;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_MAX, [$values]);
+        }
     }
 
     public static function range(array $values): ?string
     {
-        [$xs, $S] = Scaled::parseDlist($values);
-        return $xs ? Scaled::fmtDec(max($xs) - min($xs), $S) : null;
+        try {
+            [$xs, $S] = Scaled::parseDlist($values);
+            return $xs ? Scaled::fmtDec(max($xs) - min($xs), $S) : null;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_RANGE, [$values]);
+        }
     }
 
     public static function mean(array $values, int $digits, int $mode): ?string
     {
-        [$xs, $S] = Scaled::parseDlist($values);
-        $d = Scaled::pDigits($digits);
-        $m = Scaled::pMode($mode);
-        if (!$xs) {
-            return null;
+        try {
+            [$xs, $S] = Scaled::parseDlist($values);
+            $d = Scaled::pDigits($digits);
+            $m = Scaled::pMode($mode);
+            if (!$xs) {
+                return null;
+            }
+            return Scaled::fmtDec(Scaled::scaledDiv(N::sum($xs), count($xs), $S, $d, $m), $d);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_MEAN, [$values, $digits, $mode]);
         }
-        return Scaled::fmtDec(Scaled::scaledDiv(N::sum($xs), count($xs), $S, $d, $m), $d);
     }
 
     public static function median(array $values, int $digits, int $mode): ?string
     {
-        [$xs, $S] = Scaled::parseDlist($values);
-        $d = Scaled::pDigits($digits);
-        $m = Scaled::pMode($mode);
-        if (!$xs) {
-            return null;
+        try {
+            [$xs, $S] = Scaled::parseDlist($values);
+            $d = Scaled::pDigits($digits);
+            $m = Scaled::pMode($mode);
+            if (!$xs) {
+                return null;
+            }
+            sort($xs);
+            $n = count($xs);
+            if ($n % 2 === 1) {
+                return Scaled::fmtDec(Scaled::scaledDiv($xs[intdiv($n, 2)], 1, $S, $d, $m), $d);
+            }
+            return Scaled::fmtDec(Scaled::scaledDiv(N::add($xs[intdiv($n, 2) - 1], $xs[intdiv($n, 2)]), 2, $S, $d, $m), $d);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_MEDIAN, [$values, $digits, $mode]);
         }
-        sort($xs);
-        $n = count($xs);
-        if ($n % 2 === 1) {
-            return Scaled::fmtDec(Scaled::scaledDiv($xs[intdiv($n, 2)], 1, $S, $d, $m), $d);
-        }
-        return Scaled::fmtDec(Scaled::scaledDiv(N::add($xs[intdiv($n, 2) - 1], $xs[intdiv($n, 2)]), 2, $S, $d, $m), $d);
     }
 
     public static function mode(array $values, int $tie): ?string
     {
-        [$xs, $S] = Scaled::parseDlist($values);
-        $t = self::needFlag($tie);
-        if (!$xs) {
-            return null;
-        }
-        $cnt = self::modeCounts($xs);
-        $mx = max($cnt);
-        if ($mx === 1) {
-            return null;
-        }
-        $cands = [];
-        foreach ($cnt as $k => $c) {
-            if ($c === $mx) {
-                $cands[] = $k;
+        try {
+            [$xs, $S] = Scaled::parseDlist($values);
+            $t = self::needFlag($tie);
+            if (!$xs) {
+                return null;
             }
+            $cnt = self::modeCounts($xs);
+            $mx = max($cnt);
+            if ($mx === 1) {
+                return null;
+            }
+            $cands = [];
+            foreach ($cnt as $k => $c) {
+                if ($c === $mx) {
+                    $cands[] = $k;
+                }
+            }
+            sort($cands);
+            return Scaled::fmtDec($t === 0 ? $cands[0] : $cands[count($cands) - 1], $S);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_MODE, [$values, $tie]);
         }
-        sort($cands);
-        return Scaled::fmtDec($t === 0 ? $cands[0] : $cands[count($cands) - 1], $S);
     }
 
     /** @return string[]|null */
     public static function modes(array $values): ?array
     {
-        [$xs, $S] = Scaled::parseDlist($values);
-        if (!$xs) {
-            return null;
-        }
-        $cnt = self::modeCounts($xs);
-        $mx = max($cnt);
-        if ($mx === 1) {
-            return null;
-        }
-        $ks = [];
-        foreach ($cnt as $k => $c) {
-            if ($c === $mx) {
-                $ks[] = $k;
+        try {
+            [$xs, $S] = Scaled::parseDlist($values);
+            if (!$xs) {
+                return null;
             }
+            $cnt = self::modeCounts($xs);
+            $mx = max($cnt);
+            if ($mx === 1) {
+                return null;
+            }
+            $ks = [];
+            foreach ($cnt as $k => $c) {
+                if ($c === $mx) {
+                    $ks[] = $k;
+                }
+            }
+            sort($ks);
+            $out = [];
+            foreach ($ks as $k) {
+                $out[] = Scaled::fmtDec($k, $S);
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_MODES, [$values]);
         }
-        sort($ks);
-        $out = [];
-        foreach ($ks as $k) {
-            $out[] = Scaled::fmtDec($k, $S);
-        }
-        return $out;
     }
 
     public static function quantile(array $values, string $p, int $method, int $digits, int $mode): ?string
     {
-        [$xs, $S] = Scaled::parseDlist($values);
-        [$num, $den] = self::parseP($p);
-        $meth = self::needMethod($method);
-        $d = Scaled::pDigits($digits);
-        $m = Scaled::pMode($mode);
-        if (!$xs) {
-            return null;
+        try {
+            [$xs, $S] = Scaled::parseDlist($values);
+            [$num, $den] = self::parseP($p);
+            $meth = self::needMethod($method);
+            $d = Scaled::pDigits($digits);
+            $m = Scaled::pMode($mode);
+            if (!$xs) {
+                return null;
+            }
+            sort($xs);
+            [$n_, $dn] = self::quantileRat($xs, $num, $den, $meth);
+            return Scaled::fmtDec(Scaled::scaledDiv($n_, $dn, $S, $d, $m), $d);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_QUANTILE, [$values, $p, $method, $digits, $mode]);
         }
-        sort($xs);
-        [$n_, $dn] = self::quantileRat($xs, $num, $den, $meth);
-        return Scaled::fmtDec(Scaled::scaledDiv($n_, $dn, $S, $d, $m), $d);
     }
 
     public static function iqr(array $values, int $method, int $digits, int $mode): ?string
     {
-        [$xs, $S] = Scaled::parseDlist($values);
-        $meth = self::needMethod($method);
-        $d = Scaled::pDigits($digits);
-        $m = Scaled::pMode($mode);
-        if (!$xs) {
-            return null;
+        try {
+            [$xs, $S] = Scaled::parseDlist($values);
+            $meth = self::needMethod($method);
+            $d = Scaled::pDigits($digits);
+            $m = Scaled::pMode($mode);
+            if (!$xs) {
+                return null;
+            }
+            sort($xs);
+            [$n1, $d1] = self::quantileRat($xs, 1, 4, $meth);
+            [$n3, $d3] = self::quantileRat($xs, 3, 4, $meth);
+            return Scaled::fmtDec(
+                Scaled::scaledDiv(N::sub(N::mul($n3, $d1), N::mul($n1, $d3)), N::mul($d1, $d3), $S, $d, $m),
+                $d
+            );
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_IQR, [$values, $method, $digits, $mode]);
         }
-        sort($xs);
-        [$n1, $d1] = self::quantileRat($xs, 1, 4, $meth);
-        [$n3, $d3] = self::quantileRat($xs, 3, 4, $meth);
-        return Scaled::fmtDec(
-            Scaled::scaledDiv(N::sub(N::mul($n3, $d1), N::mul($n1, $d3)), N::mul($d1, $d3), $S, $d, $m),
-            $d
-        );
     }
 
     public static function variance(array $values, int $kind, int $digits, int $mode): ?string
     {
-        [$xs, $S] = Scaled::parseDlist($values);
-        $k = self::needFlag($kind);
-        $d = Scaled::pDigits($digits);
-        $m = Scaled::pMode($mode);
-        $n = count($xs);
-        if ($n === 0 || ($k === 1 && $n < 2)) {
-            return null;
+        try {
+            [$xs, $S] = Scaled::parseDlist($values);
+            $k = self::needFlag($kind);
+            $d = Scaled::pDigits($digits);
+            $m = Scaled::pMode($mode);
+            $n = count($xs);
+            if ($n === 0 || ($k === 1 && $n < 2)) {
+                return null;
+            }
+            return Scaled::fmtDec(Scaled::scaledDiv(self::ss($xs), self::varDen($n, $k), 2 * $S, $d, $m), $d);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_VARIANCE, [$values, $kind, $digits, $mode]);
         }
-        return Scaled::fmtDec(Scaled::scaledDiv(self::ss($xs), self::varDen($n, $k), 2 * $S, $d, $m), $d);
     }
 
     public static function stddev(array $values, int $kind, int $digits, int $mode): ?string
     {
-        [$xs, $S] = Scaled::parseDlist($values);
-        $k = self::needFlag($kind);
-        $d = Scaled::pDigits($digits);
-        $m = Scaled::pMode($mode);
-        $n = count($xs);
-        if ($n === 0 || ($k === 1 && $n < 2)) {
-            return null;
+        try {
+            [$xs, $S] = Scaled::parseDlist($values);
+            $k = self::needFlag($kind);
+            $d = Scaled::pDigits($digits);
+            $m = Scaled::pMode($mode);
+            $n = count($xs);
+            if ($n === 0 || ($k === 1 && $n < 2)) {
+                return null;
+            }
+            return Scaled::fmtDec(
+                Scaled::sqrtRatioRound(self::ss($xs), N::mul(self::varDen($n, $k), N::pow10(2 * $S)), $d, $m),
+                $d
+            );
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_STDDEV, [$values, $kind, $digits, $mode]);
         }
-        return Scaled::fmtDec(
-            Scaled::sqrtRatioRound(self::ss($xs), N::mul(self::varDen($n, $k), N::pow10(2 * $S)), $d, $m),
-            $d
-        );
     }
 
     public static function covariance(array $xsIn, array $ysIn, int $kind, int $digits, int $mode): ?string
     {
-        [$xs, $sx] = Scaled::parseDlist($xsIn);
-        [$ys, $sy] = Scaled::parseDlist($ysIn);
-        $k = self::needFlag($kind);
-        $d = Scaled::pDigits($digits);
-        $m = Scaled::pMode($mode);
-        if (count($xs) !== count($ys)) {
-            throw Err::invalid(null, '件数が違います', StatsErrorCodes::COUNT_MISMATCH);
+        try {
+            [$xs, $sx] = Scaled::parseDlist($xsIn);
+            [$ys, $sy] = Scaled::parseDlist($ysIn);
+            $k = self::needFlag($kind);
+            $d = Scaled::pDigits($digits);
+            $m = Scaled::pMode($mode);
+            if (count($xs) !== count($ys)) {
+                throw Err::invalid(null, '件数が違います', StatsErrorCodes::COUNT_MISMATCH);
+            }
+            $n = count($xs);
+            if ($n === 0 || ($k === 1 && $n < 2)) {
+                return null;
+            }
+            $tx = 0;
+            $ty = 0;
+            $q = 0;
+            for ($i = 0; $i < $n; $i++) {
+                $rx = $xs[$i] - $xs[0];
+                $ry = $ys[$i] - $ys[0];
+                $tx = N::add($tx, $rx);
+                $ty = N::add($ty, $ry);
+                $q = N::add($q, N::mul($rx, $ry));
+            }
+            return Scaled::fmtDec(
+                Scaled::scaledDiv(N::sub(N::mul($n, $q), N::mul($tx, $ty)), self::varDen($n, $k), $sx + $sy, $d, $m),
+                $d
+            );
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_COVARIANCE, [$xsIn, $ysIn, $kind, $digits, $mode]);
         }
-        $n = count($xs);
-        if ($n === 0 || ($k === 1 && $n < 2)) {
-            return null;
-        }
-        $tx = 0;
-        $ty = 0;
-        $q = 0;
-        for ($i = 0; $i < $n; $i++) {
-            $rx = $xs[$i] - $xs[0];
-            $ry = $ys[$i] - $ys[0];
-            $tx = N::add($tx, $rx);
-            $ty = N::add($ty, $ry);
-            $q = N::add($q, N::mul($rx, $ry));
-        }
-        return Scaled::fmtDec(
-            Scaled::scaledDiv(N::sub(N::mul($n, $q), N::mul($tx, $ty)), self::varDen($n, $k), $sx + $sy, $d, $m),
-            $d
-        );
     }
 
     public static function weightedMean(array $values, array $weights, int $digits, int $mode): ?string
     {
-        [$xs, $sx] = Scaled::parseDlist($values);
-        [$ws] = Scaled::parseDlist($weights);
-        $d = Scaled::pDigits($digits);
-        $m = Scaled::pMode($mode);
-        if (count($xs) !== count($ws)) {
-            throw Err::invalid(null, '件数が違います', StatsErrorCodes::COUNT_MISMATCH);
-        }
-        foreach ($ws as $w) {
-            if ($w < 0) {
-                throw Err::invalid(null, '重みが負です', StatsErrorCodes::NEGATIVE_WEIGHT);
+        try {
+            [$xs, $sx] = Scaled::parseDlist($values);
+            [$ws] = Scaled::parseDlist($weights);
+            $d = Scaled::pDigits($digits);
+            $m = Scaled::pMode($mode);
+            if (count($xs) !== count($ws)) {
+                throw Err::invalid(null, '件数が違います', StatsErrorCodes::COUNT_MISMATCH);
             }
+            foreach ($ws as $w) {
+                if ($w < 0) {
+                    throw Err::invalid(null, '重みが負です', StatsErrorCodes::NEGATIVE_WEIGHT);
+                }
+            }
+            if (!$xs) {
+                return null;
+            }
+            $num = 0;
+            foreach ($xs as $i => $x) {
+                $num = N::add($num, N::mul($x, $ws[$i]));
+            }
+            $tw = N::sum($ws);
+            if (N::sign($tw) === 0) {
+                return null;
+            }
+            return Scaled::fmtDec(Scaled::scaledDiv($num, $tw, $sx, $d, $m), $d);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_WEIGHTED_MEAN, [$values, $weights, $digits, $mode]);
         }
-        if (!$xs) {
-            return null;
-        }
-        $num = 0;
-        foreach ($xs as $i => $x) {
-            $num = N::add($num, N::mul($x, $ws[$i]));
-        }
-        $tw = N::sum($ws);
-        if (N::sign($tw) === 0) {
-            return null;
-        }
-        return Scaled::fmtDec(Scaled::scaledDiv($num, $tw, $sx, $d, $m), $d);
     }
 
     public static function sqrt(string $value, int $digits, int $mode): string
     {
-        [$mm, $s] = Scaled::parseDec($value);
-        $d = Scaled::pDigits($digits);
-        $m = Scaled::pMode($mode);
-        if ($mm < 0) {
-            throw Err::invalid(null, '負の値の平方根です', BizcoreErrorCodes::NEGATIVE_SQRT);
+        try {
+            [$mm, $s] = Scaled::parseDec($value);
+            $d = Scaled::pDigits($digits);
+            $m = Scaled::pMode($mode);
+            if ($mm < 0) {
+                throw Err::invalid(null, '負の値の平方根です', BizcoreErrorCodes::NEGATIVE_SQRT);
+            }
+            return Scaled::fmtDec(Scaled::sqrtRatioRound($mm, Arith::pow10($s), $d, $m), $d);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_SQRT, [$value, $digits, $mode]);
         }
-        return Scaled::fmtDec(Scaled::sqrtRatioRound($mm, Arith::pow10($s), $d, $m), $d);
     }
 
     public static function round(string $value, int $digits, int $mode): string
     {
-        [$mm, $s] = Scaled::parseDec($value);
-        $d = Scaled::pDigits($digits);
-        $m = Scaled::pMode($mode);
-        if ($d >= $s) {
-            return Scaled::fmtDec(Scaled::ck(N::mul($mm, Arith::pow10($d - $s))), $d);
+        try {
+            [$mm, $s] = Scaled::parseDec($value);
+            $d = Scaled::pDigits($digits);
+            $m = Scaled::pMode($mode);
+            if ($d >= $s) {
+                return Scaled::fmtDec(Scaled::ck(N::mul($mm, Arith::pow10($d - $s))), $d);
+            }
+            return Scaled::fmtDec(Arith::roundDiv($mm, Arith::pow10($s - $d), $m), $d);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_BASIC_ROUND, [$value, $digits, $mode]);
         }
-        return Scaled::fmtDec(Arith::roundDiv($mm, Arith::pow10($s - $d), $m), $d);
     }
 }

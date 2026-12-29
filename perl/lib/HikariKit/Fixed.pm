@@ -4,6 +4,7 @@ package HikariKit::Fixed;
 # （種類 X 半角・M 全角・C 混在・9 数字・S 符号つき数字。名前が ``_`` で始まる項目は読み飛ばす）。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Fixed::ErrorCodes;
 use utf8;
@@ -327,5 +328,20 @@ sub record_join {
     }
     return $out;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Fixed',
+    pad_ljust => [HikariKit::Fixed::ErrorCodes::LOOK_PAD_LJUST, HikariKit::Fixed::ErrorCodes::LOOK_PAD_LJUST_T],
+    pad_rjust => [HikariKit::Fixed::ErrorCodes::LOOK_PAD_RJUST, HikariKit::Fixed::ErrorCodes::LOOK_PAD_RJUST_T],
+    pad_zero_pad => [HikariKit::Fixed::ErrorCodes::LOOK_PAD_ZERO_PAD, HikariKit::Fixed::ErrorCodes::LOOK_PAD_ZERO_PAD_T],
+    record_join => [HikariKit::Fixed::ErrorCodes::LOOK_RECORD_JOIN, HikariKit::Fixed::ErrorCodes::LOOK_RECORD_JOIN_T],
+    record_join_hex => [HikariKit::Fixed::ErrorCodes::LOOK_RECORD_JOIN_HEX, HikariKit::Fixed::ErrorCodes::LOOK_RECORD_JOIN_HEX_T],
+    record_record_length => [HikariKit::Fixed::ErrorCodes::LOOK_RECORD_RECORD_LENGTH, HikariKit::Fixed::ErrorCodes::LOOK_RECORD_RECORD_LENGTH_T],
+    record_split => [HikariKit::Fixed::ErrorCodes::LOOK_RECORD_SPLIT, HikariKit::Fixed::ErrorCodes::LOOK_RECORD_SPLIT_T],
+    record_split_hex => [HikariKit::Fixed::ErrorCodes::LOOK_RECORD_SPLIT_HEX, HikariKit::Fixed::ErrorCodes::LOOK_RECORD_SPLIT_HEX_T],
+    width_byte_length => [HikariKit::Fixed::ErrorCodes::LOOK_WIDTH_BYTE_LENGTH, HikariKit::Fixed::ErrorCodes::LOOK_WIDTH_BYTE_LENGTH_T],
+    width_fits => [HikariKit::Fixed::ErrorCodes::LOOK_WIDTH_FITS, HikariKit::Fixed::ErrorCodes::LOOK_WIDTH_FITS_T],
+    width_truncate => [HikariKit::Fixed::ErrorCodes::LOOK_WIDTH_TRUNCATE, HikariKit::Fixed::ErrorCodes::LOOK_WIDTH_TRUNCATE_T],
+);
 
 1;

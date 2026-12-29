@@ -57,4 +57,27 @@ use constant BAD_WIDTH => 'HK-REPORT-0017';
 # 幅に入りません
 use constant TEXT_TOO_WIDE => 'HK-REPORT-0018';
 
+
+# エラーの文に足す引数の指定（内部用。HikariKit::ComErrorDetail に渡す）
+use constant LOOK_BREAK_INSERT_TOTALS => 'table,spec|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0017=1 HK-BIZ-0018=1 HK-REPORT-0001=1 HK-REPORT-0002=0 HK-REPORT-0004=0 HK-REPORT-0006=1';
+use constant LOOK_BREAK_INSERT_TOTALS_T => 'as';
+use constant LOOK_BREAK_BREAK_LEVELS => 'table,keys|HK-REPORT-0001=1 HK-REPORT-0002=0 HK-REPORT-0004=0.1';
+use constant LOOK_BREAK_BREAK_LEVELS_T => 'as';
+use constant LOOK_BREAK_RUNNING_TOTAL => 'table,spec|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0017=1 HK-BIZ-0018=1 HK-REPORT-0001=1 HK-REPORT-0002=0 HK-REPORT-0004=0 HK-REPORT-0008=1';
+use constant LOOK_BREAK_RUNNING_TOTAL_T => 'as';
+use constant LOOK_PAGE_BREAKS => 'kinds,per_page=,spec|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-REPORT-0010=0 HK-REPORT-0012=1 HK-REPORT-0013=1';
+use constant LOOK_PAGE_BREAKS_T => 'ais';
+use constant LOOK_PAGE_NUMBERS => 'kinds,per_page=,spec|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-REPORT-0010=0 HK-REPORT-0012=1 HK-REPORT-0013=1';
+use constant LOOK_PAGE_NUMBERS_T => 'ais';
+use constant LOOK_PAGE_CARRY => 'amounts,pages|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-REPORT-0014=0.1 HK-REPORT-0015=1';
+use constant LOOK_PAGE_CARRY_T => 'aa';
+use constant LOOK_FORMAT_BLANK_REPEATS => 'table,spec|HK-BIZ-0017=1 HK-BIZ-0018=1 HK-REPORT-0001=1 HK-REPORT-0002=0 HK-REPORT-0004=0';
+use constant LOOK_FORMAT_BLANK_REPEATS_T => 'as';
+use constant LOOK_FORMAT_DISPLAY_WIDTH => 'text|HK-REPORT-0016=0';
+use constant LOOK_FORMAT_DISPLAY_WIDTH_T => 's';
+use constant LOOK_FORMAT_FIT => 'text,width=,align=,overflow=|HK-COM-0001=2.3 HK-REPORT-0016=0 HK-REPORT-0017=1';
+use constant LOOK_FORMAT_FIT_T => 'siii';
+use constant LOOK_FORMAT_AMOUNT => 'value,width=,neg_style=,comma=,fullwidth=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=2 HK-REPORT-0017=1';
+use constant LOOK_FORMAT_AMOUNT_T => 'siibb';
+
 1;

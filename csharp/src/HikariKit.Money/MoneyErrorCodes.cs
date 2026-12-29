@@ -20,5 +20,17 @@ namespace MileageTechno.HikariKit.Money
 
         /// <summary>表の欄が整数ではありません</summary>
         public const string CellNotInteger = "HK-MONEY-0006";
+
+        // エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        internal const string LookTaxRound = "numerator,denominator,mode=|HK-COM-0001=2 HK-COM-0005=0 HK-MONEY-0003=1";
+        internal const string LookTaxTaxOfNet = "net,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1";
+        internal const string LookTaxGrossOfNet = "net,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1";
+        internal const string LookTaxTaxInGross = "gross,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1";
+        internal const string LookTaxNetOfGross = "gross,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1";
+        internal const string LookTaxInvoice = "lines,inclusive=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=0 HK-MONEY-0006=0";
+        internal const string LookKanjiNumbersToKanji = "number|HK-MONEY-0004=0";
+        internal const string LookKanjiNumbersToDaiji = "number|HK-MONEY-0004=0";
+        internal const string LookKanjiNumbersReceiptAmount = "number|HK-MONEY-0005=0";
+        internal const string LookKanjiNumbersWithCommas = "number|HK-COM-0005=0";
     }
 }

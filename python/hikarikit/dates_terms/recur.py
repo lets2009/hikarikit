@@ -9,6 +9,8 @@ from ..dates import error_codes as dec
 from ..dates_calendar import error_codes as calc
 from . import error_codes as ec
 from ._util import LIST_LIMIT, parse_calendar
+from . import error_codes as ek
+from ..com_error_detail import look
 
 _REC_COMMON = ("type", "include", "adjust")
 _REC_KEYS = {
@@ -224,6 +226,7 @@ class Recur:
     """繰り返しの予定（関数 id ``dates.terms.recur_next``）。"""
 
     @staticmethod
+    @look(ek.LOOK_TERMS_RECUR_NEXT)
     def recur_next(rule, anchor, from_date, n, calendar):
         """規則 rule（``type=monthly_nth;nth=2;weekday=tue`` など）の予定を、起点 anchor から数えて from_date より後（``include=1`` ならその日も）の
         n 件（1〜3700）返す。休みの日の寄せ方は規則の ``adjust``。9999-12-31 までに n 件なければ !RANGE。"""

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.decimalformat;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
 import java.math.BigInteger;
@@ -103,6 +104,14 @@ public final class Zoned {
      * @return ゾーン 10 進のバイト列
      */
     public static byte[] encode(long value, int digits, boolean signed, int style, int positiveSign, int overflow) {
+        try {
+            return implEncode(value, digits, signed, style, positiveSign, overflow);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_ZONED_ENCODE, new Object[] {value, digits, signed, style, positiveSign, overflow});
+        }
+    }
+
+    private static byte[] implEncode(long value, int digits, boolean signed, int style, int positiveSign, int overflow) {
         Core.checkEnum(style, 4);
         Core.checkEnum(positiveSign, 2);
         Core.checkEnum(overflow, 2);
@@ -147,6 +156,14 @@ public final class Zoned {
      * @return 値
      */
     public static long decode(byte[] data, int style, boolean signed) {
+        try {
+            return implDecode(data, style, signed);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_ZONED_DECODE, new Object[] {data, style, signed});
+        }
+    }
+
+    private static long implDecode(byte[] data, int style, boolean signed) {
         Core.checkEnum(style, 4);
         Object[] r = read(data, style, signed);
         if (data.length > Core.MAX_ZONED_BYTES) {
@@ -168,6 +185,14 @@ public final class Zoned {
      * @return 正しければ true
      */
     public static boolean isValid(byte[] data, int style, boolean signed) {
+        try {
+            return implIsValid(data, style, signed);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DecimalFormatErrorCodes.LOOK_ZONED_IS_VALID, new Object[] {data, style, signed});
+        }
+    }
+
+    private static boolean implIsValid(byte[] data, int style, boolean signed) {
         Core.checkEnum(style, 4);
         try {
             read(data, style, signed);

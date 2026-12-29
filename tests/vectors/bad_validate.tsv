@@ -1,0 +1,47 @@
+# ありえない値の正解表（validate）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+validate.rule.check_rules	1|in							!INVALID@rules:1
+validate.rule.check_rules	1||a							!INVALID@rules:1
+validate.rule.check_rules	;							!INVALID@rules:1
+validate.rule.check_value	0		0					!INVALID
+validate.rule.check_value	0	min						!INVALID
+validate.rule.check_value	0	min	9999999999999999999999999999999999999999					!RANGE
+validate.rule.check_value	0	min	;					!PARSE
+validate.table.check	|０１|abc	3	all=1					!INVALID@rules:1
+validate.table.check	|０１|abc	3|	all=1					!INVALID@rules:1
+validate.table.check	|０１|abc	3|required						!INVALID@spec
+validate.table.check	|０１|abc	3|required	 all=1					!INVALID@ all
+validate.table.check	|０１|abc	3|required	all=					!INVALID@all
+validate.table.check	|０１|abc	3|required|x	all=1					!INVALID@rules:1
+validate.table.check_ref	B|2;A|2		A|1	2	fold=7			!INVALID
+validate.table.check_ref	B|2;A|2	2	A|1		fold=7			!INVALID
+validate.table.check_ref	B|2;A|2	2	A|1	2				!INVALID@spec
+validate.table.check_ref	B|2;A|2	2	A|1	2	 fold=7			!INVALID@ fold
+validate.table.check_ref	B|2;A|2	2	A|1	2	fold=			!INVALID@fold
+validate.table.check_rows	0|3037000500|3037000500	;						!INVALID@rules:1
+validate.table.check_rows	0|3037000500|3037000500	prodeq|1|2|3						!INVALID@spec
+validate.table.check_rows	no|from|to|qty|price|amount|p1|p2|p3|kbn|memo;1|2026-01-01|2026-01-31|2|100|200|100|100||A|x;2|2026-02-01|2026-01-31|3|10.5|31.6|10|20|1.6|A|;3|2026-03-01|2026-03-01|0|5|0||||B|;4||2026-03-01|x|1|1|1|x||A|;5|令和8年4月1日|2026-04-02|2|0.1|0.20|0.1|0.1||B|m;6|2026-05-01|2026-04-30||1||5|||A|	le|4|5	 header=1					!INVALID@ header
+validate.table.check_rows	no|from|to|qty|price|amount|p1|p2|p3|kbn|memo;1|2026-01-01|2026-01-31|2|100|200|100|100||A|x;2|2026-02-01|2026-01-31|3|10.5|31.6|10|20|1.6|A|;3|2026-03-01|2026-03-01|0|5|0||||B|;4||2026-03-01|x|1|1|1|x||A|;5|令和8年4月1日|2026-04-02|2|0.1|0.20|0.1|0.1||B|m;6|2026-05-01|2026-04-30||1||5|||A|	le|4|5	header=					!INVALID@header
+validate.table.check_sum	A|10;A|20	A|31						!INVALID@key
+validate.table.check_sum	A|10;A|20	A|31						!INVALID@spec
+validate.table.check_sum	A|10;A|20	A|31	 key=1;value=2;tkey=1;tvalue=2					!INVALID@ key
+validate.table.check_sum	A|10;A|20	A|31	key=1;value=2;tkey=1;tvalue=					!INVALID@tvalue
+validate.table.check_sum	B|x;B|2.5;C|10;A|x;A|	B|zz;D|10;D|10	key=1;value=2;tkey=1;tvalue=2;trim=					!INVALID@trim
+validate.table.find_duplicates	id|name|tel;1|山田|03-1111;2|鈴木|;3|山田|03-1111;4|山田|03-2222;5| 山田 |03-1111;6|ＹＡＭＡ|;7|yama|;8||;9||		header=1					!INVALID
+validate.table.find_duplicates	id|name|tel;1|山田|03-1111;2|鈴木|;3|山田|03-1111;4|山田|03-2222;5| 山田 |03-1111;6|ＹＡＭＡ|;7|yama|;8||;9||	2						!INVALID@spec
+validate.table.find_duplicates	id|name|tel;1|山田|03-1111;2|鈴木|;3|山田|03-1111;4|山田|03-2222;5| 山田 |03-1111;6|ＹＡＭＡ|;7|yama|;8||;9||	2	 header=1					!INVALID@ header
+validate.table.find_duplicates	id|name|tel;1|山田|03-1111;2|鈴木|;3|山田|03-1111;4|山田|03-2222;5| 山田 |03-1111;6|ＹＡＭＡ|;7|yama|;8||;9||	2	header=					!INVALID@header
+validate.table.summary	1|1||必須項目が空です|							!INVALID
+validate.value.compare_decimal		2						!PARSE
+validate.value.compare_decimal	1							!PARSE
+validate.value.compare_decimal	1	9999999999999999999999999999999999999999						!RANGE
+validate.value.compare_decimal	9999999999999999999999999999999999999999	2						!RANGE
+validate.value.is_charset	ａ	0						!INVALID
+validate.value.is_date	abc	3						!INVALID
+validate.value.is_decimal	0	0	2					!INVALID
+validate.value.is_decimal	0	5	-1					!INVALID
+validate.value.is_email	a	2						!INVALID
+validate.value.is_postal	1234567	2						!INVALID
+validate.value.is_time	9:30	3						!INVALID
+validate.value.matches_mask	あ							!INVALID

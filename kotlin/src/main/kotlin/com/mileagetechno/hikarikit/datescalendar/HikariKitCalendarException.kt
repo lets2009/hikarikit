@@ -11,5 +11,5 @@ class HikariKitCalendarException internal constructor(
     message: String,
     errorCode: String?,
     /** 誤りの場所（名前か 名前:何番目）。無ければ null（空文字と区別する） */
-    val where: String?,
+    override val where: String?,
 ) : HikariKitCalcException(HikariKitDateException.Kind.INVALID, message, errorCode)

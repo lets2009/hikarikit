@@ -1,0 +1,44 @@
+# ありえない値の正解表（csv）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+csv.cell.column_to_number								!INVALID
+csv.cell.column_to_number	UMWUMW							!RANGE
+csv.cell.format_ref	-9223372036854775808	1	0					!INVALID
+csv.cell.format_ref	0	1	0					!INVALID
+csv.cell.format_ref	1	-9223372036854775808	0					!INVALID
+csv.cell.format_ref	1	0	0					!INVALID
+csv.cell.format_ref	1	1	4					!INVALID
+csv.cell.format_ref	1	1000000000000000	0					!RANGE
+csv.cell.format_ref	1000000000000000	1	0					!RANGE
+csv.cell.number_to_column	-9223372036854775808							!INVALID
+csv.cell.number_to_column	0							!INVALID
+csv.cell.number_to_column	1000000000000000							!RANGE
+csv.cell.parse_range								!INVALID
+csv.cell.parse_range	A							!INVALID
+csv.cell.parse_range	DJD700038:MGQ$157576DJD700038:MGQ$157576							!INVALID
+csv.cell.parse_ref								!INVALID
+csv.cell.parse_ref	A							!INVALID
+csv.line.format_record		0	0					!INVALID
+csv.line.format_record	a	0	3					!INVALID
+csv.line.format_record	a	4	0					!INVALID
+csv.line.parse_record		0						!PARSE
+csv.line.parse_record	"あ"\t"﻿	1						!PARSE
+csv.line.parse_record	a	4						!INVALID
+csv.line.quote_field	a	0	3					!INVALID
+csv.line.quote_field	a	4	0					!INVALID
+csv.sheet.check_columns	a	0	-1					!INVALID
+csv.sheet.check_columns	a	0	-9223372036854775808					!INVALID
+csv.sheet.check_columns	a	4	0					!INVALID
+csv.sheet.column_counts	a	4						!INVALID
+csv.sheet.format	a	0	0	0	4			!INVALID
+csv.sheet.format	a	0	0	3	0			!INVALID
+csv.sheet.format	a	0	3	0	0			!INVALID
+csv.sheet.format	a	4	0	0	0			!INVALID
+csv.sheet.get_cell	﻿a	0	-9223372036854775808	1				!INVALID
+csv.sheet.get_cell	﻿a	0	0	1				!INVALID
+csv.sheet.get_cell	﻿a	0	1	-9223372036854775808				!INVALID
+csv.sheet.get_cell	﻿a	0	1	0				!INVALID
+csv.sheet.get_cell	﻿a	4	1	1				!INVALID
+csv.sheet.parse	a	4	true					!INVALID
+csv.sheet.record_count	 ";";;"a\nb"\n x 	2						!PARSE
+csv.sheet.record_count	a	4						!INVALID

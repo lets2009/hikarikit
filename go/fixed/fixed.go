@@ -64,6 +64,15 @@ func truncate(s []rune, width int, other int) []rune {
 
 // WidthByteLength は CP932 に直したときのバイト数。other は CP932 に無い文字の扱い: 0 エラー（!INVALID@位置）・1 1 バイトと数える・2 2 バイトと数える。
 func WidthByteLength(s string, other int) (r int64, err error) {
+	r, err = widthByteLengthRaw(s, other)
+	if err != nil {
+		err = comcodes.Look(err, lookWidthByteLength, s, other)
+	}
+	return
+}
+
+// widthByteLengthRaw は WidthByteLength の本体（エラーの文に「見る引数」を付ける前）。
+func widthByteLengthRaw(s string, other int) (r int64, err error) {
 	defer bz.Catch(&err)
 	otherOK(other)
 	return int64(byteLength([]rune(s), other)), nil
@@ -71,6 +80,15 @@ func WidthByteLength(s string, other int) (r int64, err error) {
 
 // WidthFits は width バイトに収まるか。width が負は !INVALID・100000 超は !RANGE。
 func WidthFits(s string, width int64, other int) (r bool, err error) {
+	r, err = widthFitsRaw(s, width, other)
+	if err != nil {
+		err = comcodes.Look(err, lookWidthFits, s, width, other)
+	}
+	return
+}
+
+// widthFitsRaw は WidthFits の本体（エラーの文に「見る引数」を付ける前）。
+func widthFitsRaw(s string, width int64, other int) (r bool, err error) {
 	defer bz.Catch(&err)
 	otherOK(other)
 	widthArg(width)
@@ -79,6 +97,15 @@ func WidthFits(s string, width int64, other int) (r bool, err error) {
 
 // WidthTruncate は width バイトに収まる先頭の部分（全角を半分に切らない）。
 func WidthTruncate(s string, width int64, other int) (r string, err error) {
+	r, err = widthTruncateRaw(s, width, other)
+	if err != nil {
+		err = comcodes.Look(err, lookWidthTruncate, s, width, other)
+	}
+	return
+}
+
+// widthTruncateRaw は WidthTruncate の本体（エラーの文に「見る引数」を付ける前）。
+func widthTruncateRaw(s string, width int64, other int) (r string, err error) {
 	defer bz.Catch(&err)
 	otherOK(other)
 	widthArg(width)
@@ -126,12 +153,30 @@ func pad(s string, width int64, fill string, overflow, other int, left bool) str
 
 // PadLjust は左に寄せて右を fill で埋める（幅は CP932 のバイト）。overflow は幅を超えたときの扱い: 0 !RANGE・1 切り詰める。
 func PadLjust(s string, width int64, fill string, overflow, other int) (r string, err error) {
+	r, err = padLjustRaw(s, width, fill, overflow, other)
+	if err != nil {
+		err = comcodes.Look(err, lookPadLjust, s, width, fill, overflow, other)
+	}
+	return
+}
+
+// padLjustRaw は PadLjust の本体（エラーの文に「見る引数」を付ける前）。
+func padLjustRaw(s string, width int64, fill string, overflow, other int) (r string, err error) {
 	defer bz.Catch(&err)
 	return pad(s, width, fill, overflow, other, false), nil
 }
 
 // PadRjust は右に寄せて左を fill で埋める。
 func PadRjust(s string, width int64, fill string, overflow, other int) (r string, err error) {
+	r, err = padRjustRaw(s, width, fill, overflow, other)
+	if err != nil {
+		err = comcodes.Look(err, lookPadRjust, s, width, fill, overflow, other)
+	}
+	return
+}
+
+// padRjustRaw は PadRjust の本体（エラーの文に「見る引数」を付ける前）。
+func padRjustRaw(s string, width int64, fill string, overflow, other int) (r string, err error) {
 	defer bz.Catch(&err)
 	return pad(s, width, fill, overflow, other, true), nil
 }
@@ -145,6 +190,15 @@ func absStr(n int64) string {
 
 // PadZeroPad は数を width 桁に 0 埋め。sign 0 負の数は !INVALID・1 先頭に - を付ける（- も 1 桁に数える）。width が 1 未満は !INVALID。
 func PadZeroPad(n, width int64, sign int) (r string, err error) {
+	r, err = padZeroPadRaw(n, width, sign)
+	if err != nil {
+		err = comcodes.Look(err, lookPadZeroPad, n, width, sign)
+	}
+	return
+}
+
+// padZeroPadRaw は PadZeroPad の本体（エラーの文に「見る引数」を付ける前）。
+func padZeroPadRaw(n, width int64, sign int) (r string, err error) {
 	defer bz.Catch(&err)
 	widthArg(width)
 	if sign != 0 && sign != 1 {
@@ -483,6 +537,15 @@ func joinBytes(spec string, table [][]string) []byte {
 
 // RecordRecordLength はレコードの長さ（バイト）。
 func RecordRecordLength(spec string) (r int64, err error) {
+	r, err = recordRecordLengthRaw(spec)
+	if err != nil {
+		err = comcodes.Look(err, lookRecordRecordLength, spec)
+	}
+	return
+}
+
+// recordRecordLengthRaw は RecordRecordLength の本体（エラーの文に「見る引数」を付ける前）。
+func recordRecordLengthRaw(spec string) (r int64, err error) {
 	defer bz.Catch(&err)
 	return int64(recLen(parseSpec(spec))), nil
 }
@@ -490,6 +553,15 @@ func RecordRecordLength(spec string) (r int64, err error) {
 // RecordSplit は 1 行（文字列）を項目に切る → [[名前, 値], …]（名前が _ で始まる項目は含めない）。
 // CP932 に無い文字は !INVALID@位置・長さの違いは !PARSE。
 func RecordSplit(line, spec string) (r [][]string, err error) {
+	r, err = recordSplitRaw(line, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookRecordSplit, line, spec)
+	}
+	return
+}
+
+// recordSplitRaw は RecordSplit の本体（エラーの文に「見る引数」を付ける前）。
+func recordSplitRaw(line, spec string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	parseSpec(spec)
 	return splitBytes(lineBytes(line), spec), nil
@@ -497,18 +569,45 @@ func RecordSplit(line, spec string) (r [][]string, err error) {
 
 // RecordSplitHex は 1 レコード（CP932 のバイト列）を項目に切る。
 func RecordSplitHex(data []byte, spec string) (r [][]string, err error) {
+	r, err = recordSplitHexRaw(data, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookRecordSplitHex, data, spec)
+	}
+	return
+}
+
+// recordSplitHexRaw は RecordSplitHex の本体（エラーの文に「見る引数」を付ける前）。
+func recordSplitHexRaw(data []byte, spec string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	return splitBytes(data, spec), nil
 }
 
 // RecordJoinHex は項目の表（[[名前, 値], …]）からレコードのバイト列を作る。足りない項目・知らない名前・重複は !INVALID@名前。
 func RecordJoinHex(spec string, table [][]string) (r []byte, err error) {
+	r, err = recordJoinHexRaw(spec, table)
+	if err != nil {
+		err = comcodes.Look(err, lookRecordJoinHex, spec, table)
+	}
+	return
+}
+
+// recordJoinHexRaw は RecordJoinHex の本体（エラーの文に「見る引数」を付ける前）。
+func recordJoinHexRaw(spec string, table [][]string) (r []byte, err error) {
 	defer bz.Catch(&err)
 	return joinBytes(spec, table), nil
 }
 
 // RecordJoin は項目の表からレコードの文字列を作る（CP932 で読み戻した文字列）。
 func RecordJoin(spec string, table [][]string) (r string, err error) {
+	r, err = recordJoinRaw(spec, table)
+	if err != nil {
+		err = comcodes.Look(err, lookRecordJoin, spec, table)
+	}
+	return
+}
+
+// recordJoinRaw は RecordJoin の本体（エラーの文に「見る引数」を付ける前）。
+func recordJoinRaw(spec string, table [][]string) (r string, err error) {
 	defer bz.Catch(&err)
 	b := joinBytes(spec, table)
 	var out []rune

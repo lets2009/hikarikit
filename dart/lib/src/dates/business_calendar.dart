@@ -3,6 +3,7 @@ import 'holidays.dart';
 import 'hikarikit_date_exception.dart';
 import 'ymd.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 営業日のカレンダー。変更できない。
 ///
@@ -61,6 +62,15 @@ final class BusinessCalendar {
 
   /// 営業日なら true。祝日を見る設定で範囲外の年は [DateErrorKind.range]
   bool isBusinessDay(Ymd date) {
+    try {
+      return _origIsBusinessDay(date);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesErrorLook.businessCalendarIsBusinessDay, [lookDate(date)]);
+      rethrow;
+    }
+  }
+
+  bool _origIsBusinessDay(Ymd date) {
     final w = date.weekday;
     final m = date.month;
     final d = date.day;
@@ -91,6 +101,15 @@ final class BusinessCalendar {
 
   /// n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）
   Ymd addBusinessDays(Ymd date, int n) {
+    try {
+      return _origAddBusinessDays(date, n);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesErrorLook.businessCalendarAddBusinessDays, [lookDate(date), n]);
+      rethrow;
+    }
+  }
+
+  Ymd _origAddBusinessDays(Ymd date, int n) {
     final s = n >= 0 ? 1 : -1;
     var d = date;
     for (var i = 0, cnt = n.abs(); i < cnt; i++) {
@@ -101,6 +120,15 @@ final class BusinessCalendar {
 
   /// 休みの日を営業日に寄せる。営業日ならそのまま
   Ymd adjust(Ymd date, Adjust mode) {
+    try {
+      return _origAdjust(date, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesErrorLook.businessCalendarAdjust, [lookDate(date), mode.index]);
+      rethrow;
+    }
+  }
+
+  Ymd _origAdjust(Ymd date, Adjust mode) {
     if (mode == Adjust.none || isBusinessDay(date)) return date;
     switch (mode) {
       case Adjust.following:
@@ -120,6 +148,15 @@ final class BusinessCalendar {
 
   /// from〜to（両端を含む）の営業日数。from が後なら負（Excel の NETWORKDAYS と同じ）
   int countBusinessDays(Ymd from, Ymd to) {
+    try {
+      return _origCountBusinessDays(from, to);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesErrorLook.businessCalendarCountBusinessDays, [lookDate(from), lookDate(to)]);
+      rethrow;
+    }
+  }
+
+  int _origCountBusinessDays(Ymd from, Ymd to) {
     var sign = 1;
     var a = from;
     var b = to;
@@ -141,13 +178,23 @@ final class BusinessCalendar {
   /// 締め日・支払日の計算（例: 20日締め翌月10日払い）。
   ///
   /// - [date] 取引日（納品日・請求日など）
-  /// - [closingDay] 締め日。0 なら月末。月の日数より大きければ月末
+  /// - [closingDay] 締め日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
   /// - [monthsAfter] 締めの月から何か月後に払うか（0=当月, 1=翌月, 2=翌々月）
-  /// - [payDay] 支払日。0 なら月末。月の日数より大きければ月末
+  /// - [payDay] 支払日。0 か 99 なら月末。1〜31 は日にち（月の日数より大きければ月末）
   /// - [mode] 支払日が休みのときの寄せ方
   Ymd paymentDate(Ymd date, int closingDay, int monthsAfter, int payDay,
       Adjust mode) {
-    if (closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120) {
+    try {
+      return _origPaymentDate(date, closingDay, monthsAfter, payDay, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesErrorLook.businessCalendarPaymentDate, [lookDate(date), closingDay, monthsAfter, payDay, mode.index]);
+      rethrow;
+    }
+  }
+
+  Ymd _origPaymentDate(Ymd date, int closingDay, int monthsAfter, int payDay,
+      Adjust mode) {
+    if (closingDay < 0 || (closingDay > 31 && closingDay != 99) || payDay < 0 || (payDay > 31 && payDay != 99) || monthsAfter < 0 || monthsAfter > 120) {
       throw HikariKitDateException(DateErrorKind.invalid, '締め日・支払日の指定が不正です', DatesErrorCodes.badPaymentTerms);
     }
     var y = date.year;
@@ -170,11 +217,20 @@ final class BusinessCalendar {
   /// その月の n 番目の営業日（n=1 で月初の営業日、n=-1 で月末の営業日）。
   /// n=0 や、その月の営業日の数を超える n は [DateErrorKind.invalid]。
   Ymd nthBusinessDayOfMonth(int year, int month, int n) {
+    try {
+      return _origNthBusinessDayOfMonth(year, month, n);
+    } catch (lookErr) {
+      lookAt(lookErr, DatesErrorLook.businessCalendarNthBusinessDayOfMonth, [year, month, n]);
+      rethrow;
+    }
+  }
+
+  Ymd _origNthBusinessDayOfMonth(int year, int month, int n) {
     if (n == 0 || month < 1 || month > 12) {
       throw HikariKitDateException(DateErrorKind.invalid, 'n または月が不正です', DatesErrorCodes.badNthOrMonth);
     }
     if (year < 1 || year > 9999) {
-      throw HikariKitDateException(DateErrorKind.range, '年が範囲（1〜9999）の外です: $year', DatesErrorCodes.yearOutOfRange);
+      throw HikariKitDateException(DateErrorKind.range, '年が範囲（1〜9999）の外です', DatesErrorCodes.yearOutOfRange);
     }
     final len = Ymd.daysInMonth(year, month);
     var count = 0;

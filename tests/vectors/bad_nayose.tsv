@@ -1,0 +1,9 @@
+# ありえない値の正解表（nayose）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+nayose.nayose.normalize_address	ヶ	-1						!INVALID
+nayose.nayose.normalize_company	(株)	-1	0					!INVALID
+nayose.nayose.normalize_company	(株)	0	3					!INVALID
+nayose.nayose.normalize_kana	ﾞ	-1						!INVALID
+nayose.nayose.normalize_person	　	-1						!INVALID
+nayose.nayose.normalize_text	羚	-1						!INVALID

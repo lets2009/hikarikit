@@ -5,6 +5,7 @@ import { DateText } from '../dates_text/index.js';
 import { decCmp, isCatch, isDig, readNumber } from '../migrate/core.js';
 import * as com from '../com_error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 /** [年, 月, 日]。形か日付が不正なら null */
 export function dateParts(t: string, sep: string): [number, number, number] | null {
@@ -104,39 +105,51 @@ export class ValueCheck {
 
   /** DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる */
   static isDecimal(t: string, prec: number, scale: number): boolean {
-    if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw invalid(null, 'DECIMAL の桁数の指定が不正です', ec.BAD_DECIMAL_SPEC);
-    const body = signed(t);
-    const i = body.indexOf('.');
-    const ip0 = i < 0 ? body : body.slice(0, i);
-    const dot = i >= 0;
-    const fp = i < 0 ? '' : body.slice(i + 1);
-    if (!isDig(ip0) || (dot && !isDig(fp))) return false;
-    const ip = ip0.replace(/^0+/, '');
-    return fp.length <= scale && ip.length <= prec - scale;
+    try {
+      if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw invalid(null, 'DECIMAL の桁数の指定が不正です', ec.BAD_DECIMAL_SPEC);
+      const body = signed(t);
+      const i = body.indexOf('.');
+      const ip0 = i < 0 ? body : body.slice(0, i);
+      const dot = i >= 0;
+      const fp = i < 0 ? '' : body.slice(i + 1);
+      if (!isDig(ip0) || (dot && !isDig(fp))) return false;
+      const ip = ip0.replace(/^0+/, '');
+      return fp.length <= scale && ip.length <= prec - scale;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_VALUE_IS_DECIMAL, [t, prec, scale]);
+    }
   }
 
   /** 日付の形か調べる */
   static isDate(t: string, mode: number): boolean {
-    if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
-    if (mode === 2) return dateOk(t);
-    if (dateParts(t, '-')) return true;
-    return mode === 1 && (dateParts(t, '/') !== null || dateParts(t, '') !== null);
+    try {
+      if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
+      if (mode === 2) return dateOk(t);
+      if (dateParts(t, '-')) return true;
+      return mode === 1 && (dateParts(t, '/') !== null || dateParts(t, '') !== null);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_VALUE_IS_DATE, [t, mode]);
+    }
   }
 
   /** 時刻の形か調べる */
   static isTime(t: string, mode: number): boolean {
-    if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
-    const n = mode === 2 ? 8 : 5;
-    if (t.length !== n || t[2] !== ':' || (mode === 2 && t[5] !== ':')) return false;
-    const hh = t.slice(0, 2);
-    const mm = t.slice(3, 5);
-    const ss = mode === 2 ? t.slice(6) : '00';
-    if (!(isDig(hh) && isDig(mm) && isDig(ss))) return false;
-    const h = Number(hh);
-    const m = Number(mm);
-    const s = Number(ss);
-    if (mode === 1 && h === 24) return m === 0;
-    return h <= 23 && m <= 59 && s <= 59;
+    try {
+      if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
+      const n = mode === 2 ? 8 : 5;
+      if (t.length !== n || t[2] !== ':' || (mode === 2 && t[5] !== ':')) return false;
+      const hh = t.slice(0, 2);
+      const mm = t.slice(3, 5);
+      const ss = mode === 2 ? t.slice(6) : '00';
+      if (!(isDig(hh) && isDig(mm) && isDig(ss))) return false;
+      const h = Number(hh);
+      const m = Number(mm);
+      const s = Number(ss);
+      if (mode === 1 && h === 24) return m === 0;
+      return h <= 23 && m <= 59 && s <= 59;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_VALUE_IS_TIME, [t, mode]);
+    }
   }
 
   /** 年月（YYYY-MM）の形か調べる */
@@ -147,46 +160,66 @@ export class ValueCheck {
 
   /** 郵便番号の形か調べる（存在は調べない） */
   static isPostal(t: string, mode: number): boolean {
-    if (mode !== 0 && mode !== 1) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
-    if (t.length === 8 && t[3] === '-') return isDig(t.slice(0, 3)) && isDig(t.slice(4));
-    return mode === 1 && t.length === 7 && isDig(t);
+    try {
+      if (mode !== 0 && mode !== 1) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
+      if (t.length === 8 && t[3] === '-') return isDig(t.slice(0, 3)) && isDig(t.slice(4));
+      return mode === 1 && t.length === 7 && isDig(t);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_VALUE_IS_POSTAL, [t, mode]);
+    }
   }
 
   /** メールアドレスの形か調べる */
   static isEmail(t: string, mode: number): boolean {
-    if (mode !== 0 && mode !== 1) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
-    if (Array.from(t).length > 254 || t.split('@').length - 1 !== 1) return false;
-    const [local, domain] = t.split('@') as [string, string];
-    const ll = Array.from(local).length;
-    if (!(ll >= 1 && ll <= 64) || Array.from(local).some((c) => !ATEXT.has(c))) return false;
-    if (mode === 0 && (local[0] === '.' || local[local.length - 1] === '.' || local.includes('..'))) return false;
-    const labels = domain.split('.');
-    if (labels.length < 2) return false;
-    for (const lb of labels) {
-      const n = Array.from(lb).length;
-      if (!(n >= 1 && n <= 63) || lb[0] === '-' || lb[lb.length - 1] === '-' || Array.from(lb).some((c) => !ALNUM.has(c) && c !== '-')) return false;
+    try {
+      if (mode !== 0 && mode !== 1) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
+      if (Array.from(t).length > 254 || t.split('@').length - 1 !== 1) return false;
+      const [local, domain] = t.split('@') as [string, string];
+      const ll = Array.from(local).length;
+      if (!(ll >= 1 && ll <= 64) || Array.from(local).some((c) => !ATEXT.has(c))) return false;
+      if (mode === 0 && (local[0] === '.' || local[local.length - 1] === '.' || local.includes('..'))) return false;
+      const labels = domain.split('.');
+      if (labels.length < 2) return false;
+      for (const lb of labels) {
+        const n = Array.from(lb).length;
+        if (!(n >= 1 && n <= 63) || lb[0] === '-' || lb[lb.length - 1] === '-' || Array.from(lb).some((c) => !ALNUM.has(c) && c !== '-')) return false;
+      }
+      return !isDig(labels[labels.length - 1]!);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_VALUE_IS_EMAIL, [t, mode]);
     }
-    return !isDig(labels[labels.length - 1]!);
   }
 
   /** 使える文字の種類だけでできているか調べる */
   static isCharset(t: string, classes: number): boolean {
-    if (classes < 1 || classes > 2047) throw invalid(null, '文字の種類の指定が不正です', ec.BAD_CHARSET_CLASSES);
-    const fs = CLASSES.filter(([bit]) => classes & bit).map(([, f]) => f);
-    return Array.from(t).every((c) => fs.some((f) => f(c.codePointAt(0)!)));
+    try {
+      if (classes < 1 || classes > 2047) throw invalid(null, '文字の種類の指定が不正です', ec.BAD_CHARSET_CLASSES);
+      const fs = CLASSES.filter(([bit]) => classes & bit).map(([, f]) => f);
+      return Array.from(t).every((c) => fs.some((f) => f(c.codePointAt(0)!)));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_VALUE_IS_CHARSET, [t, classes]);
+    }
   }
 
   /** 型（マスク）に合うか調べる（999-9999 など） */
   static matchesMask(t: string, mask: string): boolean {
-    const m = maskParse(mask);
-    if (m.length === 0) throw invalid(null, 'マスクの指定が不正です', ec.BAD_MASK);
-    const cs = Array.from(t);
-    if (cs.length !== m.length) return false;
-    return m.every(([k, ch], i) => maskOk(k, ch, cs[i]!));
+    try {
+      const m = maskParse(mask);
+      if (m.length === 0) throw invalid(null, 'マスクの指定が不正です', ec.BAD_MASK);
+      const cs = Array.from(t);
+      if (cs.length !== m.length) return false;
+      return m.every(([k, ch], i) => maskOk(k, ch, cs[i]!));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_VALUE_MATCHES_MASK, [t, mask]);
+    }
   }
 
   /** 2 つの数を比べる（-1・0・1） */
   static compareDecimal(a: string, b: string): number {
-    return decCmp(readNumber(a, 0), readNumber(b, 0));
+    try {
+      return decCmp(readNumber(a, 0), readNumber(b, 0));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_VALUE_COMPARE_DECIMAL, [a, b]);
+    }
   }
 }

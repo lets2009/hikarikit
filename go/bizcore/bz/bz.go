@@ -228,6 +228,15 @@ func ParseDecimal(s string, scale int, allowNeg bool, where string, maxIntDigits
 	return Must(bizcore.ParseDecimal(s, scale, allowNeg, wh(where), maxIntDigits))
 }
 
+// ParseDecimalSat は、すぐあとで上限と比べる値の読み取り。負は受けない。int64 に入らない値は int64 の最大値にして返す
+// （「桁が多すぎます」ではなく、呼ぶ側の範囲の外のエラーにするため。上限はどれも int64 の最大値より小さいこと）。
+func ParseDecimalSat(s string, scale int, where string) int64 {
+	if v := ParseDecimalBig(s, scale, where); v.IsInt64() {
+		return v.Int64()
+	}
+	return math.MaxInt64
+}
+
 // ParseDecimalBig は ParseDecimal の多倍長版（int64 に入らなくても受ける。負の値は受けない・整数部の桁数は見ない）。
 func ParseDecimalBig(s string, scale int, where string) *big.Int {
 	neg, ip, fp, ok := bizcore.SplitDecimal(s)

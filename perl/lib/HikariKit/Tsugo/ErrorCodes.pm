@@ -39,4 +39,13 @@ use constant MAX_TOO_LARGE => 'HK-TSUGO-0011';
 # 金額が範囲の外です
 use constant AMOUNT_OUT_OF_RANGE => 'HK-TSUGO-0012';
 
+
+# エラーの文に足す引数の指定（内部用。HikariKit::ComErrorDetail に渡す）
+use constant LOOK_MATCH_RECONCILE => 'left,right,spec|HK-TSUGO-0001=2 HK-TSUGO-0002=2 HK-TSUGO-0004=2 HK-TSUGO-0005=2 HK-TSUGO-0007=2 HK-TSUGO-0008=0.1';
+use constant LOOK_MATCH_RECONCILE_T => 'aas';
+use constant LOOK_MATCH_SUMMARY => 'result|HK-TSUGO-0009=0';
+use constant LOOK_MATCH_SUMMARY_T => 'a';
+use constant LOOK_COMBINATION_FIND => 'amounts,target,spec|HK-TSUGO-0001=2 HK-TSUGO-0010=2 HK-TSUGO-0012=0.1';
+use constant LOOK_COMBINATION_FIND_T => 'ais';
+
 1;

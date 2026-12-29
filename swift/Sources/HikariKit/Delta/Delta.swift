@@ -102,7 +102,7 @@ public enum DeltaDiff {
         return (events, s.key)
     }
 
-    public static func diff(_ before: [[String]], _ after: [[String]], _ specText: String) throws -> [[String]] {
+    public static func diff(_ before: [[String]], _ after: [[String]], _ specText: String) throws -> [[String]] { do {
         let (events, keyCols) = try compute(before, after, specText)
         var out: [[String]] = []
         for e in events {
@@ -116,6 +116,9 @@ public enum DeltaDiff {
             }
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, DeltaErrorCodes.LOOK_DIFF_DIFF, [before, after, specText])
+        }
     }
 
     private static func rowsOf(_ before: [[String]], _ after: [[String]], _ specText: String, _ kind: Character, _ useAfter: Bool) throws -> [[String]] {
@@ -123,25 +126,46 @@ public enum DeltaDiff {
         return events.filter { $0.kind == kind }.map { useAfter ? $0.rb : $0.ra }
     }
 
-    public static func added(_ b: [[String]], _ a: [[String]], _ s: String) throws -> [[String]] { try rowsOf(b, a, s, "A", true) }
-    public static func deleted(_ b: [[String]], _ a: [[String]], _ s: String) throws -> [[String]] { try rowsOf(b, a, s, "D", false) }
-    public static func changedRows(_ b: [[String]], _ a: [[String]], _ s: String) throws -> [[String]] { try rowsOf(b, a, s, "C", true) }
+    public static func added(_ b: [[String]], _ a: [[String]], _ s: String) throws -> [[String]] { do { return try rowsOf(b, a, s, "A", true)
+        } catch let lookError {
+            throw lookAt(lookError, DeltaErrorCodes.LOOK_DIFF_ADDED, [b, a, s])
+        }
+    }
+    public static func deleted(_ b: [[String]], _ a: [[String]], _ s: String) throws -> [[String]] { do { return try rowsOf(b, a, s, "D", false)
+        } catch let lookError {
+            throw lookAt(lookError, DeltaErrorCodes.LOOK_DIFF_DELETED, [b, a, s])
+        }
+    }
+    public static func changedRows(_ b: [[String]], _ a: [[String]], _ s: String) throws -> [[String]] { do { return try rowsOf(b, a, s, "C", true)
+        } catch let lookError {
+            throw lookAt(lookError, DeltaErrorCodes.LOOK_DIFF_CHANGED_ROWS, [b, a, s])
+        }
+    }
 
-    public static func summary(_ before: [[String]], _ after: [[String]], _ specText: String) throws -> [Int] {
+    public static func summary(_ before: [[String]], _ after: [[String]], _ specText: String) throws -> [Int] { do {
         let (events, _) = try compute(before, after, specText)
         func count(_ k: Character) -> Int { events.filter { $0.kind == k }.count }
         return [count("A"), count("C"), count("D"), count("U")]
+        } catch let lookError {
+            throw lookAt(lookError, DeltaErrorCodes.LOOK_DIFF_SUMMARY, [before, after, specText])
+        }
     }
 
-    public static func changedColumns(_ before: [[String]], _ after: [[String]], _ specText: String) throws -> [[String]] {
+    public static func changedColumns(_ before: [[String]], _ after: [[String]], _ specText: String) throws -> [[String]] { do {
         let (events, _) = try compute(before, after, specText)
         var cnt: [Int: Int] = [:]
         for e in events { for c in e.ch { cnt[c, default: 0] += 1 } }
         return cnt.keys.sorted().map { [String($0), String(cnt[$0]!)] }
+        } catch let lookError {
+            throw lookAt(lookError, DeltaErrorCodes.LOOK_DIFF_CHANGED_COLUMNS, [before, after, specText])
+        }
     }
 
-    public static func isSame(_ before: [[String]], _ after: [[String]], _ specText: String) throws -> Bool {
+    public static func isSame(_ before: [[String]], _ after: [[String]], _ specText: String) throws -> Bool { do {
         let (events, _) = try compute(before, after, specText)
         return events.allSatisfy { $0.kind == "U" }
+        } catch let lookError {
+            throw lookAt(lookError, DeltaErrorCodes.LOOK_DIFF_IS_SAME, [before, after, specText])
+        }
     }
 }

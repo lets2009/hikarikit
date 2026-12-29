@@ -7,6 +7,8 @@ namespace MileageTechno\HikariKit\Encoding;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\HikariKitError;
 use MileageTechno\HikariKit\Encoding\ErrorCodes as EncodingErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\Encoding\ErrorCodes as LookCodes;
 
 /** UTF-8。 */
 final class Utf8
@@ -84,7 +86,11 @@ final class Utf8
     /** UTF-8 のバイト列 → 文字列。最短形でない・サロゲート・U+10FFFF 超は !INVALID@不正な並びの先頭のバイト位置。BOM は残す。 */
     public static function decode(string $data): string
     {
-        return self::decodeStrict($data);
+        try {
+            return self::decodeStrict($data);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_UTF8_DECODE, [ComErrorDetail::bytes($data)]);
+        }
     }
 
     /** UTF-8 として正しいか。 */

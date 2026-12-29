@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.date
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import java.time.LocalDate
 
@@ -37,7 +38,7 @@ object Wareki {
     @JvmStatic
     fun eraOf(date: LocalDate): Era {
         if (date.isBefore(MIN_DATE)) {
-            throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "1873-01-01 より前は扱えません: $date", DateErrorCodes.WAREKI_OUT_OF_RANGE)
+            throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "1873-01-01 より前は扱えません", DateErrorCodes.WAREKI_OUT_OF_RANGE)
         }
         // MIN_DATE（最初の元号の初日）以後と確かめたので、新しい元号から順に見て、どれにも当たらなければ最初の元号
         for (i in ERAS.size - 1 downTo 1) {
@@ -59,18 +60,18 @@ object Wareki {
     @JvmStatic
     fun toDate(era: Era, eraYear: Int, month: Int, day: Int): LocalDate {
         if (eraYear < 1 || eraYear > 9999 - era.start.year + 1) {
-            throw invalid(DateErrorCodes.BAD_ERA_YEAR, "和暦の年が不正です: $eraYear")
+            throw invalid(DateErrorCodes.BAD_ERA_YEAR, "和暦の年が不正です")
         }
         val y = era.start.year + eraYear - 1
         if (month < 1 || month > 12 || day < 1 || day > DateUtil.daysInMonth(y, month)) {
-            throw invalid(ComErrorCodes.NO_SUCH_DATE, "存在しない日付です: ${era.kanji}${eraYear}年${month}月${day}日")
+            throw invalid(ComErrorCodes.NO_SUCH_DATE, "存在しない日付です")
         }
         val d = LocalDate.of(y, month, day)
         if (d.isBefore(MIN_DATE)) {
-            throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "1873-01-01 より前は扱えません: $d", DateErrorCodes.WAREKI_OUT_OF_RANGE)
+            throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "1873-01-01 より前は扱えません", DateErrorCodes.WAREKI_OUT_OF_RANGE)
         }
         if (eraOf(d) != era) {
-            throw invalid(DateErrorCodes.OUTSIDE_ERA, "${era.kanji}の期間外です: ${era.kanji}${eraYear}年${month}月${day}日")
+            throw invalid(DateErrorCodes.OUTSIDE_ERA, "${era.kanji}の期間外です")
         }
         return d
     }
@@ -79,6 +80,14 @@ object Wareki {
     @JvmStatic
     @JvmOverloads
     fun format(date: LocalDate, style: Style = Style.KANJI): String {
+        try {
+            return formatImpl(date, style)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_WAREKI_FORMAT, arrayOf<Any?>(date, style.ordinal))
+        }
+    }
+
+    private fun formatImpl(date: LocalDate, style: Style): String {
         val era = eraOf(date)
         val ey = eraYear(date)
         val m = date.monthValue
@@ -102,6 +111,14 @@ object Wareki {
      */
     @JvmStatic
     fun parse(text: String?): LocalDate {
+        try {
+            return parseImpl(text)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, DateErrorCodes.LOOK_WAREKI_PARSE, arrayOf<Any?>(text))
+        }
+    }
+
+    private fun parseImpl(text: String?): LocalDate {
         if (text == null) {
             throw parseError(null)
         }
@@ -221,7 +238,7 @@ object Wareki {
     }
 
     private fun parseError(text: String?) =
-        HikariKitDateException(HikariKitDateException.Kind.PARSE, "和暦として読めません: $text", DateErrorCodes.WAREKI_UNREADABLE)
+        HikariKitDateException(HikariKitDateException.Kind.PARSE, "和暦として読めません", DateErrorCodes.WAREKI_UNREADABLE)
 
     private fun invalid(code: String, message: String) = HikariKitDateException(HikariKitDateException.Kind.INVALID, message, code)
 }

@@ -14,6 +14,8 @@ use MileageTechno\HikariKit\DatesCalendar\CompanyCalendar;
 use MileageTechno\HikariKit\Bizcore\Str;
 use MileageTechno\HikariKit\DatesTerms\ErrorCodes as DatesTermsErrorCodes;
 use MileageTechno\HikariKit\Dates\DateErrorCodes;
+use MileageTechno\HikariKit\ComErrorDetail;
+use MileageTechno\HikariKit\DatesTerms\ErrorCodes as LookCodes;
 
 /**
  * 締めと支払いの書き方・締めの期間と月度・支払日・手形のサイト（関数 id dates.terms.parse ほか）。
@@ -226,20 +228,32 @@ final class Terms
     /** 締めと支払いの書き方を spec（`close=20;after=1;pay=10`）にする。 */
     public static function parse(string $text): string
     {
-        return self::specOf(self::readTerms($text));
+        try {
+            return self::specOf(self::readTerms($text));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_PARSE, [$text]);
+        }
     }
 
     /** 書き方か spec を日本語の書き方（`20日締め翌月10日払い`）にする。 */
     public static function format(string $text): string
     {
-        return self::japanese(self::readTerms($text));
+        try {
+            return self::japanese(self::readTerms($text));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_FORMAT, [$text]);
+        }
     }
 
     /** date を含む締めの期間の締め日。 */
     public static function closingDate(DateTimeInterface $date, int $closingDay): DateTimeImmutable
     {
-        self::needClose($closingDay);
-        return Core::dateOf(Util::closingOrd(Core::ordOf($date), $closingDay));
+        try {
+            self::needClose($closingDay);
+            return Core::dateOf(Util::closingOrd(Core::ordOf($date), $closingDay));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_CLOSING_DATE, [$date, $closingDay]);
+        }
     }
 
     /**
@@ -249,10 +263,14 @@ final class Terms
      */
     public static function closingPeriod(DateTimeInterface $date, int $closingDay): array
     {
-        self::needClose($closingDay);
-        $e = Util::closingOrd(Core::ordOf($date), $closingDay);
-        list($y, $m) = Core::fromOrd($e);
-        return [Core::dateOf(self::prevCloseNextDay($y, $m, $closingDay)), Core::dateOf($e)];
+        try {
+            self::needClose($closingDay);
+            $e = Util::closingOrd(Core::ordOf($date), $closingDay);
+            list($y, $m) = Core::fromOrd($e);
+            return [Core::dateOf(self::prevCloseNextDay($y, $m, $closingDay)), Core::dateOf($e)];
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_CLOSING_PERIOD, [$date, $closingDay]);
+        }
     }
 
     /**
@@ -262,32 +280,40 @@ final class Terms
      */
     public static function closingDates(string $fromYm, string $toYm, int $closingDay): array
     {
-        list($ya, $ma) = Core::parseYm($fromYm);
-        list($yb, $mb) = Core::parseYm($toYm);
-        self::needClose($closingDay);
-        $cnt = ($yb * 12 + $mb) - ($ya * 12 + $ma) + 1;
-        if ($cnt > Util::MONTH_LIMIT) {
-            throw Err::range('月の一覧は 1200 か月までです', DatesTermsErrorCodes::TOO_MANY_MONTHS);
+        try {
+            list($ya, $ma) = Core::parseYm($fromYm);
+            list($yb, $mb) = Core::parseYm($toYm);
+            self::needClose($closingDay);
+            $cnt = ($yb * 12 + $mb) - ($ya * 12 + $ma) + 1;
+            if ($cnt > Util::MONTH_LIMIT) {
+                throw Err::range('月の一覧は 1200 か月までです', DatesTermsErrorCodes::TOO_MANY_MONTHS);
+            }
+            $out = [];
+            for ($k = 0; $k < max($cnt, 0); $k++) {
+                list($y, $m) = Core::ymAdd($ya, $ma, $k);
+                $out[] = Core::dateOf(Util::closeOf($y, $m, $closingDay));
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_CLOSING_DATES, [$fromYm, $toYm, $closingDay]);
         }
-        $out = [];
-        for ($k = 0; $k < max($cnt, 0); $k++) {
-            list($y, $m) = Core::ymAdd($ya, $ma, $k);
-            $out[] = Core::dateOf(Util::closeOf($y, $m, $closingDay));
-        }
-        return $out;
     }
 
     /** date の月度（`YYYY-MM`）。naming 0 は期間の終わりの月、1 は期間の始まりの月（締め日 0〜28 だけ）。 */
     public static function fiscalMonth(DateTimeInterface $date, int $closingDay, int $naming): string
     {
-        self::needNamingEnum($naming);
-        self::needClose($closingDay);
-        self::needNaming($closingDay, $naming);
-        list($y, $m) = Core::fromOrd(Util::closingOrd(Core::ordOf($date), $closingDay));
-        if ($naming === 1 && $closingDay !== 0) {
-            list($y, $m) = Core::ymAdd($y, $m, -1);
+        try {
+            self::needNamingEnum($naming);
+            self::needClose($closingDay);
+            self::needNaming($closingDay, $naming);
+            list($y, $m) = Core::fromOrd(Util::closingOrd(Core::ordOf($date), $closingDay));
+            if ($naming === 1 && $closingDay !== 0) {
+                list($y, $m) = Core::ymAdd($y, $m, -1);
+            }
+            return Core::fmtYm($y, $m);
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_FISCAL_MONTH, [$date, $closingDay, $naming]);
         }
-        return Core::fmtYm($y, $m);
     }
 
     /**
@@ -297,24 +323,32 @@ final class Terms
      */
     public static function fiscalMonthRange(string $ym, int $closingDay, int $naming): array
     {
-        self::needNamingEnum($naming);
-        list($y, $m) = Core::parseYm($ym);
-        self::needClose($closingDay);
-        self::needNaming($closingDay, $naming);
-        if ($naming === 1 && $closingDay !== 0) {
-            list($y2, $m2) = Core::ymAdd($y, $m, 1);
-            return [Core::dateOf(Util::closeOf($y, $m, $closingDay) + 1), Core::dateOf(Util::closeOf($y2, $m2, $closingDay))];
+        try {
+            self::needNamingEnum($naming);
+            list($y, $m) = Core::parseYm($ym);
+            self::needClose($closingDay);
+            self::needNaming($closingDay, $naming);
+            if ($naming === 1 && $closingDay !== 0) {
+                list($y2, $m2) = Core::ymAdd($y, $m, 1);
+                return [Core::dateOf(Util::closeOf($y, $m, $closingDay) + 1), Core::dateOf(Util::closeOf($y2, $m2, $closingDay))];
+            }
+            return [Core::dateOf(self::prevCloseNextDay($y, $m, $closingDay)), Core::dateOf(Util::closeOf($y, $m, $closingDay))];
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_FISCAL_MONTH_RANGE, [$ym, $closingDay, $naming]);
         }
-        return [Core::dateOf(self::prevCloseNextDay($y, $m, $closingDay)), Core::dateOf(Util::closeOf($y, $m, $closingDay))];
     }
 
     /** 取引日 date の支払日。terms は締めと支払いの書き方、calendar は会社のカレンダーの定義、adjust は休みの日の寄せ方（0〜4）。 */
     public static function paymentDate(DateTimeInterface $date, string $terms, string $calendar, int $adjust): DateTimeImmutable
     {
-        Util::needEnum($adjust, [0, 1, 2, 3, 4]);
-        $t = self::readTerms($terms);
-        $cal = CompanyCalendar::parse($calendar);
-        return Core::dateOf(Util::adjustDay($cal, self::payOrd(Core::ordOf($date), $t), $adjust));
+        try {
+            Util::needEnum($adjust, [0, 1, 2, 3, 4]);
+            $t = self::readTerms($terms);
+            $cal = CompanyCalendar::parse($calendar);
+            return Core::dateOf(Util::adjustDay($cal, self::payOrd(Core::ordOf($date), $t), $adjust));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_PAYMENT_DATE, [$date, $terms, $calendar, $adjust]);
+        }
     }
 
     /**
@@ -324,56 +358,64 @@ final class Terms
      */
     public static function paymentDates(string $fromYm, string $toYm, string $terms, string $calendar, int $adjust): array
     {
-        Util::needEnum($adjust, [0, 1, 2, 3, 4]);
-        list($ya, $ma) = Core::parseYm($fromYm);
-        list($yb, $mb) = Core::parseYm($toYm);
-        $t = self::readTerms($terms);
-        $cal = CompanyCalendar::parse($calendar);
-        $cnt = ($yb * 12 + $mb) - ($ya * 12 + $ma) + 1;
-        if ($cnt > Util::MONTH_LIMIT) {
-            throw Err::range('月の一覧は 1200 か月までです', DatesTermsErrorCodes::TOO_MANY_MONTHS);
+        try {
+            Util::needEnum($adjust, [0, 1, 2, 3, 4]);
+            list($ya, $ma) = Core::parseYm($fromYm);
+            list($yb, $mb) = Core::parseYm($toYm);
+            $t = self::readTerms($terms);
+            $cal = CompanyCalendar::parse($calendar);
+            $cnt = ($yb * 12 + $mb) - ($ya * 12 + $ma) + 1;
+            if ($cnt > Util::MONTH_LIMIT) {
+                throw Err::range('月の一覧は 1200 か月までです', DatesTermsErrorCodes::TOO_MANY_MONTHS);
+            }
+            $out = [];
+            for ($k = 0; $k < max($cnt, 0); $k++) {
+                list($y, $m) = Core::ymAdd($ya, $ma, $k);
+                $out[] = Core::dateOf(Util::adjustDay($cal, self::payOrd(Util::closeOf($y, $m, $t['close']), $t), $adjust));
+            }
+            return $out;
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_PAYMENT_DATES, [$fromYm, $toYm, $terms, $calendar, $adjust]);
         }
-        $out = [];
-        for ($k = 0; $k < max($cnt, 0); $k++) {
-            list($y, $m) = Core::ymAdd($ya, $ma, $k);
-            $out[] = Core::dateOf(Util::adjustDay($cal, self::payOrd(Util::closeOf($y, $m, $t['close']), $t), $adjust));
-        }
-        return $out;
     }
 
     /** 手形のサイト（`90日`・`3か月`・`90d`・`3m`）の満期日。休みの日は adjust で寄せる。 */
     public static function billDueDate(DateTimeInterface $date, string $site, string $calendar, int $adjust): DateTimeImmutable
     {
-        Util::needEnum($adjust, [0, 1, 2, 3, 4]);
-        $s = Util::squash($site);
-        if ($s === '') {
-            throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
-        }
-        list($v, $j) = Util::digitsAt($s, 0, 6);
-        $rest = Str::sub($s, $j);
-        if (in_array($rest, ['日', 'd', '日間'], true)) {
-            $kind = 'd';
-        } elseif (in_array($rest, ['m', 'か月', 'ヶ月', 'ケ月', 'カ月', 'ヵ月', '箇月', '月'], true)) {
-            $kind = 'm';
-        } else {
-            throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
-        }
-        if ($v < 1) {
-            throw Err::invalid(null, 'サイトは 1 以上です', DatesTermsErrorCodes::BAD_TERM_LENGTH);
-        }
-        $cal = CompanyCalendar::parse($calendar);
-        $base = Core::ordOf($date);
-        if ($kind === 'd') {
-            if ($v > Util::SITE_DAYS_MAX) {
-                throw Err::range('日数は 3650 までです', DatesTermsErrorCodes::TERM_TOO_LONG);
+        try {
+            Util::needEnum($adjust, [0, 1, 2, 3, 4]);
+            $s = Util::squash($site);
+            if ($s === '') {
+                throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
             }
-            $d = Core::chk($base + $v);
-        } else {
-            if ($v > Util::SITE_MONTHS_MAX) {
-                throw Err::range('月数は 120 までです', DatesTermsErrorCodes::TERM_TOO_LONG);
+            list($v, $j) = Util::digitsAt($s, 0, 6);
+            $rest = Str::sub($s, $j);
+            if (in_array($rest, ['日', 'd', '日間'], true)) {
+                $kind = 'd';
+            } elseif (in_array($rest, ['m', 'か月', 'ヶ月', 'ケ月', 'カ月', 'ヵ月', '箇月', '月'], true)) {
+                $kind = 'm';
+            } else {
+                throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
             }
-            $d = DateCalc::addMonthsOrd($base, $v, 0);
+            if ($v < 1) {
+                throw Err::invalid(null, 'サイトは 1 以上です', DatesTermsErrorCodes::BAD_TERM_LENGTH);
+            }
+            $cal = CompanyCalendar::parse($calendar);
+            $base = Core::ordOf($date);
+            if ($kind === 'd') {
+                if ($v > Util::SITE_DAYS_MAX) {
+                    throw Err::range('日数は 3650 までです', DatesTermsErrorCodes::TERM_TOO_LONG);
+                }
+                $d = Core::chk($base + $v);
+            } else {
+                if ($v > Util::SITE_MONTHS_MAX) {
+                    throw Err::range('月数は 120 までです', DatesTermsErrorCodes::TERM_TOO_LONG);
+                }
+                $d = DateCalc::addMonthsOrd($base, $v, 0);
+            }
+            return Core::dateOf(Util::adjustDay($cal, $d, $adjust));
+        } catch (\InvalidArgumentException $lookEx) {
+            throw ComErrorDetail::look($lookEx, LookCodes::LOOK_TERMS_BILL_DUE_DATE, [$date, $site, $calendar, $adjust]);
         }
-        return Core::dateOf(Util::adjustDay($cal, $d, $adjust));
     }
 }

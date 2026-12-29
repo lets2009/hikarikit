@@ -1,0 +1,64 @@
+# ありえない値の正解表（tree）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+tree.tree.ancestors		a						!INVALID
+tree.tree.ancestors	;	a						!INVALID
+tree.tree.ancestors	a|							!INVALID
+tree.tree.ancestors	a|;a|	a						!INVALID
+tree.tree.check	;							!INVALID
+tree.tree.children		a						!INVALID
+tree.tree.children	;	a						!INVALID
+tree.tree.children	a|							!INVALID
+tree.tree.children	a|;a|	a						!INVALID
+tree.tree.cycle_members	;							!INVALID
+tree.tree.depth		a	0					!INVALID
+tree.tree.depth	;	a	0					!INVALID
+tree.tree.depth	a|		0					!INVALID
+tree.tree.depth	a|	a	2					!INVALID
+tree.tree.depth	a|;a|	a	0					!INVALID
+tree.tree.descendants		a	true					!INVALID
+tree.tree.descendants	;	a	true					!INVALID
+tree.tree.descendants	a|		true					!INVALID
+tree.tree.descendants	a|;a|	a	true					!INVALID
+tree.tree.dfs_order	;	0						!INVALID
+tree.tree.dfs_order	a|	2						!INVALID
+tree.tree.dfs_order	a|;a|	0						!INVALID
+tree.tree.has_cycle	;							!INVALID
+tree.tree.is_descendant		a	a					!INVALID
+tree.tree.is_descendant	;	a	a					!INVALID
+tree.tree.is_descendant	a|		a					!INVALID
+tree.tree.is_descendant	a|	a						!INVALID
+tree.tree.is_descendant	a|;a|	a	a					!INVALID
+tree.tree.is_leaf		a						!INVALID
+tree.tree.is_leaf	;	a						!INVALID
+tree.tree.is_leaf	a|							!INVALID
+tree.tree.is_leaf	a|;a|	a						!INVALID
+tree.tree.leaves	;							!INVALID
+tree.tree.leaves	a|;a|							!INVALID
+tree.tree.lowest_common_ancestor		a	a					!INVALID
+tree.tree.lowest_common_ancestor	;	a	a					!INVALID
+tree.tree.lowest_common_ancestor	a|		a					!INVALID
+tree.tree.lowest_common_ancestor	a|	a						!INVALID
+tree.tree.lowest_common_ancestor	a|;a|	a	a					!INVALID
+tree.tree.orphans	;							!INVALID
+tree.tree.orphans	a|;a|							!INVALID
+tree.tree.path		a	>					!INVALID
+tree.tree.path	;	a	>					!INVALID
+tree.tree.path	a|		>					!INVALID
+tree.tree.path	a|;a|	a	>					!INVALID
+tree.tree.rollup	;	0						!INVALID
+tree.tree.rollup	n0||	4						!INVALID
+tree.tree.rollup	n0||9999999999999999999999999999999999999999	0						!RANGE
+tree.tree.rollup	n0||;n0||	0						!INVALID
+tree.tree.rollup	n0||漢	0						!INVALID
+tree.tree.roots	;							!INVALID
+tree.tree.roots	a|;a|							!INVALID
+tree.tree.subtree_size		a						!INVALID
+tree.tree.subtree_size	;	a						!INVALID
+tree.tree.subtree_size	a|							!INVALID
+tree.tree.subtree_size	a|;a|	a						!INVALID
+tree.tree.would_cycle		a	a					!INVALID
+tree.tree.would_cycle	;	a	a					!INVALID
+tree.tree.would_cycle	a|		a					!INVALID
+tree.tree.would_cycle	a|	a						!INVALID
+tree.tree.would_cycle	a|;a|	a	a					!INVALID

@@ -28,7 +28,7 @@ var MinDate = ymd(1873, 1, 1)
 var shortKanji = [...]rune{'明', '大', '昭', '平', '令'}
 
 func rangeErr(d time.Time) error {
-	return newErr(KindRange, "1873-01-01 より前は扱えません: "+d.Format("2006-01-02"), CodeWarekiOutOfRange)
+	return newErr(KindRange, "1873-01-01 より前は扱えません", CodeWarekiOutOfRange)
 }
 
 // EraOf は日付の元号。1873-01-01 より前は RANGE。
@@ -61,12 +61,11 @@ func ToDate(era Era, eraYear, month, dayOfMonth int) (time.Time, error) {
 		return time.Time{}, newErr(KindInvalid, "元号が不正です", comcodes.CodeBadEnum)
 	}
 	if eraYear < 1 || eraYear > 9999-era.Start().Year()+1 {
-		return time.Time{}, newErr(KindInvalid, fmt.Sprintf("和暦の年が不正です: %d", eraYear), CodeBadEraYear)
+		return time.Time{}, newErr(KindInvalid, "和暦の年が不正です", CodeBadEraYear)
 	}
 	y := era.Start().Year() + eraYear - 1
-	label := fmt.Sprintf("%s%d年%d月%d日", era.Kanji(), eraYear, month, dayOfMonth)
 	if month < 1 || month > 12 || dayOfMonth < 1 || dayOfMonth > daysInMonth(y, month) {
-		return time.Time{}, newErr(KindInvalid, "存在しない日付です: "+label, comcodes.CodeNoSuchDate)
+		return time.Time{}, newErr(KindInvalid, "存在しない日付です", comcodes.CodeNoSuchDate)
 	}
 	d := ymd(y, month, dayOfMonth)
 	if d.Before(MinDate) {
@@ -77,13 +76,22 @@ func ToDate(era Era, eraYear, month, dayOfMonth int) (time.Time, error) {
 		return time.Time{}, err
 	}
 	if e != era {
-		return time.Time{}, newErr(KindInvalid, era.Kanji()+"の期間外です: "+label, CodeOutsideEra)
+		return time.Time{}, newErr(KindInvalid, era.Kanji()+"の期間外です", CodeOutsideEra)
 	}
 	return d, nil
 }
 
 // FormatStyle は和暦の文字列にする。1873-01-01 より前は RANGE。
 func FormatStyle(date time.Time, style Style) (string, error) {
+	r0, err := formatStyleRaw(date, style)
+	if err != nil {
+		err = comcodes.Look(err, lookWarekiFormat, date, style)
+	}
+	return r0, err
+}
+
+// formatStyleRaw は FormatStyle の本体（エラーの文に「見る引数」を付ける前）。
+func formatStyleRaw(date time.Time, style Style) (string, error) {
 	era, err := EraOf(date)
 	if err != nil {
 		return "", err
@@ -118,6 +126,15 @@ func Format(date time.Time) (string, error) { return FormatStyle(date, StyleKanj
 //
 // 読めない形は PARSE、元号の期間外・存在しない日付は INVALID、範囲外は RANGE。
 func Parse(text string) (time.Time, error) {
+	r0, err := parseRaw(text)
+	if err != nil {
+		err = comcodes.Look(err, lookWarekiParse, text)
+	}
+	return r0, err
+}
+
+// parseRaw は Parse の本体（エラーの文に「見る引数」を付ける前）。
+func parseRaw(text string) (time.Time, error) {
 	s := normalize(text)
 	if len(s) == 7 && s[0] >= '1' && s[0] <= '5' && allDigits(s) {
 		// 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
@@ -251,5 +268,5 @@ func readSeparator(s []rune, p int, kanji rune) (int, int) {
 }
 
 func parseError(text string) error {
-	return newErr(KindParse, "和暦として読めません: "+text, CodeWarekiUnreadable)
+	return newErr(KindParse, "和暦として読めません", CodeWarekiUnreadable)
 }

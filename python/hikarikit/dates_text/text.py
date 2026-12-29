@@ -12,6 +12,8 @@ from .. import com_error_codes as com
 from ..dates import error_codes as dec
 from ..dates_calc import error_codes as cec
 from . import error_codes as ec
+from . import error_codes as ek
+from ..com_error_detail import look
 
 _WS = " \t\r\n　"
 
@@ -417,26 +419,31 @@ class DateText:
     YM_ABBR_ZERO = 3            # R08.12
 
     @staticmethod
+    @look(ek.LOOK_TEXT_PARSE_DATE)
     def parse_date(text):
         """西暦・和暦・漢数字・曜日つきの日付を読んで ``datetime.date`` にする。"""
         return date_of(_parse_date_ord(text))
 
     @staticmethod
+    @look(ek.LOOK_TEXT_FORMAT_DATE)
     def format_date(date, pattern):
         """Excel の表示形式の日付の記号（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd "…"）で書く。"""
         return _format_date_ord(ord_of(date), pattern)
 
     @staticmethod
+    @look(ek.LOOK_TEXT_FORMAT_RANGE)
     def format_range(from_date, to_date, style=0):
         """期間を文字にする。from が後なら INVALID。"""
         return _format_range_ord(ord_of(from_date, "from"), ord_of(to_date, "to"), style)
 
     @staticmethod
+    @look(ek.LOOK_TEXT_PARSE_YEAR_MONTH)
     def parse_year_month(text):
         """年月を読んで ``YYYY-MM`` にする。"""
         return _parse_year_month(text)
 
     @staticmethod
+    @look(ek.LOOK_TEXT_FORMAT_YEAR_MONTH)
     def format_year_month(ym, style=0):
         """``YYYY-MM`` を文字にする（元号をまたぐ月は月末の日の元号）。"""
         return _format_year_month(ym, style)

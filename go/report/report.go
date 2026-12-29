@@ -137,6 +137,15 @@ func parseCol(rows [][]string, c int) ([]int64, int) {
 
 // InsertTotals はキーが変わる所に小計・合計の行を入れる。結果の各行は 種類（D・S1〜S8・G）に表の列を続けたもの。
 func InsertTotals(table [][]string, spec string) (res [][]string, err error) {
+	res, err = insertTotalsRaw(table, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookBreakInsertTotals, table, spec)
+	}
+	return
+}
+
+// insertTotalsRaw は InsertTotals の本体（エラーの文に「見る引数」を付ける前）。
+func insertTotalsRaw(table [][]string, spec string) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)
@@ -270,6 +279,15 @@ func mustInt(s string) int {
 
 // BreakLevels は各行の「ここで切れる」段。
 func BreakLevels(table [][]string, keys string) (res []int, err error) {
+	res, err = breakLevelsRaw(table, keys)
+	if err != nil {
+		err = comcodes.Look(err, lookBreakBreakLevels, table, keys)
+	}
+	return
+}
+
+// breakLevelsRaw は BreakLevels の本体（エラーの文に「見る引数」を付ける前）。
+func breakLevelsRaw(table [][]string, keys string) (res []int, err error) {
 	defer bz.Catch(&err)
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)
@@ -288,6 +306,15 @@ func BreakLevels(table [][]string, keys string) (res []int, err error) {
 
 // RunningTotal はキーが変わるごとに 0 に戻る累計。
 func RunningTotal(table [][]string, spec string) (res []string, err error) {
+	res, err = runningTotalRaw(table, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookBreakRunningTotal, table, spec)
+	}
+	return
+}
+
+// runningTotalRaw は RunningTotal の本体（エラーの文に「見る引数」を付ける前）。
+func runningTotalRaw(table [][]string, spec string) (res []string, err error) {
 	defer bz.Catch(&err)
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)
@@ -387,6 +414,15 @@ func perPageOK(v int) int {
 
 // PageBreaks は各ページの先頭の行（1 始まり）。
 func PageBreaks(kinds []string, perPage int, spec string) (res []int, err error) {
+	res, err = pageBreaksRaw(kinds, perPage, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookPageBreaks, kinds, perPage, spec)
+	}
+	return
+}
+
+// pageBreaksRaw は PageBreaks の本体（エラーの文に「見る引数」を付ける前）。
+func pageBreaksRaw(kinds []string, perPage int, spec string) (res []int, err error) {
 	defer bz.Catch(&err)
 	bz.NeedList(len(kinds), bz.NMax)
 	ks := kindsOK(kinds)
@@ -401,6 +437,15 @@ func PageBreaks(kinds []string, perPage int, spec string) (res []int, err error)
 
 // PageNumbers は各行のページ番号。
 func PageNumbers(kinds []string, perPage int, spec string) (res []int, err error) {
+	res, err = pageNumbersRaw(kinds, perPage, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookPageNumbers, kinds, perPage, spec)
+	}
+	return
+}
+
+// pageNumbersRaw は PageNumbers の本体（エラーの文に「見る引数」を付ける前）。
+func pageNumbersRaw(kinds []string, perPage int, spec string) (res []int, err error) {
 	defer bz.Catch(&err)
 	bz.NeedList(len(kinds), bz.NMax)
 	ks := kindsOK(kinds)
@@ -421,6 +466,15 @@ func PageNumbers(kinds []string, perPage int, spec string) (res []int, err error
 
 // PageCarry はページごとの前ページ繰越・当ページ計・次ページ繰越。結果は ページ|繰越|計|次への繰越 の行。
 func PageCarry(amounts []string, pages []int64) (res [][]string, err error) {
+	res, err = pageCarryRaw(amounts, pages)
+	if err != nil {
+		err = comcodes.Look(err, lookPageCarry, amounts, pages)
+	}
+	return
+}
+
+// pageCarryRaw は PageCarry の本体（エラーの文に「見る引数」を付ける前）。
+func pageCarryRaw(amounts []string, pages []int64) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	bz.NeedList(len(amounts), bz.NMax)
 	bz.NeedList(len(pages), bz.NMax)
@@ -508,6 +562,15 @@ func needRange(v, lo, hi int, code ...string) int {
 
 // BlankRepeats は同じ値が続くときの表示を省く（cols の列。mode 0 は左の列が全部同じとき・1 は列ごと。starts の行は省かない）。
 func BlankRepeats(table [][]string, spec string) (res [][]string, err error) {
+	res, err = blankRepeatsRaw(table, spec)
+	if err != nil {
+		err = comcodes.Look(err, lookFormatBlankRepeats, table, spec)
+	}
+	return
+}
+
+// blankRepeatsRaw は BlankRepeats の本体（エラーの文に「見る引数」を付ける前）。
+func blankRepeatsRaw(table [][]string, spec string) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)
@@ -546,12 +609,30 @@ func BlankRepeats(table [][]string, spec string) (res [][]string, err error) {
 
 // DisplayWidth は表示の幅（半角 1・全角 2・半角カナ 1）。制御文字は !INVALID。
 func DisplayWidth(text string) (res int, err error) {
+	res, err = displayWidthRaw(text)
+	if err != nil {
+		err = comcodes.Look(err, lookFormatDisplayWidth, text)
+	}
+	return
+}
+
+// displayWidthRaw は DisplayWidth の本体（エラーの文に「見る引数」を付ける前）。
+func displayWidthRaw(text string) (res int, err error) {
 	defer bz.Catch(&err)
 	return width(text), nil
 }
 
 // Fit は text を幅 w に整える（align 0 左・1 右・2 中央。overflow 0 は入らなければ !RANGE・1 は切る）。
 func Fit(text string, w, align, overflow int) (res string, err error) {
+	res, err = fitRaw(text, w, align, overflow)
+	if err != nil {
+		err = comcodes.Look(err, lookFormatFit, text, w, align, overflow)
+	}
+	return
+}
+
+// fitRaw は Fit の本体（エラーの文に「見る引数」を付ける前）。
+func fitRaw(text string, w, align, overflow int) (res string, err error) {
 	defer bz.Catch(&err)
 	wd := needRange(w, 0, 1000, CodeBadWidth)
 	al := needRange(align, 0, 2)
@@ -586,6 +667,15 @@ func Fit(text string, w, align, overflow int) (res string, err error) {
 
 // Amount は金額の表示（width 桁にそろえる。negStyle 0 -・1 ▲・2 △・3 ()・4 後ろの -。comma は 3 桁区切り・fullwidth は全角）。
 func Amount(value string, w, negStyle int, comma, fullwidth bool) (res string, err error) {
+	res, err = amountRaw(value, w, negStyle, comma, fullwidth)
+	if err != nil {
+		err = comcodes.Look(err, lookFormatAmount, value, w, negStyle, comma, fullwidth)
+	}
+	return
+}
+
+// amountRaw は Amount の本体（エラーの文に「見る引数」を付ける前）。
+func amountRaw(value string, w, negStyle int, comma, fullwidth bool) (res string, err error) {
 	defer bz.Catch(&err)
 	m, sc := bz.ParseDec(value)
 	wd := needRange(w, 0, 1000, CodeBadWidth)

@@ -2,6 +2,7 @@ package HikariKit::Delta;
 # 前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出。Python 版 hikarikit/delta の Perl 版（docs/migrate.md）。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::Delta::ErrorCodes;
 use utf8;
 use sort 'stable';
@@ -140,5 +141,16 @@ sub diff_is_same {
     for my $e (@$events) { return 0 if $e->[0] ne 'U' }
     return 1;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Delta',
+    diff_added => [HikariKit::Delta::ErrorCodes::LOOK_DIFF_ADDED, HikariKit::Delta::ErrorCodes::LOOK_DIFF_ADDED_T],
+    diff_changed_columns => [HikariKit::Delta::ErrorCodes::LOOK_DIFF_CHANGED_COLUMNS, HikariKit::Delta::ErrorCodes::LOOK_DIFF_CHANGED_COLUMNS_T],
+    diff_changed_rows => [HikariKit::Delta::ErrorCodes::LOOK_DIFF_CHANGED_ROWS, HikariKit::Delta::ErrorCodes::LOOK_DIFF_CHANGED_ROWS_T],
+    diff_deleted => [HikariKit::Delta::ErrorCodes::LOOK_DIFF_DELETED, HikariKit::Delta::ErrorCodes::LOOK_DIFF_DELETED_T],
+    diff_diff => [HikariKit::Delta::ErrorCodes::LOOK_DIFF_DIFF, HikariKit::Delta::ErrorCodes::LOOK_DIFF_DIFF_T],
+    diff_is_same => [HikariKit::Delta::ErrorCodes::LOOK_DIFF_IS_SAME, HikariKit::Delta::ErrorCodes::LOOK_DIFF_IS_SAME_T],
+    diff_summary => [HikariKit::Delta::ErrorCodes::LOOK_DIFF_SUMMARY, HikariKit::Delta::ErrorCodes::LOOK_DIFF_SUMMARY_T],
+);
 
 1;

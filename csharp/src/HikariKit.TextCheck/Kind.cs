@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using MileageTechno.HikariKit.Bizcore;
 using MileageTechno.HikariKit.CharEncoding;
@@ -110,65 +111,100 @@ namespace MileageTechno.HikariKit.TextCheck
         /// <summary>全部が全角カタカナ（ァ〜ヺ・ー・ヽ・ヾ）。flags 1 空白（全角・半角）も許す・2 中黒（・）も許す</summary>
         public static bool IsZenkakuKana(string s, int flags)
         {
-            FlagsOk(flags, 3);
-            if (s.Length == 0) return false;
-            foreach (int o in CodePoints.ToArray(s))
+            try
             {
-                if (ZKana(o)) continue;
-                if ((flags & 1) != 0 && (o == SpaceFull || o == SpaceHalf)) continue;
-                if ((flags & 2) != 0 && o == 0x30FB) continue;
-                return false;
+                FlagsOk(flags, 3);
+                if (s.Length == 0) return false;
+                foreach (int o in CodePoints.ToArray(s))
+                {
+                    if (ZKana(o)) continue;
+                    if ((flags & 1) != 0 && (o == SpaceFull || o == SpaceHalf)) continue;
+                    if ((flags & 2) != 0 && o == 0x30FB) continue;
+                    return false;
+                }
+                return true;
             }
-            return true;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsZenkakuKana, new object[] { s, flags }))
+            {
+                throw;
+            }
         }
 
         /// <summary>全部が半角カタカナ（ｦ〜ﾟ）。flags 1 半角空白・2 ･・4 ｡ ｢ ｣ ､（0〜7）</summary>
         public static bool IsHankakuKana(string s, int flags)
         {
-            FlagsOk(flags, 7);
-            if (s.Length == 0) return false;
-            foreach (int o in CodePoints.ToArray(s))
+            try
             {
-                if (HKana(o)) continue;
-                if ((flags & 1) != 0 && o == SpaceHalf) continue;
-                if ((flags & 2) != 0 && o == 0xFF65) continue;
-                if ((flags & 4) != 0 && o >= 0xFF61 && o <= 0xFF64) continue;
-                return false;
+                FlagsOk(flags, 7);
+                if (s.Length == 0) return false;
+                foreach (int o in CodePoints.ToArray(s))
+                {
+                    if (HKana(o)) continue;
+                    if ((flags & 1) != 0 && o == SpaceHalf) continue;
+                    if ((flags & 2) != 0 && o == 0xFF65) continue;
+                    if ((flags & 4) != 0 && o >= 0xFF61 && o <= 0xFF64) continue;
+                    return false;
+                }
+                return true;
             }
-            return true;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsHankakuKana, new object[] { s, flags }))
+            {
+                throw;
+            }
         }
 
         /// <summary>全部がひらがな（ぁ〜ゖ・ゝ・ゞ・ー）。flags 1 空白・2 中黒（・）</summary>
         public static bool IsHiragana(string s, int flags)
         {
-            FlagsOk(flags, 3);
-            if (s.Length == 0) return false;
-            foreach (int o in CodePoints.ToArray(s))
+            try
             {
-                if (Hira(o)) continue;
-                if ((flags & 1) != 0 && (o == SpaceFull || o == SpaceHalf)) continue;
-                if ((flags & 2) != 0 && o == 0x30FB) continue;
-                return false;
+                FlagsOk(flags, 3);
+                if (s.Length == 0) return false;
+                foreach (int o in CodePoints.ToArray(s))
+                {
+                    if (Hira(o)) continue;
+                    if ((flags & 1) != 0 && (o == SpaceFull || o == SpaceHalf)) continue;
+                    if ((flags & 2) != 0 && o == 0x30FB) continue;
+                    return false;
+                }
+                return true;
             }
-            return true;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsHiragana, new object[] { s, flags }))
+            {
+                throw;
+            }
         }
 
         /// <summary>英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも</summary>
         public static bool IsAlnum(string s, int width)
         {
-            if (width < 0 || width > 2) throw Fail.Invalid(null, "幅の番号が不正です", ComErrorCodes.BadEnum);
-            if (s.Length == 0) return false;
-            foreach (int o in CodePoints.ToArray(s)) if (!AlnumCh(o, width, true)) return false;
-            return true;
+            try
+            {
+                if (width < 0 || width > 2) throw Fail.Invalid(null, "幅の番号が不正です", ComErrorCodes.BadEnum);
+                if (s.Length == 0) return false;
+                foreach (int o in CodePoints.ToArray(s)) if (!AlnumCh(o, width, true)) return false;
+                return true;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsAlnum, new object[] { s, width }))
+            {
+                throw;
+            }
         }
 
         /// <summary>数字だけ。width は <see cref="IsAlnum"/> と同じ</summary>
         public static bool IsDigits(string s, int width)
         {
-            if (width < 0 || width > 2) throw Fail.Invalid(null, "幅の番号が不正です", ComErrorCodes.BadEnum);
-            if (s.Length == 0) return false;
-            foreach (int o in CodePoints.ToArray(s)) if (!AlnumCh(o, width, false)) return false;
-            return true;
+            try
+            {
+                if (width < 0 || width > 2) throw Fail.Invalid(null, "幅の番号が不正です", ComErrorCodes.BadEnum);
+                if (s.Length == 0) return false;
+                foreach (int o in CodePoints.ToArray(s)) if (!AlnumCh(o, width, false)) return false;
+                return true;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsDigits, new object[] { s, width }))
+            {
+                throw;
+            }
         }
 
         /// <summary>機種依存文字（CP932 に直すと 87 区・FA〜FC になる字）の最初の位置。無ければ −1</summary>
@@ -190,31 +226,45 @@ namespace MileageTechno.HikariKit.TextCheck
         /// <summary>1 文字の水準。0 1 バイト文字・1 JIS X 0208 の非漢字・2 第 1 水準・3 第 2 水準・4 JIS X 0208 の外の CP932 の字・−1 CP932 に無い。1 文字でなければ !INVALID</summary>
         public static int JisLevel(string ch)
         {
-            int[] cps = CodePoints.ToArray(ch);
-            if (cps.Length != 1) throw Fail.Invalid(null, "1 文字ではありません", TextCheckErrorCodes.NotOneChar);
-            return Level(cps[0]);
+            try
+            {
+                int[] cps = CodePoints.ToArray(ch);
+                if (cps.Length != 1) throw Fail.Invalid(null, "1 文字ではありません", TextCheckErrorCodes.NotOneChar);
+                return Level(cps[0]);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindJisLevel, new object[] { ch }))
+            {
+                throw;
+            }
         }
 
         /// <summary>全部が JIS X 0208 の字。maxLevel 1 は第 1 水準まで・2 は第 2 水準まで（ほかは !INVALID）。singleByte が true なら半角（ASCII・半角カナ）も許す</summary>
         public static bool IsJisX0208(string s, int maxLevel, bool singleByte)
         {
-            if (maxLevel != 1 && maxLevel != 2) throw Fail.Invalid(null, "水準が不正です", TextCheckErrorCodes.BadLevel);
-            if (s.Length == 0) return false;
-            foreach (int c in CodePoints.ToArray(s))
+            try
             {
-                int lv = Level(c);
-                if (lv == 0)
+                if (maxLevel != 1 && maxLevel != 2) throw Fail.Invalid(null, "水準が不正です", TextCheckErrorCodes.BadLevel);
+                if (s.Length == 0) return false;
+                foreach (int c in CodePoints.ToArray(s))
                 {
-                    if (!singleByte) return false;
+                    int lv = Level(c);
+                    if (lv == 0)
+                    {
+                        if (!singleByte) return false;
+                    }
+                    else if (lv == 1 || lv == 2) { }
+                    else if (lv == 3)
+                    {
+                        if (maxLevel < 2) return false;
+                    }
+                    else return false;
                 }
-                else if (lv == 1 || lv == 2) { }
-                else if (lv == 3)
-                {
-                    if (maxLevel < 2) return false;
-                }
-                else return false;
+                return true;
             }
-            return true;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsJisX0208, new object[] { s, maxLevel, singleByte }))
+            {
+                throw;
+            }
         }
 
         /// <summary>U+10000 以上の字（UTF-16 でサロゲートペアになる字）の最初の位置。無ければ −1</summary>
@@ -236,24 +286,45 @@ namespace MileageTechno.HikariKit.TextCheck
         /// <summary>flags の種類の文字の最初の位置。1 制御文字・2 タブ・改行・4 ゼロ幅・向きの制御・BOM・8 私用領域（0〜15）。無ければ −1</summary>
         public static long FindControl(string s, int flags)
         {
-            FlagsOk(flags, 15);
-            int[] cps = CodePoints.ToArray(s);
-            for (int i = 0; i < cps.Length; i++) if (IsCtl(cps[i], flags)) return i;
-            return -1;
+            try
+            {
+                FlagsOk(flags, 15);
+                int[] cps = CodePoints.ToArray(s);
+                for (int i = 0; i < cps.Length; i++) if (IsCtl(cps[i], flags)) return i;
+                return -1;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindFindControl, new object[] { s, flags }))
+            {
+                throw;
+            }
         }
 
         /// <summary>半角数字 3 桁＋4 桁。style 0 <c>123-4567</c>・1 <c>1234567</c>・2 どちらでも。実在は調べない</summary>
         public static bool IsPostalCode(string s, int style)
         {
-            return PostalDigits(s, style) != null;
+            try
+            {
+                return PostalDigits(s, style) != null;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsPostalCode, new object[] { s, style }))
+            {
+                throw;
+            }
         }
 
         /// <summary>どちらの形も受けて、hyphen が true なら <c>123-4567</c>、false なら <c>1234567</c>。形が違えば !INVALID</summary>
         public static string FormatPostalCode(string s, bool hyphen)
         {
-            string d = PostalDigits(s, 2);
-            if (d == null) throw Fail.Invalid(null, "郵便番号の形ではありません", TextCheckErrorCodes.BadPostalFormat);
-            return hyphen ? d.Substring(0, 3) + "-" + d.Substring(3) : d;
+            try
+            {
+                string d = PostalDigits(s, 2);
+                if (d == null) throw Fail.Invalid(null, "郵便番号の形ではありません", TextCheckErrorCodes.BadPostalFormat);
+                return hyphen ? d.Substring(0, 3) + "-" + d.Substring(3) : d;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindFormatPostalCode, new object[] { s, hyphen }))
+            {
+                throw;
+            }
         }
 
         /// <summary>実務の簡易なメールアドレスの形（RFC 5322 の全部ではない）。legacy が true のときだけ先頭・末尾のドットと連続ドットを許す</summary>
@@ -320,14 +391,21 @@ namespace MileageTechno.HikariKit.TextCheck
         /// <summary>カナ（ひらがな）の氏名。kind 0 全角カナ・1 半角カナ・2 ひらがな。sep 0 空白 1 つで姓と名を区切る・1 区切りなし・2 どちらでも</summary>
         public static bool IsKanaName(string s, int kind, int sep)
         {
-            if (kind < 0 || kind > 2 || sep < 0 || sep > 2) throw Fail.Invalid(null, "種類・区切りの番号が不正です", ComErrorCodes.BadEnum);
-            int[] cps = CodePoints.ToArray(s);
-            var spaces = new List<int>();
-            for (int i = 0; i < cps.Length; i++) if (cps[i] == SpaceHalf || cps[i] == SpaceFull) spaces.Add(i);
-            if (spaces.Count == 0) return (sep == 1 || sep == 2) && Part(cps, 0, cps.Length, kind);
-            if (spaces.Count != 1 || sep == 1) return false;
-            int p = spaces[0];
-            return Part(cps, 0, p, kind) && Part(cps, p + 1, cps.Length, kind);
+            try
+            {
+                if (kind < 0 || kind > 2 || sep < 0 || sep > 2) throw Fail.Invalid(null, "種類・区切りの番号が不正です", ComErrorCodes.BadEnum);
+                int[] cps = CodePoints.ToArray(s);
+                var spaces = new List<int>();
+                for (int i = 0; i < cps.Length; i++) if (cps[i] == SpaceHalf || cps[i] == SpaceFull) spaces.Add(i);
+                if (spaces.Count == 0) return (sep == 1 || sep == 2) && Part(cps, 0, cps.Length, kind);
+                if (spaces.Count != 1 || sep == 1) return false;
+                int p = spaces[0];
+                return Part(cps, 0, p, kind) && Part(cps, p + 1, cps.Length, kind);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TextCheckErrorCodes.LookKindIsKanaName, new object[] { s, kind, sep }))
+            {
+                throw;
+            }
         }
     }
 }

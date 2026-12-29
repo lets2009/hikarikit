@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.aggregate;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtAns;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.parseDec;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.parseDlist;
@@ -42,6 +43,14 @@ public final class Histogram {
      * 階級が 10,000 を超えたら RANGE。
      */
     public static List<List<String>> bins(List<String> values, String spec) {
+        try {
+            return implBins(values, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_HISTOGRAM_BINS, new Object[] {values, spec});
+        }
+    }
+
+    private static List<List<String>> implBins(List<String> values, String spec) {
         DList l = parseDlist(values);
         Map<String, String> sp = Spec.parse(spec, KNOWN, Arrays.asList("width"));
         Dec w0 = sDec(sp, "width");
@@ -85,6 +94,14 @@ public final class Histogram {
 
     /** 値 value の階級 [下限, 上限]。 */
     public static List<String> classOf(String value, String width, String start, int right) {
+        try {
+            return implClassOf(value, width, start, right);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_HISTOGRAM_CLASS_OF, new Object[] {value, width, start, right});
+        }
+    }
+
+    private static List<String> implClassOf(String value, String width, String start, int right) {
         Dec v = parseDec(value);
         Dec w0 = parseDec(width);
         Dec s0 = parseDec(start);

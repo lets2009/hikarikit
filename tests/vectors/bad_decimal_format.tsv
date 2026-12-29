@@ -1,0 +1,36 @@
+# ありえない値の正解表（decimal_format）。正常な入力の引数を 1 つだけ壊したもの。関数×引数×エラーの理由ごとに 1 件
+# tools/bad_input_sweep.py ref → vectors で生成。手で編集しない
+fn	a	b	c	d	e	f	g	expected
+decimal_format.binary.decode		2	true	1	1	true		!PARSE
+decimal_format.binary.decode	b9	0	true	1	1	true		!INVALID
+decimal_format.binary.decode	b9	2	true	1	2	true		!INVALID
+decimal_format.binary.decode	b9	2	true	2	1	true		!INVALID
+decimal_format.binary.encode	-9223372036854775808	1	true	0	0	0		!INVALID
+decimal_format.binary.encode	0	0	true	0	0	0		!INVALID
+decimal_format.binary.encode	0	1	true	0	0	3		!INVALID
+decimal_format.binary.encode	0	1	true	0	2	0		!INVALID
+decimal_format.binary.encode	0	1	true	2	0	0		!INVALID
+decimal_format.binary.encode	1000000000000000	1	true	0	0	0		!RANGE
+decimal_format.binary.size	0	0						!INVALID
+decimal_format.binary.size	1	2						!INVALID
+decimal_format.packed.decode		0	true					!PARSE
+decimal_format.packed.decode	00	0	true					!PARSE
+decimal_format.packed.decode	0c	3	true					!INVALID
+decimal_format.packed.decode	ff	0	true					!PARSE
+decimal_format.packed.encode	-9223372036854775808	1	true	0	0			!INVALID
+decimal_format.packed.encode	0	0	true	0	0			!INVALID
+decimal_format.packed.encode	0	1	true	0	2			!INVALID
+decimal_format.packed.encode	0	1	true	2	0			!INVALID
+decimal_format.packed.encode	1000000000000000	1	true	0	0			!RANGE
+decimal_format.packed.is_valid	0c	3	true					!INVALID
+decimal_format.zoned.decode		0	true					!PARSE
+decimal_format.zoned.decode	00	0	true					!PARSE
+decimal_format.zoned.decode	f0	4	true					!INVALID
+decimal_format.zoned.decode	ff	0	true					!PARSE
+decimal_format.zoned.encode	-1	17	false	3	0	0		!RANGE
+decimal_format.zoned.encode	-9223372036854775808	3	true	0	0	0		!INVALID
+decimal_format.zoned.encode	0	0	true	0	0	0		!INVALID
+decimal_format.zoned.encode	0	3	true	0	0	2		!INVALID
+decimal_format.zoned.encode	0	3	true	0	2	0		!INVALID
+decimal_format.zoned.encode	0	3	true	4	0	0		!INVALID
+decimal_format.zoned.is_valid	3100	4	true					!INVALID

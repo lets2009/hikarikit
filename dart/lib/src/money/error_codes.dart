@@ -20,3 +20,17 @@ abstract final class MoneyErrorCodes {
   /// 表の欄が整数ではありません
   static const String cellNotInteger = 'HK-MONEY-0006';
 }
+
+/// エラーの文に足す引数の指定（内部用。公開しない。lib/hikarikit.dart の export で hide する。com_error_detail.dart の lookAt に渡す）
+abstract final class MoneyErrorLook {
+  static const String taxRound = 'numerator,denominator,mode=|HK-COM-0001=2 HK-COM-0005=0 HK-MONEY-0003=1';
+  static const String taxTaxOfNet = 'net,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1';
+  static const String taxGrossOfNet = 'net,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1';
+  static const String taxTaxInGross = 'gross,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1';
+  static const String taxNetOfGross = 'gross,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1';
+  static const String taxInvoice = 'lines,inclusive=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=0 HK-MONEY-0006=0';
+  static const String kanjiNumbersToKanji = 'number|HK-MONEY-0004=0';
+  static const String kanjiNumbersToDaiji = 'number|HK-MONEY-0004=0';
+  static const String kanjiNumbersReceiptAmount = 'number|HK-MONEY-0005=0';
+  static const String kanjiNumbersWithCommas = 'number|HK-COM-0005=0';
+}

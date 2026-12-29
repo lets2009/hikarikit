@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
 import java.math.BigInteger
@@ -12,6 +13,14 @@ object Fixed {
      */
     @JvmStatic
     fun rescale(value: Long, fromScale: Int, toScale: Int, rounding: Int): Long {
+        try {
+            return rescaleImpl(value, fromScale, toScale, rounding)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumtextErrorCodes.LOOK_FIXED_RESCALE, arrayOf<Any?>(value, fromScale, toScale, rounding))
+        }
+    }
+
+    private fun rescaleImpl(value: Long, fromScale: Int, toScale: Int, rounding: Int): Long {
         Check.mode(rounding)
         Num.checkLongArg(value)
         if (fromScale < 0 || fromScale > 18 || toScale < 0 || toScale > 18) throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.SCALE_OUT_OF_RANGE)

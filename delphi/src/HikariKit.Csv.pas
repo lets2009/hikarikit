@@ -262,7 +262,15 @@ end;
 
 class function TCsvLine.QuoteField(const S: UnicodeString; Delim, Mode: Int64): UnicodeString;
 begin
-  Result := Quote(S, DelimCh(Delim), Mode);
+  try
+    Result := Quote(S, DelimCh(Delim), Mode);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_LINE_QUOTE_FIELD, [S, Delim, Mode]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCsvLine.NeutralizeFormula(const S: UnicodeString; AllowNumbers: Boolean): UnicodeString;
@@ -282,10 +290,18 @@ class function TCsvLine.ParseRecord(const Text: UnicodeString; Delim: Int64): TB
 var
   D: WideChar;
 begin
-  D := DelimCh(Delim);
-  Result := ParseRecords(Text, D);
-  if Length(Result) <> 1 then
-    RaiseParse('1 件ではありません', CSV_E_NOT_ONE_RECORD);
+  try
+    D := DelimCh(Delim);
+    Result := ParseRecords(Text, D);
+    if Length(Result) <> 1 then
+      RaiseParse('1 件ではありません', CSV_E_NOT_ONE_RECORD);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_LINE_PARSE_RECORD, [Text, Delim]);
+      raise;
+    end;
+  end;
 end;
 
 function JoinRow(const Row: TUniStringArray; D: WideChar; Mode: Int64): UnicodeString;
@@ -305,17 +321,33 @@ class function TCsvLine.FormatRecord(const Table: TBizTable; Delim, Mode: Int64)
 var
   D: WideChar;
 begin
-  D := DelimCh(Delim);
-  if Length(Table) <> 1 then
-    RaiseInvalid('1 行ではありません', CSV_E_NOT_ONE_ROW);
-  Result := JoinRow(Table[0], D, Mode);
+  try
+    D := DelimCh(Delim);
+    if Length(Table) <> 1 then
+      RaiseInvalid('1 行ではありません', CSV_E_NOT_ONE_ROW);
+    Result := JoinRow(Table[0], D, Mode);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_LINE_FORMAT_RECORD, [LkCount(Length(Table)), Delim, Mode]);
+      raise;
+    end;
+  end;
 end;
 
 { ---- TCsvSheet ---- }
 
 class function TCsvSheet.Parse(const Text: UnicodeString; Delim: Int64; Bom: Boolean): TBizTable;
 begin
-  Result := SheetParse(Text, Delim, Bom);
+  try
+    Result := SheetParse(Text, Delim, Bom);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_SHEET_PARSE, [Text, Delim, Bom]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCsvSheet.Format(const Table: TBizTable; Delim, Newline, Mode, Flags: Int64): UnicodeString;
@@ -326,52 +358,60 @@ var
   Rows: TUniStringArray;
   R: UnicodeString;
 begin
-  D := DelimCh(Delim);
-  case Newline of
-    0: Nl := #13#10;
-    1: Nl := #10;
-    2: Nl := #13;
-  else
-    Nl := '';
-    RaiseInvalid('改行の番号が不正です', COM_E_BAD_ENUM);
-  end;
-  if (Flags < 0) or (Flags > 3) then
-    RaiseInvalid('flags が不正です', CSV_E_BAD_FLAGS);
-  Rows := nil;
-  SetLength(Rows, Length(Table));
-  Tot := 0;
-  for I := 0 to High(Table) do
-  begin
-    Rows[I] := JoinRow(Table[I], D, Mode);
-    Inc(Tot, Length(Rows[I]) + Length(Nl));
-  end;
-  R := '';
-  SetLength(R, Tot + 2);
-  K := 0;
-  if (Flags and 1) <> 0 then
-  begin
-    Inc(K);
-    R[K] := BOM_CH;
-  end;
-  for I := 0 to High(Rows) do
-  begin
-    if I > 0 then
+  try
+    D := DelimCh(Delim);
+    case Newline of
+      0: Nl := #13#10;
+      1: Nl := #10;
+      2: Nl := #13;
+    else
+      Nl := '';
+      RaiseInvalid('改行の番号が不正です', COM_E_BAD_ENUM);
+    end;
+    if (Flags < 0) or (Flags > 3) then
+      RaiseInvalid('flags が不正です', CSV_E_BAD_FLAGS);
+    Rows := nil;
+    SetLength(Rows, Length(Table));
+    Tot := 0;
+    for I := 0 to High(Table) do
+    begin
+      Rows[I] := JoinRow(Table[I], D, Mode);
+      Inc(Tot, Length(Rows[I]) + Length(Nl));
+    end;
+    R := '';
+    SetLength(R, Tot + 2);
+    K := 0;
+    if (Flags and 1) <> 0 then
+    begin
+      Inc(K);
+      R[K] := BOM_CH;
+    end;
+    for I := 0 to High(Rows) do
+    begin
+      if I > 0 then
+      begin
+        Move(Nl[1], R[K + 1], Length(Nl) * SizeOf(WideChar));
+        Inc(K, Length(Nl));
+      end;
+      L := Length(Rows[I]);
+      if L > 0 then
+        Move(Rows[I][1], R[K + 1], L * SizeOf(WideChar));
+      Inc(K, L);
+    end;
+    if ((Flags and 2) <> 0) and (Length(Table) > 0) then
     begin
       Move(Nl[1], R[K + 1], Length(Nl) * SizeOf(WideChar));
       Inc(K, Length(Nl));
     end;
-    L := Length(Rows[I]);
-    if L > 0 then
-      Move(Rows[I][1], R[K + 1], L * SizeOf(WideChar));
-    Inc(K, L);
+    SetLength(R, K);
+    Result := R;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_SHEET_FORMAT, [LkCount(Length(Table)), Delim, Newline, Mode, Flags]);
+      raise;
+    end;
   end;
-  if ((Flags and 2) <> 0) and (Length(Table) > 0) then
-  begin
-    Move(Nl[1], R[K + 1], Length(Nl) * SizeOf(WideChar));
-    Inc(K, Length(Nl));
-  end;
-  SetLength(R, K);
-  Result := R;
 end;
 
 class function TCsvSheet.DetectDelimiter(const Text: UnicodeString): Int64;
@@ -428,7 +468,15 @@ end;
 
 class function TCsvSheet.RecordCount(const Text: UnicodeString; Delim: Int64): Int64;
 begin
-  Result := Length(SheetParse(Text, Delim, True));
+  try
+    Result := Length(SheetParse(Text, Delim, True));
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_SHEET_RECORD_COUNT, [Text, Delim]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCsvSheet.ColumnCounts(const Text: UnicodeString; Delim: Int64): TI64Array;
@@ -436,11 +484,19 @@ var
   Recs: TBizTable;
   I: Integer;
 begin
-  Recs := SheetParse(Text, Delim, True);
-  Result := nil;
-  SetLength(Result, Length(Recs));
-  for I := 0 to High(Recs) do
-    Result[I] := Length(Recs[I]);
+  try
+    Recs := SheetParse(Text, Delim, True);
+    Result := nil;
+    SetLength(Result, Length(Recs));
+    for I := 0 to High(Recs) do
+      Result[I] := Length(Recs[I]);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_SHEET_COLUMN_COUNTS, [Text, Delim]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCsvSheet.CheckColumns(const Text: UnicodeString; Delim, Expected: Int64): Int64;
@@ -449,39 +505,55 @@ var
   Want: Int64;
   I: Integer;
 begin
-  if Expected < 0 then
-    RaiseInvalid('項目の数が負です', CSV_E_NEGATIVE_COLUMN_COUNT);
-  Counts := ColumnCounts(Text, Delim);
-  Result := 0;
-  if Length(Counts) = 0 then
-    Exit;
-  if Expected = 0 then
-    Want := Counts[0]
-  else
-    Want := Expected;
-  for I := 0 to High(Counts) do
-    if Counts[I] <> Want then
-    begin
-      Result := I + 1;
+  try
+    if Expected < 0 then
+      RaiseInvalid('項目の数が負です', CSV_E_NEGATIVE_COLUMN_COUNT);
+    Counts := ColumnCounts(Text, Delim);
+    Result := 0;
+    if Length(Counts) = 0 then
       Exit;
+    if Expected = 0 then
+      Want := Counts[0]
+    else
+      Want := Expected;
+    for I := 0 to High(Counts) do
+      if Counts[I] <> Want then
+      begin
+        Result := I + 1;
+        Exit;
+      end;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_SHEET_CHECK_COLUMNS, [Text, Delim, Expected]);
+      raise;
     end;
+  end;
 end;
 
 class function TCsvSheet.GetCell(const Text: UnicodeString; Delim, Row, Col: Int64; out Value: UnicodeString): Boolean;
 var
   Recs: TBizTable;
 begin
-  Value := '';
-  if (Row < 1) or (Col < 1) then
-    RaiseInvalid('行・列は 1 以上です', CSV_E_ROW_COL_TOO_SMALL);
-  Recs := SheetParse(Text, Delim, True);
-  if (Row > Length(Recs)) or (Col > Length(Recs[Row - 1])) then
-  begin
-    Result := False;
-    Exit;
+  try
+    Value := '';
+    if (Row < 1) or (Col < 1) then
+      RaiseInvalid('行・列は 1 以上です', CSV_E_ROW_COL_TOO_SMALL);
+    Recs := SheetParse(Text, Delim, True);
+    if (Row > Length(Recs)) or (Col > Length(Recs[Row - 1])) then
+    begin
+      Result := False;
+      Exit;
+    end;
+    Value := Recs[Row - 1][Col - 1];
+    Result := True;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_SHEET_GET_CELL, [Text, Delim, Row, Col]);
+      raise;
+    end;
   end;
-  Value := Recs[Row - 1][Col - 1];
-  Result := True;
 end;
 
 { ---- TCsvCell ---- }
@@ -555,49 +627,81 @@ var
   I: Integer;
   Ok: Boolean;
 begin
-  Ok := Letters <> '';
-  for I := 1 to Length(Letters) do
-    if not IsAlpha(Letters[I]) then
-      Ok := False;
-  if not Ok then
-    RaiseInvalid('列名ではありません', CSV_E_BAD_COLUMN_NAME);
-  Result := ColNum(Letters);
+  try
+    Ok := Letters <> '';
+    for I := 1 to Length(Letters) do
+      if not IsAlpha(Letters[I]) then
+        Ok := False;
+    if not Ok then
+      RaiseInvalid('列名ではありません', CSV_E_BAD_COLUMN_NAME);
+    Result := ColNum(Letters);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CELL_COLUMN_TO_NUMBER, [Letters]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCsvCell.NumberToColumn(N: Int64): UnicodeString;
 begin
-  Result := ColName(N);
+  try
+    Result := ColName(N);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CELL_NUMBER_TO_COLUMN, [N]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCsvCell.ParseRef(const Ref: UnicodeString): TI64Array;
 var
   C, R: Int64;
 begin
-  ParseRefImpl(Ref, C, R);
-  Result := nil;
-  SetLength(Result, 2);
-  Result[0] := C;
-  Result[1] := R;
+  try
+    ParseRefImpl(Ref, C, R);
+    Result := nil;
+    SetLength(Result, 2);
+    Result[0] := C;
+    Result[1] := R;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CELL_PARSE_REF, [Ref]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCsvCell.FormatRef(Col, Row, Absolute: Int64): UnicodeString;
 var
   Name, Ca, Ra: UnicodeString;
 begin
-  if (Absolute < 0) or (Absolute > 3) then
-    RaiseInvalid('絶対参照の番号が不正です', COM_E_BAD_ENUM);
-  Name := ColName(Col);
-  if Row < 1 then
-    RaiseInvalid('行番号は 1 以上です', CSV_E_BAD_ROW_NUMBER);
-  if Row > MAX_ROW then
-    RaiseRange('行が 1048576 を超えています', CSV_E_ROW_BEYOND_LIMIT);
-  Ca := '';
-  Ra := '';
-  if (Absolute = 1) or (Absolute = 2) then
-    Ca := '$';
-  if (Absolute = 1) or (Absolute = 3) then
-    Ra := '$';
-  Result := Ca + Name + Ra + IntStr(Row);
+  try
+    if (Absolute < 0) or (Absolute > 3) then
+      RaiseInvalid('絶対参照の番号が不正です', COM_E_BAD_ENUM);
+    Name := ColName(Col);
+    if Row < 1 then
+      RaiseInvalid('行番号は 1 以上です', CSV_E_BAD_ROW_NUMBER);
+    if Row > MAX_ROW then
+      RaiseRange('行が 1048576 を超えています', CSV_E_ROW_BEYOND_LIMIT);
+    Ca := '';
+    Ra := '';
+    if (Absolute = 1) or (Absolute = 2) then
+      Ca := '$';
+    if (Absolute = 1) or (Absolute = 3) then
+      Ra := '$';
+    Result := Ca + Name + Ra + IntStr(Row);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CELL_FORMAT_REF, [Col, Row, Absolute]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCsvCell.ParseRange(const Ref: UnicodeString): TI64Array;
@@ -606,31 +710,39 @@ var
   P, I, Cnt: Integer;
   C1, R1, C2, R2: Int64;
 begin
-  Cnt := 0;
-  for I := 1 to Length(Ref) do
-    if Ref[I] = ':' then
-      Inc(Cnt);
-  if Cnt > 1 then
-    RaiseInvalid('範囲の書き方が不正です', CSV_E_BAD_RANGE);
-  P := Pos(':', Ref);
-  if P > 0 then
-  begin
-    A := Copy(Ref, 1, P - 1);
-    B := Copy(Ref, P + 1, MaxInt);
-  end
-  else
-  begin
-    A := Ref;
-    B := Ref;
+  try
+    Cnt := 0;
+    for I := 1 to Length(Ref) do
+      if Ref[I] = ':' then
+        Inc(Cnt);
+    if Cnt > 1 then
+      RaiseInvalid('範囲の書き方が不正です', CSV_E_BAD_RANGE);
+    P := Pos(':', Ref);
+    if P > 0 then
+    begin
+      A := Copy(Ref, 1, P - 1);
+      B := Copy(Ref, P + 1, MaxInt);
+    end
+    else
+    begin
+      A := Ref;
+      B := Ref;
+    end;
+    ParseRefImpl(A, C1, R1);
+    ParseRefImpl(B, C2, R2);
+    Result := nil;
+    SetLength(Result, 4);
+    if C1 < C2 then Result[0] := C1 else Result[0] := C2;
+    if R1 < R2 then Result[1] := R1 else Result[1] := R2;
+    if C1 > C2 then Result[2] := C1 else Result[2] := C2;
+    if R1 > R2 then Result[3] := R1 else Result[3] := R2;
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CELL_PARSE_RANGE, [Ref]);
+      raise;
+    end;
   end;
-  ParseRefImpl(A, C1, R1);
-  ParseRefImpl(B, C2, R2);
-  Result := nil;
-  SetLength(Result, 4);
-  if C1 < C2 then Result[0] := C1 else Result[0] := C2;
-  if R1 < R2 then Result[1] := R1 else Result[1] := R2;
-  if C1 > C2 then Result[2] := C1 else Result[2] := C2;
-  if R1 > R2 then Result[3] := R1 else Result[3] := R2;
 end;
 
 end.

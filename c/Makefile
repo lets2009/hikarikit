@@ -16,7 +16,7 @@ EXAMPLE = $(patsubst examples/example.c,build/example,$(wildcard examples/exampl
 
 all: build/libhikarikit.a
 
-build/%.o: src/%.c include/*.h
+build/%.o: src/%.c include/*.h $(wildcard src/*.h)
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 

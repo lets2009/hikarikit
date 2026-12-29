@@ -3,6 +3,7 @@
 //! - 漢数字: 12345 → 一万二千三百四十五（十・百・千の前の 一 は書かない。万・億・兆の前は書く）
 //! - 大字: 12345 → 壱万弐千参百四拾五（壱 弐 参 拾 を使い、十・百・千の前の 1 も書く。書き換えを防ぐため）
 
+use crate::com_error_detail::Look;
 use crate::com_error_codes as com;
 use crate::money::error_codes as ec;
 use super::error::MoneyError;
@@ -13,27 +14,44 @@ const MAX: i64 = 10_000_000_000_000_000;
 
 /// 漢数字。0 は「零」
 pub fn to_kanji(n: i64) -> Result<String, MoneyError> {
+    to_kanji_body(n).map_err(|e| e.look(crate::money::error_codes::LOOK_KANJI_NUMBERS_TO_KANJI, &[&n]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn to_kanji_body(n: i64) -> Result<String, MoneyError> {
     build(n, false)
 }
 
 /// 大字（壱 弐 参 拾）。0 は「零」
 pub fn to_daiji(n: i64) -> Result<String, MoneyError> {
+    to_daiji_body(n).map_err(|e| e.look(crate::money::error_codes::LOOK_KANJI_NUMBERS_TO_DAIJI, &[&n]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn to_daiji_body(n: i64) -> Result<String, MoneyError> {
     build(n, true)
 }
 
 /// 領収書の金額欄の書き方: 金壱万弐千参百四拾五円也（1 以上）
 pub fn receipt_amount(n: i64) -> Result<String, MoneyError> {
+    receipt_amount_body(n).map_err(|e| e.look(crate::money::error_codes::LOOK_KANJI_NUMBERS_RECEIPT_AMOUNT, &[&n]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn receipt_amount_body(n: i64) -> Result<String, MoneyError> {
     if n <= 0 || n >= MAX {
-        return Err(MoneyError::new(format!(
-            "金額が範囲外です（1 以上 1 京未満）: {}",
-            n
-        )).with_code(ec::RECEIPT_AMOUNT_OUT_OF_RANGE));
+        return Err(MoneyError::new("金額が範囲外です（1 以上 1 京未満）").with_code(ec::RECEIPT_AMOUNT_OUT_OF_RANGE));
     }
     Ok(format!("金{}円也", to_daiji(n)?))
 }
 
 /// 3 桁区切り（-1234567 → -1,234,567）
 pub fn with_commas(n: i64) -> Result<String, MoneyError> {
+    with_commas_body(n).map_err(|e| e.look(crate::money::error_codes::LOOK_KANJI_NUMBERS_WITH_COMMAS, &[&n]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn with_commas_body(n: i64) -> Result<String, MoneyError> {
     if n == i64::MIN {
         return Err(MoneyError::new("範囲外です").with_code(com::INT64_MIN));
     }
@@ -58,10 +76,7 @@ pub fn with_commas(n: i64) -> Result<String, MoneyError> {
 
 fn build(n: i64, daiji: bool) -> Result<String, MoneyError> {
     if !(0..MAX).contains(&n) {
-        return Err(MoneyError::new(format!(
-            "範囲外です（0 以上 1 京未満）: {}",
-            n
-        )).with_code(ec::KANJI_OUT_OF_RANGE));
+        return Err(MoneyError::new("範囲外です（0 以上 1 京未満）").with_code(ec::KANJI_OUT_OF_RANGE));
     }
     if n == 0 {
         return Ok("零".to_string());

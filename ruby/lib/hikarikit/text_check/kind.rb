@@ -103,6 +103,9 @@ module HikariKit
           return false
         end
         true
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KIND_IS_ZENKAKU_KANA, [s, flags])
+        raise
       end
 
       # 全部が半角カタカナ（ｦ〜ﾟ）。flags 1 半角空白・2 ･・4 ｡ ｢ ｣ ､（0〜7）
@@ -119,6 +122,9 @@ module HikariKit
           return false
         end
         true
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KIND_IS_HANKAKU_KANA, [s, flags])
+        raise
       end
 
       # 全部がひらがな（ぁ〜ゖ・ゝ・ゞ・ー）。flags 1 空白・2 中黒（・）
@@ -134,6 +140,9 @@ module HikariKit
           return false
         end
         true
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KIND_IS_HIRAGANA, [s, flags])
+        raise
       end
 
       # 英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも
@@ -141,6 +150,9 @@ module HikariKit
         raise B.invalid(nil, '幅の番号が不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(width)
 
         !s.empty? && s.codepoints.all? { |o| alnum_ch?(o, width, true) }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KIND_IS_ALNUM, [s, width])
+        raise
       end
 
       # 数字だけ。width は is_alnum と同じ
@@ -148,6 +160,9 @@ module HikariKit
         raise B.invalid(nil, '幅の番号が不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(width)
 
         !s.empty? && s.codepoints.all? { |o| alnum_ch?(o, width, false) }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KIND_IS_DIGITS, [s, width])
+        raise
       end
 
       # 機種依存文字（CP932 に直すと 87 区・FA〜FC になる字）の最初の位置。無ければ -1
@@ -164,6 +179,9 @@ module HikariKit
         raise B.invalid(nil, '1 文字ではありません', error_code: ErrorCodes::NOT_ONE_CHAR) if ch.length != 1
 
         level_of(ch)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KIND_JIS_LEVEL, [ch])
+        raise
       end
 
       # 全部が JIS X 0208 の字。max_level 1 は第 1 水準まで・2 は第 2 水準まで。single_byte が true なら半角（ASCII・半角カナ）も許す
@@ -184,6 +202,9 @@ module HikariKit
           end
         end
         true
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KIND_IS_JIS_X0208, [s, max_level, single_byte])
+        raise
       end
 
       # U+10000 以上の字（UTF-16 でサロゲートペアになる字）の最初の位置。無ければ -1
@@ -201,11 +222,17 @@ module HikariKit
         flags_ok(flags, 15)
         s.each_codepoint.with_index { |o, i| return i if ctl?(o, flags) }
         -1
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KIND_FIND_CONTROL, [s, flags])
+        raise
       end
 
       # 半角数字 3 桁＋4 桁。style 0 123-4567・1 1234567・2 どちらでも。実在は調べない
       def is_postal_code(s, style)
         !postal_digits(s, style).nil?
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KIND_IS_POSTAL_CODE, [s, style])
+        raise
       end
 
       # どちらの形も受けて、hyphen が true なら 123-4567、false なら 1234567。形が違えば !INVALID
@@ -214,6 +241,9 @@ module HikariKit
         raise B.invalid(nil, '郵便番号の形ではありません', error_code: ErrorCodes::BAD_POSTAL_FORMAT) if d.nil?
 
         hyphen ? "#{d[0, 3]}-#{d[3..]}" : d
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KIND_FORMAT_POSTAL_CODE, [s, hyphen])
+        raise
       end
 
       # 実務の簡易なメールアドレスの形。legacy が true のときだけ先頭・末尾のドットと連続ドットを許す
@@ -252,6 +282,9 @@ module HikariKit
 
         i = spaces[0]
         part.call(cps[0, i].pack('U*')) && part.call(cps[(i + 1)..].pack('U*'))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KIND_IS_KANA_NAME, [s, kind, sep])
+        raise
       end
     end
   end

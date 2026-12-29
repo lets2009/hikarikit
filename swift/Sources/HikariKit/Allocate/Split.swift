@@ -59,15 +59,18 @@ public enum Split {
         return sh
     }
 
-    public static func byRatio(_ total: Int, _ weights: [Int], _ remainder: Int) throws -> [Int] {
+    public static func byRatio(_ total: Int, _ weights: [Int], _ remainder: Int) throws -> [Int] { do {
         let mode = try C.checkEnum(remainder, remainderModes)
         try C.checkLongs([total])
         try C.checkLongs(weights)
         try C.needItems(weights.count)
         return try byRatioInner(total, weights, mode)
+        } catch let lookError {
+            throw lookAt(lookError, AllocateErrorCodes.LOOK_SPLIT_BY_RATIO, [total, weights, remainder])
+        }
     }
 
-    public static func equal(_ total: Int, _ n: Int, _ remainder: Int) throws -> [Int] {
+    public static func equal(_ total: Int, _ n: Int, _ remainder: Int) throws -> [Int] { do {
         let mode = try C.checkEnum(remainder, 4)
         try C.checkLongs([total])
         if n < 1 { throw BizError.invalid("人数が 1 未満です", errorCode: AllocateErrorCodes.peopleLessThan1) }
@@ -85,6 +88,9 @@ public enum Split {
         }
         if total < 0 { out = out.map { -$0 } }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, AllocateErrorCodes.LOOK_SPLIT_EQUAL, [total, n, remainder])
+        }
     }
 
     /// 値引きの配分（行ごとの値引き額）。tsuhan が使う
@@ -98,7 +104,7 @@ public enum Split {
         return try discountSharesInner(amounts, discount, mode)
     }
 
-    public static func discount(_ amounts: [Int], _ discount: Int, _ remainder: Int) throws -> [Int] {
+    public static func discount(_ amounts: [Int], _ discount: Int, _ remainder: Int) throws -> [Int] { do {
         let mode = try C.checkEnum(remainder, remainderModes)
         try C.checkLongs(amounts)
         try C.checkLongs([discount])
@@ -112,9 +118,12 @@ public enum Split {
         if total >= C.amountLimit { throw BizError.range("明細の合計が範囲の外です", errorCode: AllocateErrorCodes.sumOutOfRange) }
         let sh = try discountSharesInner(amounts, discount, mode)
         return zip(amounts, sh).map { $0 - $1 }
+        } catch let lookError {
+            throw lookAt(lookError, AllocateErrorCodes.LOOK_SPLIT_DISCOUNT, [amounts, discount, remainder])
+        }
     }
 
-    public static func taxToLines(_ nets: [Int], _ rate: Int, _ rounding: Int, _ remainder: Int) throws -> [[String]] {
+    public static func taxToLines(_ nets: [Int], _ rate: Int, _ rounding: Int, _ remainder: Int) throws -> [[String]] { do {
         _ = try C.checkEnum(rounding, 4)
         let remMode = try C.checkEnum(remainder, remainderModes)
         try C.checkLongs(nets)
@@ -129,6 +138,9 @@ public enum Split {
         do { tx = try ConsumptionTax.taxOfNet(totalI, rate, mode) } catch { throw BizError.invalid("税の計算ができません", errorCode: (error as? HikariKitMoneyError)?.errorCode) }
         let sh = total.sign > 0 ? try byRatioInner(tx, nets, remMode) : [Int](repeating: 0, count: nets.count)
         return zip(nets, sh).map { [String($0), String($1), String($0 + $1)] }
+        } catch let lookError {
+            throw lookAt(lookError, AllocateErrorCodes.LOOK_SPLIT_TAX_TO_LINES, [nets, rate, rounding, remainder])
+        }
     }
 
     private static func discountSharesInner(_ amounts: [Int], _ disc: Int, _ mode: Int) throws -> [Int] {

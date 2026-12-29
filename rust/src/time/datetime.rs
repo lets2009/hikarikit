@@ -1,5 +1,6 @@
 //! 日時（`time.datetime.*`）。
 
+use crate::com_error_detail::Look;
 use crate::time::error_codes as ec;
 use super::*;
 use crate::bizcore::{invalid, range_msg};
@@ -24,6 +25,12 @@ fn parse_dt(s: &str) -> Res<i64> {
 
 /// 日時に分（負も可）を足す。0001-01-01 00:00〜9999-12-31 23:59 の外、または分の絶対値が 10^10 を超えたら !RANGE
 pub fn add_minutes(text: &str, minutes: i64) -> Res<String> {
+    add_minutes_body(text, minutes)
+        .map_err(|e| e.look(crate::time::error_codes::LOOK_DATETIME_ADD_MINUTES, &[&text, &minutes]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn add_minutes_body(text: &str, minutes: i64) -> Res<String> {
     let mut t = parse_dt(text)?;
     if !(-DT_ADD_LIMIT..=DT_ADD_LIMIT).contains(&minutes) {
         return Err(range_msg("分が大きすぎます").with_code(ec::ADD_MINUTES_TOO_LARGE));
@@ -38,6 +45,12 @@ pub fn add_minutes(text: &str, minutes: i64) -> Res<String> {
 
 /// 2 つの日時の間の分（終了 − 開始。終了が前なら負）
 pub fn diff_minutes(from: &str, to: &str) -> Res<i64> {
+    diff_minutes_body(from, to)
+        .map_err(|e| e.look(crate::time::error_codes::LOOK_DATETIME_DIFF_MINUTES, &[&from, &to]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn diff_minutes_body(from: &str, to: &str) -> Res<i64> {
     let a = parse_dt(from)?;
     let b = parse_dt(to)?;
     Ok(b - a)

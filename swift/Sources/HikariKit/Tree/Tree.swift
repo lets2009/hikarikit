@@ -76,7 +76,7 @@ public enum Tree {
         return v
     }
 
-    public static func check(_ table: [[String]]) throws -> [[String]] {
+    public static func check(_ table: [[String]]) throws -> [[String]] { do {
         let t = try LoadedTree(try Bz.needRows(table), tolerant: true)
         var out: [[String]] = []
         for i in 0..<t.ids.count {
@@ -85,46 +85,70 @@ public enum Tree {
         for i in t.orphans { out.append(["ORPHAN", t.ids[i], t.rawpar[i]]) }
         for i in 0..<t.ids.count where t.cyc.contains(i) { out.append(["CYCLE", t.ids[i], ""]) }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_CHECK, [table])
+        }
     }
 
-    public static func hasCycle(_ table: [[String]]) throws -> Bool {
-        !(try LoadedTree(try Bz.needRows(table), tolerant: true)).cyc.isEmpty
+    public static func hasCycle(_ table: [[String]]) throws -> Bool { do {
+        return !(try LoadedTree(try Bz.needRows(table), tolerant: true)).cyc.isEmpty
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_HAS_CYCLE, [table])
+        }
     }
 
-    public static func cycleMembers(_ table: [[String]]) throws -> [String] {
+    public static func cycleMembers(_ table: [[String]]) throws -> [String] { do {
         let t = try LoadedTree(try Bz.needRows(table), tolerant: true)
         return (0..<t.ids.count).filter { t.cyc.contains($0) }.map { t.ids[$0] }
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_CYCLE_MEMBERS, [table])
+        }
     }
 
-    public static func roots(_ table: [[String]]) throws -> [String] {
+    public static func roots(_ table: [[String]]) throws -> [String] { do {
         let t = try load(table)
         return t.roots.map { t.ids[$0] }
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_ROOTS, [table])
+        }
     }
 
-    public static func orphans(_ table: [[String]]) throws -> [String] {
+    public static func orphans(_ table: [[String]]) throws -> [String] { do {
         let t = try load(table)
         return t.orphans.map { t.ids[$0] }
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_ORPHANS, [table])
+        }
     }
 
-    public static func children(_ table: [[String]], _ id: String) throws -> [String] {
+    public static func children(_ table: [[String]], _ id: String) throws -> [String] { do {
         let t = try load(table)
         let i = try need(t, id)
         return t.kids[i].map { t.ids[$0] }
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_CHILDREN, [table, id])
+        }
     }
 
-    public static func descendants(_ table: [[String]], _ id: String, _ includeSelf: Bool) throws -> [String] {
+    public static func descendants(_ table: [[String]], _ id: String, _ includeSelf: Bool) throws -> [String] { do {
         let t = try load(table)
         let i = try need(t, id)
         return ((includeSelf ? [i] : []) + descend(t, i)).map { t.ids[$0] }
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_DESCENDANTS, [table, id, includeSelf])
+        }
     }
 
-    public static func ancestors(_ table: [[String]], _ id: String) throws -> [String] {
+    public static func ancestors(_ table: [[String]], _ id: String) throws -> [String] { do {
         let t = try load(table)
         let i = try need(t, id)
         return up(t, i).map { t.ids[$0] }
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_ANCESTORS, [table, id])
+        }
     }
 
-    public static func path(_ table: [[String]], _ id: String, _ sep: String) throws -> String {
+    public static func path(_ table: [[String]], _ id: String, _ sep: String) throws -> String { do {
         let t = try load(table)
         let i = try need(t, id)
         func label(_ k: Int) -> String {
@@ -133,63 +157,90 @@ public enum Tree {
         }
         let chain = ([i] + up(t, i)).reversed()
         return chain.map(label).joined(separator: sep)
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_PATH, [table, id, sep])
+        }
     }
 
-    public static func depth(_ table: [[String]], _ id: String, _ base: Int) throws -> Int {
+    public static func depth(_ table: [[String]], _ id: String, _ base: Int) throws -> Int { do {
         let t = try load(table)
         let b = try need01(base)
         let i = try need(t, id)
         return up(t, i).count + b
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_DEPTH, [table, id, base])
+        }
     }
 
-    public static func isLeaf(_ table: [[String]], _ id: String) throws -> Bool {
+    public static func isLeaf(_ table: [[String]], _ id: String) throws -> Bool { do {
         let t = try load(table)
         let i = try need(t, id)
         return t.kids[i].isEmpty
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_IS_LEAF, [table, id])
+        }
     }
 
-    public static func leaves(_ table: [[String]]) throws -> [String] {
+    public static func leaves(_ table: [[String]]) throws -> [String] { do {
         let t = try load(table)
         return try preorder(t).filter { t.kids[$0.0].isEmpty }.map { t.ids[$0.0] }
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_LEAVES, [table])
+        }
     }
 
-    public static func subtreeSize(_ table: [[String]], _ id: String) throws -> Int {
+    public static func subtreeSize(_ table: [[String]], _ id: String) throws -> Int { do {
         let t = try load(table)
         let i = try need(t, id)
         return 1 + descend(t, i).count
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_SUBTREE_SIZE, [table, id])
+        }
     }
 
-    public static func isDescendant(_ table: [[String]], _ id: String, _ ancestor: String) throws -> Bool {
+    public static func isDescendant(_ table: [[String]], _ id: String, _ ancestor: String) throws -> Bool { do {
         let t = try load(table)
         let i = try need(t, id)
         let a = try need(t, ancestor)
         return up(t, i).contains(a)
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_IS_DESCENDANT, [table, id, ancestor])
+        }
     }
 
-    public static func lowestCommonAncestor(_ table: [[String]], _ a: String, _ b: String) throws -> String? {
+    public static func lowestCommonAncestor(_ table: [[String]], _ a: String, _ b: String) throws -> String? { do {
         let t = try load(table)
         let ia = try need(t, a)
         let ib = try need(t, b)
         let sa = Set([ia] + up(t, ia))
         for k in [ib] + up(t, ib) where sa.contains(k) { return t.ids[k] }
         return nil
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_LOWEST_COMMON_ANCESTOR, [table, a, b])
+        }
     }
 
-    public static func wouldCycle(_ table: [[String]], _ id: String, _ newParent: String) throws -> Bool {
+    public static func wouldCycle(_ table: [[String]], _ id: String, _ newParent: String) throws -> Bool { do {
         let t = try load(table)
         let i = try need(t, id)
         if newParent.isEmpty { return false }
         let p = try need(t, newParent)
         return p == i || up(t, p).contains(i)
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_WOULD_CYCLE, [table, id, newParent])
+        }
     }
 
-    public static func dfsOrder(_ table: [[String]], _ sort: Int) throws -> [[String]] {
+    public static func dfsOrder(_ table: [[String]], _ sort: Int) throws -> [[String]] { do {
         let t = try load(table)
         let s = try need01(sort)
         return try preorder(t, s, true).map { [$0.2!, t.ids[$0.0], String($0.1)] }
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_DFS_ORDER, [table, sort])
+        }
     }
 
-    public static func rollup(_ table: [[String]], _ agg: Int) throws -> [[String]] {
+    public static func rollup(_ table: [[String]], _ agg: Int) throws -> [[String]] { do {
         let rows = try Bz.needRows(table)
         if agg < 0 || agg > 3 { throw BizError.invalid("集計は 0〜3 です", errorCode: ComErrorCodes.badEnum) }
         let t = try LoadedTree(rows)
@@ -235,5 +286,8 @@ public enum Tree {
             out.append([t.ids[k], own, tv])
         }
         return out
+        } catch let lookError {
+            throw lookAt(lookError, TreeErrorCodes.LOOK_TREE_ROLLUP, [table, agg])
+        }
     }
 }

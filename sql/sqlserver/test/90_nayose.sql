@@ -6237,7 +6237,13 @@ INSERT INTO uf_test.cases (suite, expected, expr, mode) VALUES
 INSERT INTO uf_test.cases (suite, expected, expr, mode) VALUES
   (N'nayose_misc', N'(null)', N'COALESCE(CAST(hikarikit.nayose_nayose_normalize_text(NULL, 63) AS nvarchar(max)), N''(null)'')', NULL),
   (N'errcode', N'!INVALID[HK-NAYOSE-0001]', N'CAST(hikarikit.nayose_nayose_normalize_kana(N'''', -1) AS nvarchar(max))', N'番号まで'),
-  (N'errcode', N'!INVALID[HK-NAYOSE-0001]', N'CAST(hikarikit.nayose_nayose_normalize_text(N'''', -1) AS nvarchar(max))', N'番号まで');
+  (N'errcode', N'!INVALID[HK-NAYOSE-0001]', N'CAST(hikarikit.nayose_nayose_normalize_text(N'''', -1) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NAYOSE-0001]', N'CAST(hikarikit.nayose_nayose_normalize_address(N''ヶ'', -1) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NAYOSE-0001]', N'CAST(hikarikit.nayose_nayose_normalize_company(N''(株)'', -1, 0) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-COM-0001]', N'CAST(hikarikit.nayose_nayose_normalize_company(N''(株)'', 0, 3) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NAYOSE-0001]', N'CAST(hikarikit.nayose_nayose_normalize_kana(N''ﾞ'', -1) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NAYOSE-0001]', N'CAST(hikarikit.nayose_nayose_normalize_person(N''　'', -1) AS nvarchar(max))', N'番号まで'),
+  (N'bad', N'!INVALID[HK-NAYOSE-0001]', N'CAST(hikarikit.nayose_nayose_normalize_text(N''羚'', -1) AS nvarchar(max))', N'番号まで');
 GO
 EXEC uf_test.run_pending;
 GO

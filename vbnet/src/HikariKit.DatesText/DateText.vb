@@ -579,27 +579,47 @@ Namespace MileageTechno.HikariKit.DatesText
 
         ''' <summary>西暦・和暦・漢数字・曜日つきの日付を読んで <see cref="DateTime"/> にする</summary>
         Public Shared Function ParseDate(text As String) As DateTime
-            Return DateCore.DateOf(ParseDateOrd(text))
+            Try
+                Return DateCore.DateOf(ParseDateOrd(text))
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTextErrorCodes.LookTextParseDate, New Object() {text})
+                Throw
+            End Try
         End Function
 
         ''' <summary>Excel の表示形式の日付の記号（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd "…"）で書く</summary>
         Public Shared Function FormatDate([date] As DateTime, pattern As String) As String
-            Return FormatDateOrd(DateCore.OrdOf([date]), pattern)
+            Try
+                Return FormatDateOrd(DateCore.OrdOf([date]), pattern)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTextErrorCodes.LookTextFormatDate, New Object() {[date], pattern})
+                Throw
+            End Try
         End Function
 
         ''' <summary>期間を文字にする。from が後なら Invalid</summary>
         Public Shared Function FormatRange(fromDate As DateTime, toDate As DateTime, Optional style As Integer = 0) As String
-            Return FormatRangeOrd(DateCore.OrdOf(fromDate), DateCore.OrdOf(toDate), style)
+            Try
+                Return FormatRangeOrd(DateCore.OrdOf(fromDate), DateCore.OrdOf(toDate), style)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTextErrorCodes.LookTextFormatRange, New Object() {fromDate, toDate, style})
+                Throw
+            End Try
         End Function
 
         ''' <summary>年月を読んで <c>YYYY-MM</c> にする</summary>
         Public Shared Function ParseYearMonth(text As String) As String
-            Return ParseYearMonthText(text)
+            Try
+                Return ParseYearMonthText(text)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTextErrorCodes.LookTextParseYearMonth, New Object() {text})
+                Throw
+            End Try
         End Function
 
         ''' <summary><c>YYYY-MM</c> を文字にする（元号をまたぐ月は月末の日の元号）</summary>
         Public Shared Function FormatYearMonth(ym As String, Optional style As Integer = 0) As String
-            Return FormatYearMonthText(ym, style)
+            Try
+                Return FormatYearMonthText(ym, style)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DatesTextErrorCodes.LookTextFormatYearMonth, New Object() {ym, style})
+                Throw
+            End Try
         End Function
 
     End Class

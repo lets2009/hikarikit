@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.validate;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_COLS;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_LEN;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.isDig;
@@ -398,6 +399,14 @@ public final class RuleCheck {
 
     /** 値を検査の種類 1 つで調べる（0 なら合格、外れたら理由の番号）。 */
     public static int checkValue(String text, String kind, List<String> params) {
+        try {
+            return implCheckValue(text, kind, params);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_RULE_CHECK_VALUE, new Object[] {text, kind, params});
+        }
+    }
+
+    private static int implCheckValue(String text, String kind, List<String> params) {
         Object[] p = normRuleParams(kind, params);
         if (kind.equals("required")) {
             return strip(text).isEmpty() ? 101 : 0;
@@ -410,6 +419,14 @@ public final class RuleCheck {
 
     /** 検査の定義の誤りを調べる。規則の数を返す。 */
     public static int checkRules(List<List<String>> rules) {
+        try {
+            return implCheckRules(rules);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_RULE_CHECK_RULES, new Object[] {rules});
+        }
+    }
+
+    private static int implCheckRules(List<List<String>> rules) {
         prepRules(rules);
         return rules.size();
     }

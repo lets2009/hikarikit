@@ -22,49 +22,64 @@ namespace MileageTechno.HikariKit.Dates
         /// <summary>祝日・休日の名称。祝日でなければ null。範囲外は <see cref="HikariKitDateException"/>（Range）</summary>
         public static string NameOf(DateTime date)
         {
-            date = date.Date;
-            if (date.Year < MinYear || date.Year > MaxYear)
+            var lookDate = date;
+            try
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Range,
-                    "祝日は " + MinYear + "〜" + MaxYear + " 年だけ扱えます: " + Wareki.Iso(date), DatesErrorCodes.HolidayYearOutOfRange);
-            }
-            string name = National(date);
-            if (name != null)
-            {
-                return name;
-            }
-            // 振替休日（2007 年以降）: 日曜の祝日のあと、最初の「祝日でない日」
-            if (date > Law2007)
-            {
-                for (DateTime k = date.AddDays(-1); National(k) != null; k = k.AddDays(-1))
+                date = date.Date;
+                if (date.Year < MinYear || date.Year > MaxYear)
                 {
-                    if (k.DayOfWeek == DayOfWeek.Sunday && k >= Law2007)
+                    throw new HikariKitDateException(HikariKitDateErrorKind.Range,
+                        "祝日は " + MinYear + "〜" + MaxYear + " 年だけ扱えます", DatesErrorCodes.HolidayYearOutOfRange);
+                }
+                string name = National(date);
+                if (name != null)
+                {
+                    return name;
+                }
+                // 振替休日（2007 年以降）: 日曜の祝日のあと、最初の「祝日でない日」
+                if (date > Law2007)
+                {
+                    for (DateTime k = date.AddDays(-1); National(k) != null; k = k.AddDays(-1))
+                    {
+                        if (k.DayOfWeek == DayOfWeek.Sunday && k >= Law2007)
+                        {
+                            return "休日";
+                        }
+                    }
+                }
+                // 振替休日（2006 年まで）: 日曜の祝日の翌日
+                DateTime prev = date.AddDays(-1);
+                if (prev >= FurikaeStart && prev < Law2007 && prev.DayOfWeek == DayOfWeek.Sunday && National(prev) != null)
+                {
+                    return "休日";
+                }
+                // 国民の休日: 前日と翌日がともに祝日
+                if (date >= KokuminStart && National(prev) != null && National(date.AddDays(1)) != null)
+                {
+                    if (date >= Law2007 || date.DayOfWeek != DayOfWeek.Sunday)
                     {
                         return "休日";
                     }
                 }
+                return null;
             }
-            // 振替休日（2006 年まで）: 日曜の祝日の翌日
-            DateTime prev = date.AddDays(-1);
-            if (prev >= FurikaeStart && prev < Law2007 && prev.DayOfWeek == DayOfWeek.Sunday && National(prev) != null)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesErrorCodes.LookHolidaysNameOf, new object[] { lookDate }))
             {
-                return "休日";
+                throw;
             }
-            // 国民の休日: 前日と翌日がともに祝日
-            if (date >= KokuminStart && National(prev) != null && National(date.AddDays(1)) != null)
-            {
-                if (date >= Law2007 || date.DayOfWeek != DayOfWeek.Sunday)
-                {
-                    return "休日";
-                }
-            }
-            return null;
         }
 
         /// <summary>祝日・休日なら true。範囲外は <see cref="HikariKitDateException"/>（Range）</summary>
         public static bool IsHoliday(DateTime date)
         {
-            return NameOf(date) != null;
+            try
+            {
+                return NameOf(date) != null;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, DatesErrorCodes.LookHolidaysIsHoliday, new object[] { date }))
+            {
+                throw;
+            }
         }
 
         private static int NthMonday(int y, int m, int n)

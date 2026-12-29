@@ -35,3 +35,11 @@ pub const MAX_TOO_LARGE: &str = "HK-TSUGO-0011";
 
 /// 金額が範囲の外です
 pub const AMOUNT_OUT_OF_RANGE: &str = "HK-TSUGO-0012";
+
+// エラーの文に足す引数の指定（内部用。crate::com_error_detail の look に渡す）
+#[allow(dead_code)]
+pub(crate) const LOOK_MATCH_RECONCILE: &str = "left,right,spec|HK-TSUGO-0001=2 HK-TSUGO-0002=2 HK-TSUGO-0004=2 HK-TSUGO-0005=2 HK-TSUGO-0007=2 HK-TSUGO-0008=0.1";
+#[allow(dead_code)]
+pub(crate) const LOOK_MATCH_SUMMARY: &str = "result|HK-TSUGO-0009=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_COMBINATION_FIND: &str = "amounts,target,spec|HK-TSUGO-0001=2 HK-TSUGO-0010=2 HK-TSUGO-0012=0.1";

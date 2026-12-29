@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.aggregate
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
@@ -28,6 +29,14 @@ object Histogram {
     /** 度数分布 [下限, 上限, 件数]（空の階級も補う）。階級が 10,000 を超えたら RANGE。 */
     @JvmStatic
     fun bins(values: List<String>, spec: String): List<List<String>> {
+        try {
+            return binsImpl(values, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_HISTOGRAM_BINS, arrayOf<Any?>(values, spec))
+        }
+    }
+
+    private fun binsImpl(values: List<String>, spec: String): List<List<String>> {
         val l = parseDlist(values)
         val sp = Spec.parse(spec, KNOWN, listOf("width"))
         val w0 = sDec(sp, "width")
@@ -72,6 +81,14 @@ object Histogram {
     /** 値 value の階級 [下限, 上限]。 */
     @JvmStatic
     fun classOf(value: String, width: String, start: String, right: Int): List<String> {
+        try {
+            return classOfImpl(value, width, start, right)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_HISTOGRAM_CLASS_OF, arrayOf<Any?>(value, width, start, right))
+        }
+    }
+
+    private fun classOfImpl(value: String, width: String, start: String, right: Int): List<String> {
         val v = parseDec(value)
         val w0 = parseDec(width)
         val s0 = parseDec(start)

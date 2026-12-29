@@ -7,6 +7,7 @@
 //! `*_check_digit` は検査用数字を除いた部分から検査用数字（0〜9）を計算する。
 //! 不正な入力は [`NumberError`]。
 
+use crate::com_error_detail::Look;
 use crate::number::error_codes as ec;
 use super::{is_digits, NumberError};
 
@@ -19,8 +20,8 @@ fn require_digits(s: &str, len: Option<usize>, what: &str) -> Result<(), NumberE
             None => String::new(),
         };
         Err(NumberError::new(format!(
-            "{}は半角数字{}で指定してください: {}",
-            what, w, s
+            "{}は半角数字{}で指定してください",
+            what, w
         )).with_code(ec::BAD_DIGITS))
     }
 }
@@ -34,6 +35,12 @@ fn digit_from_end(body: &str, n: usize) -> u32 {
 
 /// 個人番号の検査用数字（番号法施行令 第 8 条）。`body` は先頭 11 桁。
 pub fn my_number_check_digit(body: &str) -> Result<u32, NumberError> {
+    my_number_check_digit_body(body)
+        .map_err(|e| e.look(crate::number::error_codes::LOOK_CHECK_DIGITS_MY_NUMBER_CHECK_DIGIT, &[&body]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn my_number_check_digit_body(body: &str) -> Result<u32, NumberError> {
     require_digits(body, Some(11), "個人番号の先頭 11 桁")?;
     let mut sum = 0;
     for n in 1..=11usize {
@@ -60,6 +67,12 @@ fn last_digit(s: &str) -> u32 {
 /// 法人番号の検査用数字（法人番号の指定等に関する省令 第 2 条）。法人番号では先頭の 1 桁になる。
 /// `body` は基礎番号 12 桁。
 pub fn corporate_number_check_digit(body: &str) -> Result<u32, NumberError> {
+    corporate_number_check_digit_body(body)
+        .map_err(|e| e.look(crate::number::error_codes::LOOK_CHECK_DIGITS_CORPORATE_NUMBER_CHECK_DIGIT, &[&body]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn corporate_number_check_digit_body(body: &str) -> Result<u32, NumberError> {
     require_digits(body, Some(12), "法人番号の基礎番号 12 桁")?;
     let mut sum = 0;
     for n in 1..=12usize {
@@ -85,13 +98,16 @@ pub fn is_valid_invoice_number(s: &str) -> bool {
 /// GTIN（JAN・EAN-13 / EAN-8 / UPC-A / ITF-14）の検査用数字。
 /// `body` は検査用数字を除いた 7・11・12・13 桁。
 pub fn gtin_check_digit(body: &str) -> Result<u32, NumberError> {
+    gtin_check_digit_body(body)
+        .map_err(|e| e.look(crate::number::error_codes::LOOK_CHECK_DIGITS_GTIN_CHECK_DIGIT, &[&body]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn gtin_check_digit_body(body: &str) -> Result<u32, NumberError> {
     require_digits(body, None, "GTIN")?;
     let len = body.len();
     if !matches!(len, 7 | 11 | 12 | 13) {
-        return Err(NumberError::new(format!(
-            "GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: {}",
-            len
-        )).with_code(ec::BAD_GTIN_LENGTH));
+        return Err(NumberError::new("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）").with_code(ec::BAD_GTIN_LENGTH));
     }
     let mut sum = 0;
     for n in 1..=len {
@@ -117,6 +133,12 @@ pub fn is_valid_gtin(s: &str) -> bool {
 
 /// Luhn（クレジットカード番号など）の検査用数字。`body` は 1 桁以上。
 pub fn luhn_check_digit(body: &str) -> Result<u32, NumberError> {
+    luhn_check_digit_body(body)
+        .map_err(|e| e.look(crate::number::error_codes::LOOK_CHECK_DIGITS_LUHN_CHECK_DIGIT, &[&body]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn luhn_check_digit_body(body: &str) -> Result<u32, NumberError> {
     require_digits(body, None, "Luhn")?;
     let len = body.len();
     let mut sum = 0;

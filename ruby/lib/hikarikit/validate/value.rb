@@ -110,6 +110,9 @@ module HikariKit
 
         ip = ip.sub(/\A0+/, '')
         fp.length <= scale && ip.length <= prec - scale
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_IS_DECIMAL, [t, prec, scale])
+        raise
       end
 
       def is_date(t, mode)
@@ -118,6 +121,9 @@ module HikariKit
         return true if date_parts(t, '-')
 
         mode == 1 && !(date_parts(t, '/') || date_parts(t, '')).nil?
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_IS_DATE, [t, mode])
+        raise
       end
 
       def is_time(t, mode)
@@ -137,6 +143,9 @@ module HikariKit
         return m.zero? if mode == 1 && h == 24
 
         h <= 23 && m <= 59 && s <= 59
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_IS_TIME, [t, mode])
+        raise
       end
 
       def is_year_month(t)
@@ -150,6 +159,9 @@ module HikariKit
         return K.isdig(t[0, 3]) && K.isdig(t[4..]) if t.length == 8 && t[3] == '-'
 
         mode == 1 && t.length == 7 && K.isdig(t)
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_IS_POSTAL, [t, mode])
+        raise
       end
 
       def is_email(t, mode)
@@ -167,6 +179,9 @@ module HikariKit
           return false if !lb.length.between?(1, 63) || lb[0] == '-' || lb[-1] == '-' || lb.each_char.any? { |c| !ALNUM.include?(c) && c != '-' }
         end
         !K.isdig(labels[-1])
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_IS_EMAIL, [t, mode])
+        raise
       end
 
       def is_charset(t, classes)
@@ -174,6 +189,9 @@ module HikariKit
 
         fs = CLASSES.select { |bit, _| (classes & bit) != 0 }.map { |_, f| f }
         t.each_codepoint.all? { |o| fs.any? { |f| f.call(o) } }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_IS_CHARSET, [t, classes])
+        raise
       end
 
       def matches_mask(t, mask)
@@ -182,10 +200,16 @@ module HikariKit
         return false if t.length != m.length
 
         m.each_with_index.all? { |(k, ch), i| mask_ok?(k, ch, t[i]) }
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_MATCHES_MASK, [t, mask])
+        raise
       end
 
       def compare_decimal(a, b)
         K.dec_cmp(K.read_number(a, 0), K.read_number(b, 0))
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_VALUE_COMPARE_DECIMAL, [a, b])
+        raise
       end
     end
   end

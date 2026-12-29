@@ -31,6 +31,22 @@ Namespace MileageTechno.HikariKit.CharEncoding
         ''' <summary>変換表の書き方が不正です</summary>
         Public Const BadConversionTable As String = "HK-ENC-0008"
 
+        ' エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        Friend Const LookConvertApplyReplaceTable As String = "input,map|HK-ENC-0001=1"
+        Friend Const LookUtf8Decode As String = "data|HK-ENC-0003=0"
+        Friend Const LookUtf16Encode As String = "input,endian=,bom=|HK-COM-0001=1"
+        Friend Const LookUtf16Decode As String = "data,endian=|HK-COM-0001=1 HK-ENC-0004=0 HK-ENC-0005=0"
+        Friend Const LookCp932Encode As String = "input,on_error=,map|HK-COM-0001=1 HK-ENC-0001=2 HK-ENC-0006=0"
+        Friend Const LookCp932FindUnconvertible As String = "input,map|HK-ENC-0001=1"
+        Friend Const LookCp932Decode As String = "data,on_error=|HK-COM-0001=1 HK-ENC-0007=0"
+        Friend Const LookEbcdicEncode As String = "input,ccsid=,on_error=|HK-COM-0001=1.2 HK-ENC-0006=0"
+        Friend Const LookEbcdicDecode As String = "data,ccsid=,on_error=|HK-COM-0001=1.2"
+        Friend Const LookEbcdicFindUnconvertible As String = "input,ccsid=|HK-COM-0001=1"
+        Friend Const LookEbcdicIsValid As String = "data,ccsid=|HK-COM-0001=1"
+        Friend Const LookCustomCheckTable As String = "table|HK-ENC-0008=0"
+        Friend Const LookCustomEncode As String = "input,table,on_error=|HK-COM-0001=2 HK-ENC-0008=1"
+        Friend Const LookCustomDecode As String = "data,table,on_error=|HK-COM-0001=2 HK-ENC-0007=0.1 HK-ENC-0008=1"
+
     End Module
 
 End Namespace

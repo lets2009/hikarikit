@@ -84,6 +84,9 @@ module HikariKit
           break
         end
         total
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KANJI_PARSE, [text])
+        raise
       end
 
       # 数を位取りの漢数字（2026 → 二〇二六）にする。0 以上 1 京未満。外は !RANGE
@@ -92,6 +95,9 @@ module HikariKit
         raise B.range_error('範囲の外です', error_code: ErrorCodes::VALUE_OUT_OF_RANGE) if number.negative? || number >= KANJI_VALUE_LIMIT
 
         number.to_s.each_char.map { |c| '〇一二三四五六七八九'[c.to_i] }.join
+      rescue ErrorCoded => look_err
+        ComErrorDetail.refine(look_err, ErrorCodes, :LOOK_KANJI_TO_POSITIONAL, [number])
+        raise
       end
     end
   end

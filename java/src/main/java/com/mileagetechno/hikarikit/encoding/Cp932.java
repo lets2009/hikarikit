@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import java.io.ByteArrayOutputStream;
@@ -124,6 +125,14 @@ public final class Cp932 {
      * @param replaceMap 置き換え表（空文字なら無し）
      */
     public static byte[] encode(String s, int onError, String replaceMap) {
+        try {
+            return implEncode(s, onError, replaceMap);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_CP932_ENCODE, new Object[] {s, onError, replaceMap});
+        }
+    }
+
+    private static byte[] implEncode(String s, int onError, String replaceMap) {
         if (onError < 0 || onError > 3) {
             throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です", ComErrorCodes.BAD_ENUM);
         }
@@ -151,6 +160,14 @@ public final class Cp932 {
 
     /** CP932 に変換できない最初の文字の（元の）位置（置き換え表を適用したあと）。無ければ -1。 */
     public static long findUnconvertible(String s, String replaceMap) {
+        try {
+            return implFindUnconvertible(s, replaceMap);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_CP932_FIND_UNCONVERTIBLE, new Object[] {s, replaceMap});
+        }
+    }
+
+    private static long implFindUnconvertible(String s, String replaceMap) {
         Map<Integer, int[]> mp = ReplaceMap.parse(replaceMap);
         int[][] pc = pieces(s, mp);
         for (int k = 0; k < pc[0].length; k++) {
@@ -167,6 +184,14 @@ public final class Cp932 {
      * @param onError 読めないバイト: 0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす
      */
     public static String decode(byte[] data, int onError) {
+        try {
+            return implDecode(data, onError);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_CP932_DECODE, new Object[] {data, onError});
+        }
+    }
+
+    private static String implDecode(byte[] data, int onError) {
         if (onError < 0 || onError > 2) {
             throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です", ComErrorCodes.BAD_ENUM);
         }

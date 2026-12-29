@@ -226,200 +226,244 @@ Namespace MileageTechno.HikariKit.Hiercode
 
         ''' <summary>コードの書き方が合っているか（書き方の誤りは false。spec の誤りは例外）</summary>
         Public Shared Function Validate(code As String, spec As String) As Boolean
-            Dim c As HierCode.Cfg = MakeCfg(spec)
             Try
-                ParseCode(code, c)
-                Return True
-            Catch generatedException As HikariKitException   ' ParseCode の誤りはすべて !INVALID（場所なし）
-                Return False
+                Dim c As HierCode.Cfg = MakeCfg(spec)
+                Try
+                    ParseCode(code, c)
+                    Return True
+                Catch generatedException As HikariKitException   ' ParseCode の誤りはすべて !INVALID（場所なし）
+                    Return False
+                End Try
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeValidate, New Object() {code, spec})
+                Throw
             End Try
         End Function
 
         ''' <summary>段の数</summary>
         Public Shared Function Level(code As String, spec As String) As Integer
-            Dim c As HierCode.Cfg = MakeCfg(spec)
-            Return ParseCode(code, c).Count
+            Try
+                Dim c As HierCode.Cfg = MakeCfg(spec)
+                Return ParseCode(code, c).Count
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeLevel, New Object() {code, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>段ごとの文字列</summary>
         Public Shared Function Segments(code As String, spec As String) As IList(Of String)
-            Dim c As HierCode.Cfg = MakeCfg(spec)
-            Return ParseCode(code, c)
+            Try
+                Dim c As HierCode.Cfg = MakeCfg(spec)
+                Return ParseCode(code, c)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeSegments, New Object() {code, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>段からコードを組み立てる</summary>
         Public Shared Function Join(segments As IList(Of String), spec As String) As String
-            Dim c As HierCode.Cfg = MakeCfg(spec)
-            Scaled.NeedList(segments.Count)
-            If (segments.Count = 0) OrElse (segments.Count > c.K) Then
-                Throw Fail.Invalid(Nothing, "段の数が不正です", HiercodeErrorCodes.BadLevelCount)
-            End If
-            For i As Integer = 0 To (segments.Count) - 1
-                If (Not OkSeg(segments(i), c.W(i), c)) OrElse (String.Equals(segments(i), Zeros(c.W(i)))) Then
-                    Throw Fail.Invalid(Nothing, "段の書き方が不正です", HiercodeErrorCodes.BadSegment)
+            Try
+                Dim c As HierCode.Cfg = MakeCfg(spec)
+                Scaled.NeedList(segments.Count)
+                If (segments.Count = 0) OrElse (segments.Count > c.K) Then
+                    Throw Fail.Invalid(Nothing, "段の数が不正です", HiercodeErrorCodes.BadLevelCount)
                 End If
-            Next
-            Return FmtCode(segments, c)
+                For i As Integer = 0 To (segments.Count) - 1
+                    If (Not OkSeg(segments(i), c.W(i), c)) OrElse (String.Equals(segments(i), Zeros(c.W(i)))) Then
+                        Throw Fail.Invalid(Nothing, "段の書き方が不正です", HiercodeErrorCodes.BadSegment)
+                    End If
+                Next
+                Return FmtCode(segments, c)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeJoin, New Object() {segments, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>親のコード（根なら null）</summary>
         Public Shared Function Parent(code As String, spec As String) As String
-            Dim c As HierCode.Cfg = MakeCfg(spec)
-            Dim segs As List(Of String) = ParseCode(code, c)
-            If segs.Count = 1 Then
-                Return Nothing
-            End If
-            Return FmtCode(Take(segs, segs.Count - 1), c)
+            Try
+                Dim c As HierCode.Cfg = MakeCfg(spec)
+                Dim segs As List(Of String) = ParseCode(code, c)
+                If segs.Count = 1 Then
+                    Return Nothing
+                End If
+                Return FmtCode(Take(segs, segs.Count - 1), c)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeParent, New Object() {code, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>祖先のコード（親から根の順）</summary>
         Public Shared Function Ancestors(code As String, spec As String) As IList(Of String)
-            Dim c As HierCode.Cfg = MakeCfg(spec)
-            Dim segs As List(Of String) = ParseCode(code, c)
-            Dim res As List(Of String) = New List(Of String)()
-            For k As Integer = segs.Count - 1 To 1 Step -1
-                res.Add(FmtCode(Take(segs, k), c))
-            Next
-            Return res
+            Try
+                Dim c As HierCode.Cfg = MakeCfg(spec)
+                Dim segs As List(Of String) = ParseCode(code, c)
+                Dim res As List(Of String) = New List(Of String)()
+                For k As Integer = segs.Count - 1 To 1 Step -1
+                    res.Add(FmtCode(Take(segs, k), c))
+                Next
+                Return res
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeAncestors, New Object() {code, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>a は b の祖先か</summary>
         Public Shared Function IsAncestor(a As String, b As String, spec As String) As Boolean
-            Dim c As HierCode.Cfg = MakeCfg(spec)
-            Dim sa As List(Of String) = ParseCode(a, c)
-            Dim sb As List(Of String) = ParseCode(b, c)
-            If Not (sa.Count < sb.Count) Then
-                Return False
-            End If
-            For i As Integer = 0 To (sa.Count) - 1
-                If Not String.Equals(sa(i), sb(i)) Then
+            Try
+                Dim c As HierCode.Cfg = MakeCfg(spec)
+                Dim sa As List(Of String) = ParseCode(a, c)
+                Dim sb As List(Of String) = ParseCode(b, c)
+                If Not (sa.Count < sb.Count) Then
                     Return False
                 End If
-            Next
-            Return True
+                For i As Integer = 0 To (sa.Count) - 1
+                    If Not String.Equals(sa(i), sb(i)) Then
+                        Return False
+                    End If
+                Next
+                Return True
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeIsAncestor, New Object() {a, b, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>段の順に並べる（同じなら入力の順）</summary>
         Public Shared Function Sort(codes As IList(Of String), spec As String) As IList(Of String)
-            Dim c As HierCode.Cfg = MakeCfg(spec)
-            Scaled.NeedList(codes.Count)
-            Dim keyed As List(Of KeyValuePair(Of List(Of String), Integer)) = New List(Of KeyValuePair(Of List(Of String), Integer))()
-            Dim i As Integer = 0
-            While i < codes.Count
-                keyed.Add(New KeyValuePair(Of List(Of String), Integer)(ParseCode(codes(i), c), i))
-                i += 1
-            End While
-            keyed.Sort(Function(x As KeyValuePair(Of List(Of String), Integer), y As KeyValuePair(Of List(Of String), Integer)) As Integer
-                Dim r As Integer = CompareSegs(x.Key, y.Key)
-                Return If(r <> 0, r, x.Value.CompareTo(y.Value))
-            End Function)
-            Dim res As List(Of String) = New List(Of String)()
-            For Each kv As KeyValuePair(Of List(Of String), Integer) In keyed
-                res.Add(codes(kv.Value))
-            Next
-            Return res
+            Try
+                Dim c As HierCode.Cfg = MakeCfg(spec)
+                Scaled.NeedList(codes.Count)
+                Dim keyed As List(Of KeyValuePair(Of List(Of String), Integer)) = New List(Of KeyValuePair(Of List(Of String), Integer))()
+                Dim i As Integer = 0
+                While i < codes.Count
+                    keyed.Add(New KeyValuePair(Of List(Of String), Integer)(ParseCode(codes(i), c), i))
+                    i += 1
+                End While
+                keyed.Sort(Function(x As KeyValuePair(Of List(Of String), Integer), y As KeyValuePair(Of List(Of String), Integer)) As Integer
+                    Dim r As Integer = CompareSegs(x.Key, y.Key)
+                    Return If(r <> 0, r, x.Value.CompareTo(y.Value))
+                End Function)
+                Dim res As List(Of String) = New List(Of String)()
+                For Each kv As KeyValuePair(Of List(Of String), Integer) In keyed
+                    res.Add(codes(kv.Value))
+                Next
+                Return res
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeSort, New Object() {codes, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>コードの一覧を 子|親 の表にする</summary>
         Public Shared Function ToTable(codes As IList(Of String), spec As String) As IList(Of String())
-            Dim c As HierCode.Cfg = MakeCfg(spec)
-            Scaled.NeedList(codes.Count)
-            Dim res As List(Of String()) = New List(Of String())()
-            For Each x As String In codes
-                Dim segs As List(Of String) = ParseCode(x, c)
-                res.Add(New String() {x, If(segs.Count > 1, FmtCode(Take(segs, segs.Count - 1), c), "")})
-            Next
-            Return res
+            Try
+                Dim c As HierCode.Cfg = MakeCfg(spec)
+                Scaled.NeedList(codes.Count)
+                Dim res As List(Of String()) = New List(Of String())()
+                For Each x As String In codes
+                    Dim segs As List(Of String) = ParseCode(x, c)
+                    res.Add(New String() {x, If(segs.Count > 1, FmtCode(Take(segs, segs.Count - 1), c), "")})
+                Next
+                Return res
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeToTable, New Object() {codes, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>親子の表（子|親|…）にコードを振る</summary>
         Public Shared Function FromTable(table As IList(Of String()), spec As String) As IList(Of String())
-            Dim c As HierCode.Cfg = MakeCfg(spec)
-            Scaled.NeedRows(table.Count)
-            Dim t As Loaded = TreeLoad.Load(table)
-            Dim res As List(Of String()) = New List(Of String())()
-            Dim sk As List(Of String) = New List(Of String)()
-            Dim sn As List(Of Integer) = New List(Of Integer)()
-            Dim sp As List(Of List(Of String)) = New List(Of List(Of String))()
-            For i As Integer = t.Roots.Count - 1 To 0 Step -1
-                sk.Add(t.Roots(i))
-                sn.Add(i + 1)
-                sp.Add(New List(Of String)())
-            Next
-            While sk.Count > 0
-                Dim top As Integer = sk.Count - 1
-                Dim k As String = sk(top)
-                Dim no As Integer = sn(top)
-                Dim psegs As List(Of String) = sp(top)
-                sk.RemoveAt(top)
-                sn.RemoveAt(top)
-                sp.RemoveAt(top)
-                Dim L As Integer = psegs.Count + 1
-                If L > c.K Then
-                    Throw Fail.Range("段の数が多すぎます", HiercodeErrorCodes.TooManyLevels)
-                End If
-                Dim segs As List(Of String) = New List(Of String)(psegs) From {SegStr(no, c.W(L - 1), c)}
-                res.Add(New String() {k, FmtCode(segs, c)})
-                Dim ch As List(Of String) = t.Kids(k)
-                For i As Integer = ch.Count - 1 To 0 Step -1
-                    sk.Add(ch(i))
+            Try
+                Dim c As HierCode.Cfg = MakeCfg(spec)
+                Scaled.NeedRows(table.Count)
+                Dim t As Loaded = TreeLoad.Load(table)
+                Dim res As List(Of String()) = New List(Of String())()
+                Dim sk As List(Of String) = New List(Of String)()
+                Dim sn As List(Of Integer) = New List(Of Integer)()
+                Dim sp As List(Of List(Of String)) = New List(Of List(Of String))()
+                For i As Integer = t.Roots.Count - 1 To 0 Step -1
+                    sk.Add(t.Roots(i))
                     sn.Add(i + 1)
-                    sp.Add(segs)
+                    sp.Add(New List(Of String)())
                 Next
-            End While
-            Return res
+                While sk.Count > 0
+                    Dim top As Integer = sk.Count - 1
+                    Dim k As String = sk(top)
+                    Dim no As Integer = sn(top)
+                    Dim psegs As List(Of String) = sp(top)
+                    sk.RemoveAt(top)
+                    sn.RemoveAt(top)
+                    sp.RemoveAt(top)
+                    Dim L As Integer = psegs.Count + 1
+                    If L > c.K Then
+                        Throw Fail.Range("段の数が多すぎます", HiercodeErrorCodes.TooManyLevels)
+                    End If
+                    Dim segs As List(Of String) = New List(Of String)(psegs) From {SegStr(no, c.W(L - 1), c)}
+                    res.Add(New String() {k, FmtCode(segs, c)})
+                    Dim ch As List(Of String) = t.Kids(k)
+                    For i As Integer = ch.Count - 1 To 0 Step -1
+                        sk.Add(ch(i))
+                        sn.Add(i + 1)
+                        sp.Add(segs)
+                    Next
+                End While
+                Return res
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeFromTable, New Object() {table, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>parent（空なら最上段）の下の、次の兄弟のコード。fill 0: いちばん大きい番号の次・1: 空いている最小の番号</summary>
         Public Shared Function NextSibling(codes As IList(Of String), parent As String, spec As String, fill As Long) As String
-            Dim c As HierCode.Cfg = MakeCfg(spec)
-            If (fill < 0) OrElse (fill > 1) Then
-                Throw Fail.Invalid(Nothing, "fill は 0 か 1 です", ComErrorCodes.BadEnum)
-            End If
-            Scaled.NeedList(codes.Count)
-            Dim cs As List(Of List(Of String)) = New List(Of List(Of String))()
-            For Each x As String In codes
-                cs.Add(ParseCode(x, c))
-            Next
-            Dim psegs As List(Of String) = If(String.Equals(parent, ""), New List(Of String)(), ParseCode(parent, c))
-            Dim L As Integer = psegs.Count + 1
-            If L > c.K Then
-                Throw Fail.Range("段の数が多すぎます", HiercodeErrorCodes.TooManyLevels)
-            End If
-            Dim used As HashSet(Of Long) = New HashSet(Of Long)()
-            For Each s As List(Of String) In cs
-                If s.Count <> L Then
-                    Continue For
+            Try
+                Dim c As HierCode.Cfg = MakeCfg(spec)
+                If (fill < 0) OrElse (fill > 1) Then
+                    Throw Fail.Invalid(Nothing, "fill は 0 か 1 です", ComErrorCodes.BadEnum)
                 End If
-                Dim same As Boolean = True
-                Dim i As Integer = 0
-                While i < (L - 1)
-                    If Not String.Equals(s(i), psegs(i)) Then
-                        same = False
+                Scaled.NeedList(codes.Count)
+                Dim cs As List(Of List(Of String)) = New List(Of List(Of String))()
+                For Each x As String In codes
+                    cs.Add(ParseCode(x, c))
+                Next
+                Dim psegs As List(Of String) = If(String.Equals(parent, ""), New List(Of String)(), ParseCode(parent, c))
+                Dim L As Integer = psegs.Count + 1
+                If L > c.K Then
+                    Throw Fail.Range("段の数が多すぎます", HiercodeErrorCodes.TooManyLevels)
+                End If
+                Dim used As HashSet(Of Long) = New HashSet(Of Long)()
+                For Each s As List(Of String) In cs
+                    If s.Count <> L Then
+                        Continue For
                     End If
-                    i += 1
-                End While
-                If same Then
-                    used.Add(SegVal(s(s.Count - 1), c))
-                End If
-            Next
-            Dim v As Long
-            If fill = 0 Then
-                Dim mx As Long = 0
-                For Each u As Long In used
-                    If u > mx Then
-                        mx = u
+                    Dim same As Boolean = True
+                    Dim i As Integer = 0
+                    While i < (L - 1)
+                        If Not String.Equals(s(i), psegs(i)) Then
+                            same = False
+                        End If
+                        i += 1
+                    End While
+                    If same Then
+                        used.Add(SegVal(s(s.Count - 1), c))
                     End If
                 Next
-                v = mx + 1
-            Else
-                v = 1
-                While used.Contains(v)
-                    v += 1
-                End While
-            End If
-            Dim segs As List(Of String) = New List(Of String)(psegs) From {SegStr(v, c.W(L - 1), c)}
-            Return FmtCode(segs, c)
+                Dim v As Long
+                If fill = 0 Then
+                    Dim mx As Long = 0
+                    For Each u As Long In used
+                        If u > mx Then
+                            mx = u
+                        End If
+                    Next
+                    v = mx + 1
+                Else
+                    v = 1
+                    While used.Contains(v)
+                        v += 1
+                    End While
+                End If
+                Dim segs As List(Of String) = New List(Of String)(psegs) From {SegStr(v, c.W(L - 1), c)}
+                Return FmtCode(segs, c)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeNextSibling, New Object() {codes, parent, spec, fill})
+                Throw
+            End Try
         End Function
     End Class
 

@@ -150,6 +150,15 @@ func dateRes(n int) (time.Time, error) { return DateOf(n) }
 
 // Weekday は曜日の番号。style 0: ISO（1=月〜7=日）、1: 0=日〜6=土。
 func Weekday(date time.Time, style int) (int, error) {
+	r0, err := weekdayRaw(date, style)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcWeekday, date, style)
+	}
+	return r0, err
+}
+
+// weekdayRaw は Weekday の本体（エラーの文に「見る引数」を付ける前）。
+func weekdayRaw(date time.Time, style int) (int, error) {
 	n, err := ord(date)
 	if err != nil {
 		return 0, err
@@ -166,6 +175,15 @@ func Weekday(date time.Time, style int) (int, error) {
 
 // WeekdayName は曜日の名前。style 0 「月」・1 「月曜日」・2 「Mon」・3 「Monday」。
 func WeekdayName(date time.Time, style int) (string, error) {
+	r0, err := weekdayNameRaw(date, style)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcWeekdayName, date, style)
+	}
+	return r0, err
+}
+
+// weekdayNameRaw は WeekdayName の本体（エラーの文に「見る引数」を付ける前）。
+func weekdayNameRaw(date time.Time, style int) (string, error) {
 	n, err := ord(date)
 	if err != nil {
 		return "", err
@@ -186,6 +204,15 @@ func WeekdayName(date time.Time, style int) (string, error) {
 
 // IsWeekend は土曜か日曜か。
 func IsWeekend(date time.Time) (bool, error) {
+	r0, err := isWeekendRaw(date)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcIsWeekend, date)
+	}
+	return r0, err
+}
+
+// isWeekendRaw は IsWeekend の本体（エラーの文に「見る引数」を付ける前）。
+func isWeekendRaw(date time.Time) (bool, error) {
 	n, err := ord(date)
 	if err != nil {
 		return false, err
@@ -195,6 +222,15 @@ func IsWeekend(date time.Time) (bool, error) {
 
 // NextWeekday はその日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める。
 func NextWeekday(date time.Time, weekday int, include bool) (time.Time, error) {
+	r0, err := nextWeekdayRaw(date, weekday, include)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcNextWeekday, date, weekday, include)
+	}
+	return r0, err
+}
+
+// nextWeekdayRaw は NextWeekday の本体（エラーの文に「見る引数」を付ける前）。
+func nextWeekdayRaw(date time.Time, weekday int, include bool) (time.Time, error) {
 	n, err := ord(date)
 	if err != nil {
 		return time.Time{}, err
@@ -211,6 +247,15 @@ func NextWeekday(date time.Time, weekday int, include bool) (time.Time, error) {
 
 // PrevWeekday はその日より前の最初の ○曜日。include なら当日も含める。
 func PrevWeekday(date time.Time, weekday int, include bool) (time.Time, error) {
+	r0, err := prevWeekdayRaw(date, weekday, include)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcPrevWeekday, date, weekday, include)
+	}
+	return r0, err
+}
+
+// prevWeekdayRaw は PrevWeekday の本体（エラーの文に「見る引数」を付ける前）。
+func prevWeekdayRaw(date time.Time, weekday int, include bool) (time.Time, error) {
 	n, err := ord(date)
 	if err != nil {
 		return time.Time{}, err
@@ -227,6 +272,15 @@ func PrevWeekday(date time.Time, weekday int, include bool) (time.Time, error) {
 
 // NthWeekday は第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ INVALID。
 func NthWeekday(year, month, n, weekday int) (time.Time, error) {
+	r0, err := nthWeekdayRaw(year, month, n, weekday)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcNthWeekday, year, month, n, weekday)
+	}
+	return r0, err
+}
+
+// nthWeekdayRaw は NthWeekday の本体（エラーの文に「見る引数」を付ける前）。
+func nthWeekdayRaw(year, month, n, weekday int) (time.Time, error) {
 	if err := NeedMonth(month); err != nil {
 		return time.Time{}, err
 	}
@@ -252,6 +306,15 @@ func NthWeekday(year, month, n, weekday int) (time.Time, error) {
 
 // AddDays は n 日後。
 func AddDays(date time.Time, n int) (time.Time, error) {
+	r0, err := addDaysRaw(date, n)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcAddDays, date, n)
+	}
+	return r0, err
+}
+
+// addDaysRaw は AddDays の本体（エラーの文に「見る引数」を付ける前）。
+func addDaysRaw(date time.Time, n int) (time.Time, error) {
 	o, err := ord(date)
 	if err != nil {
 		return time.Time{}, err
@@ -264,6 +327,15 @@ func AddDays(date time.Time, n int) (time.Time, error) {
 
 // AddWeeks は n 週後。
 func AddWeeks(date time.Time, n int) (time.Time, error) {
+	r0, err := addWeeksRaw(date, n)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcAddWeeks, date, n)
+	}
+	return r0, err
+}
+
+// addWeeksRaw は AddWeeks の本体（エラーの文に「見る引数」を付ける前）。
+func addWeeksRaw(date time.Time, n int) (time.Time, error) {
 	o, err := ord(date)
 	if err != nil {
 		return time.Time{}, err
@@ -276,6 +348,15 @@ func AddWeeks(date time.Time, n int) (time.Time, error) {
 
 // AddMonths は n か月後。endMode は EndClamp・EndOverflow・EndKeep。
 func AddMonths(date time.Time, n, endMode int) (time.Time, error) {
+	r0, err := addMonthsRaw(date, n, endMode)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcAddMonths, date, n, endMode)
+	}
+	return r0, err
+}
+
+// addMonthsRaw は AddMonths の本体（エラーの文に「見る引数」を付ける前）。
+func addMonthsRaw(date time.Time, n, endMode int) (time.Time, error) {
 	o, err := ord(date)
 	if err != nil {
 		return time.Time{}, err
@@ -289,6 +370,15 @@ func AddMonths(date time.Time, n, endMode int) (time.Time, error) {
 
 // AddYears は n 年後。2/29 だけ leapMode（0: 2/28、1: 3/1）で扱う。
 func AddYears(date time.Time, n, leapMode int) (time.Time, error) {
+	r0, err := addYearsRaw(date, n, leapMode)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcAddYears, date, n, leapMode)
+	}
+	return r0, err
+}
+
+// addYearsRaw は AddYears の本体（エラーの文に「見る引数」を付ける前）。
+func addYearsRaw(date time.Time, n, leapMode int) (time.Time, error) {
 	o, err := ord(date)
 	if err != nil {
 		return time.Time{}, err
@@ -315,6 +405,15 @@ func AddYears(date time.Time, n, leapMode int) (time.Time, error) {
 
 // AddYMD は年・月・日をまとめて足す（年月を先に足し、あとで日を足す）。
 func AddYMD(date time.Time, years, months, days, endMode int) (time.Time, error) {
+	r0, err := addYMDRaw(date, years, months, days, endMode)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcAddYmd, date, years, months, days, endMode)
+	}
+	return r0, err
+}
+
+// addYMDRaw は AddYMD の本体（エラーの文に「見る引数」を付ける前）。
+func addYMDRaw(date time.Time, years, months, days, endMode int) (time.Time, error) {
 	if endMode < 0 || endMode > 2 { // 列挙の番号の検査が先（範囲の検査より。docs/boundary-rules.md の 4）
 		return time.Time{}, InvalidErr("月末の扱いは 0・1・2 です", comcodes.CodeBadEnum)
 	}
@@ -337,6 +436,15 @@ func AddYMD(date time.Time, years, months, days, endMode int) (time.Time, error)
 
 // DiffDays は日数の差（to - from）。
 func DiffDays(from, to time.Time) (int, error) {
+	r0, err := diffDaysRaw(from, to)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcDiffDays, from, to)
+	}
+	return r0, err
+}
+
+// diffDaysRaw は DiffDays の本体（エラーの文に「見る引数」を付ける前）。
+func diffDaysRaw(from, to time.Time) (int, error) {
 	a, b, err := ord2(from, to)
 	if err != nil {
 		return 0, err
@@ -346,6 +454,15 @@ func DiffDays(from, to time.Time) (int, error) {
 
 // DiffWeeks は週数の差（0 の方へ切り捨て）。
 func DiffWeeks(from, to time.Time) (int, error) {
+	r0, err := diffWeeksRaw(from, to)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcDiffWeeks, from, to)
+	}
+	return r0, err
+}
+
+// diffWeeksRaw は DiffWeeks の本体（エラーの文に「見る引数」を付ける前）。
+func diffWeeksRaw(from, to time.Time) (int, error) {
 	a, b, err := ord2(from, to)
 	if err != nil {
 		return 0, err
@@ -355,6 +472,15 @@ func DiffWeeks(from, to time.Time) (int, error) {
 
 // DiffMonths は満の月数（AddMonths(from, m, 丸める) が to 以下となる最大の m。to が前なら符号を逆にする）。
 func DiffMonths(from, to time.Time) (int, error) {
+	r0, err := diffMonthsRaw(from, to)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcDiffMonths, from, to)
+	}
+	return r0, err
+}
+
+// diffMonthsRaw は DiffMonths の本体（エラーの文に「見る引数」を付ける前）。
+func diffMonthsRaw(from, to time.Time) (int, error) {
 	a, b, err := ord2(from, to)
 	if err != nil {
 		return 0, err
@@ -364,6 +490,15 @@ func DiffMonths(from, to time.Time) (int, error) {
 
 // DiffYears は満の年数（0 の方へ切り捨て）。
 func DiffYears(from, to time.Time) (int, error) {
+	r0, err := diffYearsRaw(from, to)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcDiffYears, from, to)
+	}
+	return r0, err
+}
+
+// diffYearsRaw は DiffYears の本体（エラーの文に「見る引数」を付ける前）。
+func diffYearsRaw(from, to time.Time) (int, error) {
 	a, b, err := ord2(from, to)
 	if err != nil {
 		return 0, err
@@ -373,6 +508,15 @@ func DiffYears(from, to time.Time) (int, error) {
 
 // DiffYMD は []int{年, 月, 日}。to が from より前なら INVALID。
 func DiffYMD(from, to time.Time) ([]int, error) {
+	r0, err := diffYMDRaw(from, to)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcDiffYmd, from, to)
+	}
+	return r0, err
+}
+
+// diffYMDRaw は DiffYMD の本体（エラーの文に「見る引数」を付ける前）。
+func diffYMDRaw(from, to time.Time) ([]int, error) {
 	a, b, err := ord2(from, to)
 	if err != nil {
 		return nil, err
@@ -388,6 +532,15 @@ func DiffYMD(from, to time.Time) ([]int, error) {
 
 // FirstOfMonth は月初め。
 func FirstOfMonth(date time.Time) (time.Time, error) {
+	r0, err := firstOfMonthRaw(date)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcFirstOfMonth, date)
+	}
+	return r0, err
+}
+
+// firstOfMonthRaw は FirstOfMonth の本体（エラーの文に「見る引数」を付ける前）。
+func firstOfMonthRaw(date time.Time) (time.Time, error) {
 	o, err := ord(date)
 	if err != nil {
 		return time.Time{}, err
@@ -398,6 +551,15 @@ func FirstOfMonth(date time.Time) (time.Time, error) {
 
 // EndOfMonth は月末。
 func EndOfMonth(date time.Time) (time.Time, error) {
+	r0, err := endOfMonthRaw(date)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcEndOfMonth, date)
+	}
+	return r0, err
+}
+
+// endOfMonthRaw は EndOfMonth の本体（エラーの文に「見る引数」を付ける前）。
+func endOfMonthRaw(date time.Time) (time.Time, error) {
 	o, err := ord(date)
 	if err != nil {
 		return time.Time{}, err
@@ -408,6 +570,15 @@ func EndOfMonth(date time.Time) (time.Time, error) {
 
 // DaysInMonth はその月の日数。
 func DaysInMonth(year, month int) (int, error) {
+	r0, err := daysInMonthRaw(year, month)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcDaysInMonth, year, month)
+	}
+	return r0, err
+}
+
+// daysInMonthRaw は DaysInMonth の本体（エラーの文に「見る引数」を付ける前）。
+func daysInMonthRaw(year, month int) (int, error) {
 	if err := NeedMonth(month); err != nil {
 		return 0, err
 	}
@@ -419,6 +590,15 @@ func DaysInMonth(year, month int) (int, error) {
 
 // IsLeapYear はうるう年か。
 func IsLeapYear(year int) (bool, error) {
+	r0, err := isLeapYearRaw(year)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcIsLeapYear, year)
+	}
+	return r0, err
+}
+
+// isLeapYearRaw は IsLeapYear の本体（エラーの文に「見る引数」を付ける前）。
+func isLeapYearRaw(year int) (bool, error) {
 	if err := NeedYear(year); err != nil {
 		return false, err
 	}
@@ -427,6 +607,15 @@ func IsLeapYear(year int) (bool, error) {
 
 // DayOfYear は年の通し日（1 月 1 日が 1）。
 func DayOfYear(date time.Time) (int, error) {
+	r0, err := dayOfYearRaw(date)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcDayOfYear, date)
+	}
+	return r0, err
+}
+
+// dayOfYearRaw は DayOfYear の本体（エラーの文に「見る引数」を付ける前）。
+func dayOfYearRaw(date time.Time) (int, error) {
 	n, err := ord(date)
 	if err != nil {
 		return 0, err
@@ -437,6 +626,15 @@ func DayOfYear(date time.Time) (int, error) {
 
 // AddYearMonth は年月（YYYY-MM）に n か月を足す。
 func AddYearMonth(ym string, n int) (string, error) {
+	r0, err := addYearMonthRaw(ym, n)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcAddYearMonth, ym, n)
+	}
+	return r0, err
+}
+
+// addYearMonthRaw は AddYearMonth の本体（エラーの文に「見る引数」を付ける前）。
+func addYearMonthRaw(ym string, n int) (string, error) {
 	y, m, err := ParseYM(ym)
 	if err != nil {
 		return "", err
@@ -453,6 +651,15 @@ func AddYearMonth(ym string, n int) (string, error) {
 
 // DiffYearMonth は年月の差（か月）。
 func DiffYearMonth(fromYM, toYM string) (int, error) {
+	r0, err := diffYearMonthRaw(fromYM, toYM)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcDiffYearMonth, fromYM, toYM)
+	}
+	return r0, err
+}
+
+// diffYearMonthRaw は DiffYearMonth の本体（エラーの文に「見る引数」を付ける前）。
+func diffYearMonthRaw(fromYM, toYM string) (int, error) {
 	fy, fm, err := ParseYM(fromYM)
 	if err != nil {
 		return 0, err
@@ -466,6 +673,15 @@ func DiffYearMonth(fromYM, toYM string) (int, error) {
 
 // ListYearMonths は両端を含む年月（YYYY-MM）の一覧。from が後なら空。3,700 個を超えると RANGE。
 func ListYearMonths(fromYM, toYM string) ([]string, error) {
+	r0, err := listYearMonthsRaw(fromYM, toYM)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcListYearMonths, fromYM, toYM)
+	}
+	return r0, err
+}
+
+// listYearMonthsRaw は ListYearMonths の本体（エラーの文に「見る引数」を付ける前）。
+func listYearMonthsRaw(fromYM, toYM string) ([]string, error) {
 	fy, fm, err := ParseYM(fromYM)
 	if err != nil {
 		return nil, err
@@ -491,6 +707,15 @@ func ListYearMonths(fromYM, toYM string) ([]string, error) {
 
 // WeekStart は週の始まりの日（start 0=月曜始まり、1=日曜始まり）。
 func WeekStart(date time.Time, start int) (time.Time, error) {
+	r0, err := weekStartRaw(date, start)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcWeekStart, date, start)
+	}
+	return r0, err
+}
+
+// weekStartRaw は WeekStart の本体（エラーの文に「見る引数」を付ける前）。
+func weekStartRaw(date time.Time, start int) (time.Time, error) {
 	n, err := ord(date)
 	if err != nil {
 		return time.Time{}, err
@@ -504,6 +729,15 @@ func WeekStart(date time.Time, start int) (time.Time, error) {
 
 // WeekEnd は週の終わりの日。
 func WeekEnd(date time.Time, start int) (time.Time, error) {
+	r0, err := weekEndRaw(date, start)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcWeekEnd, date, start)
+	}
+	return r0, err
+}
+
+// weekEndRaw は WeekEnd の本体（エラーの文に「見る引数」を付ける前）。
+func weekEndRaw(date time.Time, start int) (time.Time, error) {
 	n, err := ord(date)
 	if err != nil {
 		return time.Time{}, err
@@ -517,6 +751,15 @@ func WeekEnd(date time.Time, start int) (time.Time, error) {
 
 // ISOWeek は ISO 週番号。
 func ISOWeek(date time.Time) (int, error) {
+	r0, err := iSOWeekRaw(date)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcIsoWeek, date)
+	}
+	return r0, err
+}
+
+// iSOWeekRaw は ISOWeek の本体（エラーの文に「見る引数」を付ける前）。
+func iSOWeekRaw(date time.Time) (int, error) {
 	n, err := ord(date)
 	if err != nil {
 		return 0, err
@@ -528,6 +771,15 @@ func ISOWeek(date time.Time) (int, error) {
 
 // ISOWeekYear は ISO 週の年。
 func ISOWeekYear(date time.Time) (int, error) {
+	r0, err := iSOWeekYearRaw(date)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcIsoWeekYear, date)
+	}
+	return r0, err
+}
+
+// iSOWeekYearRaw は ISOWeekYear の本体（エラーの文に「見る引数」を付ける前）。
+func iSOWeekYearRaw(date time.Time) (int, error) {
 	n, err := ord(date)
 	if err != nil {
 		return 0, err
@@ -538,6 +790,15 @@ func ISOWeekYear(date time.Time) (int, error) {
 
 // WeekOfMonth は 1 日を含む週を第 1 週として、何週目か。
 func WeekOfMonth(date time.Time, start int) (int, error) {
+	r0, err := weekOfMonthRaw(date, start)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcWeekOfMonth, date, start)
+	}
+	return r0, err
+}
+
+// weekOfMonthRaw は WeekOfMonth の本体（エラーの文に「見る引数」を付ける前）。
+func weekOfMonthRaw(date time.Time, start int) (int, error) {
 	n, err := ord(date)
 	if err != nil {
 		return 0, err
@@ -552,6 +813,15 @@ func WeekOfMonth(date time.Time, start int) (int, error) {
 
 // FiscalYear は年度（名前は始まる年。4 月始まりで 2027-03-31 は 2026 年度）。
 func FiscalYear(date time.Time, startMonth int) (int, error) {
+	r0, err := fiscalYearRaw(date, startMonth)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcFiscalYear, date, startMonth)
+	}
+	return r0, err
+}
+
+// fiscalYearRaw は FiscalYear の本体（エラーの文に「見る引数」を付ける前）。
+func fiscalYearRaw(date time.Time, startMonth int) (int, error) {
 	n, err := ord(date)
 	if err != nil {
 		return 0, err
@@ -568,6 +838,15 @@ func FiscalYear(date time.Time, startMonth int) (int, error) {
 
 // FiscalYearStart は年度の初日。
 func FiscalYearStart(fiscalYear, startMonth int) (time.Time, error) {
+	r0, err := fiscalYearStartRaw(fiscalYear, startMonth)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcFiscalYearStart, fiscalYear, startMonth)
+	}
+	return r0, err
+}
+
+// fiscalYearStartRaw は FiscalYearStart の本体（エラーの文に「見る引数」を付ける前）。
+func fiscalYearStartRaw(fiscalYear, startMonth int) (time.Time, error) {
 	if err := needStart(startMonth); err != nil {
 		return time.Time{}, err
 	}
@@ -579,6 +858,15 @@ func FiscalYearStart(fiscalYear, startMonth int) (time.Time, error) {
 
 // FiscalYearEnd は年度の末日。
 func FiscalYearEnd(fiscalYear, startMonth int) (time.Time, error) {
+	r0, err := fiscalYearEndRaw(fiscalYear, startMonth)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcFiscalYearEnd, fiscalYear, startMonth)
+	}
+	return r0, err
+}
+
+// fiscalYearEndRaw は FiscalYearEnd の本体（エラーの文に「見る引数」を付ける前）。
+func fiscalYearEndRaw(fiscalYear, startMonth int) (time.Time, error) {
 	if err := needStart(startMonth); err != nil {
 		return time.Time{}, err
 	}
@@ -596,6 +884,15 @@ func FiscalYearEnd(fiscalYear, startMonth int) (time.Time, error) {
 
 // FiscalQuarter は四半期（1〜4）。
 func FiscalQuarter(date time.Time, startMonth int) (int, error) {
+	r0, err := fiscalQuarterRaw(date, startMonth)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcFiscalQuarter, date, startMonth)
+	}
+	return r0, err
+}
+
+// fiscalQuarterRaw は FiscalQuarter の本体（エラーの文に「見る引数」を付ける前）。
+func fiscalQuarterRaw(date time.Time, startMonth int) (int, error) {
 	n, err := ord(date)
 	if err != nil {
 		return 0, err
@@ -609,6 +906,15 @@ func FiscalQuarter(date time.Time, startMonth int) (int, error) {
 
 // QuarterStart は四半期の初日。
 func QuarterStart(date time.Time, startMonth int) (time.Time, error) {
+	r0, err := quarterStartRaw(date, startMonth)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcQuarterStart, date, startMonth)
+	}
+	return r0, err
+}
+
+// quarterStartRaw は QuarterStart の本体（エラーの文に「見る引数」を付ける前）。
+func quarterStartRaw(date time.Time, startMonth int) (time.Time, error) {
 	n, err := ord(date)
 	if err != nil {
 		return time.Time{}, err
@@ -626,6 +932,15 @@ func QuarterStart(date time.Time, startMonth int) (time.Time, error) {
 
 // QuarterEnd は四半期の末日。
 func QuarterEnd(date time.Time, startMonth int) (time.Time, error) {
+	r0, err := quarterEndRaw(date, startMonth)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcQuarterEnd, date, startMonth)
+	}
+	return r0, err
+}
+
+// quarterEndRaw は QuarterEnd の本体（エラーの文に「見る引数」を付ける前）。
+func quarterEndRaw(date time.Time, startMonth int) (time.Time, error) {
 	n, err := ord(date)
 	if err != nil {
 		return time.Time{}, err
@@ -643,6 +958,15 @@ func QuarterEnd(date time.Time, startMonth int) (time.Time, error) {
 
 // FiscalHalf は 1 上期・2 下期。
 func FiscalHalf(date time.Time, startMonth int) (int, error) {
+	r0, err := fiscalHalfRaw(date, startMonth)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcFiscalHalf, date, startMonth)
+	}
+	return r0, err
+}
+
+// fiscalHalfRaw は FiscalHalf の本体（エラーの文に「見る引数」を付ける前）。
+func fiscalHalfRaw(date time.Time, startMonth int) (int, error) {
 	n, err := ord(date)
 	if err != nil {
 		return 0, err
@@ -674,6 +998,15 @@ func four(a, b, c, d time.Time) ([4]int, error) {
 
 // Overlaps は 2 つの期間（両端を含む）が重なるか。
 func Overlaps(aFrom, aTo, bFrom, bTo time.Time) (bool, error) {
+	r0, err := overlapsRaw(aFrom, aTo, bFrom, bTo)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcOverlaps, aFrom, aTo, bFrom, bTo)
+	}
+	return r0, err
+}
+
+// overlapsRaw は Overlaps の本体（エラーの文に「見る引数」を付ける前）。
+func overlapsRaw(aFrom, aTo, bFrom, bTo time.Time) (bool, error) {
 	r, err := four(aFrom, aTo, bFrom, bTo)
 	if err != nil {
 		return false, err
@@ -683,6 +1016,15 @@ func Overlaps(aFrom, aTo, bFrom, bTo time.Time) (bool, error) {
 
 // OverlapDays は 2 つの期間が重なる日数。
 func OverlapDays(aFrom, aTo, bFrom, bTo time.Time) (int, error) {
+	r0, err := overlapDaysRaw(aFrom, aTo, bFrom, bTo)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcOverlapDays, aFrom, aTo, bFrom, bTo)
+	}
+	return r0, err
+}
+
+// overlapDaysRaw は OverlapDays の本体（エラーの文に「見る引数」を付ける前）。
+func overlapDaysRaw(aFrom, aTo, bFrom, bTo time.Time) (int, error) {
 	r, err := four(aFrom, aTo, bFrom, bTo)
 	if err != nil {
 		return 0, err
@@ -711,6 +1053,15 @@ func minInt(a, b int) int {
 // ListDays は期間の日付の一覧（weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ）。
 // 3,700 個を超えると RANGE。
 func ListDays(from, to time.Time, weekdays int) ([]time.Time, error) {
+	r0, err := listDaysRaw(from, to, weekdays)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcListDays, from, to, weekdays)
+	}
+	return r0, err
+}
+
+// listDaysRaw は ListDays の本体（エラーの文に「見る引数」を付ける前）。
+func listDaysRaw(from, to time.Time, weekdays int) ([]time.Time, error) {
 	f, t, err := ord2(from, to)
 	if err != nil {
 		return nil, err
@@ -739,6 +1090,15 @@ func IsValidDate(text string) bool {
 
 // EraOf は元号（令和 など）。1873-01-01〜2099-12-31 の外は RANGE。
 func EraOf(date time.Time) (string, error) {
+	r0, err := eraOfRaw(date)
+	if err != nil {
+		err = comcodes.Look(err, lookWarekiEraOf, date)
+	}
+	return r0, err
+}
+
+// eraOfRaw は EraOf の本体（エラーの文に「見る引数」を付ける前）。
+func eraOfRaw(date time.Time) (string, error) {
 	n, err := ord(date)
 	if err != nil {
 		return "", err
@@ -752,6 +1112,15 @@ func EraOf(date time.Time) (string, error) {
 
 // EraYear は元号の年（元年は 1）。
 func EraYear(date time.Time) (int, error) {
+	r0, err := eraYearRaw(date)
+	if err != nil {
+		err = comcodes.Look(err, lookWarekiEraYear, date)
+	}
+	return r0, err
+}
+
+// eraYearRaw は EraYear の本体（エラーの文に「見る引数」を付ける前）。
+func eraYearRaw(date time.Time) (int, error) {
 	n, err := ord(date)
 	if err != nil {
 		return 0, err
@@ -775,6 +1144,15 @@ func EraRows() [][]string {
 
 // ToSeireki は元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE。
 func ToSeireki(era string, year int) (int, error) {
+	r0, err := toSeirekiRaw(era, year)
+	if err != nil {
+		err = comcodes.Look(err, lookWarekiToSeireki, era, year)
+	}
+	return r0, err
+}
+
+// toSeirekiRaw は ToSeireki の本体（エラーの文に「見る引数」を付ける前）。
+func toSeirekiRaw(era string, year int) (int, error) {
 	i, ok := eraByName(era)
 	if !ok || year < 1 {
 		return 0, InvalidErr("元号か年が不正です", CodeBadEraNameOrYear)
@@ -895,6 +1273,15 @@ func eraIndexYear(n, rule int) (int, int, error) {
 // （1 では平成 32 年がある・令和元年は無い）。半角数字 3 けた以外は PARSE、番号が 1〜5 の外・
 // 年が 00・その元号に無い年・rule が 0/1 以外は INVALID、1873〜2099 年の外は RANGE。
 func YearFromCode(text string, rule int) (int, error) {
+	r0, err := yearFromCodeRaw(text, rule)
+	if err != nil {
+		err = comcodes.Look(err, lookWarekiYearFromCode, text, rule)
+	}
+	return r0, err
+}
+
+// yearFromCodeRaw は YearFromCode の本体（エラーの文に「見る引数」を付ける前）。
+func yearFromCodeRaw(text string, rule int) (int, error) {
 	g, yy, err := splitCode(text, 3)
 	if err != nil {
 		return 0, err
@@ -910,6 +1297,15 @@ func YearFromCode(text string, rule int) (int, error) {
 // 年までは YearFromCode と同じ決まり。存在しない日や、そのルールでその元号にならない日
 // （rule 0 の "4310501" = 平成 31 年 5 月 1 日 など）は INVALID。
 func FromCode(text string, rule int) (time.Time, error) {
+	r0, err := fromCodeRaw(text, rule)
+	if err != nil {
+		err = comcodes.Look(err, lookWarekiFromCode, text, rule)
+	}
+	return r0, err
+}
+
+// fromCodeRaw は FromCode の本体（エラーの文に「見る引数」を付ける前）。
+func fromCodeRaw(text string, rule int) (time.Time, error) {
 	g, yy, err := splitCode(text, 7)
 	if err != nil {
 		return time.Time{}, err
@@ -939,6 +1335,15 @@ func FromCode(text string, rule int) (time.Time, error) {
 // ToCode は日付を元号の番号つきの 7 けた GYYMMDD にする（例 2022-04-01 → "5040401"）。
 // 1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
 func ToCode(date time.Time, rule int) (string, error) {
+	r0, err := toCodeRaw(date, rule)
+	if err != nil {
+		err = comcodes.Look(err, lookWarekiToCode, date, rule)
+	}
+	return r0, err
+}
+
+// toCodeRaw は ToCode の本体（エラーの文に「見る引数」を付ける前）。
+func toCodeRaw(date time.Time, rule int) (string, error) {
 	n, err := ord(date)
 	if err != nil {
 		return "", err
@@ -960,6 +1365,15 @@ func ToCode(date time.Time, rule int) (string, error) {
 // CodeToYmd は元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。
 // 決まりは FromCode と同じ。
 func CodeToYmd(text string, rule int) (string, error) {
+	r0, err := codeToYmdRaw(text, rule)
+	if err != nil {
+		err = comcodes.Look(err, lookWarekiCodeToYmd, text, rule)
+	}
+	return r0, err
+}
+
+// codeToYmdRaw は CodeToYmd の本体（エラーの文に「見る引数」を付ける前）。
+func codeToYmdRaw(text string, rule int) (string, error) {
 	t, err := FromCode(text, rule)
 	if err != nil {
 		return "", err
@@ -970,6 +1384,15 @@ func CodeToYmd(text string, rule int) (string, error) {
 // YmdToCode は西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
 // 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
 func YmdToCode(text string, rule int) (string, error) {
+	r0, err := ymdToCodeRaw(text, rule)
+	if err != nil {
+		err = comcodes.Look(err, lookWarekiYmdToCode, text, rule)
+	}
+	return r0, err
+}
+
+// ymdToCodeRaw は YmdToCode の本体（エラーの文に「見る引数」を付ける前）。
+func ymdToCodeRaw(text string, rule int) (string, error) {
 	if len(text) != 8 || !IsDig(text) {
 		return "", ParseErr("半角数字 8 けたで書いてください", CodeCodeDigits)
 	}
@@ -989,6 +1412,15 @@ func YmdToCode(text string, rule int) (string, error) {
 // 1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。
 // 1873-01-01〜2099-12-31 の外は RANGE（style・rule より先）。style・rule の範囲外は INVALID。
 func FormatWithRule(date time.Time, style, rule int) (string, error) {
+	r0, err := formatWithRuleRaw(date, style, rule)
+	if err != nil {
+		err = comcodes.Look(err, lookWarekiFormatWithRule, date, style, rule)
+	}
+	return r0, err
+}
+
+// formatWithRuleRaw は FormatWithRule の本体（エラーの文に「見る引数」を付ける前）。
+func formatWithRuleRaw(date time.Time, style, rule int) (string, error) {
 	n, err := ord(date)
 	if err != nil {
 		return "", err
@@ -1031,6 +1463,15 @@ func eto(i int) string {
 
 // EtoOfYear は年の干支（年の切り替わりは 1 月 1 日で、立春ではない）。
 func EtoOfYear(year int) (string, error) {
+	r0, err := etoOfYearRaw(year)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcEtoOfYear, year)
+	}
+	return r0, err
+}
+
+// etoOfYearRaw は EtoOfYear の本体（エラーの文に「見る引数」を付ける前）。
+func etoOfYearRaw(year int) (string, error) {
 	if err := NeedYear(year); err != nil {
 		return "", err
 	}
@@ -1039,6 +1480,15 @@ func EtoOfYear(year int) (string, error) {
 
 // EtoOfDay は日の干支（60 日の周期。2000-01-01 は戊午）。
 func EtoOfDay(date time.Time) (string, error) {
+	r0, err := etoOfDayRaw(date)
+	if err != nil {
+		err = comcodes.Look(err, lookCalcEtoOfDay, date)
+	}
+	return r0, err
+}
+
+// etoOfDayRaw は EtoOfDay の本体（エラーの文に「見る引数」を付ける前）。
+func etoOfDayRaw(date time.Time) (string, error) {
 	n, err := ord(date)
 	if err != nil {
 		return "", err
@@ -1048,6 +1498,15 @@ func EtoOfDay(date time.Time) (string, error) {
 
 // SchoolGrade は基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる）。
 func SchoolGrade(birth, on time.Time) (int, error) {
+	r0, err := schoolGradeRaw(birth, on)
+	if err != nil {
+		err = comcodes.Look(err, lookAgesSchoolGrade, birth, on)
+	}
+	return r0, err
+}
+
+// schoolGradeRaw は SchoolGrade の本体（エラーの文に「見る引数」を付ける前）。
+func schoolGradeRaw(birth, on time.Time) (int, error) {
 	b, o, err := ord2(birth, on)
 	if err != nil {
 		return 0, err

@@ -126,6 +126,15 @@ func contains(xs []string, s string) bool {
 
 // Check は表の診断（DUPLICATE・ORPHAN・CYCLE の行。種類|id|詳細）。
 func Check(table [][]string) (res [][]string, err error) {
+	res, err = checkRaw(table)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeCheck, table)
+	}
+	return
+}
+
+// checkRaw は Check の本体（エラーの文に「見る引数」を付ける前）。
+func checkRaw(table [][]string) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	bz.NeedRows(len(table), bz.NMax)
 	t := Load(table, true)
@@ -148,6 +157,15 @@ func Check(table [][]string) (res [][]string, err error) {
 
 // HasCycle は循環があるか。
 func HasCycle(table [][]string) (res bool, err error) {
+	res, err = hasCycleRaw(table)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeHasCycle, table)
+	}
+	return
+}
+
+// hasCycleRaw は HasCycle の本体（エラーの文に「見る引数」を付ける前）。
+func hasCycleRaw(table [][]string) (res bool, err error) {
 	defer bz.Catch(&err)
 	bz.NeedRows(len(table), bz.NMax)
 	return len(Load(table, true).Cyc) > 0, nil
@@ -155,6 +173,15 @@ func HasCycle(table [][]string) (res bool, err error) {
 
 // CycleMembers は循環に含まれる id（表の順）。
 func CycleMembers(table [][]string) (res []string, err error) {
+	res, err = cycleMembersRaw(table)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeCycleMembers, table)
+	}
+	return
+}
+
+// cycleMembersRaw は CycleMembers の本体（エラーの文に「見る引数」を付ける前）。
+func cycleMembersRaw(table [][]string) (res []string, err error) {
 	defer bz.Catch(&err)
 	bz.NeedRows(len(table), bz.NMax)
 	t := Load(table, true)
@@ -169,18 +196,45 @@ func CycleMembers(table [][]string) (res []string, err error) {
 
 // Roots は根の id。
 func Roots(table [][]string) (res []string, err error) {
+	res, err = rootsRaw(table)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeRoots, table)
+	}
+	return
+}
+
+// rootsRaw は Roots の本体（エラーの文に「見る引数」を付ける前）。
+func rootsRaw(table [][]string) (res []string, err error) {
 	defer bz.Catch(&err)
 	return append([]string{}, load(table).Roots...), nil
 }
 
 // Orphans は親が表に無い行の id。
 func Orphans(table [][]string) (res []string, err error) {
+	res, err = orphansRaw(table)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeOrphans, table)
+	}
+	return
+}
+
+// orphansRaw は Orphans の本体（エラーの文に「見る引数」を付ける前）。
+func orphansRaw(table [][]string) (res []string, err error) {
 	defer bz.Catch(&err)
 	return append([]string{}, load(table).Orphans...), nil
 }
 
 // Children は直下の子。
 func Children(table [][]string, id string) (res []string, err error) {
+	res, err = childrenRaw(table, id)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeChildren, table, id)
+	}
+	return
+}
+
+// childrenRaw は Children の本体（エラーの文に「見る引数」を付ける前）。
+func childrenRaw(table [][]string, id string) (res []string, err error) {
 	defer bz.Catch(&err)
 	t := load(table)
 	need(t, id)
@@ -189,6 +243,15 @@ func Children(table [][]string, id string) (res []string, err error) {
 
 // Descendants は子孫（深さ優先）。includeSelf なら自分を先頭に含める。
 func Descendants(table [][]string, id string, includeSelf bool) (res []string, err error) {
+	res, err = descendantsRaw(table, id, includeSelf)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeDescendants, table, id, includeSelf)
+	}
+	return
+}
+
+// descendantsRaw は Descendants の本体（エラーの文に「見る引数」を付ける前）。
+func descendantsRaw(table [][]string, id string, includeSelf bool) (res []string, err error) {
 	defer bz.Catch(&err)
 	t := load(table)
 	need(t, id)
@@ -201,6 +264,15 @@ func Descendants(table [][]string, id string, includeSelf bool) (res []string, e
 
 // Ancestors は祖先（親から根へ）。
 func Ancestors(table [][]string, id string) (res []string, err error) {
+	res, err = ancestorsRaw(table, id)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeAncestors, table, id)
+	}
+	return
+}
+
+// ancestorsRaw は Ancestors の本体（エラーの文に「見る引数」を付ける前）。
+func ancestorsRaw(table [][]string, id string) (res []string, err error) {
 	defer bz.Catch(&err)
 	t := load(table)
 	need(t, id)
@@ -209,6 +281,15 @@ func Ancestors(table [][]string, id string) (res []string, err error) {
 
 // Path は根から id までの道（3 列目があれば表示名）を sep でつないだ文字列。
 func Path(table [][]string, id, sep string) (res string, err error) {
+	res, err = pathRaw(table, id, sep)
+	if err != nil {
+		err = comcodes.Look(err, lookTreePath, table, id, sep)
+	}
+	return
+}
+
+// pathRaw は Path の本体（エラーの文に「見る引数」を付ける前）。
+func pathRaw(table [][]string, id, sep string) (res string, err error) {
 	defer bz.Catch(&err)
 	t := load(table)
 	need(t, id)
@@ -227,6 +308,15 @@ func Path(table [][]string, id, sep string) (res string, err error) {
 
 // Depth は深さ（base 0 なら根が 0・1 なら根が 1）。
 func Depth(table [][]string, id string, base int) (res int, err error) {
+	res, err = depthRaw(table, id, base)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeDepth, table, id, base)
+	}
+	return
+}
+
+// depthRaw は Depth の本体（エラーの文に「見る引数」を付ける前）。
+func depthRaw(table [][]string, id string, base int) (res int, err error) {
 	defer bz.Catch(&err)
 	t := load(table)
 	b := need01(base)
@@ -236,6 +326,15 @@ func Depth(table [][]string, id string, base int) (res int, err error) {
 
 // IsLeaf は葉か。
 func IsLeaf(table [][]string, id string) (res bool, err error) {
+	res, err = isLeafRaw(table, id)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeIsLeaf, table, id)
+	}
+	return
+}
+
+// isLeafRaw は IsLeaf の本体（エラーの文に「見る引数」を付ける前）。
+func isLeafRaw(table [][]string, id string) (res bool, err error) {
 	defer bz.Catch(&err)
 	t := load(table)
 	need(t, id)
@@ -244,6 +343,15 @@ func IsLeaf(table [][]string, id string) (res bool, err error) {
 
 // Leaves は葉（深さ優先の順）。
 func Leaves(table [][]string) (res []string, err error) {
+	res, err = leavesRaw(table)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeLeaves, table)
+	}
+	return
+}
+
+// leavesRaw は Leaves の本体（エラーの文に「見る引数」を付ける前）。
+func leavesRaw(table [][]string) (res []string, err error) {
 	defer bz.Catch(&err)
 	t := load(table)
 	out := []string{}
@@ -257,6 +365,15 @@ func Leaves(table [][]string) (res []string, err error) {
 
 // SubtreeSize は自分を含む部分木の大きさ。
 func SubtreeSize(table [][]string, id string) (res int, err error) {
+	res, err = subtreeSizeRaw(table, id)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeSubtreeSize, table, id)
+	}
+	return
+}
+
+// subtreeSizeRaw は SubtreeSize の本体（エラーの文に「見る引数」を付ける前）。
+func subtreeSizeRaw(table [][]string, id string) (res int, err error) {
 	defer bz.Catch(&err)
 	t := load(table)
 	need(t, id)
@@ -265,6 +382,15 @@ func SubtreeSize(table [][]string, id string) (res int, err error) {
 
 // IsDescendant は id が ancestor の子孫か。
 func IsDescendant(table [][]string, id, ancestor string) (res bool, err error) {
+	res, err = isDescendantRaw(table, id, ancestor)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeIsDescendant, table, id, ancestor)
+	}
+	return
+}
+
+// isDescendantRaw は IsDescendant の本体（エラーの文に「見る引数」を付ける前）。
+func isDescendantRaw(table [][]string, id, ancestor string) (res bool, err error) {
 	defer bz.Catch(&err)
 	t := load(table)
 	need(t, id)
@@ -274,6 +400,15 @@ func IsDescendant(table [][]string, id, ancestor string) (res bool, err error) {
 
 // LowestCommonAncestor は最小共通祖先（自分自身を含む）。無ければ (空文字, false, nil)。
 func LowestCommonAncestor(table [][]string, a, b string) (res string, ok bool, err error) {
+	res, ok, err = lowestCommonAncestorRaw(table, a, b)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeLowestCommonAncestor, table, a, b)
+	}
+	return
+}
+
+// lowestCommonAncestorRaw は LowestCommonAncestor の本体（エラーの文に「見る引数」を付ける前）。
+func lowestCommonAncestorRaw(table [][]string, a, b string) (res string, ok bool, err error) {
 	defer bz.Catch(&err)
 	t := load(table)
 	need(t, a)
@@ -292,6 +427,15 @@ func LowestCommonAncestor(table [][]string, a, b string) (res string, ok bool, e
 
 // WouldCycle は id の親を newParent（空なら根）にすると循環になるか。
 func WouldCycle(table [][]string, id, newParent string) (res bool, err error) {
+	res, err = wouldCycleRaw(table, id, newParent)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeWouldCycle, table, id, newParent)
+	}
+	return
+}
+
+// wouldCycleRaw は WouldCycle の本体（エラーの文に「見る引数」を付ける前）。
+func wouldCycleRaw(table [][]string, id, newParent string) (res bool, err error) {
 	defer bz.Catch(&err)
 	t := load(table)
 	need(t, id)
@@ -304,6 +448,15 @@ func WouldCycle(table [][]string, id, newParent string) (res bool, err error) {
 
 // DfsOrder は深さ優先の順の 番号|id|深さ（sort 1 なら兄弟を id の昇順に）。
 func DfsOrder(table [][]string, sortMode int) (res [][]string, err error) {
+	res, err = dfsOrderRaw(table, sortMode)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeDfsOrder, table, sortMode)
+	}
+	return
+}
+
+// dfsOrderRaw は DfsOrder の本体（エラーの文に「見る引数」を付ける前）。
+func dfsOrderRaw(table [][]string, sortMode int) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	t := load(table)
 	s := need01(sortMode)
@@ -316,6 +469,15 @@ func DfsOrder(table [][]string, sortMode int) (res [][]string, err error) {
 
 // Rollup は子の値を親へ集計する（3 列目が値。agg 0 合計・1 件数・2 最大・3 最小）。結果は id|自分の値|集計 の行。
 func Rollup(table [][]string, agg int) (res [][]string, err error) {
+	res, err = rollupRaw(table, agg)
+	if err != nil {
+		err = comcodes.Look(err, lookTreeRollup, table, agg)
+	}
+	return
+}
+
+// rollupRaw は Rollup の本体（エラーの文に「見る引数」を付ける前）。
+func rollupRaw(table [][]string, agg int) (res [][]string, err error) {
 	defer bz.Catch(&err)
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)

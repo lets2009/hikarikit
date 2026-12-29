@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 
@@ -98,6 +99,14 @@ object Custom {
     /** 表を読んで検査し、変換の項目数（so・si を除く）を返す。 */
     @JvmStatic
     fun checkTable(table: String): Long {
+        try {
+            return checkTableImpl(table)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_CUSTOM_CHECK_TABLE, arrayOf<Any?>(table))
+        }
+    }
+
+    private fun checkTableImpl(table: String): Long {
         parse(table)
         var cnt = 0L
         if (table.isNotEmpty()) {
@@ -115,6 +124,14 @@ object Custom {
      */
     @JvmStatic
     fun encode(s: String, table: String, onError: Int): ByteArray {
+        try {
+            return encodeImpl(s, table, onError)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_CUSTOM_ENCODE, arrayOf<Any?>(s, table, onError))
+        }
+    }
+
+    private fun encodeImpl(s: String, table: String, onError: Int): ByteArray {
         val c = parse(table)
         if (onError < 0 || onError > 2) throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です", ComErrorCodes.BAD_ENUM)
         return c.encode(codePointsOf(s), onError)
@@ -127,6 +144,14 @@ object Custom {
      */
     @JvmStatic
     fun decode(data: ByteArray, table: String, onError: Int): String {
+        try {
+            return decodeImpl(data, table, onError)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_CUSTOM_DECODE, arrayOf<Any?>(data, table, onError))
+        }
+    }
+
+    private fun decodeImpl(data: ByteArray, table: String, onError: Int): String {
         val c = parse(table)
         if (onError < 0 || onError > 2) throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です", ComErrorCodes.BAD_ENUM)
         return c.decode(data, onError)

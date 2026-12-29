@@ -358,7 +358,11 @@ Namespace MileageTechno.HikariKit.Migrate
 
         ''' <summary>値を 1 つ、名前で選んだ変換にかける</summary>
         Public Shared Function Value(text As String, kind As String, parameters As IList(Of String)) As String
-            Return ConvertValue(text, kind, parameters)
+            Try
+                Return ConvertValue(text, kind, parameters)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MigrateErrorCodes.LookConvertValue, New Object() {text, kind, parameters})
+                Throw
+            End Try
         End Function
 
         ''' <summary>変換の種類の一覧</summary>
@@ -368,59 +372,75 @@ Namespace MileageTechno.HikariKit.Migrate
 
         ''' <summary>表を、定義（新しい列 ← 元の列・種類・引数）で一括変換する</summary>
         Public Shared Function Apply(table As IList(Of String()), defs As IList(Of String()), options As String) As List(Of String())
-            Dim header As Boolean
-            Dim onError As Integer
-            ConvOpts(options, header, onError)
-            Dim rules As List(Of Rule) = PrepDefs(defs, MigrateCore.Width(table))
-            Return ConvertTable(table, rules, header, onError, Nothing)
+            Try
+                Dim header As Boolean
+                Dim onError As Integer
+                ConvOpts(options, header, onError)
+                Dim rules As List(Of Rule) = PrepDefs(defs, MigrateCore.Width(table))
+                Return ConvertTable(table, rules, header, onError, Nothing)
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MigrateErrorCodes.LookConvertApply, New Object() {table, defs, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>変換の定義の誤りを調べる（規則の数を返す）</summary>
         Public Shared Function CheckDefs(defs As IList(Of String()), ncols As Integer) As Integer
-            If ncols < 0 Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.BadArgument)
-            Return PrepDefs(defs, ncols).Count
+            Try
+                If ncols < 0 Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.BadArgument)
+                Return PrepDefs(defs, ncols).Count
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MigrateErrorCodes.LookConvertCheckDefs, New Object() {defs, ncols})
+                Throw
+            End Try
         End Function
 
         ''' <summary>変換で誤りになったセルの一覧（移行の報告書の材料）</summary>
         Public Shared Function Errors(table As IList(Of String()), defs As IList(Of String()), options As String) As List(Of String())
-            Dim header As Boolean
-            Dim onError As Integer
-            ConvOpts(options, header, onError)
-            Dim rules As List(Of Rule) = PrepDefs(defs, MigrateCore.Width(table))
-            Dim errs As New List(Of String())()
-            ConvertTable(table, rules, header, 1, errs)
-            Return errs
+            Try
+                Dim header As Boolean
+                Dim onError As Integer
+                ConvOpts(options, header, onError)
+                Dim rules As List(Of Rule) = PrepDefs(defs, MigrateCore.Width(table))
+                Dim errs As New List(Of String())()
+                ConvertTable(table, rules, header, 1, errs)
+                Return errs
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MigrateErrorCodes.LookConvertErrors, New Object() {table, defs, options})
+                Throw
+            End Try
         End Function
 
         ''' <summary>表の 1 列だけを変換する</summary>
         Public Shared Function ApplyColumn(table As IList(Of String()), col As Integer, kind As String, parameters As IList(Of String), options As String) As List(Of String())
-            Dim header As Boolean
-            Dim onError As Integer
-            ConvOpts(options, header, onError)
-            MigrateCore.NeedCol(col)
-            NormParams(kind, parameters)
-            If FindKind(kind).Fn Is Nothing Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.ConcatNeedsTable)
-            MigrateCore.CheckTable(table)
-            Dim output As New List(Of String())()
-            For ri As Integer = 1 To table.Count
-                Dim row As New List(Of String)(table(ri - 1))
-                If Not (header AndAlso ri = 1) Then
-                    Dim text As String = MigrateCore.Cell(table(ri - 1), col)
-                    Dim v As String
-                    Try
-                        v = ConvertValue(text, kind, parameters)
-                    Catch e As Exception When MigrateCore.IsCaught(e)
-                        If onError = 0 Then Throw MigrateCore.At(e, Num.Str(ri) & ":" & Num.Str(col))
-                        v = If(onError = 2, text, "")
-                    End Try
-                    While row.Count < col
-                        row.Add("")
-                    End While
-                    row(col - 1) = v
-                End If
-                output.Add(row.ToArray())
-            Next
-            Return output
+            Try
+                Dim header As Boolean
+                Dim onError As Integer
+                ConvOpts(options, header, onError)
+                MigrateCore.NeedCol(col)
+                NormParams(kind, parameters)
+                If FindKind(kind).Fn Is Nothing Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.ConcatNeedsTable)
+                MigrateCore.CheckTable(table)
+                Dim output As New List(Of String())()
+                For ri As Integer = 1 To table.Count
+                    Dim row As New List(Of String)(table(ri - 1))
+                    If Not (header AndAlso ri = 1) Then
+                        Dim text As String = MigrateCore.Cell(table(ri - 1), col)
+                        Dim v As String
+                        Try
+                            v = ConvertValue(text, kind, parameters)
+                        Catch e As Exception When MigrateCore.IsCaught(e)
+                            If onError = 0 Then Throw MigrateCore.At(e, Num.Str(ri) & ":" & Num.Str(col))
+                            v = If(onError = 2, text, "")
+                        End Try
+                        While row.Count < col
+                            row.Add("")
+                        End While
+                        row(col - 1) = v
+                    End If
+                    output.Add(row.ToArray())
+                Next
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MigrateErrorCodes.LookConvertApplyColumn, New Object() {table, col, kind, parameters, options})
+                Throw
+            End Try
         End Function
 
         ' ---- 桁あふれ・文字数あふれの検出
@@ -475,50 +495,54 @@ Namespace MileageTechno.HikariKit.Migrate
 
         ''' <summary>桁あふれ・文字数あふれのセルを探す</summary>
         Public Shared Function FindOverflow(table As IList(Of String()), limits As IList(Of String()), options As String) As List(Of String())
-            Dim o As Spec = MigrateCore.ParseOpts(options, New String() {"header"})
-            Dim header As Boolean = MigrateCore.OptInt(o, "header", 0, 1, 0) <> 0
-            Dim lim As List(Of Limit) = PrepLimits(limits)
-            MigrateCore.CheckTable(table)
-            Dim output As New List(Of String())()
-            For ri As Integer = 1 To table.Count
-                If header AndAlso ri = 1 Then Continue For
-                Dim row As String() = table(ri - 1)
-                For Each lm As Limit In lim
-                    Dim t As String = MigrateCore.Cell(row, lm.Col)
-                    Dim k As String = lm.Kind
-                    Dim numeric As Boolean = k = "decimal" OrElse k = "int"
-                    If numeric AndAlso MigrateCore.IsBlank(t) Then Continue For
-                    If Not numeric AndAlso t.Length = 0 Then Continue For
-                    If Not numeric Then
-                        Dim unit As Integer = If(k = "chars", 0, If(k = "cp932", 1, 2))
-                        Dim n As Integer = 0
-                        Dim failed As Boolean = False
-                        Try
-                            n = MigrateCore.TextLength(t, unit)
-                        Catch e As Exception When MigrateCore.IsCaught(e)
-                            failed = True
-                        End Try
-                        If failed Then
-                            output.Add(New String() {Num.Str(ri), Num.Str(lm.Col), k, "-", Num.Str(lm.A(0))})
-                            Continue For
+            Try
+                Dim o As Spec = MigrateCore.ParseOpts(options, New String() {"header"})
+                Dim header As Boolean = MigrateCore.OptInt(o, "header", 0, 1, 0) <> 0
+                Dim lim As List(Of Limit) = PrepLimits(limits)
+                MigrateCore.CheckTable(table)
+                Dim output As New List(Of String())()
+                For ri As Integer = 1 To table.Count
+                    If header AndAlso ri = 1 Then Continue For
+                    Dim row As String() = table(ri - 1)
+                    For Each lm As Limit In lim
+                        Dim t As String = MigrateCore.Cell(row, lm.Col)
+                        Dim k As String = lm.Kind
+                        Dim numeric As Boolean = k = "decimal" OrElse k = "int"
+                        If numeric AndAlso MigrateCore.IsBlank(t) Then Continue For
+                        If Not numeric AndAlso t.Length = 0 Then Continue For
+                        If Not numeric Then
+                            Dim unit As Integer = If(k = "chars", 0, If(k = "cp932", 1, 2))
+                            Dim n As Integer = 0
+                            Dim failed As Boolean = False
+                            Try
+                                n = MigrateCore.TextLength(t, unit)
+                            Catch e As Exception When MigrateCore.IsCaught(e)
+                                failed = True
+                            End Try
+                            If failed Then
+                                output.Add(New String() {Num.Str(ri), Num.Str(lm.Col), k, "-", Num.Str(lm.A(0))})
+                                Continue For
+                            End If
+                            If n > lm.A(0) Then output.Add(New String() {Num.Str(ri), Num.Str(lm.Col), k, Num.Str(n), Num.Str(lm.A(0))})
+                        ElseIf k = "decimal" Then
+                            Try
+                                MigrateValue.FitDecimal(t, lm.A(0), lm.A(1), 0)      ' 小数点以下は切り捨てて入るか（整数部の桁あふれ・読めない値を見る）
+                            Catch e As Exception When MigrateCore.IsCaught(e)
+                                output.Add(New String() {Num.Str(ri), Num.Str(lm.Col), k, t, Num.Str(lm.A(0)) & "," & Num.Str(lm.A(1))})
+                            End Try
+                        Else
+                            Try
+                                MigrateValue.FitInt(t, lm.A(0), lm.A(1) = 1)
+                            Catch e As Exception When MigrateCore.IsCaught(e)
+                                output.Add(New String() {Num.Str(ri), Num.Str(lm.Col), k, t, If(lm.A(1) <> 0, "s", "u") & Num.Str(lm.A(0))})
+                            End Try
                         End If
-                        If n > lm.A(0) Then output.Add(New String() {Num.Str(ri), Num.Str(lm.Col), k, Num.Str(n), Num.Str(lm.A(0))})
-                    ElseIf k = "decimal" Then
-                        Try
-                            MigrateValue.FitDecimal(t, lm.A(0), lm.A(1), 0)      ' 小数点以下は切り捨てて入るか（整数部の桁あふれ・読めない値を見る）
-                        Catch e As Exception When MigrateCore.IsCaught(e)
-                            output.Add(New String() {Num.Str(ri), Num.Str(lm.Col), k, t, Num.Str(lm.A(0)) & "," & Num.Str(lm.A(1))})
-                        End Try
-                    Else
-                        Try
-                            MigrateValue.FitInt(t, lm.A(0), lm.A(1) = 1)
-                        Catch e As Exception When MigrateCore.IsCaught(e)
-                            output.Add(New String() {Num.Str(ri), Num.Str(lm.Col), k, t, If(lm.A(1) <> 0, "s", "u") & Num.Str(lm.A(0))})
-                        End Try
-                    End If
+                    Next
                 Next
-            Next
-            Return output
+                Return output
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, MigrateErrorCodes.LookConvertFindOverflow, New Object() {table, limits, options})
+                Throw
+            End Try
         End Function
     End Class
 

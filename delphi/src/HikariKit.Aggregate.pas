@@ -154,23 +154,39 @@ class function TPeriod.PeriodOf(const ADate: UnicodeString; Unit_: Int64; const 
 var
   N, Start, Closing, Naming, Fill: Int64;
 begin
-  N := PDate(ADate);
-  NeedUnit(Unit_);
-  PeriodArgs(Spec, Unit_, Start, Closing, Naming, Fill);
-  Result := PeriodLabel(N, Unit_, Start, Closing, Naming);
+  try
+    N := PDate(ADate);
+    NeedUnit(Unit_);
+    PeriodArgs(Spec, Unit_, Start, Closing, Naming, Fill);
+    Result := PeriodLabel(N, Unit_, Start, Closing, Naming);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PERIOD_PERIOD_OF, [ADate, Unit_, Spec]);
+      raise;
+    end;
+  end;
 end;
 
 class function TPeriod.ListPeriods(const FromDate, ToDate: UnicodeString; Unit_: Int64; const Spec: UnicodeString): TUniStringArray;
 var
   A, B, Start, Closing, Naming, Fill: Int64;
 begin
-  A := PDate(FromDate);
-  B := PDate(ToDate);
-  NeedUnit(Unit_);
-  PeriodArgs(Spec, Unit_, Start, Closing, Naming, Fill);
-  if A > B then
-    RaiseInvalid('開始が終了より後です', DATES_CALC_E_PERIOD_REVERSED);
-  Result := AllLabels(A, B, Unit_, Start, Closing, Naming);
+  try
+    A := PDate(FromDate);
+    B := PDate(ToDate);
+    NeedUnit(Unit_);
+    PeriodArgs(Spec, Unit_, Start, Closing, Naming, Fill);
+    if A > B then
+      RaiseInvalid('開始が終了より後です', DATES_CALC_E_PERIOD_REVERSED);
+    Result := AllLabels(A, B, Unit_, Start, Closing, Naming);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PERIOD_LIST_PERIODS, [FromDate, ToDate, Unit_, Spec]);
+      raise;
+    end;
+  end;
 end;
 
 class function TPeriod.ByPeriod(const Table: TBizTable; Unit_: Int64; const Spec: UnicodeString): TBizTable;
@@ -188,64 +204,72 @@ var
   Buf: TRowBuf;
   K: Integer;
 begin
-  NeedRows(Length(Table));
-  NeedUnit(Unit_);
-  PeriodArgs(Spec, Unit_, Start, Closing, Naming, Fill);
-  Dates := nil;
-  SetLength(Dates, Length(Table));
-  for I := 0 to High(Table) do
-  begin
-    if Length(Table[I]) < 2 then
-      RaiseInvalid('行の列が足りません', AGGREGATE_E_ROW_TOO_SHORT);
-    Dates[I] := PDate(Table[I][0]);
-  end;
-  ColDec(Table, 1, Xs, S);
-  Result := nil;
-  if Length(Table) = 0 then
-    Exit;
-  Labels := nil;
-  SetLength(Labels, Length(Table));
-  for I := 0 to High(Table) do
-    Labels[I] := PeriodLabel(Dates[I], Unit_, Start, Closing, Naming);
-  G := GroupKeys(Labels);
-  SetLength(Cnt, G.Count);
-  SetLength(Sums, G.Count);
-  for J := 0 to G.Count - 1 do
-  begin
-    Cnt[J] := 0;
-    Sums[J] := BigOf(0);
-  end;
-  for I := 0 to High(Table) do
-  begin
-    Inc(Cnt[G.GroupOf[I]]);
-    Sums[G.GroupOf[I]] := Sums[G.GroupOf[I]] + BigOf(Xs[I]);
-  end;
-  if Fill = 1 then
-  begin
-    Mn := Dates[0];
-    Mx := Dates[0];
-    for I := 1 to High(Dates) do
+  try
+    NeedRows(Length(Table));
+    NeedUnit(Unit_);
+    PeriodArgs(Spec, Unit_, Start, Closing, Naming, Fill);
+    Dates := nil;
+    SetLength(Dates, Length(Table));
+    for I := 0 to High(Table) do
     begin
-      if Dates[I] < Mn then
-        Mn := Dates[I];
-      if Dates[I] > Mx then
-        Mx := Dates[I];
+      if Length(Table[I]) < 2 then
+        RaiseInvalid('行の列が足りません', AGGREGATE_E_ROW_TOO_SHORT);
+      Dates[I] := PDate(Table[I][0]);
     end;
-    Labs := AllLabels(Mn, Mx, Unit_, Start, Closing, Naming);
-  end
-  else
-    Labs := G.Keys;
-  Buf.N := 0;
-  Buf.A := nil;
-  for I := 0 to High(Labs) do
-  begin
-    K := FindKey(G.Keys, Labs[I]);
-    if K >= 0 then
-      RowAdd(Buf, Cells([Labs[I], IntStr(Cnt[K]), FmtAnsBig(Sums[K], S)]))
+    ColDec(Table, 1, Xs, S);
+    Result := nil;
+    if Length(Table) = 0 then
+      Exit;
+    Labels := nil;
+    SetLength(Labels, Length(Table));
+    for I := 0 to High(Table) do
+      Labels[I] := PeriodLabel(Dates[I], Unit_, Start, Closing, Naming);
+    G := GroupKeys(Labels);
+    SetLength(Cnt, G.Count);
+    SetLength(Sums, G.Count);
+    for J := 0 to G.Count - 1 do
+    begin
+      Cnt[J] := 0;
+      Sums[J] := BigOf(0);
+    end;
+    for I := 0 to High(Table) do
+    begin
+      Inc(Cnt[G.GroupOf[I]]);
+      Sums[G.GroupOf[I]] := Sums[G.GroupOf[I]] + BigOf(Xs[I]);
+    end;
+    if Fill = 1 then
+    begin
+      Mn := Dates[0];
+      Mx := Dates[0];
+      for I := 1 to High(Dates) do
+      begin
+        if Dates[I] < Mn then
+          Mn := Dates[I];
+        if Dates[I] > Mx then
+          Mx := Dates[I];
+      end;
+      Labs := AllLabels(Mn, Mx, Unit_, Start, Closing, Naming);
+    end
     else
-      RowAdd(Buf, Cells([Labs[I], '0', FmtAnsBig(BigOf(0), S)]));
+      Labs := G.Keys;
+    Buf.N := 0;
+    Buf.A := nil;
+    for I := 0 to High(Labs) do
+    begin
+      K := FindKey(G.Keys, Labs[I]);
+      if K >= 0 then
+        RowAdd(Buf, Cells([Labs[I], IntStr(Cnt[K]), FmtAnsBig(Sums[K], S)]))
+      else
+        RowAdd(Buf, Cells([Labs[I], '0', FmtAnsBig(BigOf(0), S)]));
+    end;
+    Result := RowDone(Buf);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_PERIOD_BY_PERIOD, [LkCount(Length(Table)), Unit_, Spec]);
+      raise;
+    end;
   end;
-  Result := RowDone(Buf);
 end;
 
 function AgeOf(BirthOrd, OnOrd: Int64): Int64;
@@ -274,18 +298,26 @@ class function TAge.AgeBand(Age, Width, OpenFrom: Int64): UnicodeString;
 var
   Lo: Int64;
 begin
-  if Age < 0 then
-    RaiseInvalid('年齢が負です', AGGREGATE_E_AGE_NEGATIVE);
-  if Age > AGE_MAX then
-    RaiseRange('年齢は 200 までです', AGGREGATE_E_AGE_TOO_LARGE);
-  NeedBand(Width, OpenFrom);
-  if (OpenFrom > 0) and (Age >= OpenFrom) then
-  begin
-    Result := IntStr(OpenFrom) + '+';
-    Exit;
+  try
+    if Age < 0 then
+      RaiseInvalid('年齢が負です', AGGREGATE_E_AGE_NEGATIVE);
+    if Age > AGE_MAX then
+      RaiseRange('年齢は 200 までです', AGGREGATE_E_AGE_TOO_LARGE);
+    NeedBand(Width, OpenFrom);
+    if (OpenFrom > 0) and (Age >= OpenFrom) then
+    begin
+      Result := IntStr(OpenFrom) + '+';
+      Exit;
+    end;
+    Lo := Age div Width * Width;
+    Result := IntStr(Lo) + '-' + IntStr(Lo + Width - 1);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_AGE_AGE_BAND, [Age, Width, OpenFrom]);
+      raise;
+    end;
   end;
-  Lo := Age div Width * Width;
-  Result := IntStr(Lo) + '-' + IntStr(Lo + Width - 1);
 end;
 
 class function TAge.ByAgeBand(const Births: TUniStringArray; const AsOf: UnicodeString; Width, OpenFrom: Int64): TBizTable;
@@ -299,63 +331,71 @@ var
   Buf: TRowBuf;
   Lab: UnicodeString;
 begin
-  NeedList(Length(Births));
-  On_ := PDate(AsOf);
-  NeedBand(Width, OpenFrom);
-  Ds := nil;
-  SetLength(Ds, Length(Births));
-  for I := 0 to High(Births) do
-    Ds[I] := PDate(Births[I]);
-  for I := 0 to High(Ds) do
-    if Ds[I] > On_ then
-      RaiseInvalid('基準日より後の生年月日があります', AGGREGATE_E_BIRTH_AFTER_BASE_DATE);
-  Result := nil;
-  if Length(Ds) = 0 then
-    Exit;
-  Ages := nil;
-  SetLength(Ages, Length(Ds));
-  MaxAge := -1;
-  for I := 0 to High(Ds) do
-  begin
-    Ages[I] := AgeOf(Ds[I], On_);
-    if Ages[I] > MaxAge then
-      MaxAge := Ages[I];
+  try
+    NeedList(Length(Births));
+    On_ := PDate(AsOf);
+    NeedBand(Width, OpenFrom);
+    Ds := nil;
+    SetLength(Ds, Length(Births));
+    for I := 0 to High(Births) do
+      Ds[I] := PDate(Births[I]);
+    for I := 0 to High(Ds) do
+      if Ds[I] > On_ then
+        RaiseInvalid('基準日より後の生年月日があります', AGGREGATE_E_BIRTH_AFTER_BASE_DATE);
+    Result := nil;
+    if Length(Ds) = 0 then
+      Exit;
+    Ages := nil;
+    SetLength(Ages, Length(Ds));
+    MaxAge := -1;
+    for I := 0 to High(Ds) do
+    begin
+      Ages[I] := AgeOf(Ds[I], On_);
+      if Ages[I] > MaxAge then
+        MaxAge := Ages[I];
+    end;
+    if MaxAge > AGE_MAX then
+      RaiseRange('年齢は 200 までです', AGGREGATE_E_AGE_TOO_LARGE);
+    Key := nil;
+    SetLength(Key, Length(Ages));
+    Lo := High(Int64);
+    Hi := Low(Int64);
+    for I := 0 to High(Ages) do
+    begin
+      if (OpenFrom > 0) and (Ages[I] >= OpenFrom) then
+        Key[I] := OpenFrom
+      else
+        Key[I] := Ages[I] div Width * Width;
+      if Key[I] < Lo then
+        Lo := Key[I];
+      if Key[I] > Hi then
+        Hi := Key[I];
+    end;
+    SetLength(Cnt, Integer(Hi) + 1);
+    for I := 0 to High(Cnt) do
+      Cnt[I] := 0;
+    for I := 0 to High(Key) do
+      Inc(Cnt[Key[I]]);
+    Buf.N := 0;
+    Buf.A := nil;
+    K := Lo;
+    while K <= Hi do
+    begin
+      if (OpenFrom > 0) and (K >= OpenFrom) then
+        Lab := IntStr(OpenFrom) + '+'
+      else
+        Lab := IntStr(K) + '-' + IntStr(K + Width - 1);
+      RowAdd(Buf, Cells([Lab, IntStr(Cnt[K])]));
+      K := K + Width;
+    end;
+    Result := RowDone(Buf);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_AGE_BY_AGE_BAND, [LkCount(Length(Births)), AsOf, Width, OpenFrom]);
+      raise;
+    end;
   end;
-  if MaxAge > AGE_MAX then
-    RaiseRange('年齢は 200 までです', AGGREGATE_E_AGE_TOO_LARGE);
-  Key := nil;
-  SetLength(Key, Length(Ages));
-  Lo := High(Int64);
-  Hi := Low(Int64);
-  for I := 0 to High(Ages) do
-  begin
-    if (OpenFrom > 0) and (Ages[I] >= OpenFrom) then
-      Key[I] := OpenFrom
-    else
-      Key[I] := Ages[I] div Width * Width;
-    if Key[I] < Lo then
-      Lo := Key[I];
-    if Key[I] > Hi then
-      Hi := Key[I];
-  end;
-  SetLength(Cnt, Integer(Hi) + 1);
-  for I := 0 to High(Cnt) do
-    Cnt[I] := 0;
-  for I := 0 to High(Key) do
-    Inc(Cnt[Key[I]]);
-  Buf.N := 0;
-  Buf.A := nil;
-  K := Lo;
-  while K <= Hi do
-  begin
-    if (OpenFrom > 0) and (K >= OpenFrom) then
-      Lab := IntStr(OpenFrom) + '+'
-    else
-      Lab := IntStr(K) + '-' + IntStr(K + Width - 1);
-    RowAdd(Buf, Cells([Lab, IntStr(Cnt[K])]));
-    K := K + Width;
-  end;
-  Result := RowDone(Buf);
 end;
 
 { 階級の番号（右閉じなら (lo, hi]） }
@@ -380,59 +420,67 @@ var
   Cnt: TIntArray;
   Buf: TRowBuf;
 begin
-  ParseDList(Values, Xs, S);
-  Sp := ParseSpec(Spec, ['width', 'start', 'right'], ['width']);
-  Wd := SDec(Sp, 'width');
-  if SpecHas(Sp, 'start') then
-    St := SDec(Sp, 'start')
-  else
-  begin
-    St.M := 0;
-    St.Sc := 0;
+  try
+    ParseDList(Values, Xs, S);
+    Sp := ParseSpec(Spec, ['width', 'start', 'right'], ['width']);
+    Wd := SDec(Sp, 'width');
+    if SpecHas(Sp, 'start') then
+      St := SDec(Sp, 'start')
+    else
+    begin
+      St.M := 0;
+      St.Sc := 0;
+    end;
+    Right := SpecIntDef(Sp, 'right', 0, 1, 0);
+    if Wd.M <= 0 then
+      RaiseInvalidAt('width', '階級の幅は正です', AGGREGATE_E_BAD_CLASS_WIDTH);
+    Result := nil;
+    if Length(Xs) = 0 then
+      Exit;
+    Ws := Wd.Sc;
+    Ss := St.Sc;
+    Sh := S;
+    if Ws > Sh then
+      Sh := Ws;
+    if Ss > Sh then
+      Sh := Ss;
+    Xs2 := Realign(Xs, S, Sh);
+    W := Rescale(Wd.M, Ws, Sh);
+    Stt := Rescale(St.M, Ss, Sh);
+    Ks := nil;
+    SetLength(Ks, Length(Xs2));
+    K0 := High(Int64);
+    K1 := Low(Int64);
+    for I := 0 to High(Xs2) do
+    begin
+      Ks[I] := ClassIndex(Xs2[I], W, Stt, Right);
+      if Ks[I] < K0 then
+        K0 := Ks[I];
+      if Ks[I] > K1 then
+        K1 := Ks[I];
+    end;
+    if K1 - K0 + 1 > HIST_MAX then
+      RaiseRange('階級が多すぎます', AGGREGATE_E_TOO_MANY_CLASSES);
+    SetLength(Cnt, Integer(K1 - K0) + 1);
+    for I := 0 to High(Cnt) do
+      Cnt[I] := 0;
+    for I := 0 to High(Ks) do
+      Inc(Cnt[Integer(Ks[I] - K0)]);
+    Buf.N := 0;
+    Buf.A := nil;
+    for K := K0 to K1 do
+    begin
+      Lo := Stt + K * W;
+      RowAdd(Buf, Cells([FmtAns(Lo, Sh), FmtAns(Lo + W, Sh), IntStr(Cnt[Integer(K - K0)])]));
+    end;
+    Result := RowDone(Buf);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_HISTOGRAM_BINS, [LkCount(Length(Values)), Spec]);
+      raise;
+    end;
   end;
-  Right := SpecIntDef(Sp, 'right', 0, 1, 0);
-  if Wd.M <= 0 then
-    RaiseInvalidAt('width', '階級の幅は正です', AGGREGATE_E_BAD_CLASS_WIDTH);
-  Result := nil;
-  if Length(Xs) = 0 then
-    Exit;
-  Ws := Wd.Sc;
-  Ss := St.Sc;
-  Sh := S;
-  if Ws > Sh then
-    Sh := Ws;
-  if Ss > Sh then
-    Sh := Ss;
-  Xs2 := Realign(Xs, S, Sh);
-  W := Rescale(Wd.M, Ws, Sh);
-  Stt := Rescale(St.M, Ss, Sh);
-  Ks := nil;
-  SetLength(Ks, Length(Xs2));
-  K0 := High(Int64);
-  K1 := Low(Int64);
-  for I := 0 to High(Xs2) do
-  begin
-    Ks[I] := ClassIndex(Xs2[I], W, Stt, Right);
-    if Ks[I] < K0 then
-      K0 := Ks[I];
-    if Ks[I] > K1 then
-      K1 := Ks[I];
-  end;
-  if K1 - K0 + 1 > HIST_MAX then
-    RaiseRange('階級が多すぎます', AGGREGATE_E_TOO_MANY_CLASSES);
-  SetLength(Cnt, Integer(K1 - K0) + 1);
-  for I := 0 to High(Cnt) do
-    Cnt[I] := 0;
-  for I := 0 to High(Ks) do
-    Inc(Cnt[Integer(Ks[I] - K0)]);
-  Buf.N := 0;
-  Buf.A := nil;
-  for K := K0 to K1 do
-  begin
-    Lo := Stt + K * W;
-    RowAdd(Buf, Cells([FmtAns(Lo, Sh), FmtAns(Lo + W, Sh), IntStr(Cnt[Integer(K - K0)])]));
-  end;
-  Result := RowDone(Buf);
 end;
 
 class function THistogram.ClassOf(const Value, Width, Start: UnicodeString; Right: Int64): TUniStringArray;
@@ -441,24 +489,32 @@ var
   Sh: Integer;
   X, W, Stt, K, Lo: Int64;
 begin
-  V := ParseDec(Value);
-  Wd := ParseDec(Width);
-  St := ParseDec(Start);
-  if (Right < 0) or (Right > 1) then
-    RaiseInvalid('right は 0 か 1 です', COM_E_BAD_ENUM);
-  if Wd.M <= 0 then
-    RaiseInvalid('階級の幅は正です', AGGREGATE_E_BAD_CLASS_WIDTH);
-  Sh := V.Sc;
-  if Wd.Sc > Sh then
-    Sh := Wd.Sc;
-  if St.Sc > Sh then
-    Sh := St.Sc;
-  X := Rescale(V.M, V.Sc, Sh);
-  W := Rescale(Wd.M, Wd.Sc, Sh);
-  Stt := Rescale(St.M, St.Sc, Sh);
-  K := ClassIndex(X, W, Stt, Right);
-  Lo := Stt + K * W;
-  Result := Cells([FmtAns(Lo, Sh), FmtAns(Lo + W, Sh)]);
+  try
+    V := ParseDec(Value);
+    Wd := ParseDec(Width);
+    St := ParseDec(Start);
+    if (Right < 0) or (Right > 1) then
+      RaiseInvalid('right は 0 か 1 です', COM_E_BAD_ENUM);
+    if Wd.M <= 0 then
+      RaiseInvalid('階級の幅は正です', AGGREGATE_E_BAD_CLASS_WIDTH);
+    Sh := V.Sc;
+    if Wd.Sc > Sh then
+      Sh := Wd.Sc;
+    if St.Sc > Sh then
+      Sh := St.Sc;
+    X := Rescale(V.M, V.Sc, Sh);
+    W := Rescale(Wd.M, Wd.Sc, Sh);
+    Stt := Rescale(St.M, St.Sc, Sh);
+    K := ClassIndex(X, W, Stt, Right);
+    Lo := Stt + K * W;
+    Result := Cells([FmtAns(Lo, Sh), FmtAns(Lo + W, Sh)]);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_HISTOGRAM_CLASS_OF, [Value, Width, Start, Right]);
+      raise;
+    end;
+  end;
 end;
 
 class function TCross.Crosstab(const Table: TBizTable; const Spec: UnicodeString): TBizTable;
@@ -487,128 +543,136 @@ var
   end;
 
 begin
-  NeedRows(Length(Table));
-  Sp := ParseSpec(Spec, ['agg', 'order', 'total', 'label'], []);
-  if SpecHas(Sp, 'agg') then
-    Agg := SpecGet(Sp, 'agg')
-  else
-    Agg := 'sum';
-  if SpecHas(Sp, 'order') then
-    Order := SpecGet(Sp, 'order')
-  else
-    Order := 'first';
-  Total := SpecIntDef(Sp, 'total', 0, 1, 0);
-  if SpecHas(Sp, 'label') then
-    Label_ := SpecGet(Sp, 'label')
-  else
-    Label_ := '合計';
-  if (Agg <> 'sum') and (Agg <> 'count') then
-    RaiseInvalidAt('agg', 'agg は sum か count です', AGGREGATE_E_BAD_AGG);
-  if (Order <> 'first') and (Order <> 'asc') then
-    RaiseInvalidAt('order', 'order は first か asc です', AGGREGATE_E_BAD_ORDER);
-  IsSum := Agg = 'sum';
-  for I := 0 to High(Table) do
-    if Length(Table[I]) < 2 + Ord(IsSum) then
-      RaiseInvalid('行の列が足りません', AGGREGATE_E_ROW_TOO_SHORT);
-  if IsSum then
-    ColDec(Table, 2, Xs, S)
-  else
-  begin
-    Xs := nil;
-    SetLength(Xs, Length(Table));
-    for I := 0 to High(Xs) do
-      Xs[I] := 0;
-    S := 0;
-  end;
-  Result := nil;
-  if Length(Table) = 0 then
-    Exit;
-  Rks := nil;
-  Cks := nil;
-  SetLength(Rks, Length(Table));
-  SetLength(Cks, Length(Table));
-  for I := 0 to High(Table) do
-  begin
-    Rks[I] := Table[I][0];
-    Cks[I] := Table[I][1];
-  end;
-  Gr := GroupKeys(Rks);
-  Gc := GroupKeys(Cks);
-  // 並び: first は最初に現れた順、asc は昇順（グループの番号が昇順）
-  if Order = 'first' then
-  begin
-    RowOrd := Gr.FirstOrder;
-    ColOrd := Gc.FirstOrder;
-  end
-  else
-  begin
-    SetLength(RowOrd, Gr.Count);
-    for I := 0 to Gr.Count - 1 do
-      RowOrd[I] := I;
-    SetLength(ColOrd, Gc.Count);
-    for I := 0 to Gc.Count - 1 do
-      ColOrd[I] := I;
-  end;
-  SetLength(Cell, Gr.Count);
-  for R := 0 to Gr.Count - 1 do
-  begin
-    SetLength(Cell[R], Gc.Count);
-    for C := 0 to Gc.Count - 1 do
-      Cell[R][C] := BigOf(0);
-  end;
-  for I := 0 to High(Table) do
-  begin
-    R := Gr.GroupOf[I];
-    C := Gc.GroupOf[I];
-    if IsSum then
-      Cell[R][C] := Cell[R][C] + BigOf(Xs[I])
+  try
+    NeedRows(Length(Table));
+    Sp := ParseSpec(Spec, ['agg', 'order', 'total', 'label'], []);
+    if SpecHas(Sp, 'agg') then
+      Agg := SpecGet(Sp, 'agg')
     else
-      Cell[R][C] := Cell[R][C] + BigOf(1);
-  end;
-  Buf.N := 0;
-  Buf.A := nil;
-  Line := nil;
-  SetLength(Line, 1 + Gc.Count + Total);
-  Line[0] := '';
-  for J := 0 to Gc.Count - 1 do
-    Line[1 + J] := Gc.Keys[ColOrd[J]];
-  if Total = 1 then
-    Line[1 + Gc.Count] := Label_;
-  RowAdd(Buf, Line);
-  SetLength(ColTot, Gc.Count);
-  for J := 0 to Gc.Count - 1 do
-    ColTot[J] := BigOf(0);
-  Grand := BigOf(0);
-  for I := 0 to Gr.Count - 1 do
-  begin
-    R := RowOrd[I];
+      Agg := 'sum';
+    if SpecHas(Sp, 'order') then
+      Order := SpecGet(Sp, 'order')
+    else
+      Order := 'first';
+    Total := SpecIntDef(Sp, 'total', 0, 1, 0);
+    if SpecHas(Sp, 'label') then
+      Label_ := SpecGet(Sp, 'label')
+    else
+      Label_ := '合計';
+    if (Agg <> 'sum') and (Agg <> 'count') then
+      RaiseInvalidAt('agg', 'agg は sum か count です', AGGREGATE_E_BAD_AGG);
+    if (Order <> 'first') and (Order <> 'asc') then
+      RaiseInvalidAt('order', 'order は first か asc です', AGGREGATE_E_BAD_ORDER);
+    IsSum := Agg = 'sum';
+    for I := 0 to High(Table) do
+      if Length(Table[I]) < 2 + Ord(IsSum) then
+        RaiseInvalid('行の列が足りません', AGGREGATE_E_ROW_TOO_SHORT);
+    if IsSum then
+      ColDec(Table, 2, Xs, S)
+    else
+    begin
+      Xs := nil;
+      SetLength(Xs, Length(Table));
+      for I := 0 to High(Xs) do
+        Xs[I] := 0;
+      S := 0;
+    end;
+    Result := nil;
+    if Length(Table) = 0 then
+      Exit;
+    Rks := nil;
+    Cks := nil;
+    SetLength(Rks, Length(Table));
+    SetLength(Cks, Length(Table));
+    for I := 0 to High(Table) do
+    begin
+      Rks[I] := Table[I][0];
+      Cks[I] := Table[I][1];
+    end;
+    Gr := GroupKeys(Rks);
+    Gc := GroupKeys(Cks);
+    // 並び: first は最初に現れた順、asc は昇順（グループの番号が昇順）
+    if Order = 'first' then
+    begin
+      RowOrd := Gr.FirstOrder;
+      ColOrd := Gc.FirstOrder;
+    end
+    else
+    begin
+      SetLength(RowOrd, Gr.Count);
+      for I := 0 to Gr.Count - 1 do
+        RowOrd[I] := I;
+      SetLength(ColOrd, Gc.Count);
+      for I := 0 to Gc.Count - 1 do
+        ColOrd[I] := I;
+    end;
+    SetLength(Cell, Gr.Count);
+    for R := 0 to Gr.Count - 1 do
+    begin
+      SetLength(Cell[R], Gc.Count);
+      for C := 0 to Gc.Count - 1 do
+        Cell[R][C] := BigOf(0);
+    end;
+    for I := 0 to High(Table) do
+    begin
+      R := Gr.GroupOf[I];
+      C := Gc.GroupOf[I];
+      if IsSum then
+        Cell[R][C] := Cell[R][C] + BigOf(Xs[I])
+      else
+        Cell[R][C] := Cell[R][C] + BigOf(1);
+    end;
+    Buf.N := 0;
+    Buf.A := nil;
     Line := nil;
     SetLength(Line, 1 + Gc.Count + Total);
-    Line[0] := Gr.Keys[R];
-    Rt := BigOf(0);
+    Line[0] := '';
     for J := 0 to Gc.Count - 1 do
-    begin
-      V := Cell[R][ColOrd[J]];
-      Line[1 + J] := F(V);
-      Rt := Rt + V;
-      ColTot[J] := ColTot[J] + V;
-    end;
-    Grand := Grand + Rt;
+      Line[1 + J] := Gc.Keys[ColOrd[J]];
     if Total = 1 then
-      Line[1 + Gc.Count] := F(Rt);
+      Line[1 + Gc.Count] := Label_;
     RowAdd(Buf, Line);
-  end;
-  if Total = 1 then
-  begin
-    Line := nil;
-    SetLength(Line, 2 + Gc.Count);
-    Line[0] := Label_;
+    SetLength(ColTot, Gc.Count);
     for J := 0 to Gc.Count - 1 do
-      Line[1 + J] := F(ColTot[J]);
-    Line[1 + Gc.Count] := F(Grand);
-    RowAdd(Buf, Line);
+      ColTot[J] := BigOf(0);
+    Grand := BigOf(0);
+    for I := 0 to Gr.Count - 1 do
+    begin
+      R := RowOrd[I];
+      Line := nil;
+      SetLength(Line, 1 + Gc.Count + Total);
+      Line[0] := Gr.Keys[R];
+      Rt := BigOf(0);
+      for J := 0 to Gc.Count - 1 do
+      begin
+        V := Cell[R][ColOrd[J]];
+        Line[1 + J] := F(V);
+        Rt := Rt + V;
+        ColTot[J] := ColTot[J] + V;
+      end;
+      Grand := Grand + Rt;
+      if Total = 1 then
+        Line[1 + Gc.Count] := F(Rt);
+      RowAdd(Buf, Line);
+    end;
+    if Total = 1 then
+    begin
+      Line := nil;
+      SetLength(Line, 2 + Gc.Count);
+      Line[0] := Label_;
+      for J := 0 to Gc.Count - 1 do
+        Line[1 + J] := F(ColTot[J]);
+      Line[1 + Gc.Count] := F(Grand);
+      RowAdd(Buf, Line);
+    end;
+    Result := RowDone(Buf);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_CROSS_CROSSTAB, [LkCount(Length(Table)), Spec]);
+      raise;
+    end;
   end;
-  Result := RowDone(Buf);
 end;
 
 class function TGroup.GroupBy(const Table: TBizTable; const Spec: UnicodeString): TBizTable;
@@ -627,71 +691,79 @@ var
   Buf: TRowBuf;
   Mean: Int64;
 begin
-  NeedRows(Length(Table));
-  Sp := ParseSpec(Spec, ['order', 'digits', 'mode'], []);
-  if SpecHas(Sp, 'order') then
-    Order := SpecGet(Sp, 'order')
-  else
-    Order := 'first';
-  D := SpecIntDef(Sp, 'digits', 0, SC_DIG_FRAC, 2);
-  M := SpecIntDef(Sp, 'mode', 0, 3, 1);
-  if (Order <> 'first') and (Order <> 'asc') then
-    RaiseInvalidAt('order', 'order は first か asc です', AGGREGATE_E_BAD_ORDER);
-  ColDec(Table, 1, Xs, S);
-  Result := nil;
-  if Length(Table) = 0 then
-    Exit;
-  Keys := nil;
-  SetLength(Keys, Length(Table));
-  for I := 0 to High(Table) do
-    Keys[I] := Table[I][0];
-  G := GroupKeys(Keys);
-  SetLength(Cnt, G.Count);
-  SetLength(Sums, G.Count);
-  SetLength(Mn, G.Count);
-  SetLength(Mx, G.Count);
-  for J := 0 to G.Count - 1 do
-  begin
-    Cnt[J] := 0;
-    Sums[J] := BigOf(0);
-  end;
-  for I := 0 to High(Table) do
-  begin
-    K := G.GroupOf[I];
-    if Cnt[K] = 0 then
+  try
+    NeedRows(Length(Table));
+    Sp := ParseSpec(Spec, ['order', 'digits', 'mode'], []);
+    if SpecHas(Sp, 'order') then
+      Order := SpecGet(Sp, 'order')
+    else
+      Order := 'first';
+    D := SpecIntDef(Sp, 'digits', 0, SC_DIG_FRAC, 2);
+    M := SpecIntDef(Sp, 'mode', 0, 3, 1);
+    if (Order <> 'first') and (Order <> 'asc') then
+      RaiseInvalidAt('order', 'order は first か asc です', AGGREGATE_E_BAD_ORDER);
+    ColDec(Table, 1, Xs, S);
+    Result := nil;
+    if Length(Table) = 0 then
+      Exit;
+    Keys := nil;
+    SetLength(Keys, Length(Table));
+    for I := 0 to High(Table) do
+      Keys[I] := Table[I][0];
+    G := GroupKeys(Keys);
+    SetLength(Cnt, G.Count);
+    SetLength(Sums, G.Count);
+    SetLength(Mn, G.Count);
+    SetLength(Mx, G.Count);
+    for J := 0 to G.Count - 1 do
     begin
-      Mn[K] := Xs[I];
-      Mx[K] := Xs[I];
-    end
+      Cnt[J] := 0;
+      Sums[J] := BigOf(0);
+    end;
+    for I := 0 to High(Table) do
+    begin
+      K := G.GroupOf[I];
+      if Cnt[K] = 0 then
+      begin
+        Mn[K] := Xs[I];
+        Mx[K] := Xs[I];
+      end
+      else
+      begin
+        if Xs[I] < Mn[K] then
+          Mn[K] := Xs[I];
+        if Xs[I] > Mx[K] then
+          Mx[K] := Xs[I];
+      end;
+      Inc(Cnt[K]);
+      Sums[K] := Sums[K] + BigOf(Xs[I]);
+    end;
+    if Order = 'first' then
+      OrdG := G.FirstOrder
     else
     begin
-      if Xs[I] < Mn[K] then
-        Mn[K] := Xs[I];
-      if Xs[I] > Mx[K] then
-        Mx[K] := Xs[I];
+      OrdG := nil;
+      SetLength(OrdG, G.Count);
+      for J := 0 to G.Count - 1 do
+        OrdG[J] := J;
     end;
-    Inc(Cnt[K]);
-    Sums[K] := Sums[K] + BigOf(Xs[I]);
+    Buf.N := 0;
+    Buf.A := nil;
+    for J := 0 to High(OrdG) do
+    begin
+      K := OrdG[J];
+      Mean := ScaledDiv(Sums[K], BigOf(Cnt[K]), S, Integer(D), Integer(M));
+      RowAdd(Buf, Cells([G.Keys[K], IntStr(Cnt[K]), FmtAnsBig(Sums[K], S), FmtDec(Mn[K], S), FmtDec(Mx[K], S),
+        FmtDec(Mean, Integer(D))]));
+    end;
+    Result := RowDone(Buf);
+  except
+    on LookE: Exception do
+    begin
+      LookDetail(LookE, LOOK_GROUP_GROUP_BY, [LkCount(Length(Table)), Spec]);
+      raise;
+    end;
   end;
-  if Order = 'first' then
-    OrdG := G.FirstOrder
-  else
-  begin
-    OrdG := nil;
-    SetLength(OrdG, G.Count);
-    for J := 0 to G.Count - 1 do
-      OrdG[J] := J;
-  end;
-  Buf.N := 0;
-  Buf.A := nil;
-  for J := 0 to High(OrdG) do
-  begin
-    K := OrdG[J];
-    Mean := ScaledDiv(Sums[K], BigOf(Cnt[K]), S, Integer(D), Integer(M));
-    RowAdd(Buf, Cells([G.Keys[K], IntStr(Cnt[K]), FmtAnsBig(Sums[K], S), FmtDec(Mn[K], S), FmtDec(Mx[K], S),
-      FmtDec(Mean, Integer(D))]));
-  end;
-  Result := RowDone(Buf);
 end;
 
 end.

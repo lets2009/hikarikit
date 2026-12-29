@@ -3,6 +3,7 @@ import 'nayose_tables.dart';
 import 'hikarikit_nayose_exception.dart';
 import '../com_error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 名寄せの土台になる正規化（ゆれをそろえる）。手順は docs/nayose.md。
 ///
@@ -185,6 +186,15 @@ class Nayose {
   ///
   /// flags が 0〜255 でないときは [HikariKitNayoseException]。
   static String normalizeText(String s, int flags) {
+    try {
+      return _origNormalizeText(s, flags);
+    } catch (lookErr) {
+      lookAt(lookErr, NayoseErrorLook.nayoseNormalizeText, [null, flags]);
+      rethrow;
+    }
+  }
+
+  static String _origNormalizeText(String s, int flags) {
     _checkFlags(flags);
     return _str(_normalizeCps(s.runes.toList(), flags));
   }
@@ -263,6 +273,15 @@ class Nayose {
   /// corpMode: 0 そのまま、1 取り除く、2 統一表記（種類ごとの正式名）。
   /// flags・corpMode が範囲外のときは [HikariKitNayoseException]。
   static String normalizeCompany(String s, int flags, int corpMode) {
+    try {
+      return _origNormalizeCompany(s, flags, corpMode);
+    } catch (lookErr) {
+      lookAt(lookErr, NayoseErrorLook.nayoseNormalizeCompany, [null, flags, corpMode]);
+      rethrow;
+    }
+  }
+
+  static String _origNormalizeCompany(String s, int flags, int corpMode) {
     _checkFlags(flags);
     if (corpMode < 0 || corpMode > 2) {
       throw HikariKitNayoseException('corp_mode は 0〜2', ComErrorCodes.badEnum);
@@ -283,12 +302,30 @@ class Nayose {
 
   /// 個人の氏名のそろえ。前後の空白を取り除いてから [normalizeText]。
   static String normalizePerson(String s, int flags) {
+    try {
+      return _origNormalizePerson(s, flags);
+    } catch (lookErr) {
+      lookAt(lookErr, NayoseErrorLook.nayoseNormalizePerson, [null, flags]);
+      rethrow;
+    }
+  }
+
+  static String _origNormalizePerson(String s, int flags) {
     _checkFlags(flags);
     return _str(_normalizeCps(_trim(s.runes.toList()), flags));
   }
 
   /// 読みのカナのそろえ。ひらがな→カタカナを行い、width を必ず付けて [normalizeText]。
   static String normalizeKana(String s, int flags) {
+    try {
+      return _origNormalizeKana(s, flags);
+    } catch (lookErr) {
+      lookAt(lookErr, NayoseErrorLook.nayoseNormalizeKana, [null, flags]);
+      rethrow;
+    }
+  }
+
+  static String _origNormalizeKana(String s, int flags) {
     _checkFlags(flags);
     final cps = s.runes.toList();
     for (var i = 0; i < cps.length; i++) {
@@ -479,6 +516,15 @@ class Nayose {
   /// 住所のそろえ。compat・width・hyphen を必ず付けて [normalizeText] し、
   /// 漢数字・丁目番地号・ヶ・ノ をそろえる。
   static String normalizeAddress(String s, int flags) {
+    try {
+      return _origNormalizeAddress(s, flags);
+    } catch (lookErr) {
+      lookAt(lookErr, NayoseErrorLook.nayoseNormalizeAddress, [null, flags]);
+      rethrow;
+    }
+  }
+
+  static String _origNormalizeAddress(String s, int flags) {
     _checkFlags(flags);
     return _str(_addressRules(
         _normalizeCps(s.runes.toList(), flags | width | compat | hyphen)));

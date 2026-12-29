@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // Error は文字モジュールのエラー。Index は変換できなかった文字の位置（コードポイント単位・0 始まり）。
@@ -61,11 +63,29 @@ func indexRune(rs []rune, c rune) int {
 //   - 長音・ハイフン類（ー ｰ ‐ − – — ― －）→ -。中黒（・ ･）→ .
 //   - それ以外の文字（漢字・、 。 , & など）は *Error。位置は Index で分かる。
 func ToZengin(s string, ext bool) (string, error) {
+	r0, err := toZenginRaw(s, ext)
+	if err != nil {
+		err = comcodes.Look(err, lookZenginToZengin, s, ext)
+	}
+	return r0, err
+}
+
+// toZenginRaw は ToZengin の本体（エラーの文に「見る引数」を付ける前）。
+func toZenginRaw(s string, ext bool) (string, error) {
 	return convert(s, ext, 0)
 }
 
 // ToZenginBytes は ToZengin の結果を JIS X 0201（Shift_JIS の 1 バイト文字）のバイト列で返す。
 func ToZenginBytes(s string, ext bool) ([]byte, error) {
+	r0, err := toZenginBytesRaw(s, ext)
+	if err != nil {
+		err = comcodes.Look(err, lookZenginToZenginBytes, s, ext)
+	}
+	return r0, err
+}
+
+// toZenginBytesRaw は ToZenginBytes の本体（エラーの文に「見る引数」を付ける前）。
+func toZenginBytesRaw(s string, ext bool) ([]byte, error) {
 	z, err := ToZengin(s, ext)
 	if err != nil {
 		return nil, err
@@ -299,6 +319,15 @@ func isSpace(c rune) bool { return c == ' ' || c == 0x3000 }
 // 略語に隣り合う空白と、前後の空白は取り除く。同じ種類の略語が 2 回出たら *Error。
 // 漢字の名称（商事 など）が残っていても *Error（名称部分はカナで渡す）。
 func AccountName(s string, ext bool) (string, error) {
+	r0, err := accountNameRaw(s, ext)
+	if err != nil {
+		err = comcodes.Look(err, lookZenginAccountName, s, ext)
+	}
+	return r0, err
+}
+
+// accountNameRaw は AccountName の本体（エラーの文に「見る引数」を付ける前）。
+func accountNameRaw(s string, ext bool) (string, error) {
 	cps := []rune(s)
 	start, end := 0, len(cps)
 	for start < end && isSpace(cps[start]) {

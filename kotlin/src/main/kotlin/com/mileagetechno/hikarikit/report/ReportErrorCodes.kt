@@ -55,4 +55,16 @@ object ReportErrorCodes {
 
     /** 幅に入りません */
     const val TEXT_TOO_WIDE = "HK-REPORT-0018"
+
+    // エラーの文に足す引数の指定（内部用。ComErrorDetail.look に渡す。公開しない）
+    internal const val LOOK_BREAK_INSERT_TOTALS = "table,spec|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0017=1 HK-BIZ-0018=1 HK-REPORT-0001=1 HK-REPORT-0002=0 HK-REPORT-0004=0 HK-REPORT-0006=1"
+    internal const val LOOK_BREAK_BREAK_LEVELS = "table,keys|HK-REPORT-0001=1 HK-REPORT-0002=0 HK-REPORT-0004=0.1"
+    internal const val LOOK_BREAK_RUNNING_TOTAL = "table,spec|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-BIZ-0017=1 HK-BIZ-0018=1 HK-REPORT-0001=1 HK-REPORT-0002=0 HK-REPORT-0004=0 HK-REPORT-0008=1"
+    internal const val LOOK_PAGE_BREAKS = "kinds,per_page=,spec|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-REPORT-0010=0 HK-REPORT-0012=1 HK-REPORT-0013=1"
+    internal const val LOOK_PAGE_NUMBERS = "kinds,per_page=,spec|HK-BIZ-0005=2 HK-BIZ-0017=2 HK-BIZ-0018=2 HK-REPORT-0010=0 HK-REPORT-0012=1 HK-REPORT-0013=1"
+    internal const val LOOK_PAGE_CARRY = "amounts,pages|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-REPORT-0014=0.1 HK-REPORT-0015=1"
+    internal const val LOOK_FORMAT_BLANK_REPEATS = "table,spec|HK-BIZ-0017=1 HK-BIZ-0018=1 HK-REPORT-0001=1 HK-REPORT-0002=0 HK-REPORT-0004=0"
+    internal const val LOOK_FORMAT_DISPLAY_WIDTH = "text|HK-REPORT-0016=0"
+    internal const val LOOK_FORMAT_FIT = "text,width=,align=,overflow=|HK-COM-0001=2.3 HK-REPORT-0016=0 HK-REPORT-0017=1"
+    internal const val LOOK_FORMAT_AMOUNT = "value,width=,neg_style=,comma=,fullwidth=|HK-BIZ-0008=0 HK-BIZ-0011=0 HK-COM-0001=2 HK-REPORT-0017=1"
 }

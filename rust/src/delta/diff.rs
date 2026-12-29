@@ -1,5 +1,6 @@
 //! 差分（`delta.diff.*`）。
 
+use crate::com_error_detail::Look;
 use crate::delta::error_codes as ec;
 use crate::bizcore::{invalid_w, Res};
 use crate::migrate::{cell, check_table, dec_cmp, opt_cols, opt_int, parse_cols, parse_opts, read_number, strip, width, MAX_COLS};
@@ -142,6 +143,12 @@ fn compute<'a>(before: &'a [Vec<String>], after: &'a [Vec<String>], spec_text: &
 
 /// 前後の表の差分（追加・変更の列・削除）
 pub fn diff(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<Vec<Vec<String>>> {
+    diff_body(before, after, spec_text)
+        .map_err(|e| e.look(crate::delta::error_codes::LOOK_DIFF_DIFF, &[&before, &after, &spec_text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn diff_body(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<Vec<Vec<String>>> {
     let (events, key) = compute(before, after, spec_text)?;
     let mut out = Vec::new();
     for e in &events {
@@ -177,21 +184,45 @@ fn rows_of(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str, kind:
 
 /// 追加された行
 pub fn added(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<Vec<Vec<String>>> {
+    added_body(before, after, spec_text)
+        .map_err(|e| e.look(crate::delta::error_codes::LOOK_DIFF_ADDED, &[&before, &after, &spec_text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn added_body(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<Vec<Vec<String>>> {
     rows_of(before, after, spec_text, 'A', true)
 }
 
 /// 削除された行
 pub fn deleted(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<Vec<Vec<String>>> {
+    deleted_body(before, after, spec_text)
+        .map_err(|e| e.look(crate::delta::error_codes::LOOK_DIFF_DELETED, &[&before, &after, &spec_text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn deleted_body(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<Vec<Vec<String>>> {
     rows_of(before, after, spec_text, 'D', false)
 }
 
 /// 変更された行（後の姿）
 pub fn changed_rows(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<Vec<Vec<String>>> {
+    changed_rows_body(before, after, spec_text)
+        .map_err(|e| e.look(crate::delta::error_codes::LOOK_DIFF_CHANGED_ROWS, &[&before, &after, &spec_text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn changed_rows_body(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<Vec<Vec<String>>> {
     rows_of(before, after, spec_text, 'C', true)
 }
 
 /// 追加・変更・削除・変更なしの件数
 pub fn summary(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<Vec<i64>> {
+    summary_body(before, after, spec_text)
+        .map_err(|e| e.look(crate::delta::error_codes::LOOK_DIFF_SUMMARY, &[&before, &after, &spec_text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn summary_body(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<Vec<i64>> {
     let (events, _) = compute(before, after, spec_text)?;
     let count = |k: char| events.iter().filter(|e| e.kind == k).count() as i64;
     Ok(vec![count('A'), count('C'), count('D'), count('U')])
@@ -199,6 +230,12 @@ pub fn summary(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -
 
 /// 列ごとの変更の件数
 pub fn changed_columns(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<Vec<Vec<String>>> {
+    changed_columns_body(before, after, spec_text)
+        .map_err(|e| e.look(crate::delta::error_codes::LOOK_DIFF_CHANGED_COLUMNS, &[&before, &after, &spec_text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn changed_columns_body(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<Vec<Vec<String>>> {
     let (events, _) = compute(before, after, spec_text)?;
     let mut cnt: BTreeMap<i64, i64> = BTreeMap::new();
     for e in &events {
@@ -211,6 +248,12 @@ pub fn changed_columns(before: &[Vec<String>], after: &[Vec<String>], spec_text:
 
 /// 前後で差分が無いか
 pub fn is_same(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<bool> {
+    is_same_body(before, after, spec_text)
+        .map_err(|e| e.look(crate::delta::error_codes::LOOK_DIFF_IS_SAME, &[&before, &after, &spec_text]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_same_body(before: &[Vec<String>], after: &[Vec<String>], spec_text: &str) -> Res<bool> {
     let (events, _) = compute(before, after, spec_text)?;
     Ok(events.iter().all(|e| e.kind == 'U'))
 }

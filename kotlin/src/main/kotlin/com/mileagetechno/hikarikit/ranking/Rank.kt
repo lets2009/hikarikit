@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.ranking
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled
@@ -109,6 +110,14 @@ object Rank {
     /** 順位（order 0 は大きい順・1 は小さい順。ties 0〜3 は同順位の付け方）。 */
     @JvmStatic
     fun rank(values: List<String>, order: Int, ties: Int): List<String> {
+        try {
+            return rankImpl(values, order, ties)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_RANK_RANK, arrayOf<Any?>(values, order, ties))
+        }
+    }
+
+    private fun rankImpl(values: List<String>, order: Int, ties: Int): List<String> {
         val l = parseDlist(values)
         val o = need01(order)
         val t = needTies(ties)
@@ -118,6 +127,14 @@ object Rank {
     /** 表（名前, 値）に順位を付け、順位の順に並べて [名前, 値, 順位] を返す。 */
     @JvmStatic
     fun rankTable(table: List<List<String>>, order: Int, ties: Int): List<List<String>> {
+        try {
+            return rankTableImpl(table, order, ties)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_RANK_RANK_TABLE, arrayOf<Any?>(table, order, ties))
+        }
+    }
+
+    private fun rankTableImpl(table: List<List<String>>, order: Int, ties: Int): List<List<String>> {
         val rows = needRows(table)
         val o = need01(order)
         val t = needTies(ties)
@@ -131,6 +148,14 @@ object Rank {
     /** 上位 n 件 [順位, 名前, 値]。withTies なら n 件目と同じ値は含める。 */
     @JvmStatic
     fun topN(table: List<List<String>>, n: Int, order: Int, withTies: Boolean): List<List<String>> {
+        try {
+            return topNImpl(table, n, order, withTies)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_RANK_TOP_N, arrayOf<Any?>(table, n, order, withTies))
+        }
+    }
+
+    private fun topNImpl(table: List<List<String>>, n: Int, order: Int, withTies: Boolean): List<List<String>> {
         val rows = needRows(table)
         if (n < 0) throw HikariKitError.invalidMsg("件数が負です", RankingErrorCodes.TOP_N_NEGATIVE)
         if (n > N_MAX) throw HikariKitError.range("件数が多すぎます", RankingErrorCodes.TOP_N_TOO_LARGE)
@@ -153,6 +178,14 @@ object Rank {
     /** 百分位順位（value より小さい値の割合。value が一覧に無い・2 件未満は null）。 */
     @JvmStatic
     fun percentRank(values: List<String>, value: String, digits: Int, mode: Int): String? {
+        try {
+            return percentRankImpl(values, value, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_RANK_PERCENT_RANK, arrayOf<Any?>(values, value, digits, mode))
+        }
+    }
+
+    private fun percentRankImpl(values: List<String>, value: String, digits: Int, mode: Int): String? {
         val l = parseDlist(values)
         val v = parseDec(value)
         val d = pDigits(digits)
@@ -175,6 +208,14 @@ object Rank {
     /** 偏差値（平均 50・標準偏差 10。母標準偏差）。全部同じ値なら 50。 */
     @JvmStatic
     fun deviationScore(values: List<String>, digits: Int, mode: Int): List<String> {
+        try {
+            return deviationScoreImpl(values, digits, mode)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, RankingErrorCodes.LOOK_RANK_DEVIATION_SCORE, arrayOf<Any?>(values, digits, mode))
+        }
+    }
+
+    private fun deviationScoreImpl(values: List<String>, digits: Int, mode: Int): List<String> {
         val l = parseDlist(values)
         val d = pDigits(digits)
         val m = pMode(mode)

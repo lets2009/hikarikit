@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.migrate;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_COLS;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_LEN;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.cell;
@@ -380,6 +381,14 @@ public final class MigrateConvert {
 
     /** 値を 1 つ、名前で選んだ変換にかける。 */
     public static String value(String text, String kind, List<String> params) {
+        try {
+            return implValue(text, kind, params);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_CONVERT_VALUE, new Object[] {text, kind, params});
+        }
+    }
+
+    private static String implValue(String text, String kind, List<String> params) {
         return convertValue(text, kind, params);
     }
 
@@ -390,6 +399,14 @@ public final class MigrateConvert {
 
     /** 表を、定義（新しい列 ← 元の列・種類・引数）で一括変換する。 */
     public static List<List<String>> apply(List<List<String>> table, List<List<String>> defs, String options) {
+        try {
+            return implApply(table, defs, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_CONVERT_APPLY, new Object[] {table, defs, options});
+        }
+    }
+
+    private static List<List<String>> implApply(List<List<String>> table, List<List<String>> defs, String options) {
         int[] o = convOpts(options);
         List<Rule> rules = prepDefs(defs, MigrateCore.width(table));
         return convertTable(table, rules, o[0] == 1, o[1], null);
@@ -397,6 +414,14 @@ public final class MigrateConvert {
 
     /** 変換の定義の誤りを調べる。規則の数を返す。 */
     public static int checkDefs(List<List<String>> defs, int ncols) {
+        try {
+            return implCheckDefs(defs, ncols);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_CONVERT_CHECK_DEFS, new Object[] {defs, ncols});
+        }
+    }
+
+    private static int implCheckDefs(List<List<String>> defs, int ncols) {
         if (ncols < 0) {
             throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_ARGUMENT);
         }
@@ -405,6 +430,14 @@ public final class MigrateConvert {
 
     /** 変換で誤りになったセルの一覧（行|規則番号|名前|エラー|元の値。移行の報告書の材料）。 */
     public static List<List<String>> errors(List<List<String>> table, List<List<String>> defs, String options) {
+        try {
+            return implErrors(table, defs, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_CONVERT_ERRORS, new Object[] {table, defs, options});
+        }
+    }
+
+    private static List<List<String>> implErrors(List<List<String>> table, List<List<String>> defs, String options) {
         int[] o = convOpts(options);
         List<Rule> rules = prepDefs(defs, MigrateCore.width(table));
         List<List<String>> errs = new ArrayList<List<String>>();
@@ -415,6 +448,14 @@ public final class MigrateConvert {
     /** 表の 1 列だけを変換する。 */
     public static List<List<String>> applyColumn(List<List<String>> table, int col, String kind, List<String> params,
             String options) {
+        try {
+            return implApplyColumn(table, col, kind, params, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_CONVERT_APPLY_COLUMN, new Object[] {table, col, kind, params, options});
+        }
+    }
+
+    private static List<List<String>> implApplyColumn(List<List<String>> table, int col, String kind, List<String> params, String options) {
         int[] o = convOpts(options);
         boolean header = o[0] == 1;
         MigrateCore.needCol(col);
@@ -513,6 +554,14 @@ public final class MigrateConvert {
 
     /** 桁あふれ・文字数あふれのセルを探す（行|列|種類|実際|上限）。 */
     public static List<List<String>> findOverflow(List<List<String>> table, List<List<String>> limits, String options) {
+        try {
+            return implFindOverflow(table, limits, options);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_CONVERT_FIND_OVERFLOW, new Object[] {table, limits, options});
+        }
+    }
+
+    private static List<List<String>> implFindOverflow(List<List<String>> table, List<List<String>> limits, String options) {
         Map<String, String> o = MigrateCore.parseOpts(options, "header");
         boolean header = MigrateCore.optInt(o, "header", 0, 1, 0) == 1;
         List<Limit> lim = prepLimits(limits);

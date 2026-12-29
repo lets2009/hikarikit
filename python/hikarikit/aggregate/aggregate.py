@@ -13,6 +13,8 @@ from .. import com_error_codes as com
 from . import error_codes as ec
 from ..bizcore.scaled import (DIG_FRAC, ck, fmt_ans, fmt_dec, need_list, need_rows, parse_dec, parse_dlist, realign,
                                     rescale, s_dec, scaled_div)
+from . import error_codes as ek
+from ..com_error_detail import look
 
 SPAN_MAX = 36600        # 期間の一覧・欠けた期間の補いで数える日数の上限
 AGE_MAX = 200
@@ -107,6 +109,7 @@ class Period(object):
     """期間の名前（aggregate.period.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_PERIOD_PERIOD_OF)
     def period_of(date, unit, spec):
         d = _pdate(date)
         u = _need_unit(unit)
@@ -114,6 +117,7 @@ class Period(object):
         return period_label(d, u, start, closing, naming)
 
     @staticmethod
+    @look(ek.LOOK_PERIOD_LIST_PERIODS)
     def list_periods(from_date, to_date, unit, spec):
         a, b = _pdate(from_date), _pdate(to_date)
         u = _need_unit(unit)
@@ -123,6 +127,7 @@ class Period(object):
         return _all_labels(a, b, u, start, closing, naming)
 
     @staticmethod
+    @look(ek.LOOK_PERIOD_BY_PERIOD)
     def by_period(table, unit, spec):
         rows = need_rows(table)
         u = _need_unit(unit)
@@ -167,6 +172,7 @@ class Age(object):
     """年齢階級（aggregate.age.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_AGE_AGE_BAND)
     def age_band(age, width, open_from):
         if age < 0:
             raise invalid(message="年齢が負です", code=ec.AGE_NEGATIVE)
@@ -179,6 +185,7 @@ class Age(object):
         return "%d-%d" % (lo, lo + width - 1)
 
     @staticmethod
+    @look(ek.LOOK_AGE_BY_AGE_BAND)
     def by_age_band(births, asof, width, open_from):
         bs = need_list(births)
         on = _pdate(asof)
@@ -219,6 +226,7 @@ class Histogram(object):
     """度数分布（aggregate.histogram.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_HISTOGRAM_BINS)
     def bins(values, spec):
         xs, S = parse_dlist(values)
         sp = parse_spec(spec, HIST_KNOWN, required=("width",))
@@ -247,6 +255,7 @@ class Histogram(object):
         return out
 
     @staticmethod
+    @look(ek.LOOK_HISTOGRAM_CLASS_OF)
     def class_of(value, width, start, right):
         vm, vs = parse_dec(value)
         wm, ws = parse_dec(width)
@@ -276,6 +285,7 @@ class Cross(object):
     """クロス集計（aggregate.cross.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_CROSS_CROSSTAB)
     def crosstab(table, spec):
         rows = need_rows(table)
         sp = parse_spec(spec, CROSS_KNOWN)
@@ -334,6 +344,7 @@ class Group(object):
     """キーごとの集計（aggregate.group.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_GROUP_GROUP_BY)
     def group_by(table, spec):
         rows = need_rows(table)
         sp = parse_spec(spec, GROUP_KNOWN)

@@ -281,103 +281,117 @@ namespace MileageTechno.HikariKit.Tsugo
         /// <exception cref="HikariKitTsugoException">spec が不正、列の番号が表の幅を超えるとき</exception>
         public static IReadOnlyList<MatchRow> Reconcile(IReadOnlyList<IReadOnlyList<string>> left, IReadOnlyList<IReadOnlyList<string>> right, string spec)
         {
-            if (left == null) throw new ArgumentNullException(nameof(left));
-            if (right == null) throw new ArgumentNullException(nameof(right));
-            if (spec == null) throw new ArgumentNullException(nameof(spec));
-            Spec sp = ParseSpec(spec);
-            var tables = new[] { left, right };
-            for (int side = 0; side < 2; side++)
+            try
             {
-                var tbl = tables[side];
-                if (tbl.Count == 0) continue;
-                int width = 0;
-                foreach (var r in tbl) width = Math.Max(width, r.Count);
-                foreach (int[] k in sp.Keys)
-                    if (k[side] > width) throw Bad("列の番号が表の幅を超えています", TsugoErrorCodes.ColumnBeyondWidth);
-                foreach (Cmp c in sp.Cmps)
-                    if ((side == 0 ? c.Left : c.Right) > width) throw Bad("列の番号が表の幅を超えています", TsugoErrorCodes.ColumnBeyondWidth);
-            }
-            var lkeys = new List<string>();
-            var rkeys = new List<string>();
-            foreach (var row in left) lkeys.Add(KeyOf(row, sp, 0));
-            foreach (var row in right) rkeys.Add(KeyOf(row, sp, 1));
-            var lby = new Dictionary<string, List<int>>();
-            var rby = new Dictionary<string, List<int>>();
-            Group(lkeys, lby);
-            Group(rkeys, rby);
-            var pairs = new Dictionary<int, Eval>();
-            var usedRight = new HashSet<int>();
-            foreach (var e in lby)
-            {
-                List<int> ls = e.Value;
-                List<int> rs;
-                if (!rby.TryGetValue(e.Key, out rs)) continue;
-                var chosen = new List<Eval>();
-                if (!sp.Best)
+                if (left == null) throw new ArgumentNullException(nameof(left));
+                if (right == null) throw new ArgumentNullException(nameof(right));
+                if (spec == null) throw new ArgumentNullException(nameof(spec));
+                Spec sp = ParseSpec(spec);
+                var tables = new[] { left, right };
+                for (int side = 0; side < 2; side++)
                 {
-                    for (int t = 0; t < Math.Min(ls.Count, rs.Count); t++)
-                        chosen.Add(Evaluate(left[ls[t] - 1], right[rs[t] - 1], sp, ls[t], rs[t]));
+                    var tbl = tables[side];
+                    if (tbl.Count == 0) continue;
+                    int width = 0;
+                    foreach (var r in tbl) width = Math.Max(width, r.Count);
+                    foreach (int[] k in sp.Keys)
+                        if (k[side] > width) throw Bad("列の番号が表の幅を超えています", TsugoErrorCodes.ColumnBeyondWidth);
+                    foreach (Cmp c in sp.Cmps)
+                        if ((side == 0 ? c.Left : c.Right) > width) throw Bad("列の番号が表の幅を超えています", TsugoErrorCodes.ColumnBeyondWidth);
                 }
-                else
+                var lkeys = new List<string>();
+                var rkeys = new List<string>();
+                foreach (var row in left) lkeys.Add(KeyOf(row, sp, 0));
+                foreach (var row in right) rkeys.Add(KeyOf(row, sp, 1));
+                var lby = new Dictionary<string, List<int>>();
+                var rby = new Dictionary<string, List<int>>();
+                Group(lkeys, lby);
+                Group(rkeys, rby);
+                var pairs = new Dictionary<int, Eval>();
+                var usedRight = new HashSet<int>();
+                foreach (var e in lby)
                 {
-                    var all = new List<Eval>();
-                    foreach (int l in ls)
-                        foreach (int r in rs)
-                            all.Add(Evaluate(left[l - 1], right[r - 1], sp, l, r));
-                    all.Sort(Compare);
-                    var ul = new HashSet<int>();
-                    var ur = new HashSet<int>();
-                    foreach (Eval ev in all)
+                    List<int> ls = e.Value;
+                    List<int> rs;
+                    if (!rby.TryGetValue(e.Key, out rs)) continue;
+                    var chosen = new List<Eval>();
+                    if (!sp.Best)
                     {
-                        if (!ul.Contains(ev.Left) && !ur.Contains(ev.Right))
+                        for (int t = 0; t < Math.Min(ls.Count, rs.Count); t++)
+                            chosen.Add(Evaluate(left[ls[t] - 1], right[rs[t] - 1], sp, ls[t], rs[t]));
+                    }
+                    else
+                    {
+                        var all = new List<Eval>();
+                        foreach (int l in ls)
+                            foreach (int r in rs)
+                                all.Add(Evaluate(left[l - 1], right[r - 1], sp, l, r));
+                        all.Sort(Compare);
+                        var ul = new HashSet<int>();
+                        var ur = new HashSet<int>();
+                        foreach (Eval ev in all)
                         {
-                            ul.Add(ev.Left);
-                            ur.Add(ev.Right);
-                            chosen.Add(ev);
+                            if (!ul.Contains(ev.Left) && !ur.Contains(ev.Right))
+                            {
+                                ul.Add(ev.Left);
+                                ur.Add(ev.Right);
+                                chosen.Add(ev);
+                            }
                         }
                     }
+                    foreach (Eval ev in chosen)
+                    {
+                        pairs[ev.Left] = ev;
+                        usedRight.Add(ev.Right);
+                    }
                 }
-                foreach (Eval ev in chosen)
+                var result = new List<MatchRow>();
+                for (int i = 1; i <= left.Count; i++)
                 {
-                    pairs[ev.Left] = ev;
-                    usedRight.Add(ev.Right);
+                    Eval ev;
+                    if (lkeys[i - 1] == null) result.Add(new MatchRow("BAD", i, 0, ""));
+                    else if (pairs.TryGetValue(i, out ev)) result.Add(new MatchRow(ev.Status, i, ev.Right, Join(ev.Cols)));
+                    else result.Add(new MatchRow("LEFT", i, 0, ""));
                 }
+                for (int j = 1; j <= right.Count; j++)
+                {
+                    if (rkeys[j - 1] == null) result.Add(new MatchRow("BAD", 0, j, ""));
+                    else if (!usedRight.Contains(j)) result.Add(new MatchRow("RIGHT", 0, j, ""));
+                }
+                return result;
             }
-            var result = new List<MatchRow>();
-            for (int i = 1; i <= left.Count; i++)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TsugoErrorCodes.LookMatchReconcile, new object[] { left, right, spec }))
             {
-                Eval ev;
-                if (lkeys[i - 1] == null) result.Add(new MatchRow("BAD", i, 0, ""));
-                else if (pairs.TryGetValue(i, out ev)) result.Add(new MatchRow(ev.Status, i, ev.Right, Join(ev.Cols)));
-                else result.Add(new MatchRow("LEFT", i, 0, ""));
+                throw;
             }
-            for (int j = 1; j <= right.Count; j++)
-            {
-                if (rkeys[j - 1] == null) result.Add(new MatchRow("BAD", 0, j, ""));
-                else if (!usedRight.Contains(j)) result.Add(new MatchRow("RIGHT", 0, j, ""));
-            }
-            return result;
         }
 
         /// <summary>結果を数えて <c>MATCH 件数|DIFF 件数|LEFT 件数|RIGHT 件数|BAD 件数</c> にする。</summary>
         /// <exception cref="HikariKitTsugoException">知らない状態があるとき</exception>
         public static string Summary(IReadOnlyList<MatchRow> result)
         {
-            if (result == null) throw new ArgumentNullException(nameof(result));
-            var counts = new int[Statuses.Length];
-            foreach (MatchRow r in result)
+            try
             {
-                int i = Array.IndexOf(Statuses, r.Status);
-                if (i < 0) throw Bad("状態が不正です: " + r.Status, TsugoErrorCodes.BadStatus);
-                counts[i]++;
+                if (result == null) throw new ArgumentNullException(nameof(result));
+                var counts = new int[Statuses.Length];
+                foreach (MatchRow r in result)
+                {
+                    int i = Array.IndexOf(Statuses, r.Status);
+                    if (i < 0) throw Bad("状態が不正です: " + r.Status, TsugoErrorCodes.BadStatus);
+                    counts[i]++;
+                }
+                var sb = new StringBuilder();
+                for (int i = 0; i < counts.Length; i++)
+                {
+                    if (i > 0) sb.Append('|');
+                    sb.Append(Statuses[i]).Append(' ').Append(counts[i]);
+                }
+                return sb.ToString();
             }
-            var sb = new StringBuilder();
-            for (int i = 0; i < counts.Length; i++)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, TsugoErrorCodes.LookMatchSummary, new object[] { result }))
             {
-                if (i > 0) sb.Append('|');
-                sb.Append(Statuses[i]).Append(' ').Append(counts[i]);
+                throw;
             }
-            return sb.ToString();
         }
     }
 }

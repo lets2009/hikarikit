@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.number
 
+import com.mileagetechno.hikarikit.ComErrorDetail
+
 /**
  * 電話番号・郵便番号の整形。
  *
@@ -31,6 +33,14 @@ object PhoneNumbers {
      */
     @JvmStatic
     fun formatPhone(s: String?): String {
+        try {
+            return formatPhoneImpl(s)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_PHONE_NUMBERS_FORMAT_PHONE, arrayOf<Any?>(s))
+        }
+    }
+
+    private fun formatPhoneImpl(s: String?): String {
         val d = phoneDigits(s)
         if (d == null || !d.startsWith("0")) {
             throw invalid(s, NumberErrorCodes.CANNOT_FORMAT_PHONE)
@@ -104,6 +114,14 @@ object PhoneNumbers {
      */
     @JvmStatic
     fun formatPostalCode(s: String?): String {
+        try {
+            return formatPostalCodeImpl(s)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, NumberErrorCodes.LOOK_PHONE_NUMBERS_FORMAT_POSTAL_CODE, arrayOf<Any?>(s))
+        }
+    }
+
+    private fun formatPostalCodeImpl(s: String?): String {
         if (s == null) {
             throw invalid(null, NumberErrorCodes.CANNOT_FORMAT_POSTAL)
         }
@@ -131,5 +149,5 @@ object PhoneNumbers {
         return t.substring(0, 3) + "-" + t.substring(3)
     }
 
-    private fun invalid(s: String?, code: String) = HikariKitNumberException("整形できない番号です: $s", code)
+    private fun invalid(s: String?, code: String) = HikariKitNumberException("整形できない番号です", code)
 }

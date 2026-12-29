@@ -23,3 +23,25 @@ pub const VALUE_OUT_OF_RANGE: &str = "HK-NTEXT-0007";
 
 /// 小数点以下の桁数が 0〜18 の外です
 pub const SCALE_OUT_OF_RANGE: &str = "HK-NTEXT-0008";
+
+// エラーの文に足す引数の指定（内部用。crate::com_error_detail の look に渡す）
+#[allow(dead_code)]
+pub(crate) const LOOK_PARSE_AMOUNT: &str = "text,rounding=|HK-COM-0001=1 HK-NTEXT-0001=0 HK-NTEXT-0004=0 HK-NTEXT-0006=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_PARSE_FIXED: &str = "text,scale=,rounding=|HK-BIZ-0016=1 HK-COM-0001=2 HK-NTEXT-0001=0 HK-NTEXT-0004=0 HK-NTEXT-0006=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_KANJI_PARSE: &str = "text|HK-NTEXT-0001=0 HK-NTEXT-0004=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_KANJI_TO_POSITIONAL: &str = "number|HK-COM-0005=0 HK-NTEXT-0007=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_FORMAT_FIXED: &str = "value,scale=,comma=|HK-COM-0005=0 HK-NTEXT-0008=1";
+#[allow(dead_code)]
+pub(crate) const LOOK_FORMAT_NEGATIVE: &str = "amount,style=|HK-COM-0001=1 HK-COM-0005=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_FORMAT_MAN_OKU: &str = "amount,style=|HK-COM-0001=1 HK-COM-0005=0 HK-NTEXT-0007=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_FORMAT_TO_UNIT: &str = "amount,unit=,scale=,rounding=|HK-BIZ-0016=2 HK-COM-0001=1.3 HK-COM-0005=0 HK-NTEXT-0007=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_FORMAT_FROM_UNIT: &str = "value,scale=,unit=,rounding=|HK-BIZ-0016=1 HK-COM-0001=2.3 HK-COM-0005=0 HK-NTEXT-0007=0";
+#[allow(dead_code)]
+pub(crate) const LOOK_FIXED_RESCALE: &str = "value,from_scale=,to_scale=,rounding=|HK-COM-0001=3 HK-COM-0005=0 HK-NTEXT-0007=0 HK-NTEXT-0008=1.2";

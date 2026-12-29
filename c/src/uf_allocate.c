@@ -11,6 +11,8 @@
 #include "uf_allocate_errors.h"
 #include "uf_bizcore_errors.h"
 #include "uf_com_errors.h"
+#include "uf_look.h"
+#include "uf_allocate_look.h"
 
 #define AMOUNT_LIMIT 1000000000000000LL      /* 10^15 */
 #define FIXED_LIMIT 1000000000000000000LL    /* 10^18 */
@@ -155,7 +157,7 @@ static long long *by_ratio(uf_ctx *c, long long total, const long long *weights,
     return sh;
 }
 
-int uf_allocate_split_by_ratio(uf_err *err, long long total, const long long *weights, size_t nw, int remainder,
+static int uf_allocate_split_by_ratio_body(uf_err *err, long long total, const long long *weights, size_t nw, int remainder,
                                long long **out, size_t *nout)
 {
     UF_BEGIN(c, err);
@@ -169,7 +171,15 @@ int uf_allocate_split_by_ratio(uf_err *err, long long total, const long long *we
     return UF_END(c, err);
 }
 
-int uf_allocate_split_equal(uf_err *err, long long total, int n, int remainder, long long **out, size_t *nout)
+int uf_allocate_split_by_ratio(uf_err *err, long long total, const long long *weights, size_t nw, int remainder,
+                               long long **out, size_t *nout)
+{
+    int rc = uf_allocate_split_by_ratio_body(err, total, weights, nw, remainder, out, nout);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ALLOCATE_LOOK_SPLIT_BY_RATIO, "lni", (long long)total, (size_t)nw, (int)remainder);
+    return rc;
+}
+
+static int uf_allocate_split_equal_body(uf_err *err, long long total, int n, int remainder, long long **out, size_t *nout)
 {
     UF_BEGIN(c, err);
     long long q, r, a;
@@ -194,6 +204,13 @@ int uf_allocate_split_equal(uf_err *err, long long total, int n, int remainder, 
     if (total < 0) for (i = 0; i < n; i++) res[i] = -res[i];
     out_longs(&c, res, (size_t)n, out, nout);
     return UF_END(c, err);
+}
+
+int uf_allocate_split_equal(uf_err *err, long long total, int n, int remainder, long long **out, size_t *nout)
+{
+    int rc = uf_allocate_split_equal_body(err, total, n, remainder, out, nout);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ALLOCATE_LOOK_SPLIT_EQUAL, "lii", (long long)total, (int)n, (int)remainder);
+    return rc;
 }
 
 static long long *discount_shares(uf_ctx *c, const long long *amounts, size_t n, long long disc, int mode)
@@ -279,7 +296,7 @@ int uf_allocate_split_discount_shares(uf_err *err, const long long *amounts, siz
     return UF_END(c, err);
 }
 
-int uf_allocate_split_discount(uf_err *err, const long long *amounts, size_t na, long long discount, int remainder,
+static int uf_allocate_split_discount_body(uf_err *err, const long long *amounts, size_t na, long long discount, int remainder,
                                long long **out, size_t *nout)
 {
     UF_BEGIN(c, err);
@@ -310,7 +327,15 @@ int uf_allocate_split_discount(uf_err *err, const long long *amounts, size_t na,
     return UF_END(c, err);
 }
 
-int uf_allocate_split_tax_to_lines(uf_err *err, const long long *nets, size_t nn, int rate, int rounding, int remainder, uf_rows *out)
+int uf_allocate_split_discount(uf_err *err, const long long *amounts, size_t na, long long discount, int remainder,
+                               long long **out, size_t *nout)
+{
+    int rc = uf_allocate_split_discount_body(err, amounts, na, discount, remainder, out, nout);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ALLOCATE_LOOK_SPLIT_DISCOUNT, "nli", (size_t)na, (long long)discount, (int)remainder);
+    return rc;
+}
+
+static int uf_allocate_split_tax_to_lines_body(uf_err *err, const long long *nets, size_t nn, int rate, int rounding, int remainder, uf_rows *out)
 {
     UF_BEGIN(c, err);
     uf_big *sum;
@@ -350,9 +375,17 @@ int uf_allocate_split_tax_to_lines(uf_err *err, const long long *nets, size_t nn
     return UF_END(c, err);
 }
 
+int uf_allocate_split_tax_to_lines(uf_err *err, const long long *nets, size_t nn, int rate, int rounding,
+                                   int remainder, uf_rows *out)
+{
+    int rc = uf_allocate_split_tax_to_lines_body(err, nets, nn, rate, rounding, remainder, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ALLOCATE_LOOK_SPLIT_TAX_TO_LINES, "niii", (size_t)nn, (int)rate, (int)rounding, (int)remainder);
+    return rc;
+}
+
 /* ---------------------------------------------------------------- price */
 
-int uf_allocate_price_line_total(uf_err *err, const char *unit_price, const char *quantity, int rounding, long long *out)
+static int uf_allocate_price_line_total_body(uf_err *err, const char *unit_price, const char *quantity, int rounding, long long *out)
 {
     UF_BEGIN(c, err);
     int sp, sq;
@@ -365,7 +398,15 @@ int uf_allocate_price_line_total(uf_err *err, const char *unit_price, const char
     return UF_END(c, err);
 }
 
-int uf_allocate_price_apply_rate(uf_err *err, long long amount, const char *rate, int rounding, long long *out)
+int uf_allocate_price_line_total(uf_err *err, const char *unit_price, const char *quantity, int rounding,
+                                 long long *out)
+{
+    int rc = uf_allocate_price_line_total_body(err, unit_price, quantity, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ALLOCATE_LOOK_PRICE_LINE_TOTAL, "ssi", unit_price, quantity, (int)rounding);
+    return rc;
+}
+
+static int uf_allocate_price_apply_rate_body(uf_err *err, long long amount, const char *rate, int rounding, long long *out)
 {
     UF_BEGIN(c, err);
     int s;
@@ -380,7 +421,14 @@ int uf_allocate_price_apply_rate(uf_err *err, long long amount, const char *rate
     return UF_END(c, err);
 }
 
-int uf_allocate_price_discount(uf_err *err, long long amount, int kind, const char *value, int rounding, long long *out)
+int uf_allocate_price_apply_rate(uf_err *err, long long amount, const char *rate, int rounding, long long *out)
+{
+    int rc = uf_allocate_price_apply_rate_body(err, amount, rate, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ALLOCATE_LOOK_PRICE_APPLY_RATE, "lsi", (long long)amount, rate, (int)rounding);
+    return rc;
+}
+
+static int uf_allocate_price_discount_body(uf_err *err, long long amount, int kind, const char *value, int rounding, long long *out)
 {
     UF_BEGIN(c, err);
     int s, has_d = 0;
@@ -405,7 +453,15 @@ int uf_allocate_price_discount(uf_err *err, long long amount, int kind, const ch
     return UF_END(c, err);
 }
 
-int uf_allocate_price_margin_to_markup(uf_err *err, const char *margin, int scale, int rounding, char **out)
+int uf_allocate_price_discount(uf_err *err, long long amount, int kind, const char *value, int rounding,
+                               long long *out)
+{
+    int rc = uf_allocate_price_discount_body(err, amount, kind, value, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ALLOCATE_LOOK_PRICE_DISCOUNT, "lisi", (long long)amount, (int)kind, value, (int)rounding);
+    return rc;
+}
+
+static int uf_allocate_price_margin_to_markup_body(uf_err *err, const char *margin, int scale, int rounding, char **out)
 {
     UF_BEGIN(c, err);
     int s;
@@ -420,7 +476,14 @@ int uf_allocate_price_margin_to_markup(uf_err *err, const char *margin, int scal
     return UF_END(c, err);
 }
 
-int uf_allocate_price_markup_to_margin(uf_err *err, const char *markup, int scale, int rounding, char **out)
+int uf_allocate_price_margin_to_markup(uf_err *err, const char *margin, int scale, int rounding, char **out)
+{
+    int rc = uf_allocate_price_margin_to_markup_body(err, margin, scale, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ALLOCATE_LOOK_PRICE_MARGIN_TO_MARKUP, "sii", margin, (int)scale, (int)rounding);
+    return rc;
+}
+
+static int uf_allocate_price_markup_to_margin_body(uf_err *err, const char *markup, int scale, int rounding, char **out)
 {
     UF_BEGIN(c, err);
     int s;
@@ -434,7 +497,14 @@ int uf_allocate_price_markup_to_margin(uf_err *err, const char *markup, int scal
     return UF_END(c, err);
 }
 
-int uf_allocate_price_price_from_cost(uf_err *err, long long cost, int kind, const char *percent, int rounding, long long *out)
+int uf_allocate_price_markup_to_margin(uf_err *err, const char *markup, int scale, int rounding, char **out)
+{
+    int rc = uf_allocate_price_markup_to_margin_body(err, markup, scale, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ALLOCATE_LOOK_PRICE_MARKUP_TO_MARGIN, "sii", markup, (int)scale, (int)rounding);
+    return rc;
+}
+
+static int uf_allocate_price_price_from_cost_body(uf_err *err, long long cost, int kind, const char *percent, int rounding, long long *out)
 {
     UF_BEGIN(c, err);
     int s;
@@ -455,6 +525,14 @@ int uf_allocate_price_price_from_cost(uf_err *err, long long cost, int kind, con
     return UF_END(c, err);
 }
 
+int uf_allocate_price_price_from_cost(uf_err *err, long long cost, int kind, const char *percent, int rounding,
+                                      long long *out)
+{
+    int rc = uf_allocate_price_price_from_cost_body(err, cost, kind, percent, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ALLOCATE_LOOK_PRICE_PRICE_FROM_COST, "lisi", (long long)cost, (int)kind, percent, (int)rounding);
+    return rc;
+}
+
 /* ---------------------------------------------------------------- average */
 
 /* 小数の一覧 → 整数の並びと桁数 */
@@ -469,7 +547,7 @@ static uf_big **parse_dec_list(uf_ctx *c, char *const *items, size_t n, int max_
     return v;
 }
 
-int uf_allocate_average_weighted(uf_err *err, char *const *prices, size_t np, char *const *quantities, size_t nq, int scale,
+static int uf_allocate_average_weighted_body(uf_err *err, char *const *prices, size_t np, char *const *quantities, size_t nq, int scale,
                                  int rounding, char **out)
 {
     UF_BEGIN(c, err);
@@ -496,6 +574,14 @@ int uf_allocate_average_weighted(uf_err *err, char *const *prices, size_t np, ch
     if (uf_big_sign(sumq) == 0) uf_invalid_msg_code(&c, UF_ALLOCATE_E_QTY_TOTAL_ZERO, NULL, "数量の合計が 0 です");
     *out = uf_xstrdup(&c, fmt_dec_checked(&c, uf_big_round_div(&c, MUL(&c, num, P(&c, scale)), MUL(&c, sumq, P(&c, sp)), rounding), scale));
     return UF_END(c, err);
+}
+
+int uf_allocate_average_weighted(uf_err *err, char *const *prices, size_t np, char *const *quantities, size_t nq,
+                                 int scale, int rounding, char **out)
+{
+    int rc = uf_allocate_average_weighted_body(err, prices, np, quantities, nq, scale, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ALLOCATE_LOOK_AVERAGE_WEIGHTED, "nnii", (size_t)np, (size_t)nq, (int)scale, (int)rounding);
+    return rc;
 }
 
 /* 数量（小数点以下 3 桁にそろえた整数）・金額（0 以上の整数） */
@@ -555,7 +641,7 @@ static uf_big *avg_pay(uf_ctx *c, const uf_big *q_out, const uf_big *q_all, cons
     return uf_big_cmp(a_all, v) < 0 ? (uf_big *)a_all : v;
 }
 
-int uf_allocate_average_moving(uf_err *err, const uf_rows *rows, int price_scale, int rounding, uf_rows *out)
+static int uf_allocate_average_moving_body(uf_err *err, const uf_rows *rows, int price_scale, int rounding, uf_rows *out)
 {
     UF_BEGIN(c, err);
     rec *rs;
@@ -600,7 +686,14 @@ int uf_allocate_average_moving(uf_err *err, const uf_rows *rows, int price_scale
     return UF_END(c, err);
 }
 
-int uf_allocate_average_total(uf_err *err, const uf_rows *rows, const char *issue_qty, int price_scale, int rounding, uf_row *out)
+int uf_allocate_average_moving(uf_err *err, const uf_rows *rows, int price_scale, int rounding, uf_rows *out)
+{
+    int rc = uf_allocate_average_moving_body(err, rows, price_scale, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ALLOCATE_LOOK_AVERAGE_MOVING, "nii", (rows ? rows->n : (size_t)0), (int)price_scale, (int)rounding);
+    return rc;
+}
+
+static int uf_allocate_average_total_body(uf_err *err, const uf_rows *rows, const char *issue_qty, int price_scale, int rounding, uf_row *out)
 {
     UF_BEGIN(c, err);
     rec *rs;
@@ -636,4 +729,12 @@ int uf_allocate_average_total(uf_err *err, const uf_rows *rows, const char *issu
         out->n = 4;
     }
     return UF_END(c, err);
+}
+
+int uf_allocate_average_total(uf_err *err, const uf_rows *rows, const char *issue_qty, int price_scale, int rounding,
+                              uf_row *out)
+{
+    int rc = uf_allocate_average_total_body(err, rows, issue_qty, price_scale, rounding, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_ALLOCATE_LOOK_AVERAGE_TOTAL, "nsii", (rows ? rows->n : (size_t)0), issue_qty, (int)price_scale, (int)rounding);
+    return rc;
 }

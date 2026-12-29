@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.fixed;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Table;
 import com.mileagetechno.hikarikit.encoding.Cp932;
@@ -371,6 +372,14 @@ public final class Record {
 
     /** レコードの長さ（バイト。項目の終わりの最大の位置）。 */
     public static long recordLength(String spec) {
+        try {
+            return implRecordLength(spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_RECORD_RECORD_LENGTH, new Object[] {spec});
+        }
+    }
+
+    private static long implRecordLength(String spec) {
         return recLen(parseSpec(spec));
     }
 
@@ -379,22 +388,54 @@ public final class Record {
      * CP932 に無い文字は !INVALID@位置・長さの違いは !PARSE。
      */
     public static List<List<String>> split(String line, String spec) {
+        try {
+            return implSplit(line, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_RECORD_SPLIT, new Object[] {line, spec});
+        }
+    }
+
+    private static List<List<String>> implSplit(String line, String spec) {
         parseSpec(spec);
         return splitBytes(lineBytes(line), spec);
     }
 
     /** 1 レコード（CP932 のバイト列）を項目に切る。 */
     public static List<List<String>> splitHex(byte[] data, String spec) {
+        try {
+            return implSplitHex(data, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_RECORD_SPLIT_HEX, new Object[] {data, spec});
+        }
+    }
+
+    private static List<List<String>> implSplitHex(byte[] data, String spec) {
         return splitBytes(data, spec);
     }
 
     /** 項目の表（行 {名前, 値}）からレコードのバイト列を作る。足りない項目・知らない名前・重複は !INVALID@名前。 */
     public static byte[] joinHex(String spec, List<List<String>> table) {
+        try {
+            return implJoinHex(spec, table);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_RECORD_JOIN_HEX, new Object[] {spec, table});
+        }
+    }
+
+    private static byte[] implJoinHex(String spec, List<List<String>> table) {
         return joinBytes(spec, table);
     }
 
     /** 項目の表からレコードの文字列を作る（CP932 で読み戻した文字列）。 */
     public static String join(String spec, List<List<String>> table) {
+        try {
+            return implJoin(spec, table);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, FixedErrorCodes.LOOK_RECORD_JOIN, new Object[] {spec, table});
+        }
+    }
+
+    private static String implJoin(String spec, List<List<String>> table) {
         byte[] b = joinBytes(spec, table);
         StringBuilder out = new StringBuilder();
         int i = 0;

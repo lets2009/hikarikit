@@ -6,6 +6,8 @@ from ..bizcore.scaled import ck, fmt_dec, need_rows, parse_dec, rescale
 from .. import com_error_codes as com
 from . import error_codes as ec
 from ._load import load
+from . import error_codes as ek
+from ..com_error_detail import look
 
 OUTLINE_CHARS = 10000000       # dfs_order の番号の長さの合計の上限（深い木で番号が 2 乗に増えるのを防ぐ）
 
@@ -78,6 +80,7 @@ class Tree(object):
     """親子の表（tree.tree.*）。"""
 
     @staticmethod
+    @look(ek.LOOK_TREE_CHECK)
     def check(table):
         t = load(need_rows(table), tolerant=True)
         out = []
@@ -92,41 +95,49 @@ class Tree(object):
         return out
 
     @staticmethod
+    @look(ek.LOOK_TREE_HAS_CYCLE)
     def has_cycle(table):
         return bool(load(need_rows(table), tolerant=True).cyc)
 
     @staticmethod
+    @look(ek.LOOK_TREE_CYCLE_MEMBERS)
     def cycle_members(table):
         t = load(need_rows(table), tolerant=True)
         return [k for k in t.ids if k in t.cyc]
 
     @staticmethod
+    @look(ek.LOOK_TREE_ROOTS)
     def roots(table):
         return list(_tree(table).roots)
 
     @staticmethod
+    @look(ek.LOOK_TREE_ORPHANS)
     def orphans(table):
         return list(_tree(table).orphans)
 
     @staticmethod
+    @look(ek.LOOK_TREE_CHILDREN)
     def children(table, id_):
         t = _tree(table)
         _need(t, id_)
         return list(t.kids[id_])
 
     @staticmethod
+    @look(ek.LOOK_TREE_DESCENDANTS)
     def descendants(table, id_, include_self):
         t = _tree(table)
         _need(t, id_)
         return ([id_] if include_self else []) + _descend(t, id_)
 
     @staticmethod
+    @look(ek.LOOK_TREE_ANCESTORS)
     def ancestors(table, id_):
         t = _tree(table)
         _need(t, id_)
         return _up(t, id_)
 
     @staticmethod
+    @look(ek.LOOK_TREE_PATH)
     def path(table, id_, sep):
         t = _tree(table)
         _need(t, id_)
@@ -139,6 +150,7 @@ class Tree(object):
         return sep.join(label(k) for k in chain)
 
     @staticmethod
+    @look(ek.LOOK_TREE_DEPTH)
     def depth(table, id_, base):
         t = _tree(table)
         b = _need01(base)
@@ -146,23 +158,27 @@ class Tree(object):
         return len(_up(t, id_)) + b
 
     @staticmethod
+    @look(ek.LOOK_TREE_IS_LEAF)
     def is_leaf(table, id_):
         t = _tree(table)
         _need(t, id_)
         return not t.kids[id_]
 
     @staticmethod
+    @look(ek.LOOK_TREE_LEAVES)
     def leaves(table):
         t = _tree(table)
         return [k for k, _, _ in _preorder(t) if not t.kids[k]]
 
     @staticmethod
+    @look(ek.LOOK_TREE_SUBTREE_SIZE)
     def subtree_size(table, id_):
         t = _tree(table)
         _need(t, id_)
         return 1 + len(_descend(t, id_))
 
     @staticmethod
+    @look(ek.LOOK_TREE_IS_DESCENDANT)
     def is_descendant(table, id_, ancestor):
         t = _tree(table)
         _need(t, id_)
@@ -170,6 +186,7 @@ class Tree(object):
         return ancestor in _up(t, id_)
 
     @staticmethod
+    @look(ek.LOOK_TREE_LOWEST_COMMON_ANCESTOR)
     def lowest_common_ancestor(table, a, b):
         t = _tree(table)
         _need(t, a)
@@ -181,6 +198,7 @@ class Tree(object):
         return None
 
     @staticmethod
+    @look(ek.LOOK_TREE_WOULD_CYCLE)
     def would_cycle(table, id_, new_parent):
         t = _tree(table)
         _need(t, id_)
@@ -190,12 +208,14 @@ class Tree(object):
         return new_parent == id_ or id_ in _up(t, new_parent)
 
     @staticmethod
+    @look(ek.LOOK_TREE_DFS_ORDER)
     def dfs_order(table, sort):
         t = _tree(table)
         s = _need01(sort)
         return [[num, k, str(dep)] for k, dep, num in _preorder(t, s, True)]
 
     @staticmethod
+    @look(ek.LOOK_TREE_ROLLUP)
     def rollup(table, agg):
         rows = need_rows(table)
         if agg < 0 or agg > 3:

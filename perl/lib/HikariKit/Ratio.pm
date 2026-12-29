@@ -3,6 +3,7 @@ package HikariKit::Ratio;
 # 値の一覧は小数の文字列の配列リファレンス、表は行（配列リファレンス）の配列リファレンス。値なしは undef。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Ratio::ErrorCodes;
 use utf8;
@@ -241,5 +242,20 @@ sub index_ {
     return undef if $base == 0;
     return [ map { fmt_dec(dec_ratio($_, $S, $base, $S, 100, $d, $m), $d) } @$xs ];
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Ratio',
+    achievement => [HikariKit::Ratio::ErrorCodes::LOOK_RATE_ACHIEVEMENT, HikariKit::Ratio::ErrorCodes::LOOK_RATE_ACHIEVEMENT_T],
+    contribution => [HikariKit::Ratio::ErrorCodes::LOOK_RATE_CONTRIBUTION, HikariKit::Ratio::ErrorCodes::LOOK_RATE_CONTRIBUTION_T],
+    cumulative => [HikariKit::Ratio::ErrorCodes::LOOK_SERIES_CUMULATIVE, HikariKit::Ratio::ErrorCodes::LOOK_SERIES_CUMULATIVE_T],
+    cumulative_share => [HikariKit::Ratio::ErrorCodes::LOOK_SERIES_CUMULATIVE_SHARE, HikariKit::Ratio::ErrorCodes::LOOK_SERIES_CUMULATIVE_SHARE_T],
+    growth => [HikariKit::Ratio::ErrorCodes::LOOK_RATE_GROWTH, HikariKit::Ratio::ErrorCodes::LOOK_RATE_GROWTH_T],
+    index_ => [HikariKit::Ratio::ErrorCodes::LOOK_SERIES_INDEX, HikariKit::Ratio::ErrorCodes::LOOK_SERIES_INDEX_T],
+    moving_average => [HikariKit::Ratio::ErrorCodes::LOOK_SERIES_MOVING_AVERAGE, HikariKit::Ratio::ErrorCodes::LOOK_SERIES_MOVING_AVERAGE_T],
+    percent => [HikariKit::Ratio::ErrorCodes::LOOK_RATE_PERCENT, HikariKit::Ratio::ErrorCodes::LOOK_RATE_PERCENT_T],
+    series_change => [HikariKit::Ratio::ErrorCodes::LOOK_RATE_SERIES_CHANGE, HikariKit::Ratio::ErrorCodes::LOOK_RATE_SERIES_CHANGE_T],
+    share => [HikariKit::Ratio::ErrorCodes::LOOK_RATE_SHARE, HikariKit::Ratio::ErrorCodes::LOOK_RATE_SHARE_T],
+    share_fit => [HikariKit::Ratio::ErrorCodes::LOOK_RATE_SHARE_FIT, HikariKit::Ratio::ErrorCodes::LOOK_RATE_SHARE_FIT_T],
+);
 
 1;

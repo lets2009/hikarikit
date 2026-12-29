@@ -184,172 +184,249 @@ namespace MileageTechno.HikariKit.Hiercode
         /// <summary>コードの書き方が合っているか（書き方の誤りは false。spec の誤りは例外）</summary>
         public static bool Validate(string code, string spec)
         {
-            Cfg c = MakeCfg(spec);
             try
             {
-                ParseCode(code, c);
-                return true;
+                Cfg c = MakeCfg(spec);
+                try
+                {
+                    ParseCode(code, c);
+                    return true;
+                }
+                catch (HikariKitException)   // ParseCode の誤りはすべて !INVALID（場所なし）
+                {
+                    return false;
+                }
             }
-            catch (HikariKitException)   // ParseCode の誤りはすべて !INVALID（場所なし）
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeValidate, new object[] { code, spec }))
             {
-                return false;
+                throw;
             }
         }
 
         /// <summary>段の数</summary>
         public static int Level(string code, string spec)
         {
-            Cfg c = MakeCfg(spec);
-            return ParseCode(code, c).Count;
+            try
+            {
+                Cfg c = MakeCfg(spec);
+                return ParseCode(code, c).Count;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeLevel, new object[] { code, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>段ごとの文字列</summary>
         public static IList<string> Segments(string code, string spec)
         {
-            Cfg c = MakeCfg(spec);
-            return ParseCode(code, c);
+            try
+            {
+                Cfg c = MakeCfg(spec);
+                return ParseCode(code, c);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeSegments, new object[] { code, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>段からコードを組み立てる</summary>
         public static string Join(IList<string> segments, string spec)
         {
-            Cfg c = MakeCfg(spec);
-            Scaled.NeedList(segments.Count);
-            if (segments.Count == 0 || segments.Count > c.K) throw Fail.Invalid(null, "段の数が不正です", HiercodeErrorCodes.BadLevelCount);
-            for (int i = 0; i < segments.Count; i++)
-                if (!OkSeg(segments[i], c.W[i], c) || segments[i] == Zeros(c.W[i])) throw Fail.Invalid(null, "段の書き方が不正です", HiercodeErrorCodes.BadSegment);
-            return FmtCode(segments, c);
+            try
+            {
+                Cfg c = MakeCfg(spec);
+                Scaled.NeedList(segments.Count);
+                if (segments.Count == 0 || segments.Count > c.K) throw Fail.Invalid(null, "段の数が不正です", HiercodeErrorCodes.BadLevelCount);
+                for (int i = 0; i < segments.Count; i++)
+                    if (!OkSeg(segments[i], c.W[i], c) || segments[i] == Zeros(c.W[i])) throw Fail.Invalid(null, "段の書き方が不正です", HiercodeErrorCodes.BadSegment);
+                return FmtCode(segments, c);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeJoin, new object[] { segments, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>親のコード（根なら null）</summary>
         public static string Parent(string code, string spec)
         {
-            Cfg c = MakeCfg(spec);
-            List<string> segs = ParseCode(code, c);
-            if (segs.Count == 1) return null;
-            return FmtCode(Take(segs, segs.Count - 1), c);
+            try
+            {
+                Cfg c = MakeCfg(spec);
+                List<string> segs = ParseCode(code, c);
+                if (segs.Count == 1) return null;
+                return FmtCode(Take(segs, segs.Count - 1), c);
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeParent, new object[] { code, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>祖先のコード（親から根の順）</summary>
         public static IList<string> Ancestors(string code, string spec)
         {
-            Cfg c = MakeCfg(spec);
-            List<string> segs = ParseCode(code, c);
-            var res = new List<string>();
-            for (int k = segs.Count - 1; k >= 1; k--) res.Add(FmtCode(Take(segs, k), c));
-            return res;
+            try
+            {
+                Cfg c = MakeCfg(spec);
+                List<string> segs = ParseCode(code, c);
+                var res = new List<string>();
+                for (int k = segs.Count - 1; k >= 1; k--) res.Add(FmtCode(Take(segs, k), c));
+                return res;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeAncestors, new object[] { code, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>a は b の祖先か</summary>
         public static bool IsAncestor(string a, string b, string spec)
         {
-            Cfg c = MakeCfg(spec);
-            List<string> sa = ParseCode(a, c), sb = ParseCode(b, c);
-            if (!(sa.Count < sb.Count)) return false;
-            for (int i = 0; i < sa.Count; i++) if (sa[i] != sb[i]) return false;
-            return true;
+            try
+            {
+                Cfg c = MakeCfg(spec);
+                List<string> sa = ParseCode(a, c), sb = ParseCode(b, c);
+                if (!(sa.Count < sb.Count)) return false;
+                for (int i = 0; i < sa.Count; i++) if (sa[i] != sb[i]) return false;
+                return true;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeIsAncestor, new object[] { a, b, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>段の順に並べる（同じなら入力の順）</summary>
         public static IList<string> Sort(IList<string> codes, string spec)
         {
-            Cfg c = MakeCfg(spec);
-            Scaled.NeedList(codes.Count);
-            var keyed = new List<KeyValuePair<List<string>, int>>();
-            for (int i = 0; i < codes.Count; i++) keyed.Add(new KeyValuePair<List<string>, int>(ParseCode(codes[i], c), i));
-            keyed.Sort((x, y) => { int r = CompareSegs(x.Key, y.Key); return r != 0 ? r : x.Value.CompareTo(y.Value); });
-            var res = new List<string>();
-            foreach (var kv in keyed) res.Add(codes[kv.Value]);
-            return res;
+            try
+            {
+                Cfg c = MakeCfg(spec);
+                Scaled.NeedList(codes.Count);
+                var keyed = new List<KeyValuePair<List<string>, int>>();
+                for (int i = 0; i < codes.Count; i++) keyed.Add(new KeyValuePair<List<string>, int>(ParseCode(codes[i], c), i));
+                keyed.Sort((x, y) => { int r = CompareSegs(x.Key, y.Key); return r != 0 ? r : x.Value.CompareTo(y.Value); });
+                var res = new List<string>();
+                foreach (var kv in keyed) res.Add(codes[kv.Value]);
+                return res;
+            }
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeSort, new object[] { codes, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>コードの一覧を 子|親 の表にする</summary>
         public static IList<string[]> ToTable(IList<string> codes, string spec)
         {
-            Cfg c = MakeCfg(spec);
-            Scaled.NeedList(codes.Count);
-            var res = new List<string[]>();
-            foreach (string x in codes)
+            try
             {
-                List<string> segs = ParseCode(x, c);
-                res.Add(new[] { x, segs.Count > 1 ? FmtCode(Take(segs, segs.Count - 1), c) : "" });
+                Cfg c = MakeCfg(spec);
+                Scaled.NeedList(codes.Count);
+                var res = new List<string[]>();
+                foreach (string x in codes)
+                {
+                    List<string> segs = ParseCode(x, c);
+                    res.Add(new[] { x, segs.Count > 1 ? FmtCode(Take(segs, segs.Count - 1), c) : "" });
+                }
+                return res;
             }
-            return res;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeToTable, new object[] { codes, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>親子の表（子|親|…）にコードを振る</summary>
         public static IList<string[]> FromTable(IList<string[]> table, string spec)
         {
-            Cfg c = MakeCfg(spec);
-            Scaled.NeedRows(table.Count);
-            Loaded t = TreeLoad.Load(table);
-            var res = new List<string[]>();
-            var sk = new List<string>();
-            var sn = new List<int>();
-            var sp = new List<List<string>>();
-            for (int i = t.Roots.Count - 1; i >= 0; i--)
+            try
             {
-                sk.Add(t.Roots[i]);
-                sn.Add(i + 1);
-                sp.Add(new List<string>());
-            }
-            while (sk.Count > 0)
-            {
-                int top = sk.Count - 1;
-                string k = sk[top];
-                int no = sn[top];
-                List<string> psegs = sp[top];
-                sk.RemoveAt(top);
-                sn.RemoveAt(top);
-                sp.RemoveAt(top);
-                int L = psegs.Count + 1;
-                if (L > c.K) throw Fail.Range("段の数が多すぎます", HiercodeErrorCodes.TooManyLevels);
-                var segs = new List<string>(psegs) { SegStr(no, c.W[L - 1], c) };
-                res.Add(new[] { k, FmtCode(segs, c) });
-                List<string> ch = t.Kids[k];
-                for (int i = ch.Count - 1; i >= 0; i--)
+                Cfg c = MakeCfg(spec);
+                Scaled.NeedRows(table.Count);
+                Loaded t = TreeLoad.Load(table);
+                var res = new List<string[]>();
+                var sk = new List<string>();
+                var sn = new List<int>();
+                var sp = new List<List<string>>();
+                for (int i = t.Roots.Count - 1; i >= 0; i--)
                 {
-                    sk.Add(ch[i]);
+                    sk.Add(t.Roots[i]);
                     sn.Add(i + 1);
-                    sp.Add(segs);
+                    sp.Add(new List<string>());
                 }
+                while (sk.Count > 0)
+                {
+                    int top = sk.Count - 1;
+                    string k = sk[top];
+                    int no = sn[top];
+                    List<string> psegs = sp[top];
+                    sk.RemoveAt(top);
+                    sn.RemoveAt(top);
+                    sp.RemoveAt(top);
+                    int L = psegs.Count + 1;
+                    if (L > c.K) throw Fail.Range("段の数が多すぎます", HiercodeErrorCodes.TooManyLevels);
+                    var segs = new List<string>(psegs) { SegStr(no, c.W[L - 1], c) };
+                    res.Add(new[] { k, FmtCode(segs, c) });
+                    List<string> ch = t.Kids[k];
+                    for (int i = ch.Count - 1; i >= 0; i--)
+                    {
+                        sk.Add(ch[i]);
+                        sn.Add(i + 1);
+                        sp.Add(segs);
+                    }
+                }
+                return res;
             }
-            return res;
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeFromTable, new object[] { table, spec }))
+            {
+                throw;
+            }
         }
 
         /// <summary>parent（空なら最上段）の下の、次の兄弟のコード。fill 0: いちばん大きい番号の次・1: 空いている最小の番号</summary>
         public static string NextSibling(IList<string> codes, string parent, string spec, long fill)
         {
-            Cfg c = MakeCfg(spec);
-            if (fill < 0 || fill > 1) throw Fail.Invalid(null, "fill は 0 か 1 です", ComErrorCodes.BadEnum);
-            Scaled.NeedList(codes.Count);
-            var cs = new List<List<string>>();
-            foreach (string x in codes) cs.Add(ParseCode(x, c));
-            List<string> psegs = parent == "" ? new List<string>() : ParseCode(parent, c);
-            int L = psegs.Count + 1;
-            if (L > c.K) throw Fail.Range("段の数が多すぎます", HiercodeErrorCodes.TooManyLevels);
-            var used = new HashSet<long>();
-            foreach (List<string> s in cs)
+            try
             {
-                if (s.Count != L) continue;
-                bool same = true;
-                for (int i = 0; i < L - 1; i++) if (s[i] != psegs[i]) same = false;
-                if (same) used.Add(SegVal(s[s.Count - 1], c));
+                Cfg c = MakeCfg(spec);
+                if (fill < 0 || fill > 1) throw Fail.Invalid(null, "fill は 0 か 1 です", ComErrorCodes.BadEnum);
+                Scaled.NeedList(codes.Count);
+                var cs = new List<List<string>>();
+                foreach (string x in codes) cs.Add(ParseCode(x, c));
+                List<string> psegs = parent == "" ? new List<string>() : ParseCode(parent, c);
+                int L = psegs.Count + 1;
+                if (L > c.K) throw Fail.Range("段の数が多すぎます", HiercodeErrorCodes.TooManyLevels);
+                var used = new HashSet<long>();
+                foreach (List<string> s in cs)
+                {
+                    if (s.Count != L) continue;
+                    bool same = true;
+                    for (int i = 0; i < L - 1; i++) if (s[i] != psegs[i]) same = false;
+                    if (same) used.Add(SegVal(s[s.Count - 1], c));
+                }
+                long v;
+                if (fill == 0)
+                {
+                    long mx = 0;
+                    foreach (long u in used) if (u > mx) mx = u;
+                    v = mx + 1;
+                }
+                else
+                {
+                    v = 1;
+                    while (used.Contains(v)) v++;
+                }
+                var segs = new List<string>(psegs) { SegStr(v, c.W[L - 1], c) };
+                return FmtCode(segs, c);
             }
-            long v;
-            if (fill == 0)
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, HiercodeErrorCodes.LookCodeNextSibling, new object[] { codes, parent, spec, fill }))
             {
-                long mx = 0;
-                foreach (long u in used) if (u > mx) mx = u;
-                v = mx + 1;
+                throw;
             }
-            else
-            {
-                v = 1;
-                while (used.Contains(v)) v++;
-            }
-            var segs = new List<string>(psegs) { SegStr(v, c.W[L - 1], c) };
-            return FmtCode(segs, c);
         }
     }
 }

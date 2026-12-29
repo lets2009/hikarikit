@@ -144,6 +144,15 @@ const labelSet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 
 // KindIsZenkakuKana は全部が全角カタカナ（ァ〜ヺ・ー・ヽ・ヾ）。flags 1 空白（全角・半角）も許す・2 中黒（・）も許す。
 func KindIsZenkakuKana(s string, flags int) (r bool, err error) {
+	r, err = kindIsZenkakuKanaRaw(s, flags)
+	if err != nil {
+		err = comcodes.Look(err, lookKindIsZenkakuKana, s, flags)
+	}
+	return
+}
+
+// kindIsZenkakuKanaRaw は KindIsZenkakuKana の本体（エラーの文に「見る引数」を付ける前）。
+func kindIsZenkakuKanaRaw(s string, flags int) (r bool, err error) {
 	defer bz.Catch(&err)
 	flagsOK(flags, 3)
 	if s == "" {
@@ -163,6 +172,15 @@ func KindIsZenkakuKana(s string, flags int) (r bool, err error) {
 
 // KindIsHankakuKana は全部が半角カタカナ（ｦ〜ﾟ）。flags 1 半角空白・2 ･・4 ｡ ｢ ｣ ､（0〜7）。
 func KindIsHankakuKana(s string, flags int) (r bool, err error) {
+	r, err = kindIsHankakuKanaRaw(s, flags)
+	if err != nil {
+		err = comcodes.Look(err, lookKindIsHankakuKana, s, flags)
+	}
+	return
+}
+
+// kindIsHankakuKanaRaw は KindIsHankakuKana の本体（エラーの文に「見る引数」を付ける前）。
+func kindIsHankakuKanaRaw(s string, flags int) (r bool, err error) {
 	defer bz.Catch(&err)
 	flagsOK(flags, 7)
 	if s == "" {
@@ -183,6 +201,15 @@ func KindIsHankakuKana(s string, flags int) (r bool, err error) {
 
 // KindIsHiragana は全部がひらがな（ぁ〜ゖ・ゝ・ゞ・ー）。flags 1 空白・2 中黒（・）。
 func KindIsHiragana(s string, flags int) (r bool, err error) {
+	r, err = kindIsHiraganaRaw(s, flags)
+	if err != nil {
+		err = comcodes.Look(err, lookKindIsHiragana, s, flags)
+	}
+	return
+}
+
+// kindIsHiraganaRaw は KindIsHiragana の本体（エラーの文に「見る引数」を付ける前）。
+func kindIsHiraganaRaw(s string, flags int) (r bool, err error) {
 	defer bz.Catch(&err)
 	flagsOK(flags, 3)
 	if s == "" {
@@ -217,12 +244,30 @@ func isAlnum(s string, width int, letters bool) bool {
 
 // KindIsAlnum は英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも。
 func KindIsAlnum(s string, width int) (r bool, err error) {
+	r, err = kindIsAlnumRaw(s, width)
+	if err != nil {
+		err = comcodes.Look(err, lookKindIsAlnum, s, width)
+	}
+	return
+}
+
+// kindIsAlnumRaw は KindIsAlnum の本体（エラーの文に「見る引数」を付ける前）。
+func kindIsAlnumRaw(s string, width int) (r bool, err error) {
 	defer bz.Catch(&err)
 	return isAlnum(s, width, true), nil
 }
 
 // KindIsDigits は数字だけ。width は KindIsAlnum と同じ。
 func KindIsDigits(s string, width int) (r bool, err error) {
+	r, err = kindIsDigitsRaw(s, width)
+	if err != nil {
+		err = comcodes.Look(err, lookKindIsDigits, s, width)
+	}
+	return
+}
+
+// kindIsDigitsRaw は KindIsDigits の本体（エラーの文に「見る引数」を付ける前）。
+func kindIsDigitsRaw(s string, width int) (r bool, err error) {
 	defer bz.Catch(&err)
 	return isAlnum(s, width, false), nil
 }
@@ -243,6 +288,15 @@ func KindFindPlatformDependent(s string) (r int64, err error) {
 // KindJisLevel は 1 文字の水準。0 1 バイト文字・1 JIS X 0208 の非漢字・2 第 1 水準・3 第 2 水準・4 JIS X 0208 の外の CP932 の字・-1 CP932 に無い。
 // 1 文字でなければ !INVALID。
 func KindJisLevel(ch string) (r int, err error) {
+	r, err = kindJisLevelRaw(ch)
+	if err != nil {
+		err = comcodes.Look(err, lookKindJisLevel, ch)
+	}
+	return
+}
+
+// kindJisLevelRaw は KindJisLevel の本体（エラーの文に「見る引数」を付ける前）。
+func kindJisLevelRaw(ch string) (r int, err error) {
 	defer bz.Catch(&err)
 	rs := []rune(ch)
 	if len(rs) != 1 {
@@ -254,6 +308,15 @@ func KindJisLevel(ch string) (r int, err error) {
 // KindIsJisX0208 は全部が JIS X 0208 の字。maxLevel 1 は第 1 水準まで・2 は第 2 水準まで（ほかは !INVALID）。
 // singleByte が true なら半角（ASCII・半角カナ）も許す。
 func KindIsJisX0208(s string, maxLevel int, singleByte bool) (r bool, err error) {
+	r, err = kindIsJisX0208Raw(s, maxLevel, singleByte)
+	if err != nil {
+		err = comcodes.Look(err, lookKindIsJisX0208, s, maxLevel, singleByte)
+	}
+	return
+}
+
+// kindIsJisX0208Raw は KindIsJisX0208 の本体（エラーの文に「見る引数」を付ける前）。
+func kindIsJisX0208Raw(s string, maxLevel int, singleByte bool) (r bool, err error) {
 	defer bz.Catch(&err)
 	if maxLevel != 1 && maxLevel != 2 {
 		panic(bz.Invalid("水準が不正です", CodeBadLevel))
@@ -304,6 +367,15 @@ func KindCountNonbmp(s string) (r int64, err error) {
 
 // KindFindControl は flags の種類の文字の最初の位置。1 制御文字・2 タブ・改行・4 ゼロ幅・向きの制御・BOM・8 私用領域（0〜15）。無ければ -1。
 func KindFindControl(s string, flags int) (r int64, err error) {
+	r, err = kindFindControlRaw(s, flags)
+	if err != nil {
+		err = comcodes.Look(err, lookKindFindControl, s, flags)
+	}
+	return
+}
+
+// kindFindControlRaw は KindFindControl の本体（エラーの文に「見る引数」を付ける前）。
+func kindFindControlRaw(s string, flags int) (r int64, err error) {
 	defer bz.Catch(&err)
 	flagsOK(flags, 15)
 	for i, c := range []rune(s) {
@@ -316,6 +388,15 @@ func KindFindControl(s string, flags int) (r int64, err error) {
 
 // KindIsPostalCode は半角数字 3 桁＋4 桁。style 0 123-4567・1 1234567・2 どちらでも。実在は調べない。
 func KindIsPostalCode(s string, style int) (r bool, err error) {
+	r, err = kindIsPostalCodeRaw(s, style)
+	if err != nil {
+		err = comcodes.Look(err, lookKindIsPostalCode, s, style)
+	}
+	return
+}
+
+// kindIsPostalCodeRaw は KindIsPostalCode の本体（エラーの文に「見る引数」を付ける前）。
+func kindIsPostalCodeRaw(s string, style int) (r bool, err error) {
 	defer bz.Catch(&err)
 	_, ok := postalDigits(s, style)
 	return ok, nil
@@ -323,6 +404,15 @@ func KindIsPostalCode(s string, style int) (r bool, err error) {
 
 // KindFormatPostalCode はどちらの形も受けて、hyphen が true なら 123-4567、false なら 1234567。形が違えば !INVALID。
 func KindFormatPostalCode(s string, hyphen bool) (r string, err error) {
+	r, err = kindFormatPostalCodeRaw(s, hyphen)
+	if err != nil {
+		err = comcodes.Look(err, lookKindFormatPostalCode, s, hyphen)
+	}
+	return
+}
+
+// kindFormatPostalCodeRaw は KindFormatPostalCode の本体（エラーの文に「見る引数」を付ける前）。
+func kindFormatPostalCodeRaw(s string, hyphen bool) (r string, err error) {
 	defer bz.Catch(&err)
 	d, ok := postalDigits(s, 2)
 	if !ok {
@@ -375,6 +465,15 @@ func KindIsEmail(s string, legacy bool) (r bool, err error) {
 // KindIsKanaName はカナ（ひらがな）の氏名。kind 0 全角カナ・1 半角カナ・2 ひらがな。
 // sep 0 空白 1 つで姓と名を区切る・1 区切りなし・2 どちらでも。
 func KindIsKanaName(s string, kind, sep int) (r bool, err error) {
+	r, err = kindIsKanaNameRaw(s, kind, sep)
+	if err != nil {
+		err = comcodes.Look(err, lookKindIsKanaName, s, kind, sep)
+	}
+	return
+}
+
+// kindIsKanaNameRaw は KindIsKanaName の本体（エラーの文に「見る引数」を付ける前）。
+func kindIsKanaNameRaw(s string, kind, sep int) (r bool, err error) {
 	defer bz.Catch(&err)
 	if kind < 0 || kind > 2 || sep < 0 || sep > 2 {
 		panic(bz.Invalid("種類・区切りの番号が不正です", comcodes.CodeBadEnum))
@@ -431,6 +530,15 @@ func checkScope(scope int) {
 
 // CleanTrim は前後の空白を取り除く。scope 0 空白類（U+0020・U+3000・U+00A0・タブ）・1 Unicode の White_Space 全部。mode 0 両端・1 前だけ・2 後ろだけ。
 func CleanTrim(s string, scope, mode int) (r string, err error) {
+	r, err = cleanTrimRaw(s, scope, mode)
+	if err != nil {
+		err = comcodes.Look(err, lookCleanTrim, s, scope, mode)
+	}
+	return
+}
+
+// cleanTrimRaw は CleanTrim の本体（エラーの文に「見る引数」を付ける前）。
+func cleanTrimRaw(s string, scope, mode int) (r string, err error) {
 	defer bz.Catch(&err)
 	checkScope(scope)
 	if mode < 0 || mode > 2 {
@@ -453,6 +561,15 @@ func CleanTrim(s string, scope, mode int) (r string, err error) {
 
 // CleanSqueezeSpaces は空白の並びを 1 つにする。keep 0 半角空白にする・1 並びの最初の文字を残す。
 func CleanSqueezeSpaces(s string, scope, keep int) (r string, err error) {
+	r, err = cleanSqueezeSpacesRaw(s, scope, keep)
+	if err != nil {
+		err = comcodes.Look(err, lookCleanSqueezeSpaces, s, scope, keep)
+	}
+	return
+}
+
+// cleanSqueezeSpacesRaw は CleanSqueezeSpaces の本体（エラーの文に「見る引数」を付ける前）。
+func cleanSqueezeSpacesRaw(s string, scope, keep int) (r string, err error) {
 	defer bz.Catch(&err)
 	checkScope(scope)
 	if keep != 0 && keep != 1 {
@@ -482,6 +599,15 @@ func CleanSqueezeSpaces(s string, scope, keep int) (r string, err error) {
 
 // CleanNormalizeNewline は CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない。
 func CleanNormalizeNewline(s string, style int) (r string, err error) {
+	r, err = cleanNormalizeNewlineRaw(s, style)
+	if err != nil {
+		err = comcodes.Look(err, lookCleanNormalizeNewline, s, style)
+	}
+	return
+}
+
+// cleanNormalizeNewlineRaw は CleanNormalizeNewline の本体（エラーの文に「見る引数」を付ける前）。
+func cleanNormalizeNewlineRaw(s string, style int) (r string, err error) {
 	defer bz.Catch(&err)
 	if style < 0 || style > 2 {
 		panic(bz.Invalid("改行の番号が不正です", comcodes.CodeBadEnum))
@@ -532,6 +658,15 @@ func CleanAddBom(s string) (r string, err error) {
 
 // CleanRemoveControl は KindFindControl と同じ種類の文字を取り除く。
 func CleanRemoveControl(s string, flags int) (r string, err error) {
+	r, err = cleanRemoveControlRaw(s, flags)
+	if err != nil {
+		err = comcodes.Look(err, lookCleanRemoveControl, s, flags)
+	}
+	return
+}
+
+// cleanRemoveControlRaw は CleanRemoveControl の本体（エラーの文に「見る引数」を付ける前）。
+func cleanRemoveControlRaw(s string, flags int) (r string, err error) {
 	defer bz.Catch(&err)
 	flagsOK(flags, 15)
 	var out []rune

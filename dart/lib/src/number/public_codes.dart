@@ -1,5 +1,6 @@
 import 'hikarikit_number_exception.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 公的なコードの検査数字（全国地方公共団体コード・学校コード・保険者番号）と都道府県コード。
 ///
@@ -29,9 +30,18 @@ abstract final class PublicCodes {
   /// 全国地方公共団体コードの検査数字（総務省「全国地方公共団体コード仕様」第 11 項）。
   /// [body] は第 1〜5 桁
   static int localGovernmentCodeCheckDigit(String body) {
+    try {
+      return _origLocalGovernmentCodeCheckDigit(body);
+    } catch (lookErr) {
+      lookAt(lookErr, NumberErrorLook.publicCodesLocalGovernmentCodeCheckDigit, [body]);
+      rethrow;
+    }
+  }
+
+  static int _origLocalGovernmentCodeCheckDigit(String body) {
     if (!_isDigits(body, 5)) {
       throw HikariKitNumberException(
-          '地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: $body', NumberErrorCodes.badPublicCodeBody);
+          '地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください', NumberErrorCodes.badPublicCodeBody);
     }
     const w = [6, 5, 4, 3, 2];
     var sum = 0;
@@ -56,12 +66,21 @@ abstract final class PublicCodes {
   /// 計算に使うのは形（先頭が A〜H の英大文字、残り 11 桁が数字）だけで、学校種や都道府県番号の範囲は見ない。
   /// [body] は先頭 12 桁（例 "B14821234567"）
   static int schoolCodeCheckDigit(String? body) {
+    try {
+      return _origSchoolCodeCheckDigit(body);
+    } catch (lookErr) {
+      lookAt(lookErr, NumberErrorLook.publicCodesSchoolCodeCheckDigit, [body]);
+      rethrow;
+    }
+  }
+
+  static int _origSchoolCodeCheckDigit(String? body) {
     if (body == null ||
         body.length != 12 ||
         body.codeUnitAt(0) < 0x41 ||
         body.codeUnitAt(0) > 0x48 ||
         !_isDigits(body.substring(1), 11)) {
-      throw HikariKitNumberException('学校コードの先頭 12 桁が不正です: $body', NumberErrorCodes.badPublicCodeBody);
+      throw HikariKitNumberException('学校コードの先頭 12 桁が不正です', NumberErrorCodes.badPublicCodeBody);
     }
     return _schoolCd(body, true);
   }
@@ -108,9 +127,18 @@ abstract final class PublicCodes {
   /// 保険者番号の検証番号（法別番号・都道府県番号・保険者別番号の末尾から 2・1 を交互に掛け、積の桁を足す）。
   /// [body] は検証番号を除いた 7 桁（国民健康保険は 5 桁）
   static int insurerNumberCheckDigit(String body) {
+    try {
+      return _origInsurerNumberCheckDigit(body);
+    } catch (lookErr) {
+      lookAt(lookErr, NumberErrorLook.publicCodesInsurerNumberCheckDigit, [body]);
+      rethrow;
+    }
+  }
+
+  static int _origInsurerNumberCheckDigit(String body) {
     if (!_isDigits(body, 7) && !_isDigits(body, 5)) {
       throw HikariKitNumberException(
-          '保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: $body', NumberErrorCodes.badPublicCodeBody);
+          '保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください', NumberErrorCodes.badPublicCodeBody);
     }
     var sum = 0;
     for (var n = 1; n <= body.length; n++) {

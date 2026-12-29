@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datescalendar;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.HOL_MAX;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.HOL_MIN;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.LIST_LIMIT;
@@ -38,6 +39,14 @@ public final class HolidayList {
 
     /** その年の祝日の表 {@code [[YYYY-MM-DD, 名前], ...]}（振替休日・国民の休日を含む）。 */
     public static List<List<String>> listYear(int year) {
+        try {
+            return implListYear(year);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_HOLIDAYS_LIST_YEAR, new Object[] {year});
+        }
+    }
+
+    private static List<List<String>> implListYear(int year) {
         if (year < HOL_MIN || year > HOL_MAX) {
             throw rangeError("祝日は 1955〜2099 年だけです", DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE);
         }
@@ -46,6 +55,14 @@ public final class HolidayList {
 
     /** 期間（両端を含む）の祝日の表。両端とも 1955〜2099 年の中。 */
     public static List<List<String>> listRange(LocalDate from, LocalDate to) {
+        try {
+            return implListRange(from, to);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_HOLIDAYS_LIST_RANGE, new Object[] {from, to});
+        }
+    }
+
+    private static List<List<String>> implListRange(LocalDate from, LocalDate to) {
         int a = ordOf(from);
         int b = ordOf(to);
         for (int n : new int[] {a, b}) {
@@ -59,6 +76,14 @@ public final class HolidayList {
 
     /** その日より後の最初の祝日（{@code [YYYY-MM-DD, 名前]}）。2099 年を超えるなら RANGE。 */
     public static List<String> nextHoliday(LocalDate date) {
+        try {
+            return implNextHoliday(date);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DatesCalendarErrorCodes.LOOK_HOLIDAYS_NEXT_HOLIDAY, new Object[] {date});
+        }
+    }
+
+    private static List<String> implNextHoliday(LocalDate date) {
         int n = ordOf(date);
         int y = fromOrd(n)[0];
         if (y < HOL_MIN || y > HOL_MAX) {

@@ -9,6 +9,7 @@ import type { Caught } from '../migrate/core.js';
 import { sha256 } from './sha256.js';
 import * as mec from '../migrate/error_codes.js';
 import * as ec from './error_codes.js';
+import { lookAt } from '../com_error_detail.js';
 
 const te = utf8Encode;
 const asc = (s: string): Uint8Array => Uint8Array.from(s, (c) => c.charCodeAt(0));
@@ -187,212 +188,256 @@ export class Totals {
 
   /** 列のハッシュ（行の順によらない） */
   static columnHash(table: readonly (readonly string[])[], col: number, options: string): string {
-    needCol(col);
-    const [h, t, n] = colOpts(options);
-    const vals = colNorm(dataRows(table, h), col, t, n);
-    return setHash(vals.map(cellDigest));
+    try {
+      needCol(col);
+      const [h, t, n] = colOpts(options);
+      const vals = colNorm(dataRows(table, h), col, t, n);
+      return setHash(vals.map(cellDigest));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TOTAL_COLUMN_HASH, [table, col, options]);
+    }
   }
 
   /** 列のハッシュ（行の順を含む） */
   static columnHashOrdered(table: readonly (readonly string[])[], col: number, options: string): string {
-    needCol(col);
-    const [h, t, n] = colOpts(options);
-    const vals = colNorm(dataRows(table, h), col, t, n);
-    return orderedHash(vals.map(cellDigest));
+    try {
+      needCol(col);
+      const [h, t, n] = colOpts(options);
+      const vals = colNorm(dataRows(table, h), col, t, n);
+      return orderedHash(vals.map(cellDigest));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TOTAL_COLUMN_HASH_ORDERED, [table, col, options]);
+    }
   }
 
   /** 1 行のハッシュ */
   static rowHash(cells: readonly string[], options: string): string {
-    const o = parseOpts(options, ['trim', 'num']);
-    const t = optInt(o, 'trim', 0, 1, 0);
-    const num = optCols(o, 'num', MAX_COLS) ?? [];
-    if (cells.length > MAX_COLS) throw rangeError('行の列数が多すぎます', ec.ROW_TOO_WIDE);
-    return hex(rowDigest(rowCells(cells, null, cells.length, t, num, 1))).slice(0, 32);
+    try {
+      const o = parseOpts(options, ['trim', 'num']);
+      const t = optInt(o, 'trim', 0, 1, 0);
+      const num = optCols(o, 'num', MAX_COLS) ?? [];
+      if (cells.length > MAX_COLS) throw rangeError('行の列数が多すぎます', ec.ROW_TOO_WIDE);
+      return hex(rowDigest(rowCells(cells, null, cells.length, t, num, 1))).slice(0, 32);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TOTAL_ROW_HASH, [cells, options]);
+    }
   }
 
   /** 表のハッシュ（行の順によらない） */
   static tableHash(table: readonly (readonly string[])[], options: string): string {
-    const [h, t, num, cols] = rowOpts(options);
-    return setHash(digestsOf(table, h, t, num, cols));
+    try {
+      const [h, t, num, cols] = rowOpts(options);
+      return setHash(digestsOf(table, h, t, num, cols));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TOTAL_TABLE_HASH, [table, options]);
+    }
   }
 
   /** 表のハッシュ（行の順を含む） */
   static tableHashOrdered(table: readonly (readonly string[])[], options: string): string {
-    const [h, t, num, cols] = rowOpts(options);
-    return orderedHash(digestsOf(table, h, t, num, cols));
+    try {
+      const [h, t, num, cols] = rowOpts(options);
+      return orderedHash(digestsOf(table, h, t, num, cols));
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TOTAL_TABLE_HASH_ORDERED, [table, options]);
+    }
   }
 
   /** 列の合計（小数も正確に） */
   static columnSum(table: readonly (readonly string[])[], col: number, options: string): string {
-    needCol(col);
-    const o = parseOpts(options, ['header', 'blank']);
-    const h = optInt(o, 'header', 0, 1, 0);
-    const b = optInt(o, 'blank', 0, 1, 0);
-    const [t, s] = sumScaled(readColNums(dataRows(table, h), col, b));
-    return fmtDec(t, s);
+    try {
+      needCol(col);
+      const o = parseOpts(options, ['header', 'blank']);
+      const h = optInt(o, 'header', 0, 1, 0);
+      const b = optInt(o, 'blank', 0, 1, 0);
+      const [t, s] = sumScaled(readColNums(dataRows(table, h), col, b));
+      return fmtDec(t, s);
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TOTAL_COLUMN_SUM, [table, col, options]);
+    }
   }
 
   /** キーごとの件数と合計 */
   static groupTotals(table: readonly (readonly string[])[], kcol: number, vcol: number, options: string): string[][] {
-    needCol(kcol);
-    needCol(vcol);
-    const o = parseOpts(options, ['header', 'trim']);
-    const h = optInt(o, 'header', 0, 1, 0);
-    const tr = optInt(o, 'trim', 0, 1, 0);
-    const rows = dataRows(table, h);
-    const groups = new Map<string, [number, Array<[bigint, number]>]>();
-    const allv: Array<[bigint, number]> = [];
-    for (const [i, r] of rows) {
-      let k = cell(r, kcol);
-      if (tr) k = strip(k);
-      let g = groups.get(k);
-      if (g === undefined) {
-        g = [0, []];
-        groups.set(k, g);
-      }
-      g[0] += 1;
-      const c = cell(r, vcol);
-      if (strip(c) !== '') {
-        let v: [bigint, number];
-        try {
-          v = readNumber(c, 0);
-        } catch (e) {
-          /* node:coverage ignore next 4 */
-          if (isCatch(e)) throw at(e as Caught, String(i));
-          throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
+    try {
+      needCol(kcol);
+      needCol(vcol);
+      const o = parseOpts(options, ['header', 'trim']);
+      const h = optInt(o, 'header', 0, 1, 0);
+      const tr = optInt(o, 'trim', 0, 1, 0);
+      const rows = dataRows(table, h);
+      const groups = new Map<string, [number, Array<[bigint, number]>]>();
+      const allv: Array<[bigint, number]> = [];
+      for (const [i, r] of rows) {
+        let k = cell(r, kcol);
+        if (tr) k = strip(k);
+        let g = groups.get(k);
+        if (g === undefined) {
+          g = [0, []];
+          groups.set(k, g);
         }
-        g[1].push(v);
-        allv.push(v);
+        g[0] += 1;
+        const c = cell(r, vcol);
+        if (strip(c) !== '') {
+          let v: [bigint, number];
+          try {
+            v = readNumber(c, 0);
+          } catch (e) {
+            /* node:coverage ignore next 4 */
+            if (isCatch(e)) throw at(e as Caught, String(i));
+            throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
+          }
+          g[1].push(v);
+          allv.push(v);
+        }
       }
+      let sc = 0;
+      for (const [, s] of allv) if (s > sc) sc = s;
+      if (sc > MAX_SCALE_SUM) throw rangeError('小数点以下の桁数が多すぎます', mec.SCALE_TOO_LARGE);
+      const out: string[][] = [];
+      for (const k of sortedStr(groups.keys())) {
+        const [n, vs] = groups.get(k)!;
+        const [tot] = sumScaled([...vs, [0n, sc]]);
+        out.push([k, String(n), fmtDec(tot, sc)]);
+      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TOTAL_GROUP_TOTALS, [table, kcol, vcol, options]);
     }
-    let sc = 0;
-    for (const [, s] of allv) if (s > sc) sc = s;
-    if (sc > MAX_SCALE_SUM) throw rangeError('小数点以下の桁数が多すぎます', mec.SCALE_TOO_LARGE);
-    const out: string[][] = [];
-    for (const k of sortedStr(groups.keys())) {
-      const [n, vs] = groups.get(k)!;
-      const [tot] = sumScaled([...vs, [0n, sc]]);
-      out.push([k, String(n), fmtDec(tot, sc)]);
-    }
-    return out;
   }
 
   /** コントロールトータル（件数・合計・ハッシュ）を出す */
   static controlTotals(table: readonly (readonly string[])[], spec: string, options: string): string[][] {
-    const [items, tk] = parseCtSpec(spec);
-    const [h, t, num] = rowOpts(options, ['header', 'trim', 'num']);
-    const rows = dataRows(table, h);
-    const out: string[][] = [['0', 'rows', String(rows.length)]];
-    for (const [col, k] of items) {
-      if (k === 'sum') {
-        const [ts, sc] = sumScaled(readColNums(rows, col, 0));
-        out.push([String(col), k, fmtDec(ts, sc)]);
-        continue;
+    try {
+      const [items, tk] = parseCtSpec(spec);
+      const [h, t, num] = rowOpts(options, ['header', 'trim', 'num']);
+      const rows = dataRows(table, h);
+      const out: string[][] = [['0', 'rows', String(rows.length)]];
+      for (const [col, k] of items) {
+        if (k === 'sum') {
+          const [ts, sc] = sumScaled(readColNums(rows, col, 0));
+          out.push([String(col), k, fmtDec(ts, sc)]);
+          continue;
+        }
+        const vals = colNorm(rows, col, t, num.includes(col));
+        if (k === 'hash') out.push([String(col), k, setHash(vals.map(cellDigest))]);
+        else if (k === 'ordhash') out.push([String(col), k, orderedHash(vals.map(cellDigest))]);
+        else if (k === 'nonblank') out.push([String(col), k, String(vals.filter((v) => strip(v) !== '').length)]);
+        else if (k === 'blank') out.push([String(col), k, String(vals.filter((v) => strip(v) === '').length)]);
+        else out.push([String(col), k, String(new Set(vals.filter((v) => strip(v) !== '')).size)]);
       }
-      const vals = colNorm(rows, col, t, num.includes(col));
-      if (k === 'hash') out.push([String(col), k, setHash(vals.map(cellDigest))]);
-      else if (k === 'ordhash') out.push([String(col), k, orderedHash(vals.map(cellDigest))]);
-      else if (k === 'nonblank') out.push([String(col), k, String(vals.filter((v) => strip(v) !== '').length)]);
-      else if (k === 'blank') out.push([String(col), k, String(vals.filter((v) => strip(v) === '').length)]);
-      else out.push([String(col), k, String(new Set(vals.filter((v) => strip(v) !== '')).size)]);
+      if (tk) {
+        const ds = digestsOf(table, h, t, num, null);
+        out.push(['0', 'table' + tk, tk === 'hash' ? setHash(ds) : orderedHash(ds)]);
+      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TOTAL_CONTROL_TOTALS, [table, spec, options]);
     }
-    if (tk) {
-      const ds = digestsOf(table, h, t, num, null);
-      out.push(['0', 'table' + tk, tk === 'hash' ? setHash(ds) : orderedHash(ds)]);
-    }
-    return out;
   }
 
   /** 移行の前後のコントロールトータルを突き合わせる */
   static compareTotals(a: readonly (readonly string[])[], b: readonly (readonly string[])[]): string[][] {
-    for (const r of [...a, ...b]) if (r.length !== 3) throw shapeError(); // 表の列の数が決まった形（列|種類|値）と違う（boundary-rules §2.1）
-    for (const r of [...a, ...b]) if (!isDig(r[0]!)) throw invalid(null, 'コントロールトータルの列が数字ではありません', ec.BAD_TOTAL_COLUMN);
-    const da = new Map<string, [TotKey, string]>();
-    const db = new Map<string, [TotKey, string]>();
-    for (const r of a) da.set(keyStr(totKey(r)), [totKey(r), r[2]!]);
-    for (const r of b) db.set(keyStr(totKey(r)), [totKey(r), r[2]!]);
-    const keys = new Map<string, TotKey>();
-    for (const [s, [k]] of da) keys.set(s, k);
-    for (const [s, [k]] of db) keys.set(s, k);
-    const out: string[][] = [];
-    for (const k of [...keys.values()].sort(cmpKey)) {
-      const s = keyStr(k);
-      const x = da.get(s);
-      const y = db.get(s);
-      if (x !== undefined && y !== undefined) {
-        let same = x[1] === y[1];
-        if (!same && k[1] === 'sum') {
-          try {
-            same = decCmp(readNumber(x[1]), readNumber(y[1])) === 0;
-          } catch (e) {
-            /* node:coverage ignore next 2 */
-            if (!isCatch(e)) throw e;
-            same = false;
+    try {
+      for (const r of [...a, ...b]) if (r.length !== 3) throw shapeError(); // 表の列の数が決まった形（列|種類|値）と違う（boundary-rules §2.1）
+      for (const r of [...a, ...b]) if (!isDig(r[0]!)) throw invalid(null, 'コントロールトータルの列が数字ではありません', ec.BAD_TOTAL_COLUMN);
+      const da = new Map<string, [TotKey, string]>();
+      const db = new Map<string, [TotKey, string]>();
+      for (const r of a) da.set(keyStr(totKey(r)), [totKey(r), r[2]!]);
+      for (const r of b) db.set(keyStr(totKey(r)), [totKey(r), r[2]!]);
+      const keys = new Map<string, TotKey>();
+      for (const [s, [k]] of da) keys.set(s, k);
+      for (const [s, [k]] of db) keys.set(s, k);
+      const out: string[][] = [];
+      for (const k of [...keys.values()].sort(cmpKey)) {
+        const s = keyStr(k);
+        const x = da.get(s);
+        const y = db.get(s);
+        if (x !== undefined && y !== undefined) {
+          let same = x[1] === y[1];
+          if (!same && k[1] === 'sum') {
+            try {
+              same = decCmp(readNumber(x[1]), readNumber(y[1])) === 0;
+            } catch (e) {
+              /* node:coverage ignore next 2 */
+              if (!isCatch(e)) throw e;
+              same = false;
+            }
           }
+          out.push([k[0].toString(), k[1], x[1], y[1], same ? 'OK' : 'NG']);
+        } else if (x !== undefined) {
+          out.push([k[0].toString(), k[1], x[1], '', '前のみ']);
+        } else {
+          out.push([k[0].toString(), k[1], '', y![1], '後のみ']);
         }
-        out.push([k[0].toString(), k[1], x[1], y[1], same ? 'OK' : 'NG']);
-      } else if (x !== undefined) {
-        out.push([k[0].toString(), k[1], x[1], '', '前のみ']);
-      } else {
-        out.push([k[0].toString(), k[1], '', y![1], '後のみ']);
       }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TOTAL_COMPARE_TOTALS, [a, b]);
     }
-    return out;
   }
 
   /** 移行の前後で、相手のない行を特定する */
   static unmatchedRows(before: readonly (readonly string[])[], after: readonly (readonly string[])[], options: string): string[][] {
-    const o = parseOpts(options, ['header', 'trim', 'num', 'cols', 'cols_b']);
-    const h = optInt(o, 'header', 0, 1, 0);
-    const t = optInt(o, 'trim', 0, 1, 0);
-    const num = optCols(o, 'num', MAX_COLS) ?? [];
-    const ca = optCols(o, 'cols', MAX_COLS);
-    const cb = optCols(o, 'cols_b', MAX_COLS) ?? ca;
-    const digs = (table: readonly (readonly string[])[], cols: readonly number[] | null): Array<[number, string]> => {
-      const w = width(table);
-      return dataRows(table, h).map(([i, r]): [number, string] => [i, hex(rowDigest(rowCells(r, cols, w, t, num, i))).slice(0, 32)]);
-    };
-    const da = digs(before, ca);
-    const db = digs(after, cb);
-    // ハッシュを並べ替えて、同じものどうしを順に組にする（同じ値が複数あるときは行の若い順）
-    const byHash = (x: [number, string], y: [number, string]): number => (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : x[0] - y[0]);
-    const sa = [...da].sort(byHash);
-    const sb = [...db].sort(byHash);
-    let i = 0;
-    let j = 0;
-    const ua: Array<[number, string]> = [];
-    const ub: Array<[number, string]> = [];
-    while (i < sa.length && j < sb.length) {
-      if (sa[i]![1] === sb[j]![1]) {
-        i += 1;
-        j += 1;
-      } else if (sa[i]![1] < sb[j]![1]) {
-        ua.push(sa[i]!);
-        i += 1;
-      } else {
-        ub.push(sb[j]!);
-        j += 1;
+    try {
+      const o = parseOpts(options, ['header', 'trim', 'num', 'cols', 'cols_b']);
+      const h = optInt(o, 'header', 0, 1, 0);
+      const t = optInt(o, 'trim', 0, 1, 0);
+      const num = optCols(o, 'num', MAX_COLS) ?? [];
+      const ca = optCols(o, 'cols', MAX_COLS);
+      const cb = optCols(o, 'cols_b', MAX_COLS) ?? ca;
+      const digs = (table: readonly (readonly string[])[], cols: readonly number[] | null): Array<[number, string]> => {
+        const w = width(table);
+        return dataRows(table, h).map(([i, r]): [number, string] => [i, hex(rowDigest(rowCells(r, cols, w, t, num, i))).slice(0, 32)]);
+      };
+      const da = digs(before, ca);
+      const db = digs(after, cb);
+      // ハッシュを並べ替えて、同じものどうしを順に組にする（同じ値が複数あるときは行の若い順）
+      const byHash = (x: [number, string], y: [number, string]): number => (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : x[0] - y[0]);
+      const sa = [...da].sort(byHash);
+      const sb = [...db].sort(byHash);
+      let i = 0;
+      let j = 0;
+      const ua: Array<[number, string]> = [];
+      const ub: Array<[number, string]> = [];
+      while (i < sa.length && j < sb.length) {
+        if (sa[i]![1] === sb[j]![1]) {
+          i += 1;
+          j += 1;
+        } else if (sa[i]![1] < sb[j]![1]) {
+          ua.push(sa[i]!);
+          i += 1;
+        } else {
+          ub.push(sb[j]!);
+          j += 1;
+        }
       }
+      for (const x of sa.slice(i)) ua.push(x);
+      for (const x of sb.slice(j)) ub.push(x);
+      const byRow = (x: [number, string], y: [number, string]): number => x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0);
+      return [...[...ua].sort(byRow).map(([r, hx]) => ['前', String(r), hx]), ...[...ub].sort(byRow).map(([r, hx]) => ['後', String(r), hx])];
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TOTAL_UNMATCHED_ROWS, [before, after, options]);
     }
-    for (const x of sa.slice(i)) ua.push(x);
-    for (const x of sb.slice(j)) ub.push(x);
-    const byRow = (x: [number, string], y: [number, string]): number => x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0);
-    return [...[...ua].sort(byRow).map(([r, hx]) => ['前', String(r), hx]), ...[...ub].sort(byRow).map(([r, hx]) => ['後', String(r), hx])];
   }
 
   /** 行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る） */
   static blockHashes(table: readonly (readonly string[])[], size: number, options: string): string[][] {
-    if (size < 1) throw invalid(null, '区間の行数が 1 未満です', ec.BAD_BLOCK_SIZE);
-    if (size > MAX_LEN * 10) throw rangeError('区間の行数が多すぎます', ec.BLOCK_SIZE_TOO_LARGE);
-    const [h, t, num, cols] = rowOpts(options);
-    const rows = dataRows(table, h);
-    const w = width(table);
-    const out: string[][] = [];
-    for (let s = 0; s < rows.length; s += size) {
-      const blk = rows.slice(s, s + size);
-      const ds = blk.map(([i, r]) => rowDigest(rowCells(r, cols, w, t, num, i)));
-      out.push([String(blk[0]![0]), String(blk[blk.length - 1]![0]), orderedHash(ds)]);
+    try {
+      if (size < 1) throw invalid(null, '区間の行数が 1 未満です', ec.BAD_BLOCK_SIZE);
+      if (size > MAX_LEN * 10) throw rangeError('区間の行数が多すぎます', ec.BLOCK_SIZE_TOO_LARGE);
+      const [h, t, num, cols] = rowOpts(options);
+      const rows = dataRows(table, h);
+      const w = width(table);
+      const out: string[][] = [];
+      for (let s = 0; s < rows.length; s += size) {
+        const blk = rows.slice(s, s + size);
+        const ds = blk.map(([i, r]) => rowDigest(rowCells(r, cols, w, t, num, i)));
+        out.push([String(blk[0]![0]), String(blk[blk.length - 1]![0]), orderedHash(ds)]);
+      }
+      return out;
+    } catch (err) {
+      throw lookAt(err, ec.LOOK_TOTAL_BLOCK_HASHES, [table, size, options]);
     }
-    return out;
   }
 }

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'kana.dart';
 import 'hikarikit_text_exception.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 /// 口座名義の略語の種類
 enum ZenginCategory {
@@ -50,10 +51,28 @@ abstract final class Zengin {
   static final List<int> _largeFullR = _largeFull.runes.toList();
 
   /// 全銀フォーマット用の半角カナにする
-  static String toZengin(String s, {bool ext = false}) => _convert(s, ext, 0);
+  static String toZengin(String s, {bool ext = false}) {
+    try {
+      return _origToZengin(s, ext: ext);
+    } catch (lookErr) {
+      lookAt(lookErr, TextErrorLook.zenginToZengin, [s]);
+      rethrow;
+    }
+  }
+
+  static String _origToZengin(String s, {bool ext = false}) => _convert(s, ext, 0);
 
   /// 全銀フォーマット用の半角カナにし、JIS X 0201（Shift_JIS の 1 バイト文字）のバイト列で返す
   static Uint8List toZenginBytes(String s, {bool ext = false}) {
+    try {
+      return _origToZenginBytes(s, ext: ext);
+    } catch (lookErr) {
+      lookAt(lookErr, TextErrorLook.zenginToZenginBytes, [s]);
+      rethrow;
+    }
+  }
+
+  static Uint8List _origToZenginBytes(String s, {bool ext = false}) {
     final z = toZengin(s, ext: ext);
     final b = Uint8List(z.length);
     for (var i = 0; i < z.length; i++) {
@@ -219,6 +238,15 @@ abstract final class Zengin {
   /// 略語に隣り合う空白と、前後の空白は取り除く。同じ種類の略語が 2 回出たら [HikariKitTextException]。
   /// 漢字の名称（商事 など）が残っていても [HikariKitTextException]（名称部分はカナで渡す）。
   static String accountName(String s, {bool ext = false}) {
+    try {
+      return _origAccountName(s, ext: ext);
+    } catch (lookErr) {
+      lookAt(lookErr, TextErrorLook.zenginAccountName, [s]);
+      rethrow;
+    }
+  }
+
+  static String _origAccountName(String s, {bool ext = false}) {
     final cps = s.runes.toList();
     var start = 0;
     var end = cps.length;

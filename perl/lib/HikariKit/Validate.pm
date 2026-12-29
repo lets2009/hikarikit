@@ -4,6 +4,7 @@ package HikariKit::Validate;
 # 既存の Number（検査数字・電話番号）。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Validate::ErrorCodes;
 use utf8;
@@ -584,5 +585,25 @@ sub table_check_sum {
         grep { !$tkeys{ $key->($_->[1], $kcol) } } @{ data_rows($detail, $h) };
     return [ @e201, @e202, @out203, @t203 ];
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Validate',
+    rule_check_rules => [HikariKit::Validate::ErrorCodes::LOOK_RULE_CHECK_RULES, HikariKit::Validate::ErrorCodes::LOOK_RULE_CHECK_RULES_T],
+    rule_check_value => [HikariKit::Validate::ErrorCodes::LOOK_RULE_CHECK_VALUE, HikariKit::Validate::ErrorCodes::LOOK_RULE_CHECK_VALUE_T],
+    table_check => [HikariKit::Validate::ErrorCodes::LOOK_TABLE_CHECK, HikariKit::Validate::ErrorCodes::LOOK_TABLE_CHECK_T],
+    table_check_ref => [HikariKit::Validate::ErrorCodes::LOOK_TABLE_CHECK_REF, HikariKit::Validate::ErrorCodes::LOOK_TABLE_CHECK_REF_T],
+    table_check_rows => [HikariKit::Validate::ErrorCodes::LOOK_TABLE_CHECK_ROWS, HikariKit::Validate::ErrorCodes::LOOK_TABLE_CHECK_ROWS_T],
+    table_check_sum => [HikariKit::Validate::ErrorCodes::LOOK_TABLE_CHECK_SUM, HikariKit::Validate::ErrorCodes::LOOK_TABLE_CHECK_SUM_T],
+    table_find_duplicates => [HikariKit::Validate::ErrorCodes::LOOK_TABLE_FIND_DUPLICATES, HikariKit::Validate::ErrorCodes::LOOK_TABLE_FIND_DUPLICATES_T],
+    table_summary => [HikariKit::Validate::ErrorCodes::LOOK_TABLE_SUMMARY, HikariKit::Validate::ErrorCodes::LOOK_TABLE_SUMMARY_T],
+    value_compare_decimal => [HikariKit::Validate::ErrorCodes::LOOK_VALUE_COMPARE_DECIMAL, HikariKit::Validate::ErrorCodes::LOOK_VALUE_COMPARE_DECIMAL_T],
+    value_is_charset => [HikariKit::Validate::ErrorCodes::LOOK_VALUE_IS_CHARSET, HikariKit::Validate::ErrorCodes::LOOK_VALUE_IS_CHARSET_T],
+    value_is_date => [HikariKit::Validate::ErrorCodes::LOOK_VALUE_IS_DATE, HikariKit::Validate::ErrorCodes::LOOK_VALUE_IS_DATE_T],
+    value_is_decimal => [HikariKit::Validate::ErrorCodes::LOOK_VALUE_IS_DECIMAL, HikariKit::Validate::ErrorCodes::LOOK_VALUE_IS_DECIMAL_T],
+    value_is_email => [HikariKit::Validate::ErrorCodes::LOOK_VALUE_IS_EMAIL, HikariKit::Validate::ErrorCodes::LOOK_VALUE_IS_EMAIL_T],
+    value_is_postal => [HikariKit::Validate::ErrorCodes::LOOK_VALUE_IS_POSTAL, HikariKit::Validate::ErrorCodes::LOOK_VALUE_IS_POSTAL_T],
+    value_is_time => [HikariKit::Validate::ErrorCodes::LOOK_VALUE_IS_TIME, HikariKit::Validate::ErrorCodes::LOOK_VALUE_IS_TIME_T],
+    value_matches_mask => [HikariKit::Validate::ErrorCodes::LOOK_VALUE_MATCHES_MASK, HikariKit::Validate::ErrorCodes::LOOK_VALUE_MATCHES_MASK_T],
+);
 
 1;

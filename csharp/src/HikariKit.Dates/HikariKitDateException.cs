@@ -29,5 +29,11 @@ namespace MileageTechno.HikariKit.Dates
             Kind = kind;
             ErrorCode = errorCode;
         }
+
+        /// <summary>エラーの文（公開の関数の出入口で「（引数 名前: 形）」が付いていれば、それを含む）</summary>
+        public override string Message
+        {
+            get { return ErrorLook.Text(this, base.Message); }
+        }
     }
 }

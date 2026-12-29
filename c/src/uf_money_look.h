@@ -1,0 +1,16 @@
+/* money のエラーの文に足す「（引数 …）」の指定（内部用。公開しない。src/uf_look.h の UF_LOOK に渡す）。tools/gen_error_codes.py で生成。手で編集しない */
+#ifndef UF_MONEY_LOOK_H
+#define UF_MONEY_LOOK_H
+
+#define UF_MONEY_LOOK_TAX_ROUND "numerator,denominator,mode=|HK-COM-0001=2 HK-COM-0005=0 HK-MONEY-0003=1"
+#define UF_MONEY_LOOK_TAX_TAX_OF_NET "net,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1"
+#define UF_MONEY_LOOK_TAX_GROSS_OF_NET "net,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1"
+#define UF_MONEY_LOOK_TAX_TAX_IN_GROSS "gross,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1"
+#define UF_MONEY_LOOK_TAX_NET_OF_GROSS "gross,rate=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=1"
+#define UF_MONEY_LOOK_TAX_INVOICE "lines,inclusive=,mode=|HK-COM-0001=2 HK-MONEY-0001=0 HK-MONEY-0002=0 HK-MONEY-0006=0"
+#define UF_MONEY_LOOK_KANJI_NUMBERS_TO_KANJI "number|HK-MONEY-0004=0"
+#define UF_MONEY_LOOK_KANJI_NUMBERS_TO_DAIJI "number|HK-MONEY-0004=0"
+#define UF_MONEY_LOOK_KANJI_NUMBERS_RECEIPT_AMOUNT "number|HK-MONEY-0005=0"
+#define UF_MONEY_LOOK_KANJI_NUMBERS_WITH_COMMAS "number|HK-COM-0005=0"
+
+#endif

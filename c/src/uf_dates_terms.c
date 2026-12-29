@@ -14,6 +14,8 @@
 #include "uf_dates_calc_errors.h"
 #include "uf_dates_calendar_errors.h"
 #include "uf_dates_terms_errors.h"
+#include "uf_look.h"
+#include "uf_dates_terms_look.h"
 
 typedef long long ll;
 
@@ -391,7 +393,7 @@ static void need_naming(uf_ctx *c, ll cl, int naming)
     if (naming == 1 && cl > 28) uf_invalid_msg_code(c, UF_DATES_TERMS_E_NAMING_CLOSING_DAY, NULL, "期間の始まりの月で名づけるのは締め日 0〜28 だけです");
 }
 
-int uf_dates_terms_parse(uf_err *err, const char *text, char **out)
+static int uf_dates_terms_parse_body(uf_err *err, const char *text, char **out)
 {
     UF_BEGIN(c, err);
     terms_t t;
@@ -401,7 +403,14 @@ int uf_dates_terms_parse(uf_err *err, const char *text, char **out)
     return UF_END(c, err);
 }
 
-int uf_dates_terms_format(uf_err *err, const char *text, char **out)
+int uf_dates_terms_parse(uf_err *err, const char *text, char **out)
+{
+    int rc = uf_dates_terms_parse_body(err, text, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_PARSE, "s", text);
+    return rc;
+}
+
+static int uf_dates_terms_format_body(uf_err *err, const char *text, char **out)
 {
     UF_BEGIN(c, err);
     terms_t t;
@@ -411,7 +420,14 @@ int uf_dates_terms_format(uf_err *err, const char *text, char **out)
     return UF_END(c, err);
 }
 
-int uf_dates_terms_closing_date(uf_err *err, uf_ymd date, long long closing_day, uf_ymd *out)
+int uf_dates_terms_format(uf_err *err, const char *text, char **out)
+{
+    int rc = uf_dates_terms_format_body(err, text, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_FORMAT, "s", text);
+    return rc;
+}
+
+static int uf_dates_terms_closing_date_body(uf_err *err, uf_ymd date, long long closing_day, uf_ymd *out)
 {
     UF_BEGIN(c, err);
     uf_ymd r;
@@ -421,7 +437,14 @@ int uf_dates_terms_closing_date(uf_err *err, uf_ymd date, long long closing_day,
     return UF_END(c, err);
 }
 
-int uf_dates_terms_closing_period(uf_err *err, uf_ymd date, long long closing_day, uf_ymd out[2])
+int uf_dates_terms_closing_date(uf_err *err, uf_ymd date, long long closing_day, uf_ymd *out)
+{
+    int rc = uf_dates_terms_closing_date_body(err, date, closing_day, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_CLOSING_DATE, "dl", (long long)closing_day);
+    return rc;
+}
+
+static int uf_dates_terms_closing_period_body(uf_err *err, uf_ymd date, long long closing_day, uf_ymd out[2])
 {
     UF_BEGIN(c, err);
     ll e, y;
@@ -437,7 +460,14 @@ int uf_dates_terms_closing_period(uf_err *err, uf_ymd date, long long closing_da
     return UF_END(c, err);
 }
 
-int uf_dates_terms_closing_dates(uf_err *err, const char *from_ym, const char *to_ym, int closing_day, uf_ymd **out, size_t *n)
+int uf_dates_terms_closing_period(uf_err *err, uf_ymd date, long long closing_day, uf_ymd out[2])
+{
+    int rc = uf_dates_terms_closing_period_body(err, date, closing_day, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_CLOSING_PERIOD, "dl", (long long)closing_day);
+    return rc;
+}
+
+static int uf_dates_terms_closing_dates_body(uf_err *err, const char *from_ym, const char *to_ym, int closing_day, uf_ymd **out, size_t *n)
 {
     UF_BEGIN(c, err);
     ll ya, yb, cnt, k, *ords;
@@ -463,7 +493,15 @@ int uf_dates_terms_closing_dates(uf_err *err, const char *from_ym, const char *t
     return UF_END(c, err);
 }
 
-int uf_dates_terms_fiscal_month(uf_err *err, uf_ymd date, int closing_day, int naming, char **out)
+int uf_dates_terms_closing_dates(uf_err *err, const char *from_ym, const char *to_ym, int closing_day, uf_ymd **out,
+                                 size_t *n)
+{
+    int rc = uf_dates_terms_closing_dates_body(err, from_ym, to_ym, closing_day, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_CLOSING_DATES, "ssi", from_ym, to_ym, (int)closing_day);
+    return rc;
+}
+
+static int uf_dates_terms_fiscal_month_body(uf_err *err, uf_ymd date, int closing_day, int naming, char **out)
 {
     UF_BEGIN(c, err);
     ll y;
@@ -485,7 +523,14 @@ int uf_dates_terms_fiscal_month(uf_err *err, uf_ymd date, int closing_day, int n
     return UF_END(c, err);
 }
 
-int uf_dates_terms_fiscal_month_range(uf_err *err, const char *ym, int closing_day, int naming, uf_ymd out[2])
+int uf_dates_terms_fiscal_month(uf_err *err, uf_ymd date, int closing_day, int naming, char **out)
+{
+    int rc = uf_dates_terms_fiscal_month_body(err, date, closing_day, naming, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_FISCAL_MONTH, "dii", (int)closing_day, (int)naming);
+    return rc;
+}
+
+static int uf_dates_terms_fiscal_month_range_body(uf_err *err, const char *ym, int closing_day, int naming, uf_ymd out[2])
 {
     UF_BEGIN(c, err);
     ll y;
@@ -510,7 +555,14 @@ int uf_dates_terms_fiscal_month_range(uf_err *err, const char *ym, int closing_d
     return UF_END(c, err);
 }
 
-int uf_dates_terms_payment_date(uf_err *err, uf_ymd date, const char *terms, const char *calendar, int adjust, uf_ymd *out)
+int uf_dates_terms_fiscal_month_range(uf_err *err, const char *ym, int closing_day, int naming, uf_ymd out[2])
+{
+    int rc = uf_dates_terms_fiscal_month_range_body(err, ym, closing_day, naming, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_FISCAL_MONTH_RANGE, "sii", ym, (int)closing_day, (int)naming);
+    return rc;
+}
+
+static int uf_dates_terms_payment_date_body(uf_err *err, uf_ymd date, const char *terms, const char *calendar, int adjust, uf_ymd *out)
 {
     UF_BEGIN(c, err);
     terms_t t;
@@ -525,7 +577,15 @@ int uf_dates_terms_payment_date(uf_err *err, uf_ymd date, const char *terms, con
     return UF_END(c, err);
 }
 
-int uf_dates_terms_payment_dates(uf_err *err, const char *from_ym, const char *to_ym, const char *terms, const char *calendar,
+int uf_dates_terms_payment_date(uf_err *err, uf_ymd date, const char *terms, const char *calendar, int adjust,
+                                uf_ymd *out)
+{
+    int rc = uf_dates_terms_payment_date_body(err, date, terms, calendar, adjust, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_PAYMENT_DATE, "dssi", terms, calendar, (int)adjust);
+    return rc;
+}
+
+static int uf_dates_terms_payment_dates_body(uf_err *err, const char *from_ym, const char *to_ym, const char *terms, const char *calendar,
                                  int adjust, uf_ymd **out, size_t *n)
 {
     UF_BEGIN(c, err);
@@ -557,7 +617,15 @@ int uf_dates_terms_payment_dates(uf_err *err, const char *from_ym, const char *t
     return UF_END(c, err);
 }
 
-int uf_dates_terms_bill_due_date(uf_err *err, uf_ymd date, const char *site, const char *calendar, int adjust, uf_ymd *out)
+int uf_dates_terms_payment_dates(uf_err *err, const char *from_ym, const char *to_ym, const char *terms,
+                                 const char *calendar, int adjust, uf_ymd **out, size_t *n)
+{
+    int rc = uf_dates_terms_payment_dates_body(err, from_ym, to_ym, terms, calendar, adjust, out, n);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_PAYMENT_DATES, "ssssi", from_ym, to_ym, terms, calendar, (int)adjust);
+    return rc;
+}
+
+static int uf_dates_terms_bill_due_date_body(uf_err *err, uf_ymd date, const char *site, const char *calendar, int adjust, uf_ymd *out)
 {
     UF_BEGIN(c, err);
     char *s;
@@ -590,6 +658,14 @@ int uf_dates_terms_bill_due_date(uf_err *err, uf_ymd date, const char *site, con
     *out = r;
     uf_free((void *)cal);
     return UF_END(c, err);
+}
+
+int uf_dates_terms_bill_due_date(uf_err *err, uf_ymd date, const char *site, const char *calendar, int adjust,
+                                 uf_ymd *out)
+{
+    int rc = uf_dates_terms_bill_due_date_body(err, date, site, calendar, adjust, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_BILL_DUE_DATE, "dssi", site, calendar, (int)adjust);
+    return rc;
 }
 
 /* ======================================================================
@@ -653,7 +729,7 @@ static ll period_end(uf_ctx *c, ll base, int kind, ll n) { return uf_terms_perio
 
 static ll first_base(uf_ctx *c, ll start, int first_day) { return first_day == 0 ? start : chk(c, start + 1); }
 
-int uf_dates_terms_contract_end(uf_err *err, uf_ymd start, const char *term, int first_day, uf_ymd *out)
+static int uf_dates_terms_contract_end_body(uf_err *err, uf_ymd start, const char *term, int first_day, uf_ymd *out)
 {
     UF_BEGIN(c, err);
     int kind;
@@ -666,7 +742,14 @@ int uf_dates_terms_contract_end(uf_err *err, uf_ymd start, const char *term, int
     return UF_END(c, err);
 }
 
-int uf_dates_terms_warranty_end(uf_err *err, uf_ymd delivery, const char *term, uf_ymd *out)
+int uf_dates_terms_contract_end(uf_err *err, uf_ymd start, const char *term, int first_day, uf_ymd *out)
+{
+    int rc = uf_dates_terms_contract_end_body(err, start, term, first_day, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_CONTRACT_END, "dsi", term, (int)first_day);
+    return rc;
+}
+
+static int uf_dates_terms_warranty_end_body(uf_err *err, uf_ymd delivery, const char *term, uf_ymd *out)
 {
     UF_BEGIN(c, err);
     int kind;
@@ -678,7 +761,14 @@ int uf_dates_terms_warranty_end(uf_err *err, uf_ymd delivery, const char *term, 
     return UF_END(c, err);
 }
 
-int uf_dates_terms_renewal_end(uf_err *err, uf_ymd start, const char *term, int n, int first_day, uf_ymd *out)
+int uf_dates_terms_warranty_end(uf_err *err, uf_ymd delivery, const char *term, uf_ymd *out)
+{
+    int rc = uf_dates_terms_warranty_end_body(err, delivery, term, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_WARRANTY_END, "ds", term);
+    return rc;
+}
+
+static int uf_dates_terms_renewal_end_body(uf_err *err, uf_ymd start, const char *term, int n, int first_day, uf_ymd *out)
 {
     UF_BEGIN(c, err);
     int kind, i;
@@ -695,7 +785,14 @@ int uf_dates_terms_renewal_end(uf_err *err, uf_ymd start, const char *term, int 
     return UF_END(c, err);
 }
 
-int uf_dates_terms_current_term(uf_err *err, uf_ymd start, const char *term, uf_ymd on, int first_day, uf_ymd out[2])
+int uf_dates_terms_renewal_end(uf_err *err, uf_ymd start, const char *term, int n, int first_day, uf_ymd *out)
+{
+    int rc = uf_dates_terms_renewal_end_body(err, start, term, n, first_day, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_RENEWAL_END, "dsii", term, (int)n, (int)first_day);
+    return rc;
+}
+
+static int uf_dates_terms_current_term_body(uf_err *err, uf_ymd start, const char *term, uf_ymd on, int first_day, uf_ymd out[2])
 {
     UF_BEGIN(c, err);
     int kind, cnt = 0;
@@ -722,7 +819,14 @@ int uf_dates_terms_current_term(uf_err *err, uf_ymd start, const char *term, uf_
     return UF_END(c, err);
 }
 
-int uf_dates_terms_notice_deadline(uf_err *err, uf_ymd base, const char *notice, int end_mode, const char *calendar, int adjust, uf_ymd *out)
+int uf_dates_terms_current_term(uf_err *err, uf_ymd start, const char *term, uf_ymd on, int first_day, uf_ymd out[2])
+{
+    int rc = uf_dates_terms_current_term_body(err, start, term, on, first_day, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_CURRENT_TERM, "dsdi", term, (int)first_day);
+    return rc;
+}
+
+static int uf_dates_terms_notice_deadline_body(uf_err *err, uf_ymd base, const char *notice, int end_mode, const char *calendar, int adjust, uf_ymd *out)
 {
     UF_BEGIN(c, err);
     int kind;
@@ -739,6 +843,14 @@ int uf_dates_terms_notice_deadline(uf_err *err, uf_ymd base, const char *notice,
     *out = r;
     uf_free((void *)cal);
     return UF_END(c, err);
+}
+
+int uf_dates_terms_notice_deadline(uf_err *err, uf_ymd base, const char *notice, int end_mode, const char *calendar,
+                                   int adjust, uf_ymd *out)
+{
+    int rc = uf_dates_terms_notice_deadline_body(err, base, notice, end_mode, calendar, adjust, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_NOTICE_DEADLINE, "dsisi", notice, (int)end_mode, calendar, (int)adjust);
+    return rc;
 }
 
 /* ======================================================================
@@ -758,7 +870,7 @@ static void prorate_args(uf_ctx *c, ll amount, ll a, ll b, ll *y, int *m, int *d
     if (*y != yb || *m != mb) uf_invalid_msg_code(c, UF_DATES_TERMS_E_NOT_SAME_MONTH, NULL, "開始と終了は同じ月です");
 }
 
-int uf_dates_terms_prorate(uf_err *err, long long amount, uf_ymd from, uf_ymd to, int basis, int mode, long long *out)
+static int uf_dates_terms_prorate_body(uf_err *err, long long amount, uf_ymd from, uf_ymd to, int basis, int mode, long long *out)
 {
     UF_BEGIN(c, err);
     ll a, b, y, days, r;
@@ -780,7 +892,14 @@ int uf_dates_terms_prorate(uf_err *err, long long amount, uf_ymd from, uf_ymd to
     return UF_END(c, err);
 }
 
-int uf_dates_terms_prorate_business(uf_err *err, long long amount, uf_ymd from, uf_ymd to, const char *calendar, int mode, long long *out)
+int uf_dates_terms_prorate(uf_err *err, long long amount, uf_ymd from, uf_ymd to, int basis, int mode, long long *out)
+{
+    int rc = uf_dates_terms_prorate_body(err, amount, from, to, basis, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_PRORATE, "lddii", (long long)amount, (int)basis, (int)mode);
+    return rc;
+}
+
+static int uf_dates_terms_prorate_business_body(uf_err *err, long long amount, uf_ymd from, uf_ymd to, const char *calendar, int mode, long long *out)
 {
     UF_BEGIN(c, err);
     ll a, b, y, first, last, den = 0, num = 0, n, r;
@@ -800,6 +919,14 @@ int uf_dates_terms_prorate_business(uf_err *err, long long amount, uf_ymd from, 
     *out = r;
     uf_free((void *)cal);
     return UF_END(c, err);
+}
+
+int uf_dates_terms_prorate_business(uf_err *err, long long amount, uf_ymd from, uf_ymd to, const char *calendar,
+                                    int mode, long long *out)
+{
+    int rc = uf_dates_terms_prorate_business_body(err, amount, from, to, calendar, mode, out);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_PRORATE_BUSINESS, "lddsi", (long long)amount, calendar, (int)mode);
+    return rc;
 }
 
 /* ======================================================================
@@ -1057,7 +1184,7 @@ static int cand_next(uf_ctx *c, const rule_t *r, cit_t *it, budget_t *bg, ll *ou
     }
 }
 
-int uf_dates_terms_recur_next(uf_err *err, const char *rule, uf_ymd anchor, uf_ymd from_date, int n, const char *calendar,
+static int uf_dates_terms_recur_next_body(uf_err *err, const char *rule, uf_ymd anchor, uf_ymd from_date, int n, const char *calendar,
                               uf_ymd **out, size_t *nout)
 {
     UF_BEGIN(c, err);
@@ -1097,4 +1224,12 @@ int uf_dates_terms_recur_next(uf_err *err, const char *rule, uf_ymd anchor, uf_y
         }
     }
     uf_range_msg_code(&c, UF_DATE_E_DATE_OUT_OF_RANGE, "予定が 9999-12-31 までに足りません");
+}
+
+int uf_dates_terms_recur_next(uf_err *err, const char *rule, uf_ymd anchor, uf_ymd from_date, int n,
+                              const char *calendar, uf_ymd **out, size_t *nout)
+{
+    int rc = uf_dates_terms_recur_next_body(err, rule, anchor, from_date, n, calendar, out, nout);
+    if (rc < 0) UF_LOOK_ERR(err, UF_DATES_TERMS_LOOK_TERMS_RECUR_NEXT, "sddis", rule, (int)n, calendar);
+    return rc;
 }

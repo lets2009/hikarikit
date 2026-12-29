@@ -8,5 +8,10 @@ namespace MileageTechno.HikariKit.Text
 
         /// <summary>同じ種類の略語が 2 回あります</summary>
         public const string DuplicateAbbreviation = "HK-TEXT-0002";
+
+        // エラーの文に足す引数の指定（内部用。ErrorLook.Add に渡す）
+        internal const string LookZenginToZengin = "input,ext=|HK-TEXT-0001=0";
+        internal const string LookZenginToZenginBytes = "input,ext=|HK-TEXT-0001=0";
+        internal const string LookZenginAccountName = "input,ext=|HK-TEXT-0001=0 HK-TEXT-0002=0";
     }
 }

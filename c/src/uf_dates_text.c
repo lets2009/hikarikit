@@ -12,6 +12,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "uf_look.h"
+#include "uf_dates_text_look.h"
 
 typedef long long ll;
 typedef unsigned int cp;
@@ -450,7 +452,7 @@ static int resolve_date(const scanned *sc, long *ord)
     return UF_OK;
 }
 
-int uf_text_parse_date(const char *text, uf_ymd *out)
+static int uf_text_parse_date_body(const char *text, uf_ymd *out)
 {
     ustr s;
     int rc, wd;
@@ -471,6 +473,13 @@ int uf_text_parse_date(const char *text, uf_ymd *out)
     return uf_calc_date_of(n, out);
 }
 
+int uf_text_parse_date(const char *text, uf_ymd *out)
+{
+    int rc = uf_text_parse_date_body(text, out);
+    if (rc < 0) UF_LOOK(UF_DATES_TEXT_LOOK_TEXT_PARSE_DATE, "s", text);
+    return rc;
+}
+
 /* ====================================================================== */
 /* 書く                                                                   */
 /* ====================================================================== */
@@ -481,7 +490,7 @@ static void put_era_year(sb *b, ll ey, int gan)
     else sb_f(b, "%d", ey);
 }
 
-int uf_text_format_date(uf_ymd d, const char *pattern, char *buf, size_t size)
+static int uf_text_format_date_body(uf_ymd d, const char *pattern, char *buf, size_t size)
 {
     static const char *const TOK[] = {"yyyy", "dddd", "aaaa", "ddd", "ggg", "aaa", "yy", "mm", "dd", "gg", "ee",
                                       "m", "d", "g", "e", "E"};
@@ -546,7 +555,14 @@ int uf_text_format_date(uf_ymd d, const char *pattern, char *buf, size_t size)
     return sb_finish(&b, buf, size);
 }
 
-int uf_text_format_range(uf_ymd from, uf_ymd to, int style, char *buf, size_t size)
+int uf_text_format_date(uf_ymd d, const char *pattern, char *buf, size_t size)
+{
+    int rc = uf_text_format_date_body(d, pattern, buf, size);
+    if (rc < 0) UF_LOOK(UF_DATES_TEXT_LOOK_TEXT_FORMAT_DATE, "ds", pattern);
+    return rc;
+}
+
+static int uf_text_format_range_body(uf_ymd from, uf_ymd to, int style, char *buf, size_t size)
 {
     long a, b;
     int rc;
@@ -579,11 +595,18 @@ int uf_text_format_range(uf_ymd from, uf_ymd to, int style, char *buf, size_t si
     return uf_calc_put(buf, size, t);
 }
 
+int uf_text_format_range(uf_ymd from, uf_ymd to, int style, char *buf, size_t size)
+{
+    int rc = uf_text_format_range_body(from, to, style, buf, size);
+    if (rc < 0) UF_LOOK(UF_DATES_TEXT_LOOK_TEXT_FORMAT_RANGE, "ddi", (int)style);
+    return rc;
+}
+
 /* ====================================================================== */
 /* 年月                                                                   */
 /* ====================================================================== */
 
-int uf_text_parse_year_month(const char *text, char *buf, size_t size)
+static int uf_text_parse_year_month_body(const char *text, char *buf, size_t size)
 {
     ustr s;
     scanned sc;
@@ -625,7 +648,14 @@ int uf_text_parse_year_month(const char *text, char *buf, size_t size)
     }
 }
 
-int uf_text_format_year_month(const char *ym, int style, char *buf, size_t size)
+int uf_text_parse_year_month(const char *text, char *buf, size_t size)
+{
+    int rc = uf_text_parse_year_month_body(text, buf, size);
+    if (rc < 0) UF_LOOK(UF_DATES_TEXT_LOOK_TEXT_PARSE_YEAR_MONTH, "s", text);
+    return rc;
+}
+
+static int uf_text_format_year_month_body(const char *ym, int style, char *buf, size_t size)
 {
     ll y, ey;
     int m, rc;
@@ -650,4 +680,11 @@ int uf_text_format_year_month(const char *ym, int style, char *buf, size_t size)
         sprintf(t, "%s%02d.%02d", e->letter, (int)ey, m);
     }
     return uf_calc_put(buf, size, t);
+}
+
+int uf_text_format_year_month(const char *ym, int style, char *buf, size_t size)
+{
+    int rc = uf_text_format_year_month_body(ym, style, buf, size);
+    if (rc < 0) UF_LOOK(UF_DATES_TEXT_LOOK_TEXT_FORMAT_YEAR_MONTH, "si", ym, (int)style);
+    return rc;
 }

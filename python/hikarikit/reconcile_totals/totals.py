@@ -7,6 +7,8 @@ from ..migrate import error_codes as mec
 from . import error_codes as ec
 from ..migrate._core import (CATCH, MAX_COLS, MAX_LEN, MAX_SCALE_SUM, _data_rows, _isdig, _surrogate_free, at, cell,
     dec_cmp, fmt_dec, need_col, opt_cols, opt_int, parse_opts, read_number, strip, sum_scaled, width)
+from . import error_codes as ek
+from ..com_error_detail import look
 
 
 # ================================================================ reconcile_totals（移行の照合）
@@ -144,6 +146,7 @@ class Totals:
         return sha256(t.encode("utf-8")).hex()
 
     @staticmethod
+    @look(ek.LOOK_TOTAL_COLUMN_HASH)
     def column_hash(table, col, options):
         """列のハッシュ（行の順によらない）"""
         need_col(col)
@@ -152,6 +155,7 @@ class Totals:
         return set_hash(cell_digest(v) for v in vals)
 
     @staticmethod
+    @look(ek.LOOK_TOTAL_COLUMN_HASH_ORDERED)
     def column_hash_ordered(table, col, options):
         """列のハッシュ（行の順を含む）"""
         need_col(col)
@@ -160,6 +164,7 @@ class Totals:
         return ordered_hash([cell_digest(v) for v in vals])
 
     @staticmethod
+    @look(ek.LOOK_TOTAL_ROW_HASH)
     def row_hash(cells, options):
         """1 行のハッシュ"""
         o = parse_opts(options, ("trim", "num"))
@@ -170,18 +175,21 @@ class Totals:
         return row_digest(_row_cells(cells, None, len(cells), t, num, 1)).hex()[:32]
 
     @staticmethod
+    @look(ek.LOOK_TOTAL_TABLE_HASH)
     def table_hash(table, options):
         """表のハッシュ（行の順によらない）"""
         h, t, num, cols = _row_opts(options)
         return set_hash(_digests(table, h, t, num, cols))
 
     @staticmethod
+    @look(ek.LOOK_TOTAL_TABLE_HASH_ORDERED)
     def table_hash_ordered(table, options):
         """表のハッシュ（行の順を含む）"""
         h, t, num, cols = _row_opts(options)
         return ordered_hash(_digests(table, h, t, num, cols))
 
     @staticmethod
+    @look(ek.LOOK_TOTAL_COLUMN_SUM)
     def column_sum(table, col, options):
         """列の合計（小数も正確に）"""
         need_col(col)
@@ -191,6 +199,7 @@ class Totals:
         return fmt_dec(t, s)
 
     @staticmethod
+    @look(ek.LOOK_TOTAL_GROUP_TOTALS)
     def group_totals(table, kcol, vcol, options):
         """キーごとの件数と合計"""
         need_col(kcol)
@@ -225,6 +234,7 @@ class Totals:
         return out
 
     @staticmethod
+    @look(ek.LOOK_TOTAL_CONTROL_TOTALS)
     def control_totals(table, spec, options):
         """コントロールトータル（件数・合計・ハッシュ）を出す"""
         items, tk = _parse_ct_spec(spec)
@@ -254,6 +264,7 @@ class Totals:
         return out
 
     @staticmethod
+    @look(ek.LOOK_TOTAL_COMPARE_TOTALS)
     def compare_totals(a, b):
         """移行の前後のコントロールトータルを突き合わせる"""
         for r in a + b:
@@ -282,6 +293,7 @@ class Totals:
         return out
 
     @staticmethod
+    @look(ek.LOOK_TOTAL_UNMATCHED_ROWS)
     def unmatched_rows(before, after, options):
         """移行の前後で、相手のない行を特定する"""
         o = parse_opts(options, ("header", "trim", "num", "cols", "cols_b"))
@@ -315,6 +327,7 @@ class Totals:
         return [["前", str(r), hx] for r, hx in sorted(ua)] + [["後", str(r), hx] for r, hx in sorted(ub)]
 
     @staticmethod
+    @look(ek.LOOK_TOTAL_BLOCK_HASHES)
     def block_hashes(table, size, options):
         """行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る）"""
         if size < 1:

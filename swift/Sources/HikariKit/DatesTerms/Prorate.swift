@@ -11,7 +11,7 @@ public enum Prorate {
         return (ya, ma, da, db)
     }
 
-    public static func prorate(_ amount: Int, _ fromDate: CalendarDate, _ toDate: CalendarDate, _ basis: Int, _ mode: Int) throws -> Int {
+    public static func prorate(_ amount: Int, _ fromDate: CalendarDate, _ toDate: CalendarDate, _ basis: Int, _ mode: Int) throws -> Int { do {
         try TermsCore.needEnum(basis, [0, 1])
         try TermsCore.needEnum(mode, [0, 1, 2, 3])
         let a = try DatesCore.ordOf(fromDate)
@@ -23,10 +23,13 @@ public enum Prorate {
         if basis == 0 { return try Bz.roundDiv(amount * days, dm, mode) }
         if days > 30 { days = 30 }
         return try Bz.roundDiv(amount * days, 30, mode)
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_PRORATE, [amount, fromDate, toDate, basis, mode])
+        }
     }
 
     public static func prorateBusiness(_ amount: Int, _ fromDate: CalendarDate, _ toDate: CalendarDate, _ calendar: String,
-                                       _ mode: Int) throws -> Int {
+                                       _ mode: Int) throws -> Int { do {
         try TermsCore.needEnum(mode, [0, 1, 2, 3])
         let a = try DatesCore.ordOf(fromDate)
         let b = try DatesCore.ordOf(toDate)
@@ -40,5 +43,8 @@ public enum Prorate {
         var num = 0
         for n in a...b where try CompanyCalendar.isBd(cal, n) { num += 1 }
         return try Bz.roundDiv(amount * num, den, mode)
+        } catch let lookError {
+            throw lookAt(lookError, DatesTermsErrorCodes.LOOK_TERMS_PRORATE_BUSINESS, [amount, fromDate, toDate, calendar, mode])
+        }
     }
 }

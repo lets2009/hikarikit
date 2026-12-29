@@ -10,6 +10,8 @@
 #include "uf_com_errors.h"
 #include "uf_error.h"
 #include "uf_doitsu_errors.h"
+#include "uf_look.h"
+#include "uf_doitsu_look.h"
 
 enum { K_EXACT, K_COMPANY, K_PERSON, K_KANA, K_ADDRESS, K_PHONE, K_POSTAL, K_SIMILAR, K_COUNT };
 static const char *const KIND_NAMES[K_COUNT] = {"exact", "company", "person", "kana", "address", "phone", "postal", "similar"};
@@ -409,7 +411,7 @@ static int scratch_alloc(ctx_t *c)
 
 /* ---- score.pair ------------------------------------------------------- */
 
-int uf_doitsu_score_pair(const uf_doitsu_row *a, const uf_doitsu_row *b, const char *spec,
+static int uf_doitsu_score_pair_body(const uf_doitsu_row *a, const uf_doitsu_row *b, const char *spec,
                          int *score, char *detail, size_t detailsize)
 {
     static const char *const allowed[] = {"fields", NULL};
@@ -431,6 +433,14 @@ int uf_doitsu_score_pair(const uf_doitsu_row *a, const uf_doitsu_row *b, const c
         rc = format_detail(&c.sp, per, detail, detailsize);
     }
     ctx_free(&c);
+    return rc;
+}
+
+int uf_doitsu_score_pair(const uf_doitsu_row *a, const uf_doitsu_row *b, const char *spec, int *score, char *detail,
+                         size_t detailsize)
+{
+    int rc = uf_doitsu_score_pair_body(a, b, spec, score, detail, detailsize);
+    if (rc < 0) UF_LOOK(UF_DOITSU_LOOK_SCORE_PAIR, "nns", (a ? a->ncells : (size_t)0), (b ? b->ncells : (size_t)0), spec);
     return rc;
 }
 
@@ -597,7 +607,7 @@ static size_t find_root(size_t *parent, size_t x)
 
 /* ---- cluster.group ---------------------------------------------------- */
 
-int uf_doitsu_cluster_group(const uf_doitsu_table *t, const char *spec, uf_doitsu_group_row **out, size_t *outn)
+static int uf_doitsu_cluster_group_body(const uf_doitsu_table *t, const char *spec, uf_doitsu_group_row **out, size_t *outn)
 {
     ctx_t c;
     edge_t *ed = NULL;
@@ -656,6 +666,13 @@ done:
     return rc;
 }
 
+int uf_doitsu_cluster_group(const uf_doitsu_table *t, const char *spec, uf_doitsu_group_row **out, size_t *outn)
+{
+    int rc = uf_doitsu_cluster_group_body(t, spec, out, outn);
+    if (rc < 0) UF_LOOK(UF_DOITSU_LOOK_CLUSTER_GROUP, "ns", (t ? t->nrows : (size_t)0), spec);
+    return rc;
+}
+
 void uf_doitsu_free_group(uf_doitsu_group_row *rows, size_t n)
 {
     (void)n;
@@ -664,7 +681,7 @@ void uf_doitsu_free_group(uf_doitsu_group_row *rows, size_t n)
 
 /* ---- cluster.pairs ---------------------------------------------------- */
 
-int uf_doitsu_cluster_pairs(const uf_doitsu_table *t, const char *spec, uf_doitsu_pair_row **out, size_t *outn)
+static int uf_doitsu_cluster_pairs_body(const uf_doitsu_table *t, const char *spec, uf_doitsu_pair_row **out, size_t *outn)
 {
     ctx_t c;
     edge_t *ed = NULL;
@@ -702,6 +719,13 @@ done:
     free(res);
     free(ed);
     ctx_free(&c);
+    return rc;
+}
+
+int uf_doitsu_cluster_pairs(const uf_doitsu_table *t, const char *spec, uf_doitsu_pair_row **out, size_t *outn)
+{
+    int rc = uf_doitsu_cluster_pairs_body(t, spec, out, outn);
+    if (rc < 0) UF_LOOK(UF_DOITSU_LOOK_CLUSTER_PAIRS, "ns", (t ? t->nrows : (size_t)0), spec);
     return rc;
 }
 

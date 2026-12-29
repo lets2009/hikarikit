@@ -42,6 +42,15 @@ func partition(s, sep string) (string, string, string) {
 // ClockParse は時刻の書き方（9:05・0905・9時5分・9時半・午後3時30分・25:30。全角数字も読む）を HH:MM にする。
 // 読めない形は !PARSE、分が 60 以上は !INVALID、時が 48 以上は !RANGE。午前・午後は 0〜11 時。
 func ClockParse(text string) (r string, err error) {
+	r, err = clockParseRaw(text)
+	if err != nil {
+		err = comcodes.Look(err, lookClockParse, text)
+	}
+	return
+}
+
+// clockParseRaw は ClockParse の本体（エラーの文に「見る引数」を付ける前）。
+func clockParseRaw(text string) (r string, err error) {
 	defer bz.Catch(&err)
 	s := readText(text)
 	ampm := -1
@@ -96,6 +105,15 @@ func ClockParse(text string) (r string, err error) {
 
 // ClockFormat は時刻を指定の書き方にする。style: 0 HH:MM・1 H:MM・2 H時M分・3 H時（0 分は省く・30 分は半）・4 午前午後（24 時未満だけ）。
 func ClockFormat(t string, style int) (r string, err error) {
+	r, err = clockFormatRaw(t, style)
+	if err != nil {
+		err = comcodes.Look(err, lookClockFormat, t, style)
+	}
+	return
+}
+
+// clockFormatRaw は ClockFormat の本体（エラーの文に「見る引数」を付ける前）。
+func clockFormatRaw(t string, style int) (r string, err error) {
 	defer bz.Catch(&err)
 	if style < 0 || style > 4 {
 		panic(bz.Invalid("書き方の番号が不正です", comcodes.CodeBadEnum))
@@ -130,12 +148,30 @@ func ClockFormat(t string, style int) (r string, err error) {
 
 // ClockToMinutes は時刻を 0:00 からの分にする（00:00〜47:59）。
 func ClockToMinutes(t string) (r int, err error) {
+	r, err = clockToMinutesRaw(t)
+	if err != nil {
+		err = comcodes.Look(err, lookClockToMinutes, t)
+	}
+	return
+}
+
+// clockToMinutesRaw は ClockToMinutes の本体（エラーの文に「見る引数」を付ける前）。
+func clockToMinutesRaw(t string) (r int, err error) {
 	defer bz.Catch(&err)
 	return clockMinutes(t), nil
 }
 
 // ClockFromMinutes は 0:00 からの分（0〜2879）を時刻にする。外は !RANGE。
 func ClockFromMinutes(minutes int64) (r string, err error) {
+	r, err = clockFromMinutesRaw(minutes)
+	if err != nil {
+		err = comcodes.Look(err, lookClockFromMinutes, minutes)
+	}
+	return
+}
+
+// clockFromMinutesRaw は ClockFromMinutes の本体（エラーの文に「見る引数」を付ける前）。
+func clockFromMinutesRaw(minutes int64) (r string, err error) {
 	defer bz.Catch(&err)
 	if minutes < 0 || minutes > clockMax {
 		panic(bz.RangeErr("分は 0〜2879 です", CodeClockResultOutOfRange))
@@ -145,6 +181,15 @@ func ClockFromMinutes(minutes int64) (r string, err error) {
 
 // ClockDiffMinutes は 2 つの時刻の間の分。overnight が false で終了が前なら !INVALID、true なら翌日とみなす。
 func ClockDiffMinutes(from, to string, overnight bool) (r int, err error) {
+	r, err = clockDiffMinutesRaw(from, to, overnight)
+	if err != nil {
+		err = comcodes.Look(err, lookClockDiffMinutes, from, to, overnight)
+	}
+	return
+}
+
+// clockDiffMinutesRaw は ClockDiffMinutes の本体（エラーの文に「見る引数」を付ける前）。
+func clockDiffMinutesRaw(from, to string, overnight bool) (r int, err error) {
 	defer bz.Catch(&err)
 	x, y := clockMinutes(from), clockMinutes(to)
 	if y < x {
@@ -158,6 +203,15 @@ func ClockDiffMinutes(from, to string, overnight bool) (r int, err error) {
 
 // ClockAddMinutes は時刻に分（負も可）を足す。結果が 00:00〜47:59 の外、または分の絶対値が 10,000,000 を超えたら !RANGE。
 func ClockAddMinutes(t string, minutes int64) (r string, err error) {
+	r, err = clockAddMinutesRaw(t, minutes)
+	if err != nil {
+		err = comcodes.Look(err, lookClockAddMinutes, t, minutes)
+	}
+	return
+}
+
+// clockAddMinutesRaw は ClockAddMinutes の本体（エラーの文に「見る引数」を付ける前）。
+func clockAddMinutesRaw(t string, minutes int64) (r string, err error) {
 	defer bz.Catch(&err)
 	x := clockMinutes(t)
 	if minutes > addLimit || minutes < -addLimit {
@@ -172,6 +226,15 @@ func ClockAddMinutes(t string, minutes int64) (r string, err error) {
 
 // ClockOverlapMinutes は 2 つの時間帯の重なる分。開始が終了より後なら !INVALID。
 func ClockOverlapMinutes(aFrom, aTo, bFrom, bTo string) (r int, err error) {
+	r, err = clockOverlapMinutesRaw(aFrom, aTo, bFrom, bTo)
+	if err != nil {
+		err = comcodes.Look(err, lookClockOverlapMinutes, aFrom, aTo, bFrom, bTo)
+	}
+	return
+}
+
+// clockOverlapMinutesRaw は ClockOverlapMinutes の本体（エラーの文に「見る引数」を付ける前）。
+func clockOverlapMinutesRaw(aFrom, aTo, bFrom, bTo string) (r int, err error) {
 	defer bz.Catch(&err)
 	x1, x2, y1, y2 := clockMinutes(aFrom), clockMinutes(aTo), clockMinutes(bFrom), clockMinutes(bTo)
 	if x1 > x2 || y1 > y2 {

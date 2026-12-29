@@ -1,3 +1,4 @@
+use crate::com_error_detail::{Lit, Look};
 use crate::dates::error_codes as ec;
 use super::date::{Date, Weekday};
 use super::error::DateError;
@@ -22,6 +23,11 @@ fn plus(d: Date, n: i64) -> Date {
 /// それより先は現行法と春分・秋分の近似式による予測。
 /// 名称は内閣府の表と同じ（振替休日・国民の休日は「休日」）。
 pub fn name_of(date: Date) -> Result<Option<&'static str>, DateError> {
+    name_of_body(date).map_err(|e| e.look(crate::dates::error_codes::LOOK_HOLIDAYS_NAME_OF, &[&Lit("日付")]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn name_of_body(date: Date) -> Result<Option<&'static str>, DateError> {
     check_range(date)?;
     if let Some(name) = national(date) {
         return Ok(Some(name));
@@ -57,14 +63,19 @@ pub fn name_of(date: Date) -> Result<Option<&'static str>, DateError> {
 
 /// 祝日・休日なら true。1955〜2099 年の外は RANGE。
 pub fn is_holiday(date: Date) -> Result<bool, DateError> {
+    is_holiday_body(date).map_err(|e| e.look(crate::dates::error_codes::LOOK_HOLIDAYS_IS_HOLIDAY, &[&Lit("日付")]))
+}
+
+// 中身（エラーの文に「見る引数」を足す前）
+fn is_holiday_body(date: Date) -> Result<bool, DateError> {
     Ok(name_of(date)?.is_some())
 }
 
 fn check_range(date: Date) -> Result<(), DateError> {
     if date.year() < MIN_YEAR || date.year() > MAX_YEAR {
         return Err(DateError::range(format!(
-            "祝日は {}〜{} 年だけ扱えます: {}",
-            MIN_YEAR, MAX_YEAR, date
+            "祝日は {}〜{} 年だけ扱えます",
+            MIN_YEAR, MAX_YEAR
         )).with_code(ec::HOLIDAY_YEAR_OUT_OF_RANGE));
     }
     Ok(())

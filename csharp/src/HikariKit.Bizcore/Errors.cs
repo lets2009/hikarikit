@@ -42,6 +42,12 @@ namespace MileageTechno.HikariKit.Bizcore
         {
             get { return "!" + Kind.ToString().ToUpperInvariant() + (Where != null ? "@" + Where : ""); }
         }
+
+        /// <summary>エラーの文（公開の関数の出入口で「（引数 名前: 形）」が付いていれば、それを含む）</summary>
+        public override string Message
+        {
+            get { return ErrorLook.Text(this, base.Message); }
+        }
     }
 
     /// <summary>例外を作る小さな部品</summary>

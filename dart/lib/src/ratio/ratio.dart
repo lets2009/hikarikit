@@ -5,6 +5,7 @@ library;
 import '../bizcore/bizcore.dart';
 import '../com_error_codes.dart';
 import 'error_codes.dart';
+import '../com_error_detail.dart';
 
 const List<int> _units = [100, 1000, 1];
 
@@ -58,6 +59,15 @@ int _needFlag(int v) {
 abstract final class RatioRate {
   /// 割合（unit 0 百分率・1 千分率・2 倍）。分母が 0 なら null
   static String? percent(String numer, String denom, int unit, int digits, int mode) {
+    try {
+      return _origPercent(numer, denom, unit, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, RatioErrorLook.ratePercent, [numer, denom, unit, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String? _origPercent(String numer, String denom, int unit, int digits, int mode) {
     final (nm, ns) = parseDec(numer);
     final (dm, ds) = parseDec(denom);
     if (unit < 0 || unit > 2) throw invalid(null, '単位は 0〜2 です', ComErrorCodes.badEnum);
@@ -68,6 +78,15 @@ abstract final class RatioRate {
 
   /// 構成比（%）。合計が 0 なら null
   static List<String>? share(List<String> values, int digits, int mode) {
+    try {
+      return _origShare(values, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, RatioErrorLook.rateShare, [values, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static List<String>? _origShare(List<String> values, int digits, int mode) {
     final (xs, S) = parseDlist(values);
     final d = pDigits(digits), m = pMode(mode);
     if (xs.isEmpty) return [];
@@ -78,6 +97,15 @@ abstract final class RatioRate {
 
   /// 構成比（%）の合計がちょうど 100 になる版（最大剰余法）
   static List<String>? shareFit(List<String> values, int digits) {
+    try {
+      return _origShareFit(values, digits);
+    } catch (lookErr) {
+      lookAt(lookErr, RatioErrorLook.rateShareFit, [values, digits]);
+      rethrow;
+    }
+  }
+
+  static List<String>? _origShareFit(List<String> values, int digits) {
     final (xs, _) = parseDlist(values);
     final d = pDigits(digits);
     if (xs.any((x) => x < 0)) throw invalid(null, '値が負です', RatioErrorCodes.negativeValue);
@@ -110,6 +138,15 @@ abstract final class RatioRate {
 
   /// 伸び率（%）。前期が 0 なら null
   static String? growth(String current, String previous, int digits, int mode) {
+    try {
+      return _origGrowth(current, previous, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, RatioErrorLook.rateGrowth, [current, previous, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String? _origGrowth(String current, String previous, int digits, int mode) {
     final (cm, cs) = parseDec(current);
     final (pm, ps) = parseDec(previous);
     final d = pDigits(digits), m = pMode(mode);
@@ -121,6 +158,15 @@ abstract final class RatioRate {
 
   /// 達成率（%）。cap が空でなければ上限。目標が 0 なら null
   static String? achievement(String actual, String target, String cap, int digits, int mode) {
+    try {
+      return _origAchievement(actual, target, cap, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, RatioErrorLook.rateAchievement, [actual, target, cap, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static String? _origAchievement(String actual, String target, String cap, int digits, int mode) {
     final (am, as_) = parseDec(actual);
     final (tm, ts) = parseDec(target);
     final d = pDigits(digits), m = pMode(mode);
@@ -139,6 +185,15 @@ abstract final class RatioRate {
 
   /// 寄与度（kind 0 前期の合計に対して・1 増減の合計に対して）
   static List<String>? contribution(List<String> current, List<String> previous, int kind, int digits, int mode) {
+    try {
+      return _origContribution(current, previous, kind, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, RatioErrorLook.rateContribution, [current, previous, kind, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static List<String>? _origContribution(List<String> current, List<String> previous, int kind, int digits, int mode) {
     final (cs_, sc) = parseDlist(current);
     final (ps_, sp) = parseDlist(previous);
     final k = _needFlag(kind);
@@ -155,6 +210,15 @@ abstract final class RatioRate {
 
   /// 期ごとの前年（前期）比と伸び率。table は 期|値
   static List<List<String>> seriesChange(List<List<String>> table, int lag, int digits, int mode) {
+    try {
+      return _origSeriesChange(table, lag, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, RatioErrorLook.rateSeriesChange, [table, lag, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static List<List<String>> _origSeriesChange(List<List<String>> table, int lag, int digits, int mode) {
     final rows = needRows(table);
     if (lag < 1 || lag > 1200) throw invalid(null, '期数は 1〜1200 です', RatioErrorCodes.badLag);
     final d = pDigits(digits), m = pMode(mode);
@@ -194,6 +258,15 @@ abstract final class RatioRate {
 abstract final class Series {
   /// 移動平均（partial 0 なら窓が満たない所は空）
   static List<String> movingAverage(List<String> values, int window, int partial, int digits, int mode) {
+    try {
+      return _origMovingAverage(values, window, partial, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, RatioErrorLook.seriesMovingAverage, [values, window, partial, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origMovingAverage(List<String> values, int window, int partial, int digits, int mode) {
     final (xs, S) = parseDlist(values);
     if (window < 1 || window > nMax) throw invalid(null, '窓は 1〜100000 です', RatioErrorCodes.badWindow);
     final pt = _needFlag(partial);
@@ -217,6 +290,15 @@ abstract final class Series {
 
   /// 累計
   static List<String> cumulative(List<String> values) {
+    try {
+      return _origCumulative(values);
+    } catch (lookErr) {
+      lookAt(lookErr, RatioErrorLook.seriesCumulative, [values]);
+      rethrow;
+    }
+  }
+
+  static List<String> _origCumulative(List<String> values) {
     final (xs, S) = parseDlist(values);
     final out = <String>[];
     var t = BigInt.zero;
@@ -229,6 +311,15 @@ abstract final class Series {
 
   /// 累計構成比（%）。合計が 0 なら null
   static List<String>? cumulativeShare(List<String> values, int digits, int mode) {
+    try {
+      return _origCumulativeShare(values, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, RatioErrorLook.seriesCumulativeShare, [values, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static List<String>? _origCumulativeShare(List<String> values, int digits, int mode) {
     final (xs, S) = parseDlist(values);
     final d = pDigits(digits), m = pMode(mode);
     if (xs.isEmpty) return [];
@@ -245,6 +336,15 @@ abstract final class Series {
 
   /// 指数（基準の位置 basePos（1 始まり）の値を 100 とする）。基準が 0 なら null
   static List<String>? index(List<String> values, int basePos, int digits, int mode) {
+    try {
+      return _origIndex(values, basePos, digits, mode);
+    } catch (lookErr) {
+      lookAt(lookErr, RatioErrorLook.seriesIndex, [values, basePos, digits, mode]);
+      rethrow;
+    }
+  }
+
+  static List<String>? _origIndex(List<String> values, int basePos, int digits, int mode) {
     final (xs, S) = parseDlist(values);
     if (basePos < 1) throw invalid(null, '基準の位置は 1 以上です', RatioErrorCodes.badBasePosition);
     final d = pDigits(digits), m = pMode(mode);

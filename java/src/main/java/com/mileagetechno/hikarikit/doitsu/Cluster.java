@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.doitsu;
 
+import com.mileagetechno.hikarikit.ComErrorDetail;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -141,6 +142,14 @@ public final class Cluster {
 
     /** 表 {@code rows} の各件をまとまりに束ね、件番号の順に {@link GroupRow} を返す。 */
     public static List<GroupRow> group(List<List<String>> rows, String spec) {
+        try {
+            return implGroup(rows, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DoitsuErrorCodes.LOOK_CLUSTER_GROUP, new Object[] {rows, spec});
+        }
+    }
+
+    private static List<GroupRow> implGroup(List<List<String>> rows, String spec) {
         Prepared p = prepare(rows, spec);
         int n = rows.size();
         int[] parent = new int[n];
@@ -185,6 +194,14 @@ public final class Cluster {
 
     /** 比べた組のうち点数がしきい値以上のものを、(A, B) の小さい順に {@link PairRow} で返す。 */
     public static List<PairRow> pairs(List<List<String>> rows, String spec) {
+        try {
+            return implPairs(rows, spec);
+        } catch (IllegalArgumentException lookEx) {
+            throw ComErrorDetail.look(lookEx, DoitsuErrorCodes.LOOK_CLUSTER_PAIRS, new Object[] {rows, spec});
+        }
+    }
+
+    private static List<PairRow> implPairs(List<List<String>> rows, String spec) {
         Prepared p = prepare(rows, spec);
         List<PairRow> out = new ArrayList<PairRow>();
         for (Edge e : p.edges) {

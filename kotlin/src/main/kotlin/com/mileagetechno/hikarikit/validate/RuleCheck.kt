@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.validate
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.ErrorKind
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.date.HikariKitDateException
@@ -335,6 +336,14 @@ object RuleCheck {
     /** 値を検査の種類 1 つで調べる（0 なら合格、外れたら理由の番号）。 */
     @JvmStatic
     fun checkValue(text: String, kind: String, params: List<String>): Int {
+        try {
+            return checkValueImpl(text, kind, params)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_RULE_CHECK_VALUE, arrayOf<Any?>(text, kind, params))
+        }
+    }
+
+    private fun checkValueImpl(text: String, kind: String, params: List<String>): Int {
         val p = normRuleParams(kind, params)
         if (kind == "required") return if (strip(text).isEmpty()) 101 else 0
         if (strip(text).isEmpty()) return 0
@@ -345,6 +354,14 @@ object RuleCheck {
     /** 検査の定義の誤りを調べる。規則の数を返す。 */
     @JvmStatic
     fun checkRules(rules: List<List<String>>): Int {
+        try {
+            return checkRulesImpl(rules)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, ValidateErrorCodes.LOOK_RULE_CHECK_RULES, arrayOf<Any?>(rules))
+        }
+    }
+
+    private fun checkRulesImpl(rules: List<List<String>>): Int {
         prepRules(rules)
         return rules.size
     }

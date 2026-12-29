@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.migrate
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.date.Wareki
 import com.mileagetechno.hikarikit.datestext.DateText
@@ -289,7 +290,13 @@ object MigrateConvert {
 
     /** 値を 1 つ、名前で選んだ変換にかける。 */
     @JvmStatic
-    fun value(text: String, kind: String, params: List<String>): String = convertValue(text, kind, params)
+    fun value(text: String, kind: String, params: List<String>): String = try {
+        valueImpl(text, kind, params)
+    } catch (lookEx: IllegalArgumentException) {
+        throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_CONVERT_VALUE, arrayOf<Any?>(text, kind, params))
+    }
+
+    private fun valueImpl(text: String, kind: String, params: List<String>): String = convertValue(text, kind, params)
 
     /** 変換の種類の一覧（名前順）。 */
     @JvmStatic
@@ -298,6 +305,14 @@ object MigrateConvert {
     /** 表を、定義（新しい列 ← 元の列・種類・引数）で一括変換する。 */
     @JvmStatic
     fun apply(table: List<List<String>>, defs: List<List<String>>, options: String): List<List<String>> {
+        try {
+            return applyImpl(table, defs, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_CONVERT_APPLY, arrayOf<Any?>(table, defs, options))
+        }
+    }
+
+    private fun applyImpl(table: List<List<String>>, defs: List<List<String>>, options: String): List<List<String>> {
         val o = convOpts(options)
         val rules = prepDefs(defs, MigrateCore.width(table))
         return convertTable(table, rules, o[0] == 1, o[1], null)
@@ -306,6 +321,14 @@ object MigrateConvert {
     /** 変換の定義の誤りを調べる。規則の数を返す。 */
     @JvmStatic
     fun checkDefs(defs: List<List<String>>, ncols: Int): Int {
+        try {
+            return checkDefsImpl(defs, ncols)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_CONVERT_CHECK_DEFS, arrayOf<Any?>(defs, ncols))
+        }
+    }
+
+    private fun checkDefsImpl(defs: List<List<String>>, ncols: Int): Int {
         if (ncols < 0) throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_ARGUMENT)
         return prepDefs(defs, ncols).size
     }
@@ -313,6 +336,14 @@ object MigrateConvert {
     /** 変換で誤りになったセルの一覧（行|規則番号|名前|エラー|元の値。移行の報告書の材料）。 */
     @JvmStatic
     fun errors(table: List<List<String>>, defs: List<List<String>>, options: String): List<List<String>> {
+        try {
+            return errorsImpl(table, defs, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_CONVERT_ERRORS, arrayOf<Any?>(table, defs, options))
+        }
+    }
+
+    private fun errorsImpl(table: List<List<String>>, defs: List<List<String>>, options: String): List<List<String>> {
         val o = convOpts(options)
         val rules = prepDefs(defs, MigrateCore.width(table))
         val errs = ArrayList<List<String>>()
@@ -323,6 +354,14 @@ object MigrateConvert {
     /** 表の 1 列だけを変換する。 */
     @JvmStatic
     fun applyColumn(table: List<List<String>>, col: Int, kind: String, params: List<String>, options: String): List<List<String>> {
+        try {
+            return applyColumnImpl(table, col, kind, params, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_CONVERT_APPLY_COLUMN, arrayOf<Any?>(table, col, kind, params, options))
+        }
+    }
+
+    private fun applyColumnImpl(table: List<List<String>>, col: Int, kind: String, params: List<String>, options: String): List<List<String>> {
         val o = convOpts(options)
         val header = o[0] == 1
         MigrateCore.needCol(col)
@@ -387,6 +426,14 @@ object MigrateConvert {
     /** 桁あふれ・文字数あふれのセルを探す（行|列|種類|実際|上限）。 */
     @JvmStatic
     fun findOverflow(table: List<List<String>>, limits: List<List<String>>, options: String): List<List<String>> {
+        try {
+            return findOverflowImpl(table, limits, options)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, MigrateErrorCodes.LOOK_CONVERT_FIND_OVERFLOW, arrayOf<Any?>(table, limits, options))
+        }
+    }
+
+    private fun findOverflowImpl(table: List<List<String>>, limits: List<List<String>>, options: String): List<List<String>> {
         val o = MigrateCore.parseOpts(options, "header")
         val header = MigrateCore.optInt(o, "header", 0, 1, 0) == 1
         val lim = prepLimits(limits)

@@ -39,44 +39,51 @@ namespace MileageTechno.HikariKit.Number
         /// </summary>
         public static string FormatPhone(string s)
         {
-            string d = PhoneDigits(s);
-            if (d == null || !d.StartsWith("0", StringComparison.Ordinal))
+            try
             {
-                throw Invalid(s, NumberErrorCodes.CannotFormatPhone);
-            }
-            int n = d.Length;
-            if (n == 11 && d.StartsWith("0800", StringComparison.Ordinal))
-            {
-                return d.Substring(0, 4) + "-" + d.Substring(4, 3) + "-" + d.Substring(7);
-            }
-            if (n == 11)
-            {
-                string p3 = d.Substring(0, 3);
-                if (p3 == "070" || p3 == "080" || p3 == "090" || p3 == "060" || p3 == "050" || p3 == "020")
+                string d = PhoneDigits(s);
+                if (d == null || !d.StartsWith("0", StringComparison.Ordinal))
                 {
-                    return p3 + "-" + d.Substring(3, 4) + "-" + d.Substring(7);
+                    throw Invalid(s, NumberErrorCodes.CannotFormatPhone);
                 }
-            }
-            if (n == 10)
-            {
-                string p4 = d.Substring(0, 4);
-                if (p4 == "0120" || p4 == "0570" || p4 == "0990" || p4 == "0180")
+                int n = d.Length;
+                if (n == 11 && d.StartsWith("0800", StringComparison.Ordinal))
                 {
-                    return p4 + "-" + d.Substring(4, 3) + "-" + d.Substring(7);
+                    return d.Substring(0, 4) + "-" + d.Substring(4, 3) + "-" + d.Substring(7);
                 }
-                if (d[1] != '0')
+                if (n == 11)
                 {
-                    for (int k = 6; k >= 2; k--)
+                    string p3 = d.Substring(0, 3);
+                    if (p3 == "070" || p3 == "080" || p3 == "090" || p3 == "060" || p3 == "050" || p3 == "020")
                     {
-                        int len;
-                        if (Rules.TryGetValue(d.Substring(0, k), out len))
+                        return p3 + "-" + d.Substring(3, 4) + "-" + d.Substring(7);
+                    }
+                }
+                if (n == 10)
+                {
+                    string p4 = d.Substring(0, 4);
+                    if (p4 == "0120" || p4 == "0570" || p4 == "0990" || p4 == "0180")
+                    {
+                        return p4 + "-" + d.Substring(4, 3) + "-" + d.Substring(7);
+                    }
+                    if (d[1] != '0')
+                    {
+                        for (int k = 6; k >= 2; k--)
                         {
-                            return d.Substring(0, len) + "-" + d.Substring(len, 6 - len) + "-" + d.Substring(6);
+                            int len;
+                            if (Rules.TryGetValue(d.Substring(0, k), out len))
+                            {
+                                return d.Substring(0, len) + "-" + d.Substring(len, 6 - len) + "-" + d.Substring(6);
+                            }
                         }
                     }
                 }
+                throw Invalid(s, NumberErrorCodes.CannotFormatPhone);
             }
-            throw Invalid(s, NumberErrorCodes.CannotFormatPhone);
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumberErrorCodes.LookPhoneNumbersFormatPhone, new object[] { s }))
+            {
+                throw;
+            }
         }
 
         /// <summary>電話番号として整形できれば true</summary>
@@ -135,44 +142,51 @@ namespace MileageTechno.HikariKit.Number
         /// </summary>
         public static string FormatPostalCode(string s)
         {
-            if (s == null)
+            try
             {
-                throw Invalid(null, NumberErrorCodes.CannotFormatPostal);
-            }
-            string t = s;
-            int a = 0;
-            int b = t.Length;
-            while (a < b && (t[a] == ' ' || t[a] == '　'))
-            {
-                a++;
-            }
-            while (b > a && (t[b - 1] == ' ' || t[b - 1] == '　'))
-            {
-                b--;
-            }
-            t = t.Substring(a, b - a);
-            if (t.StartsWith("〒", StringComparison.Ordinal))
-            {
-                t = t.Substring(1);
-            }
-            t = CheckDigits.Normalize(t);
-            if (t.Length != 7)
-            {
-                throw Invalid(s, NumberErrorCodes.CannotFormatPostal);
-            }
-            for (int i = 0; i < 7; i++)
-            {
-                if (t[i] < '0' || t[i] > '9')
+                if (s == null)
+                {
+                    throw Invalid(null, NumberErrorCodes.CannotFormatPostal);
+                }
+                string t = s;
+                int a = 0;
+                int b = t.Length;
+                while (a < b && (t[a] == ' ' || t[a] == '　'))
+                {
+                    a++;
+                }
+                while (b > a && (t[b - 1] == ' ' || t[b - 1] == '　'))
+                {
+                    b--;
+                }
+                t = t.Substring(a, b - a);
+                if (t.StartsWith("〒", StringComparison.Ordinal))
+                {
+                    t = t.Substring(1);
+                }
+                t = CheckDigits.Normalize(t);
+                if (t.Length != 7)
                 {
                     throw Invalid(s, NumberErrorCodes.CannotFormatPostal);
                 }
+                for (int i = 0; i < 7; i++)
+                {
+                    if (t[i] < '0' || t[i] > '9')
+                    {
+                        throw Invalid(s, NumberErrorCodes.CannotFormatPostal);
+                    }
+                }
+                return t.Substring(0, 3) + "-" + t.Substring(3);
             }
-            return t.Substring(0, 3) + "-" + t.Substring(3);
+            catch (Exception lookEx) when (ErrorLook.Add(lookEx, NumberErrorCodes.LookPhoneNumbersFormatPostalCode, new object[] { s }))
+            {
+                throw;
+            }
         }
 
         private static HikariKitNumberException Invalid(string s, string errorCode = null)
         {
-            return new HikariKitNumberException("整形できない番号です: " + s, errorCode);
+            return new HikariKitNumberException("整形できない番号です", errorCode);
         }
     }
 }

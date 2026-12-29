@@ -131,56 +131,64 @@ Namespace MileageTechno.HikariKit.Doitsu
 
         ''' <summary>表 <paramref name="rows" /> の各件をまとまりに束ね、件番号の順に <see cref="GroupRow" /> を返す。spec が不正なら <see cref="HikariKitDoitsuException" />。</summary>
         Public Shared Function Group(rows As IReadOnlyList(Of IReadOnlyList(Of String)), spec As String) As IReadOnlyList(Of GroupRow)
-            Dim p As Prepared = Prepare(rows, spec)
-            Dim n As Integer = rows.Count
-            Dim parent(n - 1) As Integer
-            Dim bestScore(n - 1) As Integer
-            Dim bestWith(n - 1) As Integer
-            For i As Integer = 0 To n - 1
-                parent(i) = i
-                bestWith(i) = -1
-            Next
-            For Each e As Edge In p.Edges
-                Dim ri As Integer = Find(parent, e.I)
-                Dim rj As Integer = Find(parent, e.J)
-                If ri <> rj Then
-                    If ri < rj Then
-                        parent(rj) = ri
-                    Else
-                        parent(ri) = rj
+            Try
+                Dim p As Prepared = Prepare(rows, spec)
+                Dim n As Integer = rows.Count
+                Dim parent(n - 1) As Integer
+                Dim bestScore(n - 1) As Integer
+                Dim bestWith(n - 1) As Integer
+                For i As Integer = 0 To n - 1
+                    parent(i) = i
+                    bestWith(i) = -1
+                Next
+                For Each e As Edge In p.Edges
+                    Dim ri As Integer = Find(parent, e.I)
+                    Dim rj As Integer = Find(parent, e.J)
+                    If ri <> rj Then
+                        If ri < rj Then
+                            parent(rj) = ri
+                        Else
+                            parent(ri) = rj
+                        End If
                     End If
-                End If
-                For k As Integer = 0 To 1
-                    Dim a As Integer = If(k = 0, e.I, e.J)
-                    Dim b As Integer = If(k = 0, e.J, e.I)
-                    If bestWith(a) < 0 OrElse e.Points > bestScore(a) OrElse (e.Points = bestScore(a) AndAlso b < bestWith(a)) Then
-                        bestScore(a) = e.Points
-                        bestWith(a) = b
+                    For k As Integer = 0 To 1
+                        Dim a As Integer = If(k = 0, e.I, e.J)
+                        Dim b As Integer = If(k = 0, e.J, e.I)
+                        If bestWith(a) < 0 OrElse e.Points > bestScore(a) OrElse (e.Points = bestScore(a) AndAlso b < bestWith(a)) Then
+                            bestScore(a) = e.Points
+                            bestWith(a) = b
+                        End If
+                    Next
+                Next
+                Dim result As New List(Of GroupRow)()
+                Dim per(p.Spec.Fields.Count - 1) As Integer
+                For i As Integer = 0 To n - 1
+                    Dim rep As Integer = Find(parent, i)
+                    Dim rs As Integer = If(rep = i, 100, Score.ScoreOf(p.Norms(i), p.Norms(rep), p.Spec.Fields, per))
+                    If bestWith(i) < 0 Then
+                        result.Add(New GroupRow(i + 1, rep + 1, rep + 1, rs, 0, 0))
+                    Else
+                        result.Add(New GroupRow(i + 1, rep + 1, rep + 1, rs, bestWith(i) + 1, bestScore(i)))
                     End If
                 Next
-            Next
-            Dim result As New List(Of GroupRow)()
-            Dim per(p.Spec.Fields.Count - 1) As Integer
-            For i As Integer = 0 To n - 1
-                Dim rep As Integer = Find(parent, i)
-                Dim rs As Integer = If(rep = i, 100, Score.ScoreOf(p.Norms(i), p.Norms(rep), p.Spec.Fields, per))
-                If bestWith(i) < 0 Then
-                    result.Add(New GroupRow(i + 1, rep + 1, rep + 1, rs, 0, 0))
-                Else
-                    result.Add(New GroupRow(i + 1, rep + 1, rep + 1, rs, bestWith(i) + 1, bestScore(i)))
-                End If
-            Next
-            Return result
+                Return result
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DoitsuErrorCodes.LookClusterGroup, New Object() {rows, spec})
+                Throw
+            End Try
         End Function
 
         ''' <summary>比べた組のうち点数がしきい値以上のものを、(A, B) の小さい順に <see cref="PairRow" /> で返す。spec が不正なら <see cref="HikariKitDoitsuException" />。</summary>
         Public Shared Function Pairs(rows As IReadOnlyList(Of IReadOnlyList(Of String)), spec As String) As IReadOnlyList(Of PairRow)
-            Dim p As Prepared = Prepare(rows, spec)
-            Dim result As New List(Of PairRow)()
-            For Each e As Edge In p.Edges
-                result.Add(New PairRow(e.I + 1, e.J + 1, e.Points, Score.Detail(p.Spec.Fields, e.Per)))
-            Next
-            Return result
+            Try
+                Dim p As Prepared = Prepare(rows, spec)
+                Dim result As New List(Of PairRow)()
+                For Each e As Edge In p.Edges
+                    result.Add(New PairRow(e.I + 1, e.J + 1, e.Points, Score.Detail(p.Spec.Fields, e.Per)))
+                Next
+                Return result
+            Catch lookEx As Exception When ErrorLook.Add(lookEx, DoitsuErrorCodes.LookClusterPairs, New Object() {rows, spec})
+                Throw
+            End Try
         End Function
 
     End Class

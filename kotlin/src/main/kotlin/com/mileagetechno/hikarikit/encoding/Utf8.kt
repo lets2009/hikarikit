@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import java.io.ByteArrayOutputStream
 
@@ -38,6 +39,14 @@ object Utf8 {
      */
     @JvmStatic
     fun decode(d: ByteArray): String {
+        try {
+            return decodeImpl(d)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, EncodingErrorCodes.LOOK_UTF8_DECODE, arrayOf<Any?>(d))
+        }
+    }
+
+    private fun decodeImpl(d: ByteArray): String {
         val out = StringBuilder(d.size)
         var i = 0
         val n = d.size

@@ -7,6 +7,8 @@ from . import error_codes as ec
 from ..migrate._core import (CATCH, I, MAX_COLS, MAX_LEN, SN, _isdig, dec_cmp, parse_bool, read_number, strip,
     text_length)
 from .value import (ValueCheck, _date_parts, _mask_parse)
+from . import error_codes as ek
+from ..com_error_detail import look
 
 
 # ---------------------------------------------------------------- 理由の番号
@@ -206,6 +208,7 @@ class RuleCheck:
         return [[str(k), REASONS[k]] for k in sorted(REASONS)]
 
     @staticmethod
+    @look(ek.LOOK_RULE_CHECK_VALUE)
     def check_value(text, kind, params):
         """値を検査の種類 1 つで調べる（0 なら合格、外れたら理由の番号）"""
         p = norm_rule_params(kind, params)
@@ -220,6 +223,7 @@ class RuleCheck:
         return 0 if ok else RULES[kind][1]
 
     @staticmethod
+    @look(ek.LOOK_RULE_CHECK_RULES)
     def check_rules(rules):
         """検査の定義の誤りを調べる"""
         prep_rules(rules)

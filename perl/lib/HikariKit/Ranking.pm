@@ -3,6 +3,7 @@ package HikariKit::Ranking;
 # 値の一覧は小数の文字列の配列リファレンス、表は「行（配列リファレンス）の配列リファレンス」。値なしは undef。
 use strict;
 use warnings;
+use HikariKit::ComErrorDetail ();
 use HikariKit::ComErrorCodes;
 use HikariKit::Ranking::ErrorCodes;
 use utf8;
@@ -243,5 +244,17 @@ sub pareto_count {
     }
     return scalar @$xs;
 }
+
+# エラーの文に「見る引数」を足す（docs/error-detail.md）
+HikariKit::ComErrorDetail::install('HikariKit::Ranking',
+    classify => [HikariKit::Ranking::ErrorCodes::LOOK_ABC_CLASSIFY, HikariKit::Ranking::ErrorCodes::LOOK_ABC_CLASSIFY_T],
+    deviation_score => [HikariKit::Ranking::ErrorCodes::LOOK_RANK_DEVIATION_SCORE, HikariKit::Ranking::ErrorCodes::LOOK_RANK_DEVIATION_SCORE_T],
+    pareto_count => [HikariKit::Ranking::ErrorCodes::LOOK_ABC_PARETO_COUNT, HikariKit::Ranking::ErrorCodes::LOOK_ABC_PARETO_COUNT_T],
+    percent_rank => [HikariKit::Ranking::ErrorCodes::LOOK_RANK_PERCENT_RANK, HikariKit::Ranking::ErrorCodes::LOOK_RANK_PERCENT_RANK_T],
+    rank => [HikariKit::Ranking::ErrorCodes::LOOK_RANK_RANK, HikariKit::Ranking::ErrorCodes::LOOK_RANK_RANK_T],
+    rank_table => [HikariKit::Ranking::ErrorCodes::LOOK_RANK_RANK_TABLE, HikariKit::Ranking::ErrorCodes::LOOK_RANK_RANK_TABLE_T],
+    summary => [HikariKit::Ranking::ErrorCodes::LOOK_ABC_SUMMARY, HikariKit::Ranking::ErrorCodes::LOOK_ABC_SUMMARY_T],
+    top_n => [HikariKit::Ranking::ErrorCodes::LOOK_RANK_TOP_N, HikariKit::Ranking::ErrorCodes::LOOK_RANK_TOP_N_T],
+);
 
 1;

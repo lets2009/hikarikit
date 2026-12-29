@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.aggregate
 
+import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.aggregate.AggUtil.colDec
 import com.mileagetechno.hikarikit.aggregate.AggUtil.pdate
@@ -69,6 +70,14 @@ object Period {
     /** 日付 date（YYYY-MM-DD）の期間の名前。単位 0 日・1 ISO 週・2 月・3 四半期・4 半期・5 年度・6 年・7 月度。 */
     @JvmStatic
     fun periodOf(date: String, unit: Int, spec: String): String {
+        try {
+            return periodOfImpl(date, unit, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_PERIOD_PERIOD_OF, arrayOf<Any?>(date, unit, spec))
+        }
+    }
+
+    private fun periodOfImpl(date: String, unit: Int, spec: String): String {
         val d = pdate(date)
         val u = needUnit(unit)
         val a = periodArgs(spec, u)
@@ -78,6 +87,14 @@ object Period {
     /** from〜to に含まれる期間の名前の一覧（昇順）。36,600 日まで。 */
     @JvmStatic
     fun listPeriods(fromDate: String, toDate: String, unit: Int, spec: String): List<String> {
+        try {
+            return listPeriodsImpl(fromDate, toDate, unit, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_PERIOD_LIST_PERIODS, arrayOf<Any?>(fromDate, toDate, unit, spec))
+        }
+    }
+
+    private fun listPeriodsImpl(fromDate: String, toDate: String, unit: Int, spec: String): List<String> {
         val a = pdate(fromDate)
         val b = pdate(toDate)
         val u = needUnit(unit)
@@ -89,6 +106,14 @@ object Period {
     /** 表 [日付, 金額] を期間ごとに集計して [期間, 件数, 合計] を返す。fill=1 なら欠けた期間も 0 件で補う。 */
     @JvmStatic
     fun byPeriod(table: List<List<String>>, unit: Int, spec: String): List<List<String>> {
+        try {
+            return byPeriodImpl(table, unit, spec)
+        } catch (lookEx: IllegalArgumentException) {
+            throw ComErrorDetail.look(lookEx, AggregateErrorCodes.LOOK_PERIOD_BY_PERIOD, arrayOf<Any?>(table, unit, spec))
+        }
+    }
+
+    private fun byPeriodImpl(table: List<List<String>>, unit: Int, spec: String): List<List<String>> {
         val rows = needRows(table)
         val u = needUnit(unit)
         val p = periodArgs(spec, u)
