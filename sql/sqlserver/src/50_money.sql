@@ -19,7 +19,7 @@ BEGIN
     END;
     IF @denominator <= 0
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0003] 割る数は正にしてください: ' + CAST(@denominator AS nvarchar(30)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0003] 割る数は正にしてください');
         RETURN NULL;
     END;
     IF @numerator = -9223372036854775807 - 1
@@ -48,7 +48,7 @@ BEGIN
     DECLARE @e int;
     IF @a <= -1000000000000000 OR @a >= 1000000000000000
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0001] 金額が範囲外です（絶対値 1,000 兆円未満）: ' + CAST(@a AS nvarchar(30)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0001] 金額が範囲外です（絶対値 1,000 兆円未満）');
         RETURN NULL;
     END;
     RETURN 0;
@@ -153,11 +153,11 @@ BEGIN
         -- 手本の実行役と同じ順: 端数処理の番号 → 欄が整数か（読めない欄は HK-MONEY-0006）→ 行の順に 金額・税率
         IF EXISTS (SELECT 1 FROM @p) SET @e = hikarikit._money_check_mode(@mode);
         IF EXISTS (SELECT 1 FROM @p WHERE rate_ok = 0 OR amt_ok = 0)
-            SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0006] 明細の税率・金額が整数ではありません: ' + LEFT(@lines, 40));
+            SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0006] 明細の税率・金額が整数ではありません');
         SELECT TOP (1) @code = CASE WHEN amt_v <= -1000000000000000 OR amt_v >= 1000000000000000 THEN N'HK-MONEY-0001' ELSE N'HK-MONEY-0002' END
           FROM @p WHERE rate_v < 0 OR rate_v > 100 OR amt_v <= -1000000000000000 OR amt_v >= 1000000000000000 ORDER BY seq;
         IF @code IS NOT NULL
-            SET @e = hikarikit._raise(N'INVALID: [' + @code + N'] 明細の税率（0〜100）または金額（絶対値 1,000 兆円未満）が不正です: ' + @lines);
+            SET @e = hikarikit._raise(N'INVALID: [' + @code + N'] 明細の税率（0〜100）または金額（絶対値 1,000 兆円未満）が不正です');
         INSERT INTO @t (rate, amount) SELECT CAST(rate_v AS int), amt_v FROM @p;
         INSERT INTO @out (rate, net, tax, gross, ord)
         SELECT g.rate,
@@ -181,7 +181,7 @@ BEGIN
     DECLARE @e int, @out nvarchar(100) = N'', @pw bigint, @g int, @d int, @dg nvarchar(1), @gi int = 4, @k int;
     IF @n < 0 OR @n >= 10000000000000000
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0004] 範囲外です（0 以上 1 京未満）: ' + CAST(@n AS nvarchar(30)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0004] 範囲外です（0 以上 1 京未満）');
         RETURN NULL;
     END;
     IF @n = 0 RETURN N'零';
@@ -242,7 +242,7 @@ BEGIN
     DECLARE @e int;
     IF @n <= 0 OR @n >= 10000000000000000
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0005] 金額が範囲外です（1 以上 1 京未満）: ' + CAST(@n AS nvarchar(30)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0005] 金額が範囲外です（1 以上 1 京未満）');
         RETURN NULL;
     END;
     RETURN N'金' + hikarikit._kanji_build(@n, 1) + N'円也';

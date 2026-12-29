@@ -49,7 +49,7 @@ BEGIN
     DECLARE @e int;
     IF @d < CAST('1873-01-01' AS date)
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません: ' + CONVERT(nvarchar(10), @d, 23));
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません');
         RETURN NULL;
     END;
     RETURN CASE WHEN @d >= CAST('2019-05-01' AS date) THEN 5
@@ -99,18 +99,18 @@ BEGIN
     SET @y = @sy + @era_year - 1;
     IF @month < 1 OR @month > 12 OR @day < 1 OR @day > hikarikit._days_in_month(@y, @month)
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0002] 存在しない日付です: ' + @txt);
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0002] 存在しない日付です');
         RETURN NULL;
     END;
     SET @d = DATEFROMPARTS(@y, @month, @day);
     IF @d < CAST('1873-01-01' AS date)
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません: ' + CONVERT(nvarchar(10), @d, 23));
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません');
         RETURN NULL;
     END;
     IF hikarikit.dates_wareki_era_code(@d) <> @era
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0004] ' + @nm + N'の期間外です: ' + @txt);
+        SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0004] ' + @nm + N'の期間外です');
         RETURN NULL;
     END;
     RETURN @d;
@@ -158,7 +158,7 @@ BEGIN
         SET @e = hikarikit._raise(N'PARSE: [HK-DATE-0006] 和暦として読めません: (null)');
         RETURN NULL;
     END;
-    SET @fail = N'PARSE: [HK-DATE-0006] 和暦として読めません: ' + @input;
+    SET @fail = N'PARSE: [HK-DATE-0006] 和暦として読めません';
     -- 正規化: 空白を除き、全角英数記号を半角にする（U+FF01〜U+FF5E）
     SET @len = DATALENGTH(@input) / 2;
     WHILE @i <= @len
@@ -370,7 +370,7 @@ BEGIN
     DECLARE @e int, @name nvarchar(40), @k date, @prev date, @y int = YEAR(@d);
     IF @y < 1955 OR @y > 2099
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけ扱えます: ' + CONVERT(nvarchar(10), @d, 23));
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけ扱えます');
         RETURN NULL;
     END;
     SET @prev = DATEADD(day, -1, @d);

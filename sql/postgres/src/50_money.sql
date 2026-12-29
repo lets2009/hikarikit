@@ -17,7 +17,7 @@ begin
         raise exception 'INVALID: [HK-COM-0001] 端数処理の番号が不正です: %', mode using errcode = 'UF002';
     end if;
     if denominator <= 0 then
-        raise exception 'INVALID: [HK-MONEY-0003] 割る数は正にしてください: %', denominator using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0003] 割る数は正にしてください' using errcode = 'UF002';
     end if;
     if numerator = -9223372036854775808 then
         raise exception 'INVALID: [HK-COM-0005] 範囲外です' using errcode = 'UF002';
@@ -50,7 +50,7 @@ create or replace function hikarikit._money_check_amount(a bigint) returns void
 language plpgsql immutable as $$
 begin
     if a <= -1000000000000000 or a >= 1000000000000000 then
-        raise exception 'INVALID: [HK-MONEY-0001] 金額が範囲外です（絶対値 1,000 兆円未満）: %', a using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0001] 金額が範囲外です（絶対値 1,000 兆円未満）' using errcode = 'UF002';
     end if;
 end
 $$;
@@ -153,7 +153,7 @@ declare
     d int;
 begin
     if n < 0 or n >= 10000000000000000 then
-        raise exception 'INVALID: [HK-MONEY-0004] 範囲外です（0 以上 1 京未満）: %', n using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0004] 範囲外です（0 以上 1 京未満）' using errcode = 'UF002';
     end if;
     if n = 0 then
         return '零';
@@ -196,7 +196,7 @@ create or replace function hikarikit.money_kanji_numbers_receipt_amount(n bigint
 language plpgsql immutable strict as $$
 begin
     if n <= 0 or n >= 10000000000000000 then
-        raise exception 'INVALID: [HK-MONEY-0005] 金額が範囲外です（1 以上 1 京未満）: %', n using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0005] 金額が範囲外です（1 以上 1 京未満）' using errcode = 'UF002';
     end if;
     return '金' || hikarikit._kanji_build(n, true) || '円也';
 end

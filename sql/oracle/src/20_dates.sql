@@ -188,7 +188,7 @@ create or replace package body uf_dates as
         y    number := year_of(d);
     begin
         if y < 1955 or y > 2099 then
-            uf_err.err_range('HK-DATE-0001', '祝日は 1955〜2099 年だけ扱えます: ' || to_char(d, 'YYYY-MM-DD'));
+            uf_err.err_range('HK-DATE-0001', '祝日は 1955〜2099 年だけ扱えます');
         end if;
         prev := d - 1;
         name := holiday_national(d);
@@ -295,7 +295,7 @@ create or replace function dates_wareki_era_code(d in date) return number is
 begin
     if d is null then return null; end if;
     if d < date '1873-01-01' then
-        uf_err.err_range('HK-DATE-0003', '1873-01-01 より前は扱えません: ' || to_char(d, 'YYYY-MM-DD'));
+        uf_err.err_range('HK-DATE-0003', '1873-01-01 より前は扱えません');
     end if;
     return case when d >= date '2019-05-01' then 5
                 when d >= date '1989-01-08' then 4
@@ -338,14 +338,14 @@ begin
     txt := nm || era_year || '年' || p_month || '月' || p_day || '日';
     if p_month < 1 or p_month > 12 or p_day < 1 or p_month <> trunc(p_month) or p_day <> trunc(p_day)
        or p_day > uf_dates.days_in_month(y, p_month) then
-        uf_err.err_invalid('HK-COM-0002', '存在しない日付です: ' || txt);
+        uf_err.err_invalid('HK-COM-0002', '存在しない日付です');
     end if;
     d := uf_dates.make_date(y, p_month, p_day);
     if d < date '1873-01-01' then
-        uf_err.err_range('HK-DATE-0003', '1873-01-01 より前は扱えません: ' || to_char(d, 'YYYY-MM-DD'));
+        uf_err.err_range('HK-DATE-0003', '1873-01-01 より前は扱えません');
     end if;
     if dates_wareki_era_code(d) <> era then
-        uf_err.err_invalid('HK-DATE-0004', nm || 'の期間外です: ' || txt);
+        uf_err.err_invalid('HK-DATE-0004', nm || 'の期間外です');
     end if;
     return d;
 end;
@@ -399,7 +399,7 @@ create or replace function dates_wareki_parse(input in varchar2) return date is
     slen   pls_integer;
     procedure bad is
     begin
-        uf_err.err_parse('HK-DATE-0006', '和暦として読めません: ' || nvl(input, '(null)'));
+        uf_err.err_parse('HK-DATE-0006', '和暦として読めません');
     end;
 begin
     if input is null then

@@ -299,7 +299,7 @@ BEGIN
     DECLARE @e int;
     IF @d < CAST('1873-01-01' AS date)
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません: ' + CONVERT(nvarchar(10), @d, 23));
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません');
         RETURN NULL;
     END;
     RETURN CASE WHEN @d >= CAST('2019-05-01' AS date) THEN 5
@@ -349,18 +349,18 @@ BEGIN
     SET @y = @sy + @era_year - 1;
     IF @month < 1 OR @month > 12 OR @day < 1 OR @day > hikarikit._days_in_month(@y, @month)
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0002] 存在しない日付です: ' + @txt);
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0002] 存在しない日付です');
         RETURN NULL;
     END;
     SET @d = DATEFROMPARTS(@y, @month, @day);
     IF @d < CAST('1873-01-01' AS date)
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません: ' + CONVERT(nvarchar(10), @d, 23));
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません');
         RETURN NULL;
     END;
     IF hikarikit.dates_wareki_era_code(@d) <> @era
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0004] ' + @nm + N'の期間外です: ' + @txt);
+        SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0004] ' + @nm + N'の期間外です');
         RETURN NULL;
     END;
     RETURN @d;
@@ -408,7 +408,7 @@ BEGIN
         SET @e = hikarikit._raise(N'PARSE: [HK-DATE-0006] 和暦として読めません: (null)');
         RETURN NULL;
     END;
-    SET @fail = N'PARSE: [HK-DATE-0006] 和暦として読めません: ' + @input;
+    SET @fail = N'PARSE: [HK-DATE-0006] 和暦として読めません';
     -- 正規化: 空白を除き、全角英数記号を半角にする（U+FF01〜U+FF5E）
     SET @len = DATALENGTH(@input) / 2;
     WHILE @i <= @len
@@ -620,7 +620,7 @@ BEGIN
     DECLARE @e int, @name nvarchar(40), @k date, @prev date, @y int = YEAR(@d);
     IF @y < 1955 OR @y > 2099
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけ扱えます: ' + CONVERT(nvarchar(10), @d, 23));
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけ扱えます');
         RETURN NULL;
     END;
     SET @prev = DATEADD(day, -1, @d);
@@ -4164,7 +4164,7 @@ BEGIN
     IF hikarikit._is_digits(@s, @len) = 0
     BEGIN
         SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0001] ' + @what + N'は半角数字' + CASE WHEN @len >= 0 THEN CAST(@len AS nvarchar(10)) + N' 桁' ELSE N'' END
-                                 + N'で指定してください: ' + COALESCE(@s, N'(null)'));
+                                 + N'で指定してください');
         RETURN NULL;
     END;
     RETURN 0;
@@ -4413,7 +4413,7 @@ BEGIN
     DECLARE @e int, @r nvarchar(40) = hikarikit._phone_format_or_null(@input);
     IF @r IS NULL
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0004] 整形できない番号です: ' + COALESCE(@input, N'(null)'));
+        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0004] 整形できない番号です');
         RETURN NULL;
     END;
     RETURN @r;
@@ -4445,7 +4445,7 @@ BEGIN
     SET @t = hikarikit.number_check_digits_normalize(@t);
     IF hikarikit._is_digits(@t, 7) = 0
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0005] 整形できない番号です: ' + @input);
+        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0005] 整形できない番号です');
         RETURN NULL;
     END;
     RETURN LEFT(@t, 3) + N'-' + SUBSTRING(@t, 4, 4);
@@ -4479,7 +4479,7 @@ BEGIN
     DECLARE @e int, @sum int = 0, @i int = 1;
     IF hikarikit._is_digits(@body, 5) = 0
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0003] 地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: ' + COALESCE(@body, N'(null)'));
+        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0003] 地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください');
         RETURN NULL;
     END;
     WHILE @i <= 5
@@ -4528,7 +4528,7 @@ BEGIN
     IF @body IS NULL OR DATALENGTH(@body) / 2 <> 12 OR UNICODE(SUBSTRING(@body COLLATE Latin1_General_100_BIN2, 1, 1)) NOT BETWEEN 65 AND 72
        OR hikarikit._is_digits(SUBSTRING(@body, 2, 11), 11) = 0
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0003] 学校コードの先頭 12 桁が不正です: ' + COALESCE(@body, N'(null)'));
+        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0003] 学校コードの先頭 12 桁が不正です');
         RETURN NULL;
     END;
     RETURN hikarikit._school_cd(@body, 1);
@@ -4576,7 +4576,7 @@ BEGIN
     DECLARE @e int, @sum int = 0, @p int, @len int, @n int = 1;
     IF hikarikit._is_digits(@body, 7) = 0 AND hikarikit._is_digits(@body, 5) = 0
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0003] 保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: ' + COALESCE(@body, N'(null)'));
+        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0003] 保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください');
         RETURN NULL;
     END;
     SET @len = DATALENGTH(@body) / 2;
@@ -4624,7 +4624,7 @@ BEGIN
     END;
     IF @denominator <= 0
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0003] 割る数は正にしてください: ' + CAST(@denominator AS nvarchar(30)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0003] 割る数は正にしてください');
         RETURN NULL;
     END;
     IF @numerator = -9223372036854775807 - 1
@@ -4653,7 +4653,7 @@ BEGIN
     DECLARE @e int;
     IF @a <= -1000000000000000 OR @a >= 1000000000000000
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0001] 金額が範囲外です（絶対値 1,000 兆円未満）: ' + CAST(@a AS nvarchar(30)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0001] 金額が範囲外です（絶対値 1,000 兆円未満）');
         RETURN NULL;
     END;
     RETURN 0;
@@ -4758,11 +4758,11 @@ BEGIN
         -- 手本の実行役と同じ順: 端数処理の番号 → 欄が整数か（読めない欄は HK-MONEY-0006）→ 行の順に 金額・税率
         IF EXISTS (SELECT 1 FROM @p) SET @e = hikarikit._money_check_mode(@mode);
         IF EXISTS (SELECT 1 FROM @p WHERE rate_ok = 0 OR amt_ok = 0)
-            SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0006] 明細の税率・金額が整数ではありません: ' + LEFT(@lines, 40));
+            SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0006] 明細の税率・金額が整数ではありません');
         SELECT TOP (1) @code = CASE WHEN amt_v <= -1000000000000000 OR amt_v >= 1000000000000000 THEN N'HK-MONEY-0001' ELSE N'HK-MONEY-0002' END
           FROM @p WHERE rate_v < 0 OR rate_v > 100 OR amt_v <= -1000000000000000 OR amt_v >= 1000000000000000 ORDER BY seq;
         IF @code IS NOT NULL
-            SET @e = hikarikit._raise(N'INVALID: [' + @code + N'] 明細の税率（0〜100）または金額（絶対値 1,000 兆円未満）が不正です: ' + @lines);
+            SET @e = hikarikit._raise(N'INVALID: [' + @code + N'] 明細の税率（0〜100）または金額（絶対値 1,000 兆円未満）が不正です');
         INSERT INTO @t (rate, amount) SELECT CAST(rate_v AS int), amt_v FROM @p;
         INSERT INTO @out (rate, net, tax, gross, ord)
         SELECT g.rate,
@@ -4786,7 +4786,7 @@ BEGIN
     DECLARE @e int, @out nvarchar(100) = N'', @pw bigint, @g int, @d int, @dg nvarchar(1), @gi int = 4, @k int;
     IF @n < 0 OR @n >= 10000000000000000
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0004] 範囲外です（0 以上 1 京未満）: ' + CAST(@n AS nvarchar(30)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0004] 範囲外です（0 以上 1 京未満）');
         RETURN NULL;
     END;
     IF @n = 0 RETURN N'零';
@@ -4847,7 +4847,7 @@ BEGIN
     DECLARE @e int;
     IF @n <= 0 OR @n >= 10000000000000000
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0005] 金額が範囲外です（1 以上 1 京未満）: ' + CAST(@n AS nvarchar(30)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0005] 金額が範囲外です（1 以上 1 京未満）');
         RETURN NULL;
     END;
     RETURN N'金' + hikarikit._kanji_build(@n, 1) + N'円也';

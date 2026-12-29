@@ -377,7 +377,7 @@ create or replace package body uf_dates as
         y    number := year_of(d);
     begin
         if y < 1955 or y > 2099 then
-            uf_err.err_range('HK-DATE-0001', '祝日は 1955〜2099 年だけ扱えます: ' || to_char(d, 'YYYY-MM-DD'));
+            uf_err.err_range('HK-DATE-0001', '祝日は 1955〜2099 年だけ扱えます');
         end if;
         prev := d - 1;
         name := holiday_national(d);
@@ -484,7 +484,7 @@ create or replace function dates_wareki_era_code(d in date) return number is
 begin
     if d is null then return null; end if;
     if d < date '1873-01-01' then
-        uf_err.err_range('HK-DATE-0003', '1873-01-01 より前は扱えません: ' || to_char(d, 'YYYY-MM-DD'));
+        uf_err.err_range('HK-DATE-0003', '1873-01-01 より前は扱えません');
     end if;
     return case when d >= date '2019-05-01' then 5
                 when d >= date '1989-01-08' then 4
@@ -527,14 +527,14 @@ begin
     txt := nm || era_year || '年' || p_month || '月' || p_day || '日';
     if p_month < 1 or p_month > 12 or p_day < 1 or p_month <> trunc(p_month) or p_day <> trunc(p_day)
        or p_day > uf_dates.days_in_month(y, p_month) then
-        uf_err.err_invalid('HK-COM-0002', '存在しない日付です: ' || txt);
+        uf_err.err_invalid('HK-COM-0002', '存在しない日付です');
     end if;
     d := uf_dates.make_date(y, p_month, p_day);
     if d < date '1873-01-01' then
-        uf_err.err_range('HK-DATE-0003', '1873-01-01 より前は扱えません: ' || to_char(d, 'YYYY-MM-DD'));
+        uf_err.err_range('HK-DATE-0003', '1873-01-01 より前は扱えません');
     end if;
     if dates_wareki_era_code(d) <> era then
-        uf_err.err_invalid('HK-DATE-0004', nm || 'の期間外です: ' || txt);
+        uf_err.err_invalid('HK-DATE-0004', nm || 'の期間外です');
     end if;
     return d;
 end;
@@ -588,7 +588,7 @@ create or replace function dates_wareki_parse(input in varchar2) return date is
     slen   pls_integer;
     procedure bad is
     begin
-        uf_err.err_parse('HK-DATE-0006', '和暦として読めません: ' || nvl(input, '(null)'));
+        uf_err.err_parse('HK-DATE-0006', '和暦として読めません');
     end;
 begin
     if input is null then
@@ -3893,7 +3893,7 @@ create or replace package body uf_number as
     begin
         if not is_digits(p_s, p_len) then
             uf_err.err_invalid('HK-NUM-0001', p_what || 'は半角数字' || case when p_len >= 0 then p_len || ' 桁' else '' end
-                               || 'で指定してください: ' || nvl(p_s, '(null)'));
+                               || 'で指定してください');
         end if;
     end;
 
@@ -4086,7 +4086,7 @@ create or replace package body uf_number as
         sum_ pls_integer := 0;
     begin
         if not is_digits(p_body, 5) then
-            uf_err.err_invalid('HK-NUM-0003', '地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: ' || nvl(p_body, '(null)'));
+            uf_err.err_invalid('HK-NUM-0003', '地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください');
         end if;
         for i in 1 .. 5 loop
             sum_ := sum_ + digit(p_body, i) * (7 - i);
@@ -4134,7 +4134,7 @@ create or replace package body uf_number as
         len  pls_integer;
     begin
         if not is_digits(p_body, 7) and not is_digits(p_body, 5) then
-            uf_err.err_invalid('HK-NUM-0003', '保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: ' || nvl(p_body, '(null)'));
+            uf_err.err_invalid('HK-NUM-0003', '保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください');
         end if;
         len := length(p_body);
         for n in 1 .. len loop
@@ -4245,7 +4245,7 @@ create or replace function number_phone_numbers_format_phone(input in varchar2) 
     r varchar2(100) := uf_number.phone_format_or_null(input);
 begin
     if r is null then
-        uf_err.err_invalid('HK-NUM-0004', '整形できない番号です: ' || nvl(input, '(null)'));
+        uf_err.err_invalid('HK-NUM-0004', '整形できない番号です');
     end if;
     return r;
 end;
@@ -4271,7 +4271,7 @@ begin
     end if;
     t := uf_number.normalize(t);
     if not uf_number.is_digits(t, 7) then
-        uf_err.err_invalid('HK-NUM-0005', '整形できない番号です: ' || input);
+        uf_err.err_invalid('HK-NUM-0005', '整形できない番号です');
     end if;
     return substr(t, 1, 3) || '-' || substr(t, 4);
 end;
@@ -4309,7 +4309,7 @@ create or replace function number_public_codes_school_code_check_digit(body in v
 begin
     if body is null or length(body) <> 12 or ascii(substr(body, 1, 1)) not between 65 and 72
        or not uf_number.is_digits(substr(body, 2), 11) then
-        uf_err.err_invalid('HK-NUM-0003', '学校コードの先頭 12 桁が不正です: ' || nvl(body, '(null)'));
+        uf_err.err_invalid('HK-NUM-0003', '学校コードの先頭 12 桁が不正です');
     end if;
     return uf_number.school_cd(body, true);
 end;
@@ -4383,7 +4383,7 @@ create or replace package body uf_money as
             uf_err.err_invalid('HK-COM-0001', '端数処理の番号が不正です: ' || nvl(to_char(p_mode), '(null)'));
         end if;
         if p_den <= 0 or p_den <> trunc(p_den) or p_den > 9223372036854775807 then
-            uf_err.err_invalid('HK-MONEY-0003', '割る数は正にしてください: ' || p_den);
+            uf_err.err_invalid('HK-MONEY-0003', '割る数は正にしてください');
         end if;
         if p_num <> trunc(p_num) or p_num <= -9223372036854775808 or p_num > 9223372036854775807 then
             uf_err.err_invalid('HK-COM-0005', '範囲外です');
@@ -4407,7 +4407,7 @@ create or replace package body uf_money as
     procedure check_amount(p_a number) is
     begin
         if p_a <> trunc(p_a) or p_a <= -1000000000000000 or p_a >= 1000000000000000 then
-            uf_err.err_invalid('HK-MONEY-0001', '金額が範囲外です（絶対値 1,000 兆円未満）: ' || p_a);
+            uf_err.err_invalid('HK-MONEY-0001', '金額が範囲外です（絶対値 1,000 兆円未満）');
         end if;
     end;
 
@@ -4455,7 +4455,7 @@ create or replace package body uf_money as
         vl      number;
     begin
         if p_n < 0 or p_n >= 10000000000000000 or p_n <> trunc(p_n) then
-            uf_err.err_invalid('HK-MONEY-0004', '範囲外です（0 以上 1 京未満）: ' || p_n);
+            uf_err.err_invalid('HK-MONEY-0004', '範囲外です（0 以上 1 京未満）');
         end if;
         if p_n = 0 then
             return '零';
@@ -4595,7 +4595,7 @@ create or replace function money_kanji_numbers_receipt_amount(n in number) retur
 begin
     if n is null then return null; end if;
     if n <= 0 or n >= 10000000000000000 then
-        uf_err.err_invalid('HK-MONEY-0005', '金額が範囲外です（1 以上 1 京未満）: ' || n);
+        uf_err.err_invalid('HK-MONEY-0005', '金額が範囲外です（1 以上 1 京未満）');
     end if;
     return '金' || uf_money.kanji_build(n, true) || '円也';
 end;

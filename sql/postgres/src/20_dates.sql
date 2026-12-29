@@ -37,7 +37,7 @@ create or replace function hikarikit.dates_wareki_era_code(d date) returns int
 language plpgsql immutable strict as $$
 begin
     if d < date '1873-01-01' then
-        raise exception 'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません: %', d using errcode = 'UF001';
+        raise exception 'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません' using errcode = 'UF001';
     end if;
     return case when d >= date '2019-05-01' then 5
                 when d >= date '1989-01-08' then 4
@@ -80,14 +80,14 @@ begin
     end if;
     y := sy + era_year - 1;
     if month < 1 or month > 12 or day < 1 or day > hikarikit._days_in_month(y, month) then
-        raise exception 'INVALID: [HK-COM-0002] 存在しない日付です: %', nm || era_year || '年' || month || '月' || day || '日' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0002] 存在しない日付です' using errcode = 'UF002';
     end if;
     d := make_date(y, month, day);
     if d < date '1873-01-01' then
-        raise exception 'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません: %', d using errcode = 'UF001';
+        raise exception 'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません' using errcode = 'UF001';
     end if;
     if hikarikit.dates_wareki_era_code(d) <> era then
-        raise exception 'INVALID: [HK-DATE-0004] %の期間外です: %', nm, nm || era_year || '年' || month || '月' || day || '日' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-DATE-0004] %の期間外です', nm using errcode = 'UF002';
     end if;
     return d;
 end
@@ -181,7 +181,7 @@ begin
         end if;
     end if;
     if era = 0 then
-        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません' using errcode = 'UF003';
     end if;
 
     -- 和暦の年
@@ -192,13 +192,13 @@ begin
         n := 0; ey := 0;
         while pos <= length(s) and ascii(substr(s, pos, 1)) between 48 and 57 loop
             if n >= 4 then
-                raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
+                raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません' using errcode = 'UF003';
             end if;
             ey := ey * 10 + (ascii(substr(s, pos, 1)) - 48);
             pos := pos + 1; n := n + 1;
         end loop;
         if n = 0 then
-            raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
+            raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません' using errcode = 'UF003';
         end if;
     end if;
 
@@ -206,45 +206,45 @@ begin
     ch := substr(s, pos, 1);
     sep1 := case when ch = '年' then 1 when ch in ('.', '/', '-') then 2 else 0 end;
     if sep1 = 0 then
-        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません' using errcode = 'UF003';
     end if;
     pos := pos + 1;
 
     n := 0; m := 0;
     while pos <= length(s) and ascii(substr(s, pos, 1)) between 48 and 57 loop
         if n >= 4 then
-            raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
+            raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません' using errcode = 'UF003';
         end if;
         m := m * 10 + (ascii(substr(s, pos, 1)) - 48);
         pos := pos + 1; n := n + 1;
     end loop;
     if n = 0 then
-        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません' using errcode = 'UF003';
     end if;
 
     ch := substr(s, pos, 1);
     sep2 := case when ch = '月' then 1 when ch in ('.', '/', '-') then 2 else 0 end;
     if sep2 = 0 or sep1 <> sep2 then
-        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません' using errcode = 'UF003';
     end if;
     pos := pos + 1;
 
     n := 0; dd := 0;
     while pos <= length(s) and ascii(substr(s, pos, 1)) between 48 and 57 loop
         if n >= 4 then
-            raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
+            raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません' using errcode = 'UF003';
         end if;
         dd := dd * 10 + (ascii(substr(s, pos, 1)) - 48);
         pos := pos + 1; n := n + 1;
     end loop;
     if n = 0 then
-        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません' using errcode = 'UF003';
     end if;
     if sep1 = 1 and substr(s, pos, 1) = '日' then
         pos := pos + 1;
     end if;
     if pos <> length(s) + 1 then
-        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません' using errcode = 'UF003';
     end if;
     return hikarikit.dates_wareki_to_date(era, ey, m, dd);
 end
@@ -362,7 +362,7 @@ declare
     y    int := hikarikit._year(d);
 begin
     if d < date '0001-01-01' or y < 1955 or y > 2099 then
-        raise exception 'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけ扱えます: %', d using errcode = 'UF001';
+        raise exception 'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけ扱えます' using errcode = 'UF001';
     end if;
     name := hikarikit._holiday_national(d);
     if name is not null then

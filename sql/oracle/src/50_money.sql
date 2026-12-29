@@ -27,7 +27,7 @@ create or replace package body uf_money as
             uf_err.err_invalid('HK-COM-0001', '端数処理の番号が不正です: ' || nvl(to_char(p_mode), '(null)'));
         end if;
         if p_den <= 0 or p_den <> trunc(p_den) or p_den > 9223372036854775807 then
-            uf_err.err_invalid('HK-MONEY-0003', '割る数は正にしてください: ' || p_den);
+            uf_err.err_invalid('HK-MONEY-0003', '割る数は正にしてください');
         end if;
         if p_num <> trunc(p_num) or p_num <= -9223372036854775808 or p_num > 9223372036854775807 then
             uf_err.err_invalid('HK-COM-0005', '範囲外です');
@@ -51,7 +51,7 @@ create or replace package body uf_money as
     procedure check_amount(p_a number) is
     begin
         if p_a <> trunc(p_a) or p_a <= -1000000000000000 or p_a >= 1000000000000000 then
-            uf_err.err_invalid('HK-MONEY-0001', '金額が範囲外です（絶対値 1,000 兆円未満）: ' || p_a);
+            uf_err.err_invalid('HK-MONEY-0001', '金額が範囲外です（絶対値 1,000 兆円未満）');
         end if;
     end;
 
@@ -99,7 +99,7 @@ create or replace package body uf_money as
         vl      number;
     begin
         if p_n < 0 or p_n >= 10000000000000000 or p_n <> trunc(p_n) then
-            uf_err.err_invalid('HK-MONEY-0004', '範囲外です（0 以上 1 京未満）: ' || p_n);
+            uf_err.err_invalid('HK-MONEY-0004', '範囲外です（0 以上 1 京未満）');
         end if;
         if p_n = 0 then
             return '零';
@@ -239,7 +239,7 @@ create or replace function money_kanji_numbers_receipt_amount(n in number) retur
 begin
     if n is null then return null; end if;
     if n <= 0 or n >= 10000000000000000 then
-        uf_err.err_invalid('HK-MONEY-0005', '金額が範囲外です（1 以上 1 京未満）: ' || n);
+        uf_err.err_invalid('HK-MONEY-0005', '金額が範囲外です（1 以上 1 京未満）');
     end if;
     return '金' || uf_money.kanji_build(n, true) || '円也';
 end;
