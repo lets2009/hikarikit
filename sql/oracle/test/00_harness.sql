@@ -17,7 +17,7 @@ create table holiday_expect (day date primary key, name varchar2(100) not null);
 create or replace package t as
     procedure put(p_suite varchar2, p_ok boolean, p_desc varchar2, p_expected varchar2, p_got varchar2, p_mode varchar2 default null);
     procedure chk(p_suite varchar2, p_expected varchar2, p_got varchar2, p_desc varchar2, p_mode varchar2 default null);
-    procedure err(p_suite varchar2, p_expected varchar2, p_code number, p_msg varchar2, p_desc varchar2, p_mode varchar2 default null);
+    procedure err(p_suite varchar2, p_expected varchar2, p_code number, p_msg varchar2, p_desc varchar2, p_mode varchar2 default null, p_secrets sys.odcivarchar2list default null);
     function agg(p_sql varchar2, p_sep varchar2) return varchar2;
 end t;
 /
@@ -41,7 +41,8 @@ create or replace package body t as
     -- ORA-20001〜20003 は '!RANGE' '!INVALID' '!PARSE'（位置つきは '!INVALID@3'）にして比べる。
     -- p_mode が '番号まで' のときは、メッセージの頭の番号を '!INVALID@3[HK-TEXT-0001]' のように足して比べる（種類＋番号）。
     -- それ以外の p_mode（種類だけで比べる理由の名前）と null（エラーを期待しない件）は、番号を付けずに比べる。
-    procedure err(p_suite varchar2, p_expected varchar2, p_code number, p_msg varchar2, p_desc varchar2, p_mode varchar2 default null) is
+    -- p_secrets（渡した金額・日付・文字列）のどれかがエラーの文にそのまま入っていれば、不合格にする。
+    procedure err(p_suite varchar2, p_expected varchar2, p_code number, p_msg varchar2, p_desc varchar2, p_mode varchar2 default null, p_secrets sys.odcivarchar2list default null) is
         g  varchar2(4000);
         m  varchar2(4000);
         k  varchar2(4000);
@@ -55,6 +56,14 @@ create or replace package body t as
             if p_mode = '番号まで' then
                 cd := regexp_substr(substr(m, length(k) + 3), '^\[(HK-[A-Z]+-[0-9]{4})\] ', 1, 1, null, 1);
                 g := g || '[' || nvl(cd, '番号なし') || ']';
+            end if;
+            if p_secrets is not null then
+                for i in 1 .. p_secrets.count loop
+                    if instr(substr(m, length(k) + 3), p_secrets(i)) > 0 then
+                        g := substr(g || ' 値が文に出ている: ' || m, 1, 1000);
+                        exit;
+                    end if;
+                end loop;
             end if;
         elsif p_code between -1899 and -1800 then
             g := '!INVALID';        -- 存在しない日付・0000 年の日付の変換エラーは、日付型の入口が弾く（INVALID と同じ扱い）

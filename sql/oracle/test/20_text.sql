@@ -2315,17 +2315,21 @@ begin
   begin t.chk('text_zengin', 'C3BDC42EC3BDC4', rawtohex(hikarikit.text_zengin_to_zengin_bytes('ﾃｽﾄ･ﾃｽﾄ', 0)), 'text.zengin.to_zengin_bytes(''ﾃｽﾄ･ﾃｽﾄ'', False)', null);
   exception when others then t.err('text_zengin', 'C3BDC42EC3BDC4', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''ﾃｽﾄ･ﾃｽﾄ'', False)', null); end;
   begin t.chk('text_zengin', '!INVALID@3[HK-TEXT-0001]', hikarikit.text_zengin_to_zengin('ヤマダ￥タロウ', 0), 'text.zengin.to_zengin(''ヤマダ￥タロウ'', False)', '番号まで');
-  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''ヤマダ￥タロウ'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''ヤマダ￥タロウ'', False)', '番号まで',
+    sys.odcivarchar2list('ヤマダ￥タロウ')); end;
   begin t.chk('text_zengin', '!INVALID@3[HK-TEXT-0001]', rawtohex(hikarikit.text_zengin_to_zengin_bytes('ヤマダ￥タロウ', 0)), 'text.zengin.to_zengin_bytes(''ヤマダ￥タロウ'', False)', '番号まで');
-  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''ヤマダ￥タロウ'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''ヤマダ￥タロウ'', False)', '番号まで',
+    sys.odcivarchar2list('ヤマダ￥タロウ')); end;
   begin t.chk('text_zengin', 'ﾔﾏﾀﾞ\ﾀﾛｳ', hikarikit.text_zengin_to_zengin('ヤマダ￥タロウ', 1), 'text.zengin.to_zengin(''ヤマダ￥タロウ'', True)', null);
   exception when others then t.err('text_zengin', 'ﾔﾏﾀﾞ\ﾀﾛｳ', sqlcode, sqlerrm, 'text.zengin.to_zengin(''ヤマダ￥タロウ'', True)', null); end;
   begin t.chk('text_zengin', 'D4CFC0DE5CC0DBB3', rawtohex(hikarikit.text_zengin_to_zengin_bytes('ヤマダ￥タロウ', 1)), 'text.zengin.to_zengin_bytes(''ヤマダ￥タロウ'', True)', null);
   exception when others then t.err('text_zengin', 'D4CFC0DE5CC0DBB3', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''ヤマダ￥タロウ'', True)', null); end;
   begin t.chk('text_zengin', '!INVALID@0[HK-TEXT-0001]', hikarikit.text_zengin_to_zengin('「テスト」', 0), 'text.zengin.to_zengin(''「テスト」'', False)', '番号まで');
-  exception when others then t.err('text_zengin', '!INVALID@0[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''「テスト」'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin', '!INVALID@0[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''「テスト」'', False)', '番号まで',
+    sys.odcivarchar2list('「テスト」')); end;
   begin t.chk('text_zengin', '!INVALID@0[HK-TEXT-0001]', rawtohex(hikarikit.text_zengin_to_zengin_bytes('「テスト」', 0)), 'text.zengin.to_zengin_bytes(''「テスト」'', False)', '番号まで');
-  exception when others then t.err('text_zengin', '!INVALID@0[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''「テスト」'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin', '!INVALID@0[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''「テスト」'', False)', '番号まで',
+    sys.odcivarchar2list('「テスト」')); end;
   begin t.chk('text_zengin', '｢ﾃｽﾄ｣', hikarikit.text_zengin_to_zengin('「テスト」', 1), 'text.zengin.to_zengin(''「テスト」'', True)', null);
   exception when others then t.err('text_zengin', '｢ﾃｽﾄ｣', sqlcode, sqlerrm, 'text.zengin.to_zengin(''「テスト」'', True)', null); end;
   begin t.chk('text_zengin', 'A2C3BDC4A3', rawtohex(hikarikit.text_zengin_to_zengin_bytes('「テスト」', 1)), 'text.zengin.to_zengin_bytes(''「テスト」'', True)', null);
@@ -2350,17 +2354,23 @@ begin
   begin t.chk('text_zengin', '!INVALID@0[HK-TEXT-0001]', rawtohex(hikarikit.text_zengin_to_zengin_bytes('山田太郎', 0)), 'text.zengin.to_zengin_bytes(''山田太郎'', False)', '番号まで');
   exception when others then t.err('text_zengin', '!INVALID@0[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''山田太郎'', False)', '番号まで'); end;
   begin t.chk('text_zengin', '!INVALID@3[HK-TEXT-0001]', hikarikit.text_zengin_to_zengin('ヤマダ、タロウ', 0), 'text.zengin.to_zengin(''ヤマダ、タロウ'', False)', '番号まで');
-  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''ヤマダ、タロウ'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''ヤマダ、タロウ'', False)', '番号まで',
+    sys.odcivarchar2list('ヤマダ、タロウ')); end;
   begin t.chk('text_zengin', '!INVALID@3[HK-TEXT-0001]', rawtohex(hikarikit.text_zengin_to_zengin_bytes('ヤマダ、タロウ', 0)), 'text.zengin.to_zengin_bytes(''ヤマダ、タロウ'', False)', '番号まで');
-  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''ヤマダ、タロウ'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''ヤマダ、タロウ'', False)', '番号まで',
+    sys.odcivarchar2list('ヤマダ、タロウ')); end;
   begin t.chk('text_zengin', '!INVALID@3[HK-TEXT-0001]', hikarikit.text_zengin_to_zengin('ヤマダ,タロウ', 0), 'text.zengin.to_zengin(''ヤマダ,タロウ'', False)', '番号まで');
-  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''ヤマダ,タロウ'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''ヤマダ,タロウ'', False)', '番号まで',
+    sys.odcivarchar2list('ヤマダ,タロウ')); end;
   begin t.chk('text_zengin', '!INVALID@3[HK-TEXT-0001]', rawtohex(hikarikit.text_zengin_to_zengin_bytes('ヤマダ,タロウ', 0)), 'text.zengin.to_zengin_bytes(''ヤマダ,タロウ'', False)', '番号まで');
-  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''ヤマダ,タロウ'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''ヤマダ,タロウ'', False)', '番号まで',
+    sys.odcivarchar2list('ヤマダ,タロウ')); end;
   begin t.chk('text_zengin', '!INVALID@3[HK-TEXT-0001]', hikarikit.text_zengin_to_zengin('テスト&サン', 0), 'text.zengin.to_zengin(''テスト&サン'', False)', '番号まで');
-  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''テスト&サン'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''テスト&サン'', False)', '番号まで',
+    sys.odcivarchar2list('テスト&サン')); end;
   begin t.chk('text_zengin', '!INVALID@3[HK-TEXT-0001]', rawtohex(hikarikit.text_zengin_to_zengin_bytes('テスト&サン', 0)), 'text.zengin.to_zengin_bytes(''テスト&サン'', False)', '番号まで');
-  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''テスト&サン'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin_bytes(''テスト&サン'', False)', '番号まで',
+    sys.odcivarchar2list('テスト&サン')); end;
   begin t.chk('text_zengin', '', hikarikit.text_zengin_to_zengin('', 0), 'text.zengin.to_zengin('''', False)', null);
   exception when others then t.err('text_zengin', '', sqlcode, sqlerrm, 'text.zengin.to_zengin('''', False)', null); end;
   begin t.chk('text_zengin', '', rawtohex(hikarikit.text_zengin_to_zengin_bytes('', 0)), 'text.zengin.to_zengin_bytes('''', False)', null);
@@ -2589,11 +2599,13 @@ begin
   begin t.chk('text_zengin_name', 'ｻｸﾗｾｲｷﾖｳ', hikarikit.text_zengin_account_name('サクラ生活協同組合', 0), 'text.zengin.account_name(''サクラ生活協同組合'', False)', null);
   exception when others then t.err('text_zengin_name', 'ｻｸﾗｾｲｷﾖｳ', sqlcode, sqlerrm, 'text.zengin.account_name(''サクラ生活協同組合'', False)', null); end;
   begin t.chk('text_zengin_name', '!INVALID@7[HK-TEXT-0002]', hikarikit.text_zengin_account_name('株式会社ヤマダ有限会社', 0), 'text.zengin.account_name(''株式会社ヤマダ有限会社'', False)', '番号まで');
-  exception when others then t.err('text_zengin_name', '!INVALID@7[HK-TEXT-0002]', sqlcode, sqlerrm, 'text.zengin.account_name(''株式会社ヤマダ有限会社'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin_name', '!INVALID@7[HK-TEXT-0002]', sqlcode, sqlerrm, 'text.zengin.account_name(''株式会社ヤマダ有限会社'', False)', '番号まで',
+    sys.odcivarchar2list('株式会社ヤマダ有限会社')); end;
   begin t.chk('text_zengin_name', 'ｶ)', hikarikit.text_zengin_account_name('株式会社', 0), 'text.zengin.account_name(''株式会社'', False)', null);
   exception when others then t.err('text_zengin_name', 'ｶ)', sqlcode, sqlerrm, 'text.zengin.account_name(''株式会社'', False)', null); end;
   begin t.chk('text_zengin_name', '!INVALID@3[HK-TEXT-0001]', hikarikit.text_zengin_account_name('ヤマダ商事株式会社', 0), 'text.zengin.account_name(''ヤマダ商事株式会社'', False)', '番号まで');
-  exception when others then t.err('text_zengin_name', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.account_name(''ヤマダ商事株式会社'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin_name', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.account_name(''ヤマダ商事株式会社'', False)', '番号まで',
+    sys.odcivarchar2list('ヤマダ商事株式会社')); end;
   begin t.chk('text_zengin_name', 'ﾔﾏﾀﾞｼﾖｳｼﾞ', hikarikit.text_zengin_account_name('ヤマダショウジ', 0), 'text.zengin.account_name(''ヤマダショウジ'', False)', null);
   exception when others then t.err('text_zengin_name', 'ﾔﾏﾀﾞｼﾖｳｼﾞ', sqlcode, sqlerrm, 'text.zengin.account_name(''ヤマダショウジ'', False)', null); end;
   begin t.chk('text_zengin_name', 'ｶ)ｱｲ.ﾋﾞ-.ｴﾑ', hikarikit.text_zengin_account_name('株式会社アイ・ビー・エム', 0), 'text.zengin.account_name(''株式会社アイ・ビー・エム'', False)', null);
@@ -2601,7 +2613,8 @@ begin
   begin t.chk('text_zengin_name', 'ｶ)ｴ-/ﾋﾞ-', hikarikit.text_zengin_account_name('株式会社エー／ビー', 1), 'text.zengin.account_name(''株式会社エー／ビー'', True)', null);
   exception when others then t.err('text_zengin_name', 'ｶ)ｴ-/ﾋﾞ-', sqlcode, sqlerrm, 'text.zengin.account_name(''株式会社エー／ビー'', True)', null); end;
   begin t.chk('text_zengin_name', '!INVALID@6[HK-TEXT-0001]', hikarikit.text_zengin_account_name('株式会社エー／ビー', 0), 'text.zengin.account_name(''株式会社エー／ビー'', False)', '番号まで');
-  exception when others then t.err('text_zengin_name', '!INVALID@6[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.account_name(''株式会社エー／ビー'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin_name', '!INVALID@6[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.account_name(''株式会社エー／ビー'', False)', '番号まで',
+    sys.odcivarchar2list('株式会社エー／ビー')); end;
   begin t.chk('text_zengin_name', '', hikarikit.text_zengin_account_name('', 0), 'text.zengin.account_name('''', False)', null);
   exception when others then t.err('text_zengin_name', '', sqlcode, sqlerrm, 'text.zengin.account_name('''', False)', null); end;
   begin t.chk('text_zengin_name', 'ｶ)ﾔﾏﾀﾞ', hikarikit.text_zengin_account_name('株式会社 ヤマダ', 0), 'text.zengin.account_name(''株式会社 ヤマダ'', False)', null);
@@ -2692,9 +2705,11 @@ begin
   begin t.chk('text_zengin_name', 'ﾔﾏﾀﾞ.ﾊﾅｺ(ｴｲ)ﾔﾏﾀﾞ.ﾊﾅｺ', hikarikit.text_zengin_account_name('ヤマダ・ハナコ  営業所  ヤマダ・ハナコ', 0), 'text.zengin.account_name(''ヤマダ・ハナコ  営業所  ヤマダ・ハナコ'', False)', null);
   exception when others then t.err('text_zengin_name', 'ﾔﾏﾀﾞ.ﾊﾅｺ(ｴｲ)ﾔﾏﾀﾞ.ﾊﾅｺ', sqlcode, sqlerrm, 'text.zengin.account_name(''ヤマダ・ハナコ  営業所  ヤマダ・ハナコ'', False)', null); end;
   begin t.chk('text_zengin_name', '!INVALID@4[HK-TEXT-0001]', hikarikit.text_zengin_account_name('株式会社、ヤマダ', 0), 'text.zengin.account_name(''株式会社、ヤマダ'', False)', '番号まで');
-  exception when others then t.err('text_zengin_name', '!INVALID@4[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.account_name(''株式会社、ヤマダ'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin_name', '!INVALID@4[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.account_name(''株式会社、ヤマダ'', False)', '番号まで',
+    sys.odcivarchar2list('株式会社、ヤマダ')); end;
   begin t.chk('text_zengin_name', '!INVALID@3[HK-TEXT-0001]', hikarikit.text_zengin_account_name('ヤマダ、株式会社', 0), 'text.zengin.account_name(''ヤマダ、株式会社'', False)', '番号まで');
-  exception when others then t.err('text_zengin_name', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.account_name(''ヤマダ、株式会社'', False)', '番号まで'); end;
+  exception when others then t.err('text_zengin_name', '!INVALID@3[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.account_name(''ヤマダ、株式会社'', False)', '番号まで',
+    sys.odcivarchar2list('ヤマダ、株式会社')); end;
   begin t.chk('text_zengin_name', '!INVALID@0[HK-TEXT-0001]', hikarikit.text_zengin_account_name('、ヤマダ', 0), 'text.zengin.account_name(''、ヤマダ'', False)', '番号まで');
   exception when others then t.err('text_zengin_name', '!INVALID@0[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.account_name(''、ヤマダ'', False)', '番号まで'); end;
   begin t.chk('text_zengin_name', '!INVALID@3[HK-TEXT-0001]', hikarikit.text_zengin_account_name('ヤマダ、', 0), 'text.zengin.account_name(''ヤマダ、'', False)', '番号まで');
@@ -2872,7 +2887,10 @@ begin
   begin t.chk('text_misc', '!INVALID@5[HK-TEXT-0001]', hikarikit.text_zengin_to_zengin('ﾔﾏﾀﾞ '
  || chr(9)
  || 'ﾀﾛｳ', 0), 'text.zengin.to_zengin(''ﾔﾏﾀﾞ \tﾀﾛｳ'', False)', '番号まで');
-  exception when others then t.err('text_misc', '!INVALID@5[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''ﾔﾏﾀﾞ \tﾀﾛｳ'', False)', '番号まで'); end;
+  exception when others then t.err('text_misc', '!INVALID@5[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''ﾔﾏﾀﾞ \tﾀﾛｳ'', False)', '番号まで',
+    sys.odcivarchar2list('ﾔﾏﾀﾞ '
+ || chr(9)
+ || 'ﾀﾛｳ')); end;
   begin t.chk('text_misc', '𠮷ABC', hikarikit.text_kana_to_hankaku('𠮷ＡＢＣ', 15), 'text.kana.to_hankaku(''𠮷ＡＢＣ'', 15)', null);
   exception when others then t.err('text_misc', '𠮷ABC', sqlcode, sqlerrm, 'text.kana.to_hankaku(''𠮷ＡＢＣ'', 15)', null); end;
   begin t.chk('text_misc', '!INVALID@2[HK-TEXT-0001]', hikarikit.text_zengin_to_zengin('ヤマ𠮷', 0), 'text.zengin.to_zengin(''ヤマ𠮷'', False)', '番号まで');
@@ -2894,11 +2912,13 @@ begin
   begin t.chk('errcode', '!INVALID@0[HK-TEXT-0001]', hikarikit.text_zengin_account_name('%', 1), 'text.zengin.account_name(''%'', True)', '番号まで');
   exception when others then t.err('errcode', '!INVALID@0[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.account_name(''%'', True)', '番号まで'); end;
   begin t.chk('errcode', '!INVALID@7[HK-TEXT-0002]', hikarikit.text_zengin_account_name('株式会社ヤマダ有限会社', 1), 'text.zengin.account_name(''株式会社ヤマダ有限会社'', True)', '番号まで');
-  exception when others then t.err('errcode', '!INVALID@7[HK-TEXT-0002]', sqlcode, sqlerrm, 'text.zengin.account_name(''株式会社ヤマダ有限会社'', True)', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID@7[HK-TEXT-0002]', sqlcode, sqlerrm, 'text.zengin.account_name(''株式会社ヤマダ有限会社'', True)', '番号まで',
+    sys.odcivarchar2list('株式会社ヤマダ有限会社')); end;
   begin t.chk('bad', '!INVALID@0[HK-TEXT-0001]', hikarikit.text_zengin_account_name(chr(1), 0), 'text.zengin.account_name(''\x01'', False)', '番号まで');
   exception when others then t.err('bad', '!INVALID@0[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.account_name(''\x01'', False)', '番号まで'); end;
   begin t.chk('bad', '!INVALID@14[HK-TEXT-0002]', hikarikit.text_zengin_account_name('ニホン生命保険相互会社ニホン生命保険相互会社', 0), 'text.zengin.account_name(''ニホン生命保険相互会社ニホン生命保険相互会社'', False)', '番号まで');
-  exception when others then t.err('bad', '!INVALID@14[HK-TEXT-0002]', sqlcode, sqlerrm, 'text.zengin.account_name(''ニホン生命保険相互会社ニホン生命保険相互会社'', False)', '番号まで'); end;
+  exception when others then t.err('bad', '!INVALID@14[HK-TEXT-0002]', sqlcode, sqlerrm, 'text.zengin.account_name(''ニホン生命保険相互会社ニホン生命保険相互会社'', False)', '番号まで',
+    sys.odcivarchar2list('ニホン生命保険相互会社ニホン生命保険相互会社')); end;
   begin t.chk('bad', '!INVALID@0[HK-TEXT-0001]', hikarikit.text_zengin_to_zengin(chr(1), 0), 'text.zengin.to_zengin(''\x01'', False)', '番号まで');
   exception when others then t.err('bad', '!INVALID@0[HK-TEXT-0001]', sqlcode, sqlerrm, 'text.zengin.to_zengin(''\x01'', False)', '番号まで'); end;
   begin t.chk('bad', '!INVALID@0[HK-TEXT-0001]', rawtohex(hikarikit.text_zengin_to_zengin_bytes(chr(1), 0)), 'text.zengin.to_zengin_bytes(''\x01'', False)', '番号まで');

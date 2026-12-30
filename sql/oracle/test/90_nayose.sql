@@ -9815,13 +9815,17 @@ begin
   begin t.chk('nayose_company', 'サンフル有限責任中間法人', hikarikit.nayose_nayose_normalize_company('サンプル(チユウ', 128, 2), 'nayose.nayose.normalize_company(''サンプル(チユウ'', 128, 2)', null);
   exception when others then t.err('nayose_company', 'サンフル有限責任中間法人', sqlcode, sqlerrm, 'nayose.nayose.normalize_company(''サンプル(チユウ'', 128, 2)', null); end;
   begin t.chk('nayose_company', '!INVALID[HK-NAYOSE-0001]', hikarikit.nayose_nayose_normalize_company('株式会社サンプル', -1, 0), 'nayose.nayose.normalize_company(''株式会社サンプル'', -1, 0)', '番号まで');
-  exception when others then t.err('nayose_company', '!INVALID[HK-NAYOSE-0001]', sqlcode, sqlerrm, 'nayose.nayose.normalize_company(''株式会社サンプル'', -1, 0)', '番号まで'); end;
+  exception when others then t.err('nayose_company', '!INVALID[HK-NAYOSE-0001]', sqlcode, sqlerrm, 'nayose.nayose.normalize_company(''株式会社サンプル'', -1, 0)', '番号まで',
+    sys.odcivarchar2list('株式会社サンプル')); end;
   begin t.chk('nayose_company', '!INVALID[HK-NAYOSE-0001]', hikarikit.nayose_nayose_normalize_company('株式会社サンプル', 256, 1), 'nayose.nayose.normalize_company(''株式会社サンプル'', 256, 1)', '番号まで');
-  exception when others then t.err('nayose_company', '!INVALID[HK-NAYOSE-0001]', sqlcode, sqlerrm, 'nayose.nayose.normalize_company(''株式会社サンプル'', 256, 1)', '番号まで'); end;
+  exception when others then t.err('nayose_company', '!INVALID[HK-NAYOSE-0001]', sqlcode, sqlerrm, 'nayose.nayose.normalize_company(''株式会社サンプル'', 256, 1)', '番号まで',
+    sys.odcivarchar2list('株式会社サンプル')); end;
   begin t.chk('nayose_company', '!INVALID[HK-COM-0001]', hikarikit.nayose_nayose_normalize_company('株式会社サンプル', 63, 3), 'nayose.nayose.normalize_company(''株式会社サンプル'', 63, 3)', '番号まで');
-  exception when others then t.err('nayose_company', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'nayose.nayose.normalize_company(''株式会社サンプル'', 63, 3)', '番号まで'); end;
+  exception when others then t.err('nayose_company', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'nayose.nayose.normalize_company(''株式会社サンプル'', 63, 3)', '番号まで',
+    sys.odcivarchar2list('株式会社サンプル')); end;
   begin t.chk('nayose_company', '!INVALID[HK-COM-0001]', hikarikit.nayose_nayose_normalize_company('株式会社サンプル', 63, -1), 'nayose.nayose.normalize_company(''株式会社サンプル'', 63, -1)', '番号まで');
-  exception when others then t.err('nayose_company', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'nayose.nayose.normalize_company(''株式会社サンプル'', 63, -1)', '番号まで'); end;
+  exception when others then t.err('nayose_company', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'nayose.nayose.normalize_company(''株式会社サンプル'', 63, -1)', '番号まで',
+    sys.odcivarchar2list('株式会社サンプル')); end;
   begin t.chk('nayose_company', '!INVALID', hikarikit.nayose_nayose_normalize_company('', 63, 3), 'nayose.nayose.normalize_company('''', 63, 3)', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
   exception when others then t.err('nayose_company', '!INVALID', sqlcode, sqlerrm, 'nayose.nayose.normalize_company('''', 63, 3)', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
   begin t.chk('nayose_company', '!INVALID', hikarikit.nayose_nayose_normalize_company('', 256, 0), 'nayose.nayose.normalize_company('''', 256, 0)', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
@@ -11193,9 +11197,11 @@ begin
   begin t.chk('nayose_person', '', hikarikit.nayose_nayose_normalize_person('　', 8), 'nayose.nayose.normalize_person(''\u3000'', 8)', null);
   exception when others then t.err('nayose_person', '', sqlcode, sqlerrm, 'nayose.nayose.normalize_person(''\u3000'', 8)', null); end;
   begin t.chk('nayose_person', '!INVALID[HK-NAYOSE-0001]', hikarikit.nayose_nayose_normalize_person('山田　太郎', -1), 'nayose.nayose.normalize_person(''山田\u3000太郎'', -1)', '番号まで');
-  exception when others then t.err('nayose_person', '!INVALID[HK-NAYOSE-0001]', sqlcode, sqlerrm, 'nayose.nayose.normalize_person(''山田\u3000太郎'', -1)', '番号まで'); end;
+  exception when others then t.err('nayose_person', '!INVALID[HK-NAYOSE-0001]', sqlcode, sqlerrm, 'nayose.nayose.normalize_person(''山田\u3000太郎'', -1)', '番号まで',
+    sys.odcivarchar2list('山田　太郎')); end;
   begin t.chk('nayose_person', '!INVALID[HK-NAYOSE-0001]', hikarikit.nayose_nayose_normalize_person('山田　太郎', 256), 'nayose.nayose.normalize_person(''山田\u3000太郎'', 256)', '番号まで');
-  exception when others then t.err('nayose_person', '!INVALID[HK-NAYOSE-0001]', sqlcode, sqlerrm, 'nayose.nayose.normalize_person(''山田\u3000太郎'', 256)', '番号まで'); end;
+  exception when others then t.err('nayose_person', '!INVALID[HK-NAYOSE-0001]', sqlcode, sqlerrm, 'nayose.nayose.normalize_person(''山田\u3000太郎'', 256)', '番号まで',
+    sys.odcivarchar2list('山田　太郎')); end;
   begin t.chk('nayose_person', chr(1)
  || '山田'
  || chr(1), hikarikit.nayose_nayose_normalize_person(chr(1)

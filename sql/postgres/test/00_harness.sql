@@ -19,7 +19,8 @@ create table uf_test.res (
 -- 1 件の照合。expr を実行して文字列にし、期待値と比べる。UF001〜UF003 のエラーは '!RANGE' '!INVALID' '!PARSE'（位置つきは '!INVALID@3'）。
 -- p_mode が '番号まで' のときは、メッセージの頭の番号を '!INVALID@3[HK-TEXT-0001]' のように足して比べる（種類＋番号）。
 -- それ以外の p_mode（種類だけで比べる理由の名前）と null（エラーを期待しない件）は、番号を付けずに比べる。
-create function uf_test.chk(p_suite text, p_expected text, p_expr text, p_mode text default null) returns void
+-- p_secrets（渡した金額・日付・文字列）のどれかがエラーの文にそのまま入っていれば、不合格にする。
+create function uf_test.chk(p_suite text, p_expected text, p_expr text, p_mode text default null, p_secrets text[] default null) returns void
 language plpgsql as $$
 declare
     got text;
@@ -39,6 +40,9 @@ begin
             if p_mode = '番号まで' then
                 code := substring(substr(msg, length(kind) + 3) from '^\[(HK-[A-Z]+-[0-9]{4})\] ');
                 got := got || '[' || coalesce(code, '番号なし') || ']';
+            end if;
+            if exists (select 1 from unnest(p_secrets) s where position(s in substr(msg, length(kind) + 3)) > 0) then
+                got := got || ' 値が文に出ている: ' || msg;
             end if;
         elsif st in ('22008', '22007') then
             got := '!INVALID';        -- 存在しない日付・0000 年の日付リテラルは、日付型の入口で INVALID と同じ扱い（番号は付かない。p_mode は種類だけ）

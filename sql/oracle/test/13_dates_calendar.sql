@@ -557,7 +557,8 @@ begin
   begin t.chk('dates_calendar', 'false', nvl(case hikarikit.dates_calendar_is_business_day(date '2028-02-29', 'yearly=02-29') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2028-02-29'', ''yearly=02-29'')', null);
   exception when others then t.err('dates_calendar', 'false', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2028-02-29'', ''yearly=02-29'')', null); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(case hikarikit.dates_calendar_is_business_day(to_date('2100-02-29', 'YYYY-MM-DD'), 'yearly=02-29') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2100-02-29'', ''yearly=02-29'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-02-29'', ''yearly=02-29'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-02-29'', ''yearly=02-29'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2100-02-29', '29-FEB-00')); end;
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2028-02-28', 'yearly=02-29') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2028-02-28'', ''yearly=02-29'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2028-02-28'', ''yearly=02-29'')', null); end;
   begin t.chk('dates_calendar', 'false', nvl(case hikarikit.dates_calendar_is_business_day(date '2028-02-29', 'yearly=02-28..03-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2028-02-29'', ''yearly=02-28..03-01'')', null);
@@ -602,7 +603,8 @@ begin
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-27', 'weekly=sun;work=2026-12-27;dates=2026-12-27') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-27'', ''weekly=sun;work=2026-12-27;dates=2026-12-27'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-27'', ''weekly=sun;work=2026-12-27;dates=2026-12-27'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '1954-12-31', 'base=std') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''1954-12-31'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1954-12-31'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1954-12-31'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', 'false', nvl(case hikarikit.dates_calendar_is_business_day(date '1955-01-01', 'base=std') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''1955-01-01'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', 'false', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1955-01-01'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', 'false', nvl(case hikarikit.dates_calendar_is_business_day(date '1955-01-02', 'base=std') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''1955-01-02'', ''base=std'')', null);
@@ -610,11 +612,14 @@ begin
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2099-12-31', 'base=std') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2099-12-31'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2099-12-31'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2100-01-01', 'base=std') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2100-01-01'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-01'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-01'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2100-01-01', 'holiday=jp;weekly=sun') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2100-01-01'', ''holiday=jp;weekly=sun'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-01'', ''holiday=jp;weekly=sun'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-01'', ''holiday=jp;weekly=sun'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2100-01-01', 'holiday=jp') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2100-01-01'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-01'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-01'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2100-01-01', 'base=none;holiday=none;weekly=sun') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2100-01-01'', ''base=none;holiday=none;weekly=sun'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-01'', ''base=none;holiday=none;weekly=sun'')', null); end;
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '1954-12-31', 'weekly=sat,sun') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''1954-12-31'', ''weekly=sat,sun'')', null);
@@ -632,17 +637,22 @@ begin
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '1950-06-04', 'base=std;work=1950-01-01..1950-12-31') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''1950-06-04'', ''base=std;work=1950-01-01..1950-12-31'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1950-06-04'', ''base=std;work=1950-01-01..1950-12-31'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '1951-06-01', 'base=std;work=1950-01-01..1950-12-31') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''1951-06-01'', ''base=std;work=1950-01-01..1950-12-31'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1951-06-01'', ''base=std;work=1950-01-01..1950-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1951-06-01'', ''base=std;work=1950-01-01..1950-12-31'')', '番号まで',
+    sys.odcivarchar2list('1951-06-01', '01-JUN-51')); end;
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2100-01-01', 'base=std;work=2100-01-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2100-01-01'', ''base=std;work=2100-01-01'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-01'', ''base=std;work=2100-01-01'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2100-01-02', 'base=std;work=2100-01-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2100-01-02'', ''base=std;work=2100-01-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-02'', ''base=std;work=2100-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-02'', ''base=std;work=2100-01-01'')', '番号まで',
+    sys.odcivarchar2list('2100-01-02', '02-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '1949-01-01', 'base=bank') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''1949-01-01'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1949-01-01'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1949-01-01'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('1949-01-01', '01-JAN-49')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2100-01-01', 'base=gov') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2100-01-01'', ''base=gov'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-01'', ''base=gov'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-01'', ''base=gov'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '1000-01-01', 'base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''1000-01-01'', ''base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1000-01-01'', ''base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1000-01-01'', ''base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30'')', '番号まで',
+    sys.odcivarchar2list('1000-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calendar', 'false', nvl(case hikarikit.dates_calendar_is_business_day(date '1955-01-01', 'base=bank') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''1955-01-01'', ''base=bank'')', null);
   exception when others then t.err('dates_calendar', 'false', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1955-01-01'', ''base=bank'')', null); end;
   begin t.chk('dates_calendar', 'false', nvl(case hikarikit.dates_calendar_is_business_day(date '1955-01-03', 'base=gov') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''1955-01-03'', ''base=gov'')', null);
@@ -650,17 +660,23 @@ begin
   begin t.chk('dates_calendar', 'false', nvl(case hikarikit.dates_calendar_is_business_day(date '1954-12-31', 'holiday=none;weekly=fri') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''1954-12-31'', ''holiday=none;weekly=fri'')', null);
   exception when others then t.err('dates_calendar', 'false', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1954-12-31'', ''holiday=none;weekly=fri'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@foo[HK-CAL-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-09', 'foo=1') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-09'', ''foo=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-09'', ''foo=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-09'', ''foo=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-09', 'yearly=02-30') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-09'', ''yearly=02-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-09'', ''yearly=02-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-09'', ''yearly=02-30'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:2[HK-CAL-0006]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-09', 'dates=2026-12-24,2026-13-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-09'', ''dates=2026-12-24,2026-13-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:2[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-09'', ''dates=2026-12-24,2026-13-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:2[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-09'', ''dates=2026-12-24,2026-13-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@base[HK-CAL-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-09', 'base=std;base=bank') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-09'', ''base=std;base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@base[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-09'', ''base=std;base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@base[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-09'', ''base=std;base=bank'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-09', 'nth=0sat') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-09'', ''nth=0sat'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-09'', ''nth=0sat'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-09'', ''nth=0sat'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@weekly:1[HK-CAL-0004]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-09', 'weekly=xyz') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-09'', ''weekly=xyz'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@weekly:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-09'', ''weekly=xyz'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@weekly:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-09'', ''weekly=xyz'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
 end;
 /
 begin
@@ -689,21 +705,29 @@ begin
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-29', 'weekly=wed;base=std') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-29'', ''weekly=wed;base=std'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-29'', ''weekly=wed;base=std'')', null); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(case hikarikit.dates_calendar_is_business_day(to_date('2026-02-30', 'YYYY-MM-DD'), '') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(case hikarikit.dates_calendar_is_business_day(to_date('2026-04-31', 'YYYY-MM-DD'), '') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2100-01-05', 'base=std') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2100-01-05'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-05'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-05'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2100-01-05', 'holiday=jp') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2100-01-05'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-05'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-05'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '1954-12-31', 'holiday=jp') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''1954-12-31'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1954-12-31'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1954-12-31'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2100-01-05', 'base=bank') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2100-01-05'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-05'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2100-01-05'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '1954-12-31', 'base=bank') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''1954-12-31'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1954-12-31'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''1954-12-31'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'x=1') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'weekly=sat,sat,sun') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''weekly=sat,sat,sun'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''weekly=sat,sat,sun'')', null); end;
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'weekly=sun,sat,mon') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''weekly=sun,sat,mon'')', null);
@@ -731,66 +755,94 @@ begin
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'work=2026-01-01,2026-01-01,2026-01-03') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''work=2026-01-01,2026-01-01,2026-01-03'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''work=2026-01-01,2026-01-01,2026-01-03'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=+1-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=+1-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=+1-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=+1-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=01-+1') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-+1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-+1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-+1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=#1-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=#1-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=#1-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=#1-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=1-1') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=1-1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=1-1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=1-1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=ab-cd') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=ab-cd'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=ab-cd'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=ab-cd'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=0a-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=0a-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=0a-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=0a-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=01-0a') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-0a'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-0a'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-0a'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
 end;
 /
 begin
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=13-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=13-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=13-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=13-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=00-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=00-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=00-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=00-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=01-00') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-00'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-00'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-00'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=02-30') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=02-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=02-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=02-30'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=02-29') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=02-29'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=02-29'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=01-01..1-2') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..1-2'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..1-2'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..1-2'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=01-01..01-xx') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..01-xx'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..01-xx'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..01-xx'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=01-01..02-30') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..02-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..02-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..02-30'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=01-01..01-02..01-03') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..01-02..01-03'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..01-02..01-03'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..01-02..01-03'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=01-01..') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=01-01..'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'yearly=..01-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=..01-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=..01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''yearly=..01-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'dates=2026/12/24') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026/12/24'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026/12/24'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026/12/24'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'dates=2026-12-2x') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12-2x'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12-2x'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12-2x'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'dates=2026-1x-24') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-1x-24'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-1x-24'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-1x-24'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'dates=2026-12x24') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12x24'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12x24'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12x24'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'dates=202x-12-24') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''dates=202x-12-24'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=202x-12-24'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=202x-12-24'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'dates=2026-12-24..2026-12-2x') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12-24..2026-12-2x'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12-24..2026-12-2x'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12-24..2026-12-2x'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'dates=2026-12-24..2026-12-23') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12-24..2026-12-23'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12-24..2026-12-23'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12-24..2026-12-23'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'dates=2026-12-24..2026-12-25..2026-12-26') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12-24..2026-12-25..2026-12-26'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12-24..2026-12-25..2026-12-26'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-12-24..2026-12-25..2026-12-26'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'dates=0000-01-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''dates=0000-01-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=0000-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=0000-01-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'dates=2026-02-30') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-02-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-02-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''dates=2026-02-30'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@weekly:1[HK-CAL-0004]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'weekly=sat、sun') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''weekly=sat、sun'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@weekly:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''weekly=sat、sun'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@weekly:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''weekly=sat、sun'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'weekly=sat　,sun') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''weekly=sat\u3000,sun'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''weekly=sat\u3000,sun'')', null); end;
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'weekly=　sat　;　nth=1mon') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''weekly=\u3000sat\u3000;\u3000nth=1mon'')', null);
@@ -798,42 +850,57 @@ begin
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'weekly = sat ; nth = 1mon') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''weekly = sat ; nth = 1mon'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''weekly = sat ; nth = 1mon'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@weekly[HK-CAL-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'weekly=sat;weekly=sun') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''weekly=sat;weekly=sun'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@weekly[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''weekly=sat;weekly=sun'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@weekly[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''weekly=sat;weekly=sun'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'nth=1xyz') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''nth=1xyz'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth=1xyz'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth=1xyz'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'nth=0mon') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''nth=0mon'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth=0mon'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth=0mon'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'nth=6mon') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''nth=6mon'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth=6mon'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth=6mon'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'nth=-6mon') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''nth=-6mon'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth=-6mon'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth=-6mon'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'nth=-1mon') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''nth=-1mon'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth=-1mon'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'nth=mon') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''nth=mon'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth=mon'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth=mon'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'nth=1') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''nth=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'nth=') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''nth='')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''nth='')', null); end;
   begin t.chk('dates_calendar', '!INVALID@base[HK-CAL-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'base=std;base=bank') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''base=std;base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@base[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''base=std;base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@base[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''base=std;base=bank'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@base[HK-CAL-0003]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'base=') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''base='')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@base[HK-CAL-0003]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''base='')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@base[HK-CAL-0003]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''base='')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@base[HK-CAL-0002]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'base') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''base'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@base[HK-CAL-0002]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''base'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@base[HK-CAL-0002]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''base'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@holiday[HK-CAL-0003]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'holiday=') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''holiday='')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@holiday[HK-CAL-0003]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''holiday='')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@holiday[HK-CAL-0003]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''holiday='')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@holiday[HK-CAL-0003]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'holiday=x') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''holiday=x'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@holiday[HK-CAL-0003]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''holiday=x'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@holiday[HK-CAL-0003]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''holiday=x'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@holiday[HK-CAL-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'holiday=jp;holiday=none') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''holiday=jp;holiday=none'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@holiday[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''holiday=jp;holiday=none'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@holiday[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''holiday=jp;holiday=none'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
 end;
 /
 begin
   begin t.chk('dates_calendar', '!INVALID@[HK-CAL-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', '=1') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', 'x') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', ''x'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''x'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', ''x'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', 'true', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-10', ';;;') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-10'', '';;;'')', null);
   exception when others then t.err('dates_calendar', 'true', sqlcode, sqlerrm, 'dates.calendar.is_business_day(''2026-12-10'', '';;;'')', null); end;
   begin t.chk('dates_calendar', 'false', nvl(case hikarikit.dates_calendar_is_business_day(date '2026-12-24', 'base=std;yearly=12-29..01-03;dates=2026-12-24') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calendar.is_business_day(''2026-12-24'', ''base=std;yearly=12-29..01-03;dates=2026-12-24'')', null);
@@ -1059,7 +1126,8 @@ begin
   begin t.chk('dates_calendar', '毎年', nvl(hikarikit.dates_calendar_closed_reason(date '2028-02-29', 'yearly=02-29'), '!NULL'), 'dates.calendar.closed_reason(''2028-02-29'', ''yearly=02-29'')', null);
   exception when others then t.err('dates_calendar', '毎年', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2028-02-29'', ''yearly=02-29'')', null); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_closed_reason(to_date('2100-02-29', 'YYYY-MM-DD'), 'yearly=02-29'), '!NULL'), 'dates.calendar.closed_reason(''2100-02-29'', ''yearly=02-29'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-02-29'', ''yearly=02-29'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-02-29'', ''yearly=02-29'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2100-02-29', '29-FEB-00')); end;
   begin t.chk('dates_calendar', '!NULL', nvl(hikarikit.dates_calendar_closed_reason(date '2028-02-28', 'yearly=02-29'), '!NULL'), 'dates.calendar.closed_reason(''2028-02-28'', ''yearly=02-29'')', null);
   exception when others then t.err('dates_calendar', '!NULL', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2028-02-28'', ''yearly=02-29'')', null); end;
   begin t.chk('dates_calendar', '毎年', nvl(hikarikit.dates_calendar_closed_reason(date '2028-02-29', 'yearly=02-28..03-01'), '!NULL'), 'dates.calendar.closed_reason(''2028-02-29'', ''yearly=02-28..03-01'')', null);
@@ -1104,7 +1172,8 @@ begin
   begin t.chk('dates_calendar', '!NULL', nvl(hikarikit.dates_calendar_closed_reason(date '2026-12-27', 'weekly=sun;work=2026-12-27;dates=2026-12-27'), '!NULL'), 'dates.calendar.closed_reason(''2026-12-27'', ''weekly=sun;work=2026-12-27;dates=2026-12-27'')', null);
   exception when others then t.err('dates_calendar', '!NULL', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-27'', ''weekly=sun;work=2026-12-27;dates=2026-12-27'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '1954-12-31', 'base=std'), '!NULL'), 'dates.calendar.closed_reason(''1954-12-31'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1954-12-31'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1954-12-31'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '土曜', nvl(hikarikit.dates_calendar_closed_reason(date '1955-01-01', 'base=std'), '!NULL'), 'dates.calendar.closed_reason(''1955-01-01'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '土曜', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1955-01-01'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '日曜', nvl(hikarikit.dates_calendar_closed_reason(date '1955-01-02', 'base=std'), '!NULL'), 'dates.calendar.closed_reason(''1955-01-02'', ''base=std'')', null);
@@ -1112,11 +1181,14 @@ begin
   begin t.chk('dates_calendar', '!NULL', nvl(hikarikit.dates_calendar_closed_reason(date '2099-12-31', 'base=std'), '!NULL'), 'dates.calendar.closed_reason(''2099-12-31'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '!NULL', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2099-12-31'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '2100-01-01', 'base=std'), '!NULL'), 'dates.calendar.closed_reason(''2100-01-01'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-01'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-01'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '2100-01-01', 'holiday=jp;weekly=sun'), '!NULL'), 'dates.calendar.closed_reason(''2100-01-01'', ''holiday=jp;weekly=sun'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-01'', ''holiday=jp;weekly=sun'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-01'', ''holiday=jp;weekly=sun'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '2100-01-01', 'holiday=jp'), '!NULL'), 'dates.calendar.closed_reason(''2100-01-01'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-01'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-01'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calendar', '!NULL', nvl(hikarikit.dates_calendar_closed_reason(date '2100-01-01', 'base=none;holiday=none;weekly=sun'), '!NULL'), 'dates.calendar.closed_reason(''2100-01-01'', ''base=none;holiday=none;weekly=sun'')', null);
   exception when others then t.err('dates_calendar', '!NULL', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-01'', ''base=none;holiday=none;weekly=sun'')', null); end;
   begin t.chk('dates_calendar', '!NULL', nvl(hikarikit.dates_calendar_closed_reason(date '1954-12-31', 'weekly=sat,sun'), '!NULL'), 'dates.calendar.closed_reason(''1954-12-31'', ''weekly=sat,sun'')', null);
@@ -1134,17 +1206,22 @@ begin
   begin t.chk('dates_calendar', '!NULL', nvl(hikarikit.dates_calendar_closed_reason(date '1950-06-04', 'base=std;work=1950-01-01..1950-12-31'), '!NULL'), 'dates.calendar.closed_reason(''1950-06-04'', ''base=std;work=1950-01-01..1950-12-31'')', null);
   exception when others then t.err('dates_calendar', '!NULL', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1950-06-04'', ''base=std;work=1950-01-01..1950-12-31'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '1951-06-01', 'base=std;work=1950-01-01..1950-12-31'), '!NULL'), 'dates.calendar.closed_reason(''1951-06-01'', ''base=std;work=1950-01-01..1950-12-31'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1951-06-01'', ''base=std;work=1950-01-01..1950-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1951-06-01'', ''base=std;work=1950-01-01..1950-12-31'')', '番号まで',
+    sys.odcivarchar2list('1951-06-01', '01-JUN-51')); end;
   begin t.chk('dates_calendar', '!NULL', nvl(hikarikit.dates_calendar_closed_reason(date '2100-01-01', 'base=std;work=2100-01-01'), '!NULL'), 'dates.calendar.closed_reason(''2100-01-01'', ''base=std;work=2100-01-01'')', null);
   exception when others then t.err('dates_calendar', '!NULL', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-01'', ''base=std;work=2100-01-01'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '2100-01-02', 'base=std;work=2100-01-01'), '!NULL'), 'dates.calendar.closed_reason(''2100-01-02'', ''base=std;work=2100-01-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-02'', ''base=std;work=2100-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-02'', ''base=std;work=2100-01-01'')', '番号まで',
+    sys.odcivarchar2list('2100-01-02', '02-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '1949-01-01', 'base=bank'), '!NULL'), 'dates.calendar.closed_reason(''1949-01-01'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1949-01-01'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1949-01-01'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('1949-01-01', '01-JAN-49')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '2100-01-01', 'base=gov'), '!NULL'), 'dates.calendar.closed_reason(''2100-01-01'', ''base=gov'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-01'', ''base=gov'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-01'', ''base=gov'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '1000-01-01', 'base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30'), '!NULL'), 'dates.calendar.closed_reason(''1000-01-01'', ''base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1000-01-01'', ''base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1000-01-01'', ''base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30'')', '番号まで',
+    sys.odcivarchar2list('1000-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calendar', '土曜', nvl(hikarikit.dates_calendar_closed_reason(date '1955-01-01', 'base=bank'), '!NULL'), 'dates.calendar.closed_reason(''1955-01-01'', ''base=bank'')', null);
   exception when others then t.err('dates_calendar', '土曜', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1955-01-01'', ''base=bank'')', null); end;
   begin t.chk('dates_calendar', '年末年始', nvl(hikarikit.dates_calendar_closed_reason(date '1955-01-03', 'base=gov'), '!NULL'), 'dates.calendar.closed_reason(''1955-01-03'', ''base=gov'')', null);
@@ -1152,20 +1229,26 @@ begin
   begin t.chk('dates_calendar', '毎週', nvl(hikarikit.dates_calendar_closed_reason(date '1954-12-31', 'holiday=none;weekly=fri'), '!NULL'), 'dates.calendar.closed_reason(''1954-12-31'', ''holiday=none;weekly=fri'')', null);
   exception when others then t.err('dates_calendar', '毎週', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1954-12-31'', ''holiday=none;weekly=fri'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@foo[HK-CAL-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '2026-12-09', 'foo=1'), '!NULL'), 'dates.calendar.closed_reason(''2026-12-09'', ''foo=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-09'', ''foo=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-09'', ''foo=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(hikarikit.dates_calendar_closed_reason(date '2026-12-09', 'yearly=02-30'), '!NULL'), 'dates.calendar.closed_reason(''2026-12-09'', ''yearly=02-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-09'', ''yearly=02-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-09'', ''yearly=02-30'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:2[HK-CAL-0006]', nvl(hikarikit.dates_calendar_closed_reason(date '2026-12-09', 'dates=2026-12-24,2026-13-01'), '!NULL'), 'dates.calendar.closed_reason(''2026-12-09'', ''dates=2026-12-24,2026-13-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:2[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-09'', ''dates=2026-12-24,2026-13-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:2[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-09'', ''dates=2026-12-24,2026-13-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@base[HK-CAL-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '2026-12-09', 'base=std;base=bank'), '!NULL'), 'dates.calendar.closed_reason(''2026-12-09'', ''base=std;base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@base[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-09'', ''base=std;base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@base[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-09'', ''base=std;base=bank'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
 end;
 /
 begin
   begin t.chk('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', nvl(hikarikit.dates_calendar_closed_reason(date '2026-12-09', 'nth=0sat'), '!NULL'), 'dates.calendar.closed_reason(''2026-12-09'', ''nth=0sat'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-09'', ''nth=0sat'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-09'', ''nth=0sat'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@weekly:1[HK-CAL-0004]', nvl(hikarikit.dates_calendar_closed_reason(date '2026-12-09', 'weekly=xyz'), '!NULL'), 'dates.calendar.closed_reason(''2026-12-09'', ''weekly=xyz'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@weekly:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-09'', ''weekly=xyz'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@weekly:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-09'', ''weekly=xyz'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '指定日', nvl(hikarikit.dates_calendar_closed_reason(date '2027-01-01', 'dates=2027-01-01'), '!NULL'), 'dates.calendar.closed_reason(''2027-01-01'', ''dates=2027-01-01'')', null);
   exception when others then t.err('dates_calendar', '指定日', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2027-01-01'', ''dates=2027-01-01'')', null); end;
   begin t.chk('dates_calendar', '指定日', nvl(hikarikit.dates_calendar_closed_reason(date '2027-01-02', 'dates=2027-01-02'), '!NULL'), 'dates.calendar.closed_reason(''2027-01-02'', ''dates=2027-01-02'')', null);
@@ -1725,21 +1808,29 @@ begin
   begin t.chk('dates_calendar', '指定日', nvl(hikarikit.dates_calendar_closed_reason(date '2027-09-27', 'dates=2027-09-27'), '!NULL'), 'dates.calendar.closed_reason(''2027-09-27'', ''dates=2027-09-27'')', null);
   exception when others then t.err('dates_calendar', '指定日', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2027-09-27'', ''dates=2027-09-27'')', null); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_closed_reason(to_date('2026-02-30', 'YYYY-MM-DD'), ''), '!NULL'), 'dates.calendar.closed_reason(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_closed_reason(to_date('2026-04-31', 'YYYY-MM-DD'), ''), '!NULL'), 'dates.calendar.closed_reason(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '2100-01-05', 'base=std'), '!NULL'), 'dates.calendar.closed_reason(''2100-01-05'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-05'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-05'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '2100-01-05', 'holiday=jp'), '!NULL'), 'dates.calendar.closed_reason(''2100-01-05'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-05'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-05'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '1954-12-31', 'holiday=jp'), '!NULL'), 'dates.calendar.closed_reason(''1954-12-31'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1954-12-31'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1954-12-31'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '2100-01-05', 'base=bank'), '!NULL'), 'dates.calendar.closed_reason(''2100-01-05'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-05'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2100-01-05'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '1954-12-31', 'base=bank'), '!NULL'), 'dates.calendar.closed_reason(''1954-12-31'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1954-12-31'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''1954-12-31'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(hikarikit.dates_calendar_closed_reason(date '2026-12-10', 'x=1'), '!NULL'), 'dates.calendar.closed_reason(''2026-12-10'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-10'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-12-10'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
 end;
 /
 begin
@@ -1932,7 +2023,8 @@ begin
   begin t.chk('dates_calendar', '2026-07-01', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2026-06-30', 'base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-06-30'', ''base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07'')', null);
   exception when others then t.err('dates_calendar', '2026-07-01', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-06-30'', ''base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-CAL-0010]', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2026-12-09', 'weekly=mon,tue,wed,thu,fri,sat,sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-12-09'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-12-09'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-12-09'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '9999-12-31', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '9999-12-30', ''), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''9999-12-30'', '''')', null);
   exception when others then t.err('dates_calendar', '9999-12-31', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''9999-12-30'', '''')', null); end;
   begin t.chk('dates_calendar', '!RANGE', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '9999-12-31', ''), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''9999-12-31'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
@@ -1958,9 +2050,11 @@ begin
   begin t.chk('dates_calendar', '1955-01-03', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '1954-12-31', 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''1954-12-31'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '1955-01-03', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''1954-12-31'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-CAL-0010]', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2026-01-01', 'dates=2026-01-02..2040-01-01'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-01-01'', ''dates=2026-01-02..2040-01-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-01-01'', ''dates=2026-01-02..2040-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-01-01'', ''dates=2026-01-02..2040-01-01'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '01-JAN-26')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-CAL-0010]', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2026-01-01', 'dates=2026-01-02..2036-02-18'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-01-01'', ''dates=2026-01-02..2036-02-18'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-01-01'', ''dates=2026-01-02..2036-02-18'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-01-01'', ''dates=2026-01-02..2036-02-18'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '01-JAN-26')); end;
   begin t.chk('dates_calendar', '2036-02-18', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2026-01-01', 'dates=2026-01-02..2036-02-17'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-01-01'', ''dates=2026-01-02..2036-02-17'')', null);
   exception when others then t.err('dates_calendar', '2036-02-18', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-01-01'', ''dates=2026-01-02..2036-02-17'')', null); end;
   begin t.chk('dates_calendar', '2036-02-18', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2026-01-02', 'dates=2026-01-02..2036-02-17'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-01-02'', ''dates=2026-01-02..2036-02-17'')', null);
@@ -1970,23 +2064,30 @@ begin
   begin t.chk('dates_calendar', '2027-01-01', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2026-01-01', 'dates=2026-01-02..2026-12-31'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-01-01'', ''dates=2026-01-02..2026-12-31'')', null);
   exception when others then t.err('dates_calendar', '2027-01-01', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-01-01'', ''dates=2026-01-02..2026-12-31'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@bogus[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2026-01-01', 'bogus=1'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-01-01'', ''bogus=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@bogus[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-01-01'', ''bogus=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@bogus[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-01-01'', ''bogus=1'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '01-JAN-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2026-01-01', 'yearly=02-30'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-01-01'', ''yearly=02-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-01-01'', ''yearly=02-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-01-01'', ''yearly=02-30'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '01-JAN-26')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_next_business_day(to_date('2026-02-30', 'YYYY-MM-DD'), ''), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_next_business_day(to_date('2026-04-31', 'YYYY-MM-DD'), ''), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2100-01-05', 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2100-01-05'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2100-01-05'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2100-01-05'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2100-01-05', 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2100-01-05'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2100-01-05'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2100-01-05'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '1955-01-02', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '1954-12-31', 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''1954-12-31'', ''holiday=jp'')', null);
   exception when others then t.err('dates_calendar', '1955-01-02', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''1954-12-31'', ''holiday=jp'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2099-12-31', 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2099-12-31'', ''holiday=jp'')', '番号まで');
   exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2099-12-31'', ''holiday=jp'')', '番号まで'); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2100-01-05', 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2100-01-05'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2100-01-05'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2100-01-05'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '1955-01-04', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '1954-12-31', 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''1954-12-31'', ''base=bank'')', null);
   exception when others then t.err('dates_calendar', '1955-01-04', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''1954-12-31'', ''base=bank'')', null); end;
 end;
@@ -1995,7 +2096,8 @@ begin
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2099-12-31', 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2099-12-31'', ''base=bank'')', '番号まで');
   exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2099-12-31'', ''base=bank'')', '番号まで'); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2026-12-10', 'x=1'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-12-10'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-12-10'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-12-10'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '2026-12-28', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2026-12-25', 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-12-25'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '2026-12-28', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-12-25'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '2026-12-08', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2026-12-09', 'weekly=sat,sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2026-12-09'', ''weekly=sat,sun'')', null);
@@ -2185,7 +2287,8 @@ begin
   begin t.chk('dates_calendar', '2026-06-29', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2026-06-30', 'base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2026-06-30'', ''base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07'')', null);
   exception when others then t.err('dates_calendar', '2026-06-29', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-06-30'', ''base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-CAL-0010]', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2026-12-09', 'weekly=mon,tue,wed,thu,fri,sat,sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2026-12-09'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-12-09'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-12-09'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '9999-12-29', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '9999-12-30', ''), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''9999-12-30'', '''')', null);
   exception when others then t.err('dates_calendar', '9999-12-29', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''9999-12-30'', '''')', null); end;
   begin t.chk('dates_calendar', '9999-12-30', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '9999-12-31', ''), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''9999-12-31'', '''')', null);
@@ -2207,9 +2310,11 @@ begin
   begin t.chk('dates_calendar', '2099-12-30', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2099-12-31', 'weekly=sat,sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2099-12-31'', ''weekly=sat,sun'')', null);
   exception when others then t.err('dates_calendar', '2099-12-30', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2099-12-31'', ''weekly=sat,sun'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '1955-01-01', 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''1955-01-01'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''1955-01-01'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''1955-01-01'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1955-01-01', '01-JAN-55')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '1954-12-31', 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''1954-12-31'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''1954-12-31'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''1954-12-31'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '2025-12-31', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2026-01-01', 'dates=2026-01-02..2040-01-01'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2026-01-01'', ''dates=2026-01-02..2040-01-01'')', null);
   exception when others then t.err('dates_calendar', '2025-12-31', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-01-01'', ''dates=2026-01-02..2040-01-01'')', null); end;
   begin t.chk('dates_calendar', '2025-12-31', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2026-01-01', 'dates=2026-01-02..2036-02-18'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2026-01-01'', ''dates=2026-01-02..2036-02-18'')', null);
@@ -2223,32 +2328,42 @@ begin
   begin t.chk('dates_calendar', '2025-12-31', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2026-01-01', 'dates=2026-01-02..2026-12-31'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2026-01-01'', ''dates=2026-01-02..2026-12-31'')', null);
   exception when others then t.err('dates_calendar', '2025-12-31', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-01-01'', ''dates=2026-01-02..2026-12-31'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@bogus[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2026-01-01', 'bogus=1'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2026-01-01'', ''bogus=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@bogus[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-01-01'', ''bogus=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@bogus[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-01-01'', ''bogus=1'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '01-JAN-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2026-01-01', 'yearly=02-30'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2026-01-01'', ''yearly=02-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-01-01'', ''yearly=02-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-01-01'', ''yearly=02-30'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '01-JAN-26')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_prev_business_day(to_date('2026-02-30', 'YYYY-MM-DD'), ''), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_prev_business_day(to_date('2026-04-31', 'YYYY-MM-DD'), ''), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2100-01-05', 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2100-01-05'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2100-01-05'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2100-01-05'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2100-01-05', 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2100-01-05'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2100-01-05'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2100-01-05'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '1954-12-31', 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''1954-12-31'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''1954-12-31'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''1954-12-31'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '2099-12-30', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2099-12-31', 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2099-12-31'', ''holiday=jp'')', null);
   exception when others then t.err('dates_calendar', '2099-12-30', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2099-12-31'', ''holiday=jp'')', null); end;
 end;
 /
 begin
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2100-01-05', 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2100-01-05'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2100-01-05'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2100-01-05'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '1954-12-31', 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''1954-12-31'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''1954-12-31'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''1954-12-31'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '2099-12-30', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2099-12-31', 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2099-12-31'', ''base=bank'')', null);
   exception when others then t.err('dates_calendar', '2099-12-30', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2099-12-31'', ''base=bank'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2026-12-10', 'x=1'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2026-12-10'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-12-10'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-12-10'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '2026-12-25', nvl(to_char(hikarikit.dates_calendar_prev_business_day(date '2026-12-28', 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.prev_business_day(''2026-12-28'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '2026-12-25', sqlcode, sqlerrm, 'dates.calendar.prev_business_day(''2026-12-28'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '2026-12-09', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2026-12-09', 0, 'weekly=sat,sun;yearly=12-29..01-03'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-12-09'', 0, ''weekly=sat,sun;yearly=12-29..01-03'')', null);
@@ -2497,27 +2612,33 @@ begin
   begin t.chk('dates_calendar', '2026-12-28', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2026-12-26', 1, 'holiday=jp;weekly=sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-12-26'', 1, ''holiday=jp;weekly=sun'')', null);
   exception when others then t.err('dates_calendar', '2026-12-28', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-26'', 1, ''holiday=jp;weekly=sun'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-CAL-0010]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2026-12-09', 1, 'weekly=mon,tue,wed,thu,fri,sat,sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-12-09'', 1, ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-09'', 1, ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-09'', 1, ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '2026-12-09', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2026-12-09', 0, 'weekly=mon,tue,wed,thu,fri,sat,sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-12-09'', 0, ''weekly=mon,tue,wed,thu,fri,sat,sun'')', null);
   exception when others then t.err('dates_calendar', '2026-12-09', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-09'', 0, ''weekly=mon,tue,wed,thu,fri,sat,sun'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-CAL-0010]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2026-12-09', -1, 'weekly=mon,tue,wed,thu,fri,sat,sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-12-09'', -1, ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-09'', -1, ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-09'', -1, ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '9999-12-28', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '9999-12-27', 1, 'weekly=sat,sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''9999-12-27'', 1, ''weekly=sat,sun'')', null);
   exception when others then t.err('dates_calendar', '9999-12-28', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''9999-12-27'', 1, ''weekly=sat,sun'')', null); end;
   begin t.chk('dates_calendar', '9999-12-31', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '9999-12-27', 4, 'weekly=sat,sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''9999-12-27'', 4, ''weekly=sat,sun'')', null);
   exception when others then t.err('dates_calendar', '9999-12-31', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''9999-12-27'', 4, ''weekly=sat,sun'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '9999-12-27', 5, 'weekly=sat,sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''9999-12-27'', 5, ''weekly=sat,sun'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''9999-12-27'', 5, ''weekly=sat,sun'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''9999-12-27'', 5, ''weekly=sat,sun'')', '番号まで',
+    sys.odcivarchar2list('9999-12-27', '27-DEC-99')); end;
   begin t.chk('dates_calendar', '0001-01-01', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '0001-01-08', -5, 'weekly=sat,sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''0001-01-08'', -5, ''weekly=sat,sun'')', null);
   exception when others then t.err('dates_calendar', '0001-01-01', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''0001-01-08'', -5, ''weekly=sat,sun'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '0001-01-08', -6, 'weekly=sat,sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''0001-01-08'', -6, ''weekly=sat,sun'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''0001-01-08'', -6, ''weekly=sat,sun'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''0001-01-08'', -6, ''weekly=sat,sun'')', '番号まで',
+    sys.odcivarchar2list('0001-01-08', '08-JAN-01')); end;
   begin t.chk('dates_calendar', '2099-12-31', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2099-12-28', 3, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2099-12-28'', 3, ''base=std'')', null);
   exception when others then t.err('dates_calendar', '2099-12-31', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2099-12-28'', 3, ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2099-12-28', 4, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2099-12-28'', 4, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2099-12-28'', 4, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2099-12-28'', 4, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2099-12-28', '28-DEC-99')); end;
   begin t.chk('dates_calendar', '!INVALID@foo[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2026-12-09', 2, 'foo=1'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-12-09'', 2, ''foo=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-09'', 2, ''foo=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-09'', 2, ''foo=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '2028-08-09', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2026-12-09', 400, 'base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-12-09'', 400, ''base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07'')', null);
   exception when others then t.err('dates_calendar', '2028-08-09', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-09'', 400, ''base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07'')', null); end;
   begin t.chk('dates_calendar', '2025-04-08', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2026-12-09', -400, 'base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-12-09'', -400, ''base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07'')', null);
@@ -2525,49 +2646,62 @@ begin
   begin t.chk('dates_calendar', '2027-12-08', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2026-12-09', 260, 'weekly=sat,sun'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-12-09'', 260, ''weekly=sat,sun'')', null);
   exception when others then t.err('dates_calendar', '2027-12-08', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-09'', 260, ''weekly=sat,sun'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@foo[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2026-12-09', 0, 'foo=1'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-12-09'', 0, ''foo=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-09'', 0, ''foo=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-09'', 0, ''foo=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_add_business_days(to_date('2026-02-30', 'YYYY-MM-DD'), 1, ''), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-02-30'', 1, '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-02-30'', 1, '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-02-30'', 1, '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_add_business_days(to_date('2026-04-31', 'YYYY-MM-DD'), 1, ''), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-04-31'', 1, '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-04-31'', 1, '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-04-31'', 1, '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2100-01-05', 3, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2100-01-05'', 3, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2100-01-05'', 3, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2100-01-05'', 3, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2100-01-05', -3, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2100-01-05'', -3, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2100-01-05'', -3, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2100-01-05'', -3, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '1955-01-05', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '1954-12-31', 3, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''1954-12-31'', 3, ''base=std'')', null);
   exception when others then t.err('dates_calendar', '1955-01-05', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''1954-12-31'', 3, ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '1954-12-31', -3, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''1954-12-31'', -3, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''1954-12-31'', -3, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''1954-12-31'', -3, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2099-12-31', 3, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2099-12-31'', 3, ''base=std'')', '番号まで');
   exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2099-12-31'', 3, ''base=std'')', '番号まで'); end;
   begin t.chk('dates_calendar', '2099-12-28', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2099-12-31', -3, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2099-12-31'', -3, ''base=std'')', null);
   exception when others then t.err('dates_calendar', '2099-12-28', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2099-12-31'', -3, ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2100-01-05', 3, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2100-01-05'', 3, ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2100-01-05'', 3, ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2100-01-05'', 3, ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2100-01-05', -3, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2100-01-05'', -3, ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2100-01-05'', -3, ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2100-01-05'', -3, ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '1955-01-04', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '1954-12-31', 3, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''1954-12-31'', 3, ''holiday=jp'')', null);
   exception when others then t.err('dates_calendar', '1955-01-04', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''1954-12-31'', 3, ''holiday=jp'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '1954-12-31', -3, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''1954-12-31'', -3, ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''1954-12-31'', -3, ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''1954-12-31'', -3, ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2099-12-31', 3, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2099-12-31'', 3, ''holiday=jp'')', '番号まで');
   exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2099-12-31'', 3, ''holiday=jp'')', '番号まで'); end;
   begin t.chk('dates_calendar', '2099-12-28', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2099-12-31', -3, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2099-12-31'', -3, ''holiday=jp'')', null);
   exception when others then t.err('dates_calendar', '2099-12-28', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2099-12-31'', -3, ''holiday=jp'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2100-01-05', 3, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2100-01-05'', 3, ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2100-01-05'', 3, ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2100-01-05'', 3, ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2100-01-05', -3, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2100-01-05'', -3, ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2100-01-05'', -3, ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2100-01-05'', -3, ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '1955-01-06', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '1954-12-31', 3, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''1954-12-31'', 3, ''base=bank'')', null);
   exception when others then t.err('dates_calendar', '1955-01-06', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''1954-12-31'', 3, ''base=bank'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '1954-12-31', -3, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''1954-12-31'', -3, ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''1954-12-31'', -3, ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''1954-12-31'', -3, ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2099-12-31', 3, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2099-12-31'', 3, ''base=bank'')', '番号まで');
   exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2099-12-31'', 3, ''base=bank'')', '番号まで'); end;
   begin t.chk('dates_calendar', '2099-12-28', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2099-12-31', -3, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2099-12-31'', -3, ''base=bank'')', null);
   exception when others then t.err('dates_calendar', '2099-12-28', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2099-12-31'', -3, ''base=bank'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2026-12-10', 3, 'x=1'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-12-10'', 3, ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-10'', 3, ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-10'', 3, ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '2026-12-30', nvl(to_char(hikarikit.dates_calendar_add_business_days(date '2026-12-25', 3, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.add_business_days(''2026-12-25'', 3, ''base=std'')', null);
   exception when others then t.err('dates_calendar', '2026-12-30', sqlcode, sqlerrm, 'dates.calendar.add_business_days(''2026-12-25'', 3, ''base=std'')', null); end;
 end;
@@ -2776,11 +2910,14 @@ begin
   begin t.chk('dates_calendar', '2026-05-01', nvl(to_char(hikarikit.dates_calendar_adjust(date '2026-05-02', 4, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2026-05-02'', 4, ''base=std'')', null);
   exception when others then t.err('dates_calendar', '2026-05-01', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-05-02'', 4, ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2026-12-12', 5, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2026-12-12'', 5, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-12'', 5, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-12'', 5, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-12', '12-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2026-12-12', -1, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2026-12-12'', -1, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-12'', -1, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-12'', -1, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-12', '12-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@foo[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2026-12-12', 0, 'foo=1'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2026-12-12'', 0, ''foo=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-12'', 0, ''foo=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-12'', 0, ''foo=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-12', '12-DEC-26')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calendar_adjust(date '9999-12-31', 3, 'dates=9999-12-31'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''9999-12-31'', 3, ''dates=9999-12-31'')', '番号まで');
   exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calendar.adjust(''9999-12-31'', 3, ''dates=9999-12-31'')', '番号まで'); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calendar_adjust(date '9999-12-31', 1, 'dates=9999-12-31'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''9999-12-31'', 1, ''dates=9999-12-31'')', '番号まで');
@@ -2792,7 +2929,8 @@ begin
   begin t.chk('dates_calendar', '2100-01-01', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-01', 0, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-01'', 0, ''base=std'')', null);
   exception when others then t.err('dates_calendar', '2100-01-01', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-01'', 0, ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-01', 1, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-01'', 1, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-01'', 1, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-01'', 1, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calendar', '2099-12-31', nvl(to_char(hikarikit.dates_calendar_adjust(date '2099-12-31', 1, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2099-12-31'', 1, ''base=std'')', null);
   exception when others then t.err('dates_calendar', '2099-12-31', sqlcode, sqlerrm, 'dates.calendar.adjust(''2099-12-31'', 1, ''base=std'')', null); end;
   begin t.chk('dates_calendar', '2099-12-28', nvl(to_char(hikarikit.dates_calendar_adjust(date '2099-12-26', 3, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2099-12-26'', 3, ''base=std'')', null);
@@ -2802,32 +2940,42 @@ begin
   begin t.chk('dates_calendar', '2026-01-01', nvl(to_char(hikarikit.dates_calendar_adjust(date '2026-01-02', 2, 'dates=2026-01-02..2040-01-01'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2026-01-02'', 2, ''dates=2026-01-02..2040-01-01'')', null);
   exception when others then t.err('dates_calendar', '2026-01-01', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-01-02'', 2, ''dates=2026-01-02..2040-01-01'')', null); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_adjust(to_date('2026-02-30', 'YYYY-MM-DD'), 0, ''), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2026-02-30'', 0, '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-02-30'', 0, '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-02-30'', 0, '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_adjust(to_date('2026-04-31', 'YYYY-MM-DD'), 0, ''), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2026-04-31'', 0, '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-04-31'', 0, '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-04-31'', 0, '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calendar', '2100-01-05', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 0, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 0, ''base=std'')', null);
   exception when others then t.err('dates_calendar', '2100-01-05', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 0, ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 1, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 1, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 1, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 1, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 2, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 2, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 2, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 2, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 3, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 3, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 3, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 3, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 4, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 4, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 4, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 4, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '1954-12-31', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 0, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 0, ''base=std'')', null);
   exception when others then t.err('dates_calendar', '1954-12-31', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 0, ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 1, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 1, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 1, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 1, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
 end;
 /
 begin
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 2, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 2, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 2, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 2, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 3, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 3, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 3, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 3, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 4, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 4, ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 4, ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 4, ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '2099-12-31', nvl(to_char(hikarikit.dates_calendar_adjust(date '2099-12-31', 0, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2099-12-31'', 0, ''base=std'')', null);
   exception when others then t.err('dates_calendar', '2099-12-31', sqlcode, sqlerrm, 'dates.calendar.adjust(''2099-12-31'', 0, ''base=std'')', null); end;
   begin t.chk('dates_calendar', '2099-12-31', nvl(to_char(hikarikit.dates_calendar_adjust(date '2099-12-31', 2, 'base=std'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2099-12-31'', 2, ''base=std'')', null);
@@ -2839,23 +2987,31 @@ begin
   begin t.chk('dates_calendar', '2100-01-05', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 0, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 0, ''holiday=jp'')', null);
   exception when others then t.err('dates_calendar', '2100-01-05', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 0, ''holiday=jp'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 1, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 1, ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 1, ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 1, ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 2, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 2, ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 2, ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 2, ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 3, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 3, ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 3, ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 3, ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 4, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 4, ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 4, ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 4, ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '1954-12-31', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 0, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 0, ''holiday=jp'')', null);
   exception when others then t.err('dates_calendar', '1954-12-31', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 0, ''holiday=jp'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 1, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 1, ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 1, ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 1, ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 2, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 2, ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 2, ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 2, ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 3, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 3, ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 3, ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 3, ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 4, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 4, ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 4, ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 4, ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '2099-12-31', nvl(to_char(hikarikit.dates_calendar_adjust(date '2099-12-31', 0, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2099-12-31'', 0, ''holiday=jp'')', null);
   exception when others then t.err('dates_calendar', '2099-12-31', sqlcode, sqlerrm, 'dates.calendar.adjust(''2099-12-31'', 0, ''holiday=jp'')', null); end;
   begin t.chk('dates_calendar', '2099-12-31', nvl(to_char(hikarikit.dates_calendar_adjust(date '2099-12-31', 1, 'holiday=jp'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2099-12-31'', 1, ''holiday=jp'')', null);
@@ -2869,23 +3025,31 @@ begin
   begin t.chk('dates_calendar', '2100-01-05', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 0, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 0, ''base=bank'')', null);
   exception when others then t.err('dates_calendar', '2100-01-05', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 0, ''base=bank'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 1, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 1, ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 1, ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 1, ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 2, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 2, ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 2, ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 2, ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 3, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 3, ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 3, ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 3, ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2100-01-05', 4, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2100-01-05'', 4, ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 4, ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2100-01-05'', 4, ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '1954-12-31', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 0, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 0, ''base=bank'')', null);
   exception when others then t.err('dates_calendar', '1954-12-31', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 0, ''base=bank'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 1, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 1, ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 1, ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 1, ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 2, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 2, ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 2, ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 2, ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 3, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 3, ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 3, ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 3, ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '1954-12-31', 4, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1954-12-31'', 4, ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 4, ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1954-12-31'', 4, ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '2099-12-31', nvl(to_char(hikarikit.dates_calendar_adjust(date '2099-12-31', 0, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2099-12-31'', 0, ''base=bank'')', null);
   exception when others then t.err('dates_calendar', '2099-12-31', sqlcode, sqlerrm, 'dates.calendar.adjust(''2099-12-31'', 0, ''base=bank'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2099-12-31', 1, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2099-12-31'', 1, ''base=bank'')', '番号まで');
@@ -2897,11 +3061,14 @@ begin
   begin t.chk('dates_calendar', '2099-12-30', nvl(to_char(hikarikit.dates_calendar_adjust(date '2099-12-31', 4, 'base=bank'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2099-12-31'', 4, ''base=bank'')', null);
   exception when others then t.err('dates_calendar', '2099-12-30', sqlcode, sqlerrm, 'dates.calendar.adjust(''2099-12-31'', 4, ''base=bank'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2026-12-10', 3, 'x=1'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2026-12-10'', 3, ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-10'', 3, ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-10'', 3, ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2026-12-10', 5, 'x=1'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2026-12-10'', 5, ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-10'', 5, ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-10'', 5, ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_adjust(date '2026-12-10', -1, ''), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2026-12-10'', -1, '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-10'', -1, '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-10'', -1, '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-10', '10-DEC-26')); end;
 end;
 /
 begin
@@ -3031,7 +3198,8 @@ begin
   begin t.chk('dates_calendar', '1', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2026-12-01', date '2026-12-01', 'base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07')), '!NULL'), 'dates.calendar.count_business_days(''2026-12-01'', ''2026-12-01'', ''base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07'')', null);
   exception when others then t.err('dates_calendar', '1', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-12-01'', ''2026-12-01'', ''base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2099-12-30', date '2100-01-05', 'base=std')), '!NULL'), 'dates.calendar.count_business_days(''2099-12-30'', ''2100-01-05'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2099-12-30'', ''2100-01-05'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2099-12-30'', ''2100-01-05'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-05', '30-DEC-99', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '0', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2026-12-09', date '2026-12-09', 'weekly=mon,tue,wed,thu,fri,sat,sun')), '!NULL'), 'dates.calendar.count_business_days(''2026-12-09'', ''2026-12-09'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', null);
   exception when others then t.err('dates_calendar', '0', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-12-09'', ''2026-12-09'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', null); end;
   begin t.chk('dates_calendar', '0', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2026-12-01', date '2026-12-31', 'weekly=mon,tue,wed,thu,fri,sat,sun')), '!NULL'), 'dates.calendar.count_business_days(''2026-12-01'', ''2026-12-31'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', null);
@@ -3043,9 +3211,11 @@ begin
   begin t.chk('dates_calendar', '5', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2099-12-25', date '2099-12-31', 'base=std')), '!NULL'), 'dates.calendar.count_business_days(''2099-12-25'', ''2099-12-31'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '5', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2099-12-25'', ''2099-12-31'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2099-12-25', date '2100-01-05', 'base=std')), '!NULL'), 'dates.calendar.count_business_days(''2099-12-25'', ''2100-01-05'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2099-12-25'', ''2100-01-05'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2099-12-25'', ''2100-01-05'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2099-12-25', '2100-01-05', '25-DEC-99', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '1954-12-25', date '1955-01-05', 'base=std')), '!NULL'), 'dates.calendar.count_business_days(''1954-12-25'', ''1955-01-05'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''1954-12-25'', ''1955-01-05'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''1954-12-25'', ''1955-01-05'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-25', '1955-01-05', '25-DEC-54', '05-JAN-55')); end;
   begin t.chk('dates_calendar', '3', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '1955-01-01', date '1955-01-05', 'base=std')), '!NULL'), 'dates.calendar.count_business_days(''1955-01-01'', ''1955-01-05'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '3', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''1955-01-01'', ''1955-01-05'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '3683', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2026-01-01', date '2036-01-31', '')), '!NULL'), 'dates.calendar.count_business_days(''2026-01-01'', ''2036-01-31'', '''')', null);
@@ -3055,44 +3225,61 @@ begin
   begin t.chk('dates_calendar', '3653', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2026-01-01', date '2036-01-01', '')), '!NULL'), 'dates.calendar.count_business_days(''2026-01-01'', ''2036-01-01'', '''')', null);
   exception when others then t.err('dates_calendar', '3653', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-01-01'', ''2036-01-01'', '''')', null); end;
   begin t.chk('dates_calendar', '!INVALID@foo[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2026-01-01', date '2026-12-31', 'foo=1')), '!NULL'), 'dates.calendar.count_business_days(''2026-01-01'', ''2026-12-31'', ''foo=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-01-01'', ''2026-12-31'', ''foo=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-01-01'', ''2026-12-31'', ''foo=1'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '2026-12-31', '01-JAN-26', '31-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2026-12-01', date '2026-12-31', 'yearly=02-30')), '!NULL'), 'dates.calendar.count_business_days(''2026-12-01'', ''2026-12-31'', ''yearly=02-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-12-01'', ''2026-12-31'', ''yearly=02-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-12-01'', ''2026-12-31'', ''yearly=02-30'')', '番号まで',
+    sys.odcivarchar2list('2026-12-01', '2026-12-31', '01-DEC-26', '31-DEC-26')); end;
   begin t.chk('dates_calendar', '2870', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2026-01-01', date '2036-12-31', 'weekly=sat,sun')), '!NULL'), 'dates.calendar.count_business_days(''2026-01-01'', ''2036-12-31'', ''weekly=sat,sun'')', null);
   exception when others then t.err('dates_calendar', '2870', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-01-01'', ''2036-12-31'', ''weekly=sat,sun'')', null); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_count_business_days(to_date('2026-02-30', 'YYYY-MM-DD'), date '2026-12-10', '')), '!NULL'), 'dates.calendar.count_business_days(''2026-02-30'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-02-30'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-02-30'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_count_business_days(to_date('2026-04-31', 'YYYY-MM-DD'), date '2026-12-10', '')), '!NULL'), 'dates.calendar.count_business_days(''2026-04-31'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-04-31'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-04-31'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2026-12-10', to_date('2026-02-30', 'YYYY-MM-DD'), '')), '!NULL'), 'dates.calendar.count_business_days(''2026-12-10'', ''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-12-10'', ''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-12-10'', ''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2026-12-10', to_date('2026-04-31', 'YYYY-MM-DD'), '')), '!NULL'), 'dates.calendar.count_business_days(''2026-12-10'', ''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-12-10'', ''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-12-10'', ''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26')); end;
 end;
 /
 begin
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2099-12-30', date '2100-01-03', 'base=std')), '!NULL'), 'dates.calendar.count_business_days(''2099-12-30'', ''2100-01-03'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2099-12-30'', ''2100-01-03'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2099-12-30'', ''2100-01-03'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-03', '30-DEC-99', '03-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '1954-12-30', date '1955-01-03', 'base=std')), '!NULL'), 'dates.calendar.count_business_days(''1954-12-30'', ''1955-01-03'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''1954-12-30'', ''1955-01-03'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''1954-12-30'', ''1955-01-03'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-30', '1955-01-03', '30-DEC-54', '03-JAN-55')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2100-01-03', date '2099-12-30', 'base=std')), '!NULL'), 'dates.calendar.count_business_days(''2100-01-03'', ''2099-12-30'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2100-01-03'', ''2099-12-30'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2100-01-03'', ''2099-12-30'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-03', '2099-12-30', '03-JAN-00', '30-DEC-99')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2099-12-30', date '2100-01-03', 'holiday=jp')), '!NULL'), 'dates.calendar.count_business_days(''2099-12-30'', ''2100-01-03'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2099-12-30'', ''2100-01-03'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2099-12-30'', ''2100-01-03'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-03', '30-DEC-99', '03-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '1954-12-30', date '1955-01-03', 'holiday=jp')), '!NULL'), 'dates.calendar.count_business_days(''1954-12-30'', ''1955-01-03'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''1954-12-30'', ''1955-01-03'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''1954-12-30'', ''1955-01-03'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('1954-12-30', '1955-01-03', '30-DEC-54', '03-JAN-55')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2100-01-03', date '2099-12-30', 'holiday=jp')), '!NULL'), 'dates.calendar.count_business_days(''2100-01-03'', ''2099-12-30'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2100-01-03'', ''2099-12-30'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2100-01-03'', ''2099-12-30'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-03', '2099-12-30', '03-JAN-00', '30-DEC-99')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2099-12-30', date '2100-01-03', 'base=bank')), '!NULL'), 'dates.calendar.count_business_days(''2099-12-30'', ''2100-01-03'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2099-12-30'', ''2100-01-03'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2099-12-30'', ''2100-01-03'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-03', '30-DEC-99', '03-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '1954-12-30', date '1955-01-03', 'base=bank')), '!NULL'), 'dates.calendar.count_business_days(''1954-12-30'', ''1955-01-03'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''1954-12-30'', ''1955-01-03'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''1954-12-30'', ''1955-01-03'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('1954-12-30', '1955-01-03', '30-DEC-54', '03-JAN-55')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2100-01-03', date '2099-12-30', 'base=bank')), '!NULL'), 'dates.calendar.count_business_days(''2100-01-03'', ''2099-12-30'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2100-01-03'', ''2099-12-30'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2100-01-03'', ''2099-12-30'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2100-01-03', '2099-12-30', '03-JAN-00', '30-DEC-99')); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2026-12-10', date '2026-12-12', 'x=1')), '!NULL'), 'dates.calendar.count_business_days(''2026-12-10'', ''2026-12-12'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-12-10'', ''2026-12-12'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-12-10'', ''2026-12-12'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '2026-12-12', '10-DEC-26', '12-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2026-12-12', date '2026-12-10', 'x=1')), '!NULL'), 'dates.calendar.count_business_days(''2026-12-12'', ''2026-12-10'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-12-12'', ''2026-12-10'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-12-12'', ''2026-12-10'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-12', '2026-12-10', '12-DEC-26', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '23', nvl(to_char(hikarikit.dates_calendar_count_business_days(date '2026-12-01', date '2026-12-31', 'base=std')), '!NULL'), 'dates.calendar.count_business_days(''2026-12-01'', ''2026-12-31'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '23', sqlcode, sqlerrm, 'dates.calendar.count_business_days(''2026-12-01'', ''2026-12-31'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '2026-12-01|2026-12-02|2026-12-03|2026-12-04|2026-12-07|2026-12-08|2026-12-09|2026-12-10|2026-12-11|2026-12-14|2026-12-15|2026-12-16|2026-12-17|2026-12-18|2026-12-21|2026-12-22|2026-12-23|2026-12-24|2026-12-25|2026-12-28', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-12-01'', date ''2026-12-31'', ''base=gov'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-12-01'', ''2026-12-31'', ''base=gov'')', null);
@@ -3189,7 +3376,8 @@ begin
   begin t.chk('dates_calendar', '2026-12-01', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-12-01'', date ''2026-12-01'', ''weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-12-01'', ''2026-12-01'', ''weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14'')', null);
   exception when others then t.err('dates_calendar', '2026-12-01', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-12-01'', ''2026-12-01'', ''weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2099-12-30'', date ''2100-01-05'', ''base=std'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2099-12-30'', ''2100-01-05'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2099-12-30'', ''2100-01-05'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2099-12-30'', ''2100-01-05'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-05', '30-DEC-99', '05-JAN-00')); end;
   begin t.chk('dates_calendar', 'LONG:4014:32484c7c6006a62e9f61f03c18ac4276', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-01-01'', date ''2026-12-31'', '''')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-01-01'', ''2026-12-31'', '''')', null);
   exception when others then t.err('dates_calendar', 'LONG:4014:32484c7c6006a62e9f61f03c18ac4276', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-01-01'', ''2026-12-31'', '''')', null); end;
   begin t.chk('dates_calendar', '', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-12-09'', date ''2026-12-09'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-12-09'', ''2026-12-09'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', null);
@@ -3203,9 +3391,11 @@ begin
   begin t.chk('dates_calendar', '2099-12-25|2099-12-28|2099-12-29|2099-12-30|2099-12-31', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2099-12-25'', date ''2099-12-31'', ''base=std'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2099-12-25'', ''2099-12-31'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '2099-12-25|2099-12-28|2099-12-29|2099-12-30|2099-12-31', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2099-12-25'', ''2099-12-31'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2099-12-25'', date ''2100-01-05'', ''base=std'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2099-12-25'', ''2100-01-05'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2099-12-25'', ''2100-01-05'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2099-12-25'', ''2100-01-05'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2099-12-25', '2100-01-05', '25-DEC-99', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''1954-12-25'', date ''1955-01-05'', ''base=std'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''1954-12-25'', ''1955-01-05'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''1954-12-25'', ''1955-01-05'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''1954-12-25'', ''1955-01-05'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-25', '1955-01-05', '25-DEC-54', '05-JAN-55')); end;
   begin t.chk('dates_calendar', '1955-01-03|1955-01-04|1955-01-05', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''1955-01-01'', date ''1955-01-05'', ''base=std'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''1955-01-01'', ''1955-01-05'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '1955-01-03|1955-01-04|1955-01-05', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''1955-01-01'', ''1955-01-05'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', 'LONG:40512:78487ae3137f93d21efe5977155ddf37', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-01-01'', date ''2036-01-31'', '''')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-01-01'', ''2036-01-31'', '''')', null);
@@ -3215,50 +3405,66 @@ begin
   begin t.chk('dates_calendar', 'LONG:40182:658beb55692d2e56fb2a6c9ebe8ba7be', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-01-01'', date ''2036-01-01'', '''')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-01-01'', ''2036-01-01'', '''')', null);
   exception when others then t.err('dates_calendar', 'LONG:40182:658beb55692d2e56fb2a6c9ebe8ba7be', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-01-01'', ''2036-01-01'', '''')', null); end;
   begin t.chk('dates_calendar', '!INVALID@foo[HK-CAL-0001]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-01-01'', date ''2026-12-31'', ''foo=1'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-01-01'', ''2026-12-31'', ''foo=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-01-01'', ''2026-12-31'', ''foo=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-01-01'', ''2026-12-31'', ''foo=1'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '2026-12-31', '01-JAN-26', '31-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-12-01'', date ''2026-12-31'', ''yearly=02-30'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-12-01'', ''2026-12-31'', ''yearly=02-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-12-01'', ''2026-12-31'', ''yearly=02-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-12-01'', ''2026-12-31'', ''yearly=02-30'')', '番号まで',
+    sys.odcivarchar2list('2026-12-01', '2026-12-31', '01-DEC-26', '31-DEC-26')); end;
   begin t.chk('dates_calendar', 'LONG:31569:dff5d9151cc324fc5080b25d4eb29d6b', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-01-01'', date ''2036-12-31'', ''weekly=sat,sun'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-01-01'', ''2036-12-31'', ''weekly=sat,sun'')', null);
   exception when others then t.err('dates_calendar', 'LONG:31569:dff5d9151cc324fc5080b25d4eb29d6b', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-01-01'', ''2036-12-31'', ''weekly=sat,sun'')', null); end;
   begin t.chk('dates_calendar', 'LONG:40193:5862a7eee4937d7ab8ae94daaa9a01ae', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-01-01'', date ''2036-01-02'', '''')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-01-01'', ''2036-01-02'', '''')', null);
   exception when others then t.err('dates_calendar', 'LONG:40193:5862a7eee4937d7ab8ae94daaa9a01ae', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-01-01'', ''2036-01-02'', '''')', null); end;
   begin t.chk('dates_calendar', '!RANGE', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-01-01'', date ''2037-12-31'', '''')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-01-01'', ''2037-12-31'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!RANGE', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-01-01'', ''2037-12-31'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!RANGE', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-01-01'', ''2037-12-31'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-01-01', '2037-12-31', '01-JAN-26', '31-DEC-37')); end;
   begin t.chk('dates_calendar', '!RANGE', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-01-01'', date ''2036-04-30'', '''')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-01-01'', ''2036-04-30'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!RANGE', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-01-01'', ''2036-04-30'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!RANGE', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-01-01'', ''2036-04-30'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-01-01', '2036-04-30', '01-JAN-26', '30-APR-36')); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(to_date(''2026-02-30'', ''YYYY-MM-DD''), date ''2026-12-10'', '''')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-02-30'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-02-30'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-02-30'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(to_date(''2026-04-31'', ''YYYY-MM-DD''), date ''2026-12-10'', '''')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-04-31'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-04-31'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-04-31'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-12-10'', to_date(''2026-02-30'', ''YYYY-MM-DD''), '''')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-12-10'', ''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-12-10'', ''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-12-10'', ''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-12-10'', to_date(''2026-04-31'', ''YYYY-MM-DD''), '''')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-12-10'', ''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-12-10'', ''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-12-10'', ''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26')); end;
 end;
 /
 begin
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2099-12-30'', date ''2100-01-03'', ''base=std'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2099-12-30'', ''2100-01-03'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2099-12-30'', ''2100-01-03'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2099-12-30'', ''2100-01-03'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-03', '30-DEC-99', '03-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''1954-12-30'', date ''1955-01-03'', ''base=std'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''1954-12-30'', ''1955-01-03'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''1954-12-30'', ''1955-01-03'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''1954-12-30'', ''1955-01-03'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-30', '1955-01-03', '30-DEC-54', '03-JAN-55')); end;
   begin t.chk('dates_calendar', '', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2100-01-03'', date ''2099-12-30'', ''base=std'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2100-01-03'', ''2099-12-30'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2100-01-03'', ''2099-12-30'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2099-12-30'', date ''2100-01-03'', ''holiday=jp'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2099-12-30'', ''2100-01-03'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2099-12-30'', ''2100-01-03'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2099-12-30'', ''2100-01-03'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-03', '30-DEC-99', '03-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''1954-12-30'', date ''1955-01-03'', ''holiday=jp'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''1954-12-30'', ''1955-01-03'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''1954-12-30'', ''1955-01-03'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''1954-12-30'', ''1955-01-03'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('1954-12-30', '1955-01-03', '30-DEC-54', '03-JAN-55')); end;
   begin t.chk('dates_calendar', '', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2100-01-03'', date ''2099-12-30'', ''holiday=jp'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2100-01-03'', ''2099-12-30'', ''holiday=jp'')', null);
   exception when others then t.err('dates_calendar', '', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2100-01-03'', ''2099-12-30'', ''holiday=jp'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2099-12-30'', date ''2100-01-03'', ''base=bank'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2099-12-30'', ''2100-01-03'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2099-12-30'', ''2100-01-03'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2099-12-30'', ''2100-01-03'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-03', '30-DEC-99', '03-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''1954-12-30'', date ''1955-01-03'', ''base=bank'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''1954-12-30'', ''1955-01-03'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''1954-12-30'', ''1955-01-03'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''1954-12-30'', ''1955-01-03'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('1954-12-30', '1955-01-03', '30-DEC-54', '03-JAN-55')); end;
   begin t.chk('dates_calendar', '', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2100-01-03'', date ''2099-12-30'', ''base=bank'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2100-01-03'', ''2099-12-30'', ''base=bank'')', null);
   exception when others then t.err('dates_calendar', '', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2100-01-03'', ''2099-12-30'', ''base=bank'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-12-10'', date ''2026-12-12'', ''x=1'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-12-10'', ''2026-12-12'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-12-10'', ''2026-12-12'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-12-10'', ''2026-12-12'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '2026-12-12', '10-DEC-26', '12-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-12-12'', date ''2026-12-10'', ''x=1'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-12-12'', ''2026-12-10'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-12-12'', ''2026-12-10'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-12-12'', ''2026-12-10'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-12', '2026-12-10', '12-DEC-26', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '2026-12-24|2026-12-25|2026-12-28|2027-01-04|2027-01-05', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calendar_list_business_days(date ''2026-12-24'', date ''2027-01-05'', ''base=gov'')) q order by q.ord', '|'), 'dates.calendar.list_business_days(''2026-12-24'', ''2027-01-05'', ''base=gov'')', null);
   exception when others then t.err('dates_calendar', '2026-12-24|2026-12-25|2026-12-28|2027-01-04|2027-01-05', sqlcode, sqlerrm, 'dates.calendar.list_business_days(''2026-12-24'', ''2027-01-05'', ''base=gov'')', null); end;
   begin t.chk('dates_calendar', '2026-12-02|毎週;2026-12-05|土曜;2026-12-06|日曜;2026-12-07|第1月曜;2026-12-09|毎週;2026-12-12|土曜;2026-12-13|日曜;2026-12-14|指定日;2026-12-16|毎週;2026-12-19|土曜;2026-12-20|日曜;2026-12-23|毎週;2026-12-26|土曜;2026-12-27|日曜;2026-12-29|年末年始;2026-12-31|年末年始', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-12-01'', date ''2026-12-31'', ''base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-12-01'', ''2026-12-31'', ''base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30'')', null);
@@ -3349,9 +3555,11 @@ begin
   begin t.chk('dates_calendar', '2099-12-26|土曜;2099-12-27|日曜', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2099-12-25'', date ''2099-12-31'', ''base=std'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2099-12-25'', ''2099-12-31'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '2099-12-26|土曜;2099-12-27|日曜', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2099-12-25'', ''2099-12-31'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2099-12-25'', date ''2100-01-05'', ''base=std'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2099-12-25'', ''2100-01-05'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2099-12-25'', ''2100-01-05'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2099-12-25'', ''2100-01-05'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2099-12-25', '2100-01-05', '25-DEC-99', '05-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''1954-12-25'', date ''1955-01-05'', ''base=std'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''1954-12-25'', ''1955-01-05'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''1954-12-25'', ''1955-01-05'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''1954-12-25'', ''1955-01-05'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-25', '1955-01-05', '25-DEC-54', '05-JAN-55')); end;
   begin t.chk('dates_calendar', '1955-01-01|土曜;1955-01-02|日曜', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''1955-01-01'', date ''1955-01-05'', ''base=std'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''1955-01-01'', ''1955-01-05'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '1955-01-01|土曜;1955-01-02|日曜', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''1955-01-01'', ''1955-01-05'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-01-01'', date ''2036-01-31'', '''')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-01-01'', ''2036-01-31'', '''')', null);
@@ -3361,9 +3569,11 @@ begin
   begin t.chk('dates_calendar', '', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-01-01'', date ''2036-01-01'', '''')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-01-01'', ''2036-01-01'', '''')', null);
   exception when others then t.err('dates_calendar', '', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-01-01'', ''2036-01-01'', '''')', null); end;
   begin t.chk('dates_calendar', '!INVALID@foo[HK-CAL-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-01-01'', date ''2026-12-31'', ''foo=1'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-01-01'', ''2026-12-31'', ''foo=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-01-01'', ''2026-12-31'', ''foo=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-01-01'', ''2026-12-31'', ''foo=1'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '2026-12-31', '01-JAN-26', '31-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-12-01'', date ''2026-12-31'', ''yearly=02-30'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-12-01'', ''2026-12-31'', ''yearly=02-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-12-01'', ''2026-12-31'', ''yearly=02-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-12-01'', ''2026-12-31'', ''yearly=02-30'')', '番号まで',
+    sys.odcivarchar2list('2026-12-01', '2026-12-31', '01-DEC-26', '31-DEC-26')); end;
   begin t.chk('dates_calendar', 'LONG:16071:6153442709e8ddc7e7b95c5cfc88e50c', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-01-01'', date ''2036-12-31'', ''weekly=sat,sun'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-01-01'', ''2036-12-31'', ''weekly=sat,sun'')', null);
   exception when others then t.err('dates_calendar', 'LONG:16071:6153442709e8ddc7e7b95c5cfc88e50c', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-01-01'', ''2036-12-31'', ''weekly=sat,sun'')', null); end;
   begin t.chk('dates_calendar', 'LONG:51127:241e910bf10ce7da18fec5b1d679ebd0', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-01-01'', date ''2035-12-31'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-01-01'', ''2035-12-31'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', null);
@@ -3373,42 +3583,56 @@ begin
   begin t.chk('dates_calendar', 'LONG:51155:5aa9e6bd1b9e1db218d54f00c70920d6', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-01-01'', date ''2036-01-02'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-01-01'', ''2036-01-02'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', null);
   exception when others then t.err('dates_calendar', 'LONG:51155:5aa9e6bd1b9e1db218d54f00c70920d6', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-01-01'', ''2036-01-02'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-CALC-0009]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-01-01'', date ''2036-12-31'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-01-01'', ''2036-12-31'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-01-01'', ''2036-12-31'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-01-01'', ''2036-12-31'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '2036-12-31', '01-JAN-26', '31-DEC-36')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-CALC-0009]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-01-01'', date ''2036-04-30'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-01-01'', ''2036-04-30'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-01-01'', ''2036-04-30'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-01-01'', ''2036-04-30'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '2036-04-30', '01-JAN-26', '30-APR-36')); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(to_date(''2026-02-30'', ''YYYY-MM-DD''), date ''2026-12-10'', '''')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-02-30'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-02-30'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-02-30'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(to_date(''2026-04-31'', ''YYYY-MM-DD''), date ''2026-12-10'', '''')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-04-31'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-04-31'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-04-31'', ''2026-12-10'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-12-10'', to_date(''2026-02-30'', ''YYYY-MM-DD''), '''')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-12-10'', ''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-12-10'', ''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-12-10'', ''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-12-10'', to_date(''2026-04-31'', ''YYYY-MM-DD''), '''')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-12-10'', ''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-12-10'', ''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-12-10'', ''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2099-12-30'', date ''2100-01-03'', ''base=std'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2099-12-30'', ''2100-01-03'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2099-12-30'', ''2100-01-03'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2099-12-30'', ''2100-01-03'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-03', '30-DEC-99', '03-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''1954-12-30'', date ''1955-01-03'', ''base=std'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''1954-12-30'', ''1955-01-03'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''1954-12-30'', ''1955-01-03'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''1954-12-30'', ''1955-01-03'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-30', '1955-01-03', '30-DEC-54', '03-JAN-55')); end;
   begin t.chk('dates_calendar', '', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2100-01-03'', date ''2099-12-30'', ''base=std'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2100-01-03'', ''2099-12-30'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2100-01-03'', ''2099-12-30'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2099-12-30'', date ''2100-01-03'', ''holiday=jp'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2099-12-30'', ''2100-01-03'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2099-12-30'', ''2100-01-03'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2099-12-30'', ''2100-01-03'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-03', '30-DEC-99', '03-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''1954-12-30'', date ''1955-01-03'', ''holiday=jp'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''1954-12-30'', ''1955-01-03'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''1954-12-30'', ''1955-01-03'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''1954-12-30'', ''1955-01-03'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('1954-12-30', '1955-01-03', '30-DEC-54', '03-JAN-55')); end;
   begin t.chk('dates_calendar', '', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2100-01-03'', date ''2099-12-30'', ''holiday=jp'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2100-01-03'', ''2099-12-30'', ''holiday=jp'')', null);
   exception when others then t.err('dates_calendar', '', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2100-01-03'', ''2099-12-30'', ''holiday=jp'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2099-12-30'', date ''2100-01-03'', ''base=bank'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2099-12-30'', ''2100-01-03'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2099-12-30'', ''2100-01-03'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2099-12-30'', ''2100-01-03'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-03', '30-DEC-99', '03-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''1954-12-30'', date ''1955-01-03'', ''base=bank'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''1954-12-30'', ''1955-01-03'', ''base=bank'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''1954-12-30'', ''1955-01-03'', ''base=bank'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''1954-12-30'', ''1955-01-03'', ''base=bank'')', '番号まで',
+    sys.odcivarchar2list('1954-12-30', '1955-01-03', '30-DEC-54', '03-JAN-55')); end;
   begin t.chk('dates_calendar', '', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2100-01-03'', date ''2099-12-30'', ''base=bank'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2100-01-03'', ''2099-12-30'', ''base=bank'')', null);
   exception when others then t.err('dates_calendar', '', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2100-01-03'', ''2099-12-30'', ''base=bank'')', null); end;
 end;
 /
 begin
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-12-10'', date ''2026-12-12'', ''x=1'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-12-10'', ''2026-12-12'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-12-10'', ''2026-12-12'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-12-10'', ''2026-12-12'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10', '2026-12-12', '10-DEC-26', '12-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-12-12'', date ''2026-12-10'', ''x=1'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-12-12'', ''2026-12-10'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-12-12'', ''2026-12-10'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-12-12'', ''2026-12-10'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-12', '2026-12-10', '12-DEC-26', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '2026-12-26|土曜;2026-12-27|日曜;2026-12-29|年末年始;2026-12-30|年末年始;2026-12-31|年末年始;2027-01-01|元日;2027-01-02|土曜;2027-01-03|日曜', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.reason from table(hikarikit.dates_calendar_list_closed_days(date ''2026-12-24'', date ''2027-01-05'', ''base=gov'')) q order by q.ord', ';'), 'dates.calendar.list_closed_days(''2026-12-24'', ''2027-01-05'', ''base=gov'')', null);
   exception when others then t.err('dates_calendar', '2026-12-26|土曜;2026-12-27|日曜;2026-12-29|年末年始;2026-12-30|年末年始;2026-12-31|年末年始;2027-01-01|元日;2027-01-02|土曜;2027-01-03|日曜', sqlcode, sqlerrm, 'dates.calendar.list_closed_days(''2026-12-24'', ''2027-01-05'', ''base=gov'')', null); end;
   begin t.chk('dates_calendar', '20', nvl(to_char(hikarikit.dates_calendar_business_days_in_month(2026, 12, 'nth=2sat,4sat;weekly=sun,wed')), '!NULL'), 'dates.calendar.business_days_in_month(2026, 12, ''nth=2sat,4sat;weekly=sun,wed'')', null);
@@ -4397,20 +4621,24 @@ begin
   begin t.chk('dates_calendar', '9999-12-31 18:00', nvl(hikarikit.dates_calendar_add_business_minutes('9999-12-31 17:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''9999-12-31 17:00'', 60, ''09:00-18:00'', '''')', null);
   exception when others then t.err('dates_calendar', '9999-12-31 18:00', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''9999-12-31 17:00'', 60, ''09:00-18:00'', '''')', null); end;
   begin t.chk('dates_calendar', '!RANGE', nvl(hikarikit.dates_calendar_add_business_minutes('9999-12-31 17:00', 61, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''9999-12-31 17:00'', 61, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!RANGE', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''9999-12-31 17:00'', 61, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!RANGE', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''9999-12-31 17:00'', 61, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('9999-12-31 17:00', '09:00-18:00')); end;
 end;
 /
 begin
   begin t.chk('dates_calendar', '9999-12-31 23:59', nvl(hikarikit.dates_calendar_add_business_minutes('9999-12-31 23:59', 0, '00:00-24:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''9999-12-31 23:59'', 0, ''00:00-24:00'', '''')', null);
   exception when others then t.err('dates_calendar', '9999-12-31 23:59', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''9999-12-31 23:59'', 0, ''00:00-24:00'', '''')', null); end;
   begin t.chk('dates_calendar', '!RANGE', nvl(hikarikit.dates_calendar_add_business_minutes('9999-12-31 23:59', 1, '00:00-24:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''9999-12-31 23:59'', 1, ''00:00-24:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!RANGE', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''9999-12-31 23:59'', 1, ''00:00-24:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!RANGE', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''9999-12-31 23:59'', 1, ''00:00-24:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('9999-12-31 23:59', '00:00-24:00')); end;
   begin t.chk('dates_calendar', '!RANGE', nvl(hikarikit.dates_calendar_add_business_minutes('9999-12-31 23:00', 60, '00:00-24:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''9999-12-31 23:00'', 60, ''00:00-24:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!RANGE', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''9999-12-31 23:00'', 60, ''00:00-24:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!RANGE', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''9999-12-31 23:00'', 60, ''00:00-24:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('9999-12-31 23:00', '00:00-24:00')); end;
   begin t.chk('dates_calendar', '9999-12-31 23:59', nvl(hikarikit.dates_calendar_add_business_minutes('9999-12-31 23:00', 59, '00:00-24:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''9999-12-31 23:00'', 59, ''00:00-24:00'', '''')', null);
   exception when others then t.err('dates_calendar', '9999-12-31 23:59', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''9999-12-31 23:00'', 59, ''00:00-24:00'', '''')', null); end;
   begin t.chk('dates_calendar', '!RANGE', nvl(hikarikit.dates_calendar_add_business_minutes('9999-12-31 19:00', 0, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''9999-12-31 19:00'', 0, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!RANGE', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''9999-12-31 19:00'', 0, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!RANGE', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''9999-12-31 19:00'', 0, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('9999-12-31 19:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '9999-12-31 09:01', nvl(hikarikit.dates_calendar_add_business_minutes('9999-12-30 19:00', 1, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''9999-12-30 19:00'', 1, ''09:00-18:00'', '''')', null);
   exception when others then t.err('dates_calendar', '9999-12-31 09:01', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''9999-12-30 19:00'', 1, ''09:00-18:00'', '''')', null); end;
   begin t.chk('dates_calendar', '9999-12-31 09:00', nvl(hikarikit.dates_calendar_add_business_minutes('9999-12-31 08:00', 0, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''9999-12-31 08:00'', 0, ''09:00-18:00'', '''')', null);
@@ -4428,140 +4656,199 @@ begin
   begin t.chk('dates_calendar', '2099-12-31 18:00', nvl(hikarikit.dates_calendar_add_business_minutes('2099-12-31 17:00', 60, '09:00-18:00', 'weekly=sat,sun'), '!NULL'), 'dates.calendar.add_business_minutes(''2099-12-31 17:00'', 60, ''09:00-18:00'', ''weekly=sat,sun'')', null);
   exception when others then t.err('dates_calendar', '2099-12-31 18:00', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2099-12-31 17:00'', 60, ''09:00-18:00'', ''weekly=sat,sun'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-CAL-0010]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 100, '09:00-18:00', 'weekly=mon,tue,wed,thu,fri,sat,sun'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 100, ''09:00-18:00'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 100, ''09:00-18:00'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 100, ''09:00-18:00'', ''weekly=mon,tue,wed,thu,fri,sat,sun'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '2026-01-01 11:40', nvl(hikarikit.dates_calendar_add_business_minutes('2026-01-01 10:00', 100, '09:00-18:00', 'dates=2026-01-02..2040-01-01'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-01-01 10:00'', 100, ''09:00-18:00'', ''dates=2026-01-02..2040-01-01'')', null);
   exception when others then t.err('dates_calendar', '2026-01-01 11:40', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-01-01 10:00'', 100, ''09:00-18:00'', ''dates=2026-01-02..2040-01-01'')', null); end;
   begin t.chk('dates_calendar', '2036-02-19 10:00', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00-18:00', 'dates=2026-01-02..2036-02-18'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00'', ''dates=2026-01-02..2036-02-18'')', null);
   exception when others then t.err('dates_calendar', '2036-02-19 10:00', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00'', ''dates=2026-01-02..2036-02-18'')', null); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09T10:00', 60, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09T10:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09T10:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09T10:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09T10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00:00', 60, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 24:00', 60, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 24:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 24:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 24:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 24:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:60', 60, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:60'', 60, ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:60'', 60, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:60'', 60, ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:60', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 9:00', 60, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 9:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 9:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 9:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 9:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-13-09 10:00', 60, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-13-09 10:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで');
   exception when others then t.err('dates_calendar', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-13-09 10:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
   begin t.chk('dates_calendar', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-02-29 10:00', 60, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-02-29 10:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで');
   exception when others then t.err('dates_calendar', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-02-29 10:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09  10:00', 60, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09  10:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09  10:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09  10:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09  10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09', 60, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09'', 60, ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09'', 60, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09'', 60, ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('', 60, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes('''', 60, ''09:00-18:00'', ''base=std'')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes('''', 60, ''09:00-18:00'', ''base=std'')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes('''', 60, ''09:00-18:00'', ''base=std'')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_calendar_add_business_minutes('0000-01-01 10:00', 60, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''0000-01-01 10:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで');
   exception when others then t.err('dates_calendar', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''0000-01-01 10:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0009]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', -1, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', -1, ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0009]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', -1, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0009]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', -1, ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0009]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', -60, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', -60, ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0009]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', -60, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0009]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', -60, ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, '''', ''base=std'')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, '''', ''base=std'')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, '''', ''base=std'')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 10:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '9:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''9:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''9:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''9:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '9:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '0a:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''0a:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''0a:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''0a:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '0a:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00-1x:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-1x:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-1x:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-1x:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-1x:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00-09:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-09:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-09:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-09:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-09:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '18:00-09:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''18:00-09:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''18:00-09:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''18:00-09:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '18:00-09:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00-12:00,11:00-13:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-12:00,11:00-13:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-12:00,11:00-13:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-12:00,11:00-13:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-12:00,11:00-13:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '13:00-18:00,09:00-12:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''13:00-18:00,09:00-12:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''13:00-18:00,09:00-12:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''13:00-18:00,09:00-12:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '13:00-18:00,09:00-12:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '24:00-24:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''24:00-24:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''24:00-24:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''24:00-24:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '24:00-24:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00-25:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-25:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-25:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-25:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-25:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00-18:60', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:60'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:60'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:60'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-18:60')); end;
 end;
 /
 begin
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00-18:00,', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00,'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00,'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00,'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-18:00,')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00 - 18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00 - 18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00 - 18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00 - 18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00 - 18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, ' 09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, '' 09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, '' 09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, '' 09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', ' 09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00-18:00;13:00-14:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00;13:00-14:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00;13:00-14:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00;13:00-14:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-18:00;13:00-14:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09-18', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09-18'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09-18'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09-18'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09-18')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00–18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00–18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00–18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00–18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00–18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '24:00-24:00,', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''24:00-24:00,'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''24:00-24:00,'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''24:00-24:00,'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '24:00-24:00,')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00-18:00', 'yearly=02-30'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00'', ''yearly=02-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00'', ''yearly=02-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00'', ''yearly=02-30'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID@foo[HK-CAL-0001]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00-18:00', 'foo=1'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00'', ''foo=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00'', ''foo=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00'', ''foo=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:2[HK-CAL-0006]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00-18:00', 'dates=2026-12-24,2026-13-01'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00'', ''dates=2026-12-24,2026-13-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:2[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00'', ''dates=2026-12-24,2026-13-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:2[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00'', ''dates=2026-12-24,2026-13-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '00:00-00:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''00:00-00:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''00:00-00:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''00:00-00:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '00:00-00:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '00:00-24:01', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''00:00-24:01'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''00:00-24:01'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''00:00-24:01'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '00:00-24:01')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 10:00', 60, '09:00-18:00,18:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00,18:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00,18:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 10:00'', 60, ''09:00-18:00,18:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-18:00,18:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09-00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09-00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09-00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09-00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09-00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-18-00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18-00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18-00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18-00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-18-00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '0a:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''0a:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''0a:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''0a:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '0a:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:0a-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:0a-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:0a-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:0a-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:0a-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-1a:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-1a:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-1a:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-1a:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-1a:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-18:0a', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:0a'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:0a'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:0a'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-18:0a')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09x00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09x00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09x00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09x00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09x00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00x18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00x18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00x18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00x18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00x18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:60-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:60-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:60-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:60-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:60-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-18:60', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:60'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:60'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:60'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-18:60')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '25:00-26:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''25:00-26:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''25:00-26:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''25:00-26:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '25:00-26:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '24:00-24:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''24:00-24:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''24:00-24:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''24:00-24:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '24:00-24:00')); end;
   begin t.chk('dates_calendar', '2026-12-09 10:00', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-24:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-24:00'', '''')', null);
   exception when others then t.err('dates_calendar', '2026-12-09 10:00', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-24:00'', '''')', null); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-24:01', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-24:01'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-24:01'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-24:01'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-24:01')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-25:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-25:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-25:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-25:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-25:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '9:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''9:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''9:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''9:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '9:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-18:00,', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:00,'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:00,'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:00,'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-18:00,')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-18:00,13:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:00,13:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:00,13:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:00,13:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-18:00,13:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-18:00;13:00-14:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:00;13:00-14:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:00;13:00-14:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:00;13:00-14:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-18:00;13:00-14:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-18:00,13:00-14:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:00,13:00-14:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:00,13:00-14:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-18:00,13:00-14:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-18:00,13:00-14:00')); end;
   begin t.chk('dates_calendar', '2026-12-09 10:00', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-12:00,12:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-12:00,12:00-18:00'', '''')', null);
   exception when others then t.err('dates_calendar', '2026-12-09 10:00', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-12:00,12:00-18:00'', '''')', null); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-12:00,11:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-12:00,11:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-12:00,11:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-12:00,11:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-12:00,11:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '18:00-09:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''18:00-09:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''18:00-09:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''18:00-09:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '18:00-09:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-09:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-09:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-09:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-09:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-09:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, '''', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, '''', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, '''', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-12:00,13:00-18:00,', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-12:00,13:00-18:00,'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-12:00,13:00-18:00,'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-12:00,13:00-18:00,'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-12:00,13:00-18:00,')); end;
   begin t.chk('dates_calendar', '2026-12-09 10:00', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-12:00,13:00-18:00,19:00-20:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-12:00,13:00-18:00,19:00-20:00'', '''')', null);
   exception when others then t.err('dates_calendar', '2026-12-09 10:00', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-12:00,13:00-18:00,19:00-20:00'', '''')', null); end;
 end;
@@ -4570,43 +4857,62 @@ begin
   begin t.chk('dates_calendar', '2026-12-09 10:00', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '00:00-24:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''00:00-24:00'', '''')', null);
   exception when others then t.err('dates_calendar', '2026-12-09 10:00', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''00:00-24:00'', '''')', null); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', 60, '09:00-12:00x13:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-12:00x13:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-12:00x13:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', 60, ''09:00-12:00x13:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-12:00x13:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:0', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:0'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:0'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:0'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:0', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09  09:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09  09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09  09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09  09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09  09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09T09:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09T09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09T09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09T09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09T09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 9:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 9:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 9:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 9:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 9:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:0a', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:0a'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:0a'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:0a'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:0a', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 0a:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 0a:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 0a:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 0a:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 0a:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09-00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09-00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09-00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09-00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09-00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 24:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 24:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 24:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 24:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 24:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:60', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:60'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:60'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:60'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:60', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-32 09:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-32 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-32 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-32 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-32 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-02-30 09:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-02-30 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-02-30 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-02-30 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-02-30 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-1-09 09:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-1-09 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-1-09 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-1-09 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-1-09 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00 ', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00 '', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00 '', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00 '', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00 ', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes(' 2026-12-09 09:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes('' 2026-12-09 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes('' 2026-12-09 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes('' 2026-12-09 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list(' 2026-12-09 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026/12/09 09:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026/12/09 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026/12/09 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026/12/09 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026/12/09 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes('''', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes('''', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes('''', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(hikarikit.dates_calendar_add_business_minutes('0000-01-01 09:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''0000-01-01 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''0000-01-01 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''0000-01-01 09:00'', 60, ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('0000-01-01 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '2100-01-05 10:00', nvl(hikarikit.dates_calendar_add_business_minutes('2100-01-05 09:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2100-01-05 09:00'', 60, ''09:00-18:00'', '''')', null);
   exception when others then t.err('dates_calendar', '2100-01-05 10:00', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2100-01-05 09:00'', 60, ''09:00-18:00'', '''')', null); end;
   begin t.chk('dates_calendar', '1954-12-31 10:00', nvl(hikarikit.dates_calendar_add_business_minutes('1954-12-31 09:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''1954-12-31 09:00'', 60, ''09:00-18:00'', '''')', null);
@@ -4616,35 +4922,49 @@ begin
   begin t.chk('dates_calendar', '2026-12-09 10:00', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 00:00', 60, '09:00-18:00', ''), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 00:00'', 60, ''09:00-18:00'', '''')', null);
   exception when others then t.err('dates_calendar', '2026-12-09 10:00', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 00:00'', 60, ''09:00-18:00'', '''')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_add_business_minutes('2100-01-05 09:00', 60, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2100-01-05 09:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2100-01-05 09:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2100-01-05 09:00'', 60, ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_add_business_minutes('2099-12-31 17:00', 600, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2099-12-31 17:00'', 600, ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2099-12-31 17:00'', 600, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2099-12-31 17:00'', 600, ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2099-12-31 17:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0009]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', -1, '09:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', -1, ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0009]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', -1, ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0009]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', -1, ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(hikarikit.dates_calendar_add_business_minutes('2100-01-05 09:00', 60, '09:00-18:00', 'x=1'), '!NULL'), 'dates.calendar.add_business_minutes(''2100-01-05 09:00'', 60, ''09:00-18:00'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2100-01-05 09:00'', 60, ''09:00-18:00'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2100-01-05 09:00'', 60, ''09:00-18:00'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(hikarikit.dates_calendar_add_business_minutes('2099-12-31 17:00', 600, '09:00-18:00', 'x=1'), '!NULL'), 'dates.calendar.add_business_minutes(''2099-12-31 17:00'', 600, ''09:00-18:00'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2099-12-31 17:00'', 600, ''09:00-18:00'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2099-12-31 17:00'', 600, ''09:00-18:00'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2099-12-31 17:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0009]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', -1, '09:00-18:00', 'x=1'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', -1, ''09:00-18:00'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0009]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', -1, ''09:00-18:00'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0009]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', -1, ''09:00-18:00'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_add_business_minutes('2100-01-05 09:00', 60, '09:00-18:00', 'holiday=jp'), '!NULL'), 'dates.calendar.add_business_minutes(''2100-01-05 09:00'', 60, ''09:00-18:00'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2100-01-05 09:00'', 60, ''09:00-18:00'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2100-01-05 09:00'', 60, ''09:00-18:00'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(hikarikit.dates_calendar_add_business_minutes('2099-12-31 17:00', 600, '09:00-18:00', 'holiday=jp'), '!NULL'), 'dates.calendar.add_business_minutes(''2099-12-31 17:00'', 600, ''09:00-18:00'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2099-12-31 17:00'', 600, ''09:00-18:00'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2099-12-31 17:00'', 600, ''09:00-18:00'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2099-12-31 17:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0009]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', -1, '09:00-18:00', 'holiday=jp'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', -1, ''09:00-18:00'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0009]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', -1, ''09:00-18:00'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0009]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', -1, ''09:00-18:00'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '2026-12-10 09:30', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 17:30', 60, '09:00-12:00,13:00-18:00', 'base=std'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 17:30'', 60, ''09:00-12:00,13:00-18:00'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '2026-12-10 09:30', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 17:30'', 60, ''09:00-12:00,13:00-18:00'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09T10:00', '2026-12-10 10:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09T10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09T10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09T10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09T10:00', '2026-12-10 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00:00', '2026-12-10 10:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00:00', '2026-12-10 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 24:00', '2026-12-10 10:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 24:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 24:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 24:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 24:00', '2026-12-10 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:60', '2026-12-10 10:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:60'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:60'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:60'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:60', '2026-12-10 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 9:00', '2026-12-10 10:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 9:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 9:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 9:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 9:00', '2026-12-10 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-13-09 10:00', '2026-12-10 10:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-13-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
   exception when others then t.err('dates_calendar', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-13-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
 end;
@@ -4653,63 +4973,90 @@ begin
   begin t.chk('dates_calendar', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-02-29 10:00', '2026-12-10 10:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-02-29 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
   exception when others then t.err('dates_calendar', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-02-29 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09  10:00', '2026-12-10 10:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09  10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09  10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09  10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09  10:00', '2026-12-10 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09', '2026-12-10 10:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '2026-12-10 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('', '2026-12-10 10:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between('''', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between('''', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between('''', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-10 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('0000-01-01 10:00', '2026-12-10 10:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''0000-01-01 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
   exception when others then t.err('dates_calendar', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''0000-01-01 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
   begin t.chk('dates_calendar', '540', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '540', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', '''', ''base=std'')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', '''', ''base=std'')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', '''', ''base=std'')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '9:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''9:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''9:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''9:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '9:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '0a:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''0a:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''0a:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''0a:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '0a:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00-1x:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-1x:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-1x:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-1x:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09:00-1x:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00-09:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-09:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-09:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-09:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09:00-09:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '18:00-09:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''18:00-09:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''18:00-09:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''18:00-09:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '18:00-09:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00-12:00,11:00-13:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-12:00,11:00-13:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-12:00,11:00-13:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-12:00,11:00-13:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09:00-12:00,11:00-13:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '13:00-18:00,09:00-12:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''13:00-18:00,09:00-12:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''13:00-18:00,09:00-12:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''13:00-18:00,09:00-12:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '13:00-18:00,09:00-12:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '24:00-24:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''24:00-24:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''24:00-24:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''24:00-24:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '24:00-24:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00-25:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-25:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-25:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-25:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09:00-25:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:60', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:60'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:60'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:60'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:60')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:00,', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00,'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00,'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00,'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:00,')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00 - 18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00 - 18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00 - 18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00 - 18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09:00 - 18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', ' 09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', '' 09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', '' 09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', '' 09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', ' 09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:00;13:00-14:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00;13:00-14:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00;13:00-14:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00;13:00-14:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:00;13:00-14:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09-18', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09-18'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09-18'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09-18'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09-18')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00–18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00–18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00–18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00–18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09:00–18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '24:00-24:00,', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''24:00-24:00,'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''24:00-24:00,'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''24:00-24:00,'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '24:00-24:00,')); end;
   begin t.chk('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:00', 'yearly=02-30')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''yearly=02-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''yearly=02-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''yearly=02-30'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID@foo[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:00', 'foo=1')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''foo=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''foo=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''foo=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID@dates:2[HK-CAL-0006]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:00', 'dates=2026-12-24,2026-13-01')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''dates=2026-12-24,2026-13-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@dates:2[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''dates=2026-12-24,2026-13-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@dates:2[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00'', ''dates=2026-12-24,2026-13-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '00:00-00:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''00:00-00:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''00:00-00:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''00:00-00:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '00:00-00:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '00:00-24:01', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''00:00-24:01'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''00:00-24:01'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''00:00-24:01'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '00:00-24:01')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:00,18:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00,18:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00,18:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-10 10:00'', ''09:00-18:00,18:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-10 10:00', '09:00-18:00,18:00-18:00')); end;
   begin t.chk('dates_calendar', '0', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09 09:00', '09:00-12:00,12:00-13:00', 'base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:00'', ''09:00-12:00,12:00-13:00'', ''base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-', null);
   exception when others then t.err('dates_calendar', '0', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:00'', ''09:00-12:00,12:00-13:00'', ''base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-', null); end;
   begin t.chk('dates_calendar', '179', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09 11:59', '09:00-12:00,12:00-13:00', 'weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 11:59'', ''09:00-12:00,12:00-13:00'', ''weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14'')', null);
@@ -5041,151 +5388,217 @@ begin
   begin t.chk('dates_calendar', '4320', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('9999-12-24 00:00', '9999-12-31 23:59', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''9999-12-24 00:00'', ''9999-12-31 23:59'', ''09:00-18:00'', '''')', null);
   exception when others then t.err('dates_calendar', '4320', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''9999-12-24 00:00'', ''9999-12-31 23:59'', ''09:00-18:00'', '''')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('1954-12-30 00:00', '1955-01-04 00:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''1954-12-30 00:00'', ''1955-01-04 00:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''1954-12-30 00:00'', ''1955-01-04 00:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''1954-12-30 00:00'', ''1955-01-04 00:00'', ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('1954-12-30 00:00', '1955-01-04 00:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2099-12-29 00:00', '2100-01-02 00:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2099-12-29 00:00'', ''2100-01-02 00:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2099-12-29 00:00'', ''2100-01-02 00:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2099-12-29 00:00'', ''2100-01-02 00:00'', ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2099-12-29 00:00', '2100-01-02 00:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '2160', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2099-12-29 00:00', '2100-01-02 00:00', '09:00-18:00', 'weekly=sat,sun')), '!NULL'), 'dates.calendar.business_minutes_between(''2099-12-29 00:00'', ''2100-01-02 00:00'', ''09:00-18:00'', ''weekly=sat,sun'')', null);
   exception when others then t.err('dates_calendar', '2160', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2099-12-29 00:00'', ''2100-01-02 00:00'', ''09:00-18:00'', ''weekly=sat,sun'')', null); end;
   begin t.chk('dates_calendar', '!INVALID@foo[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-09 11:00', '09:00-18:00', 'foo=1')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-09 11:00'', ''09:00-18:00'', ''foo=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-09 11:00'', ''09:00-18:00'', ''foo=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@foo[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-09 11:00'', ''09:00-18:00'', ''foo=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-09 11:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0007]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', '2026-12-09 11:00', 'bad', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-09 11:00'', ''bad'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-09 11:00'', ''bad'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0007]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''2026-12-09 11:00'', ''bad'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '2026-12-09 11:00')); end;
   begin t.chk('dates_calendar', '!INVALID[HK-CAL-0008]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 10:00', 'x', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''x'', ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''x'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID[HK-CAL-0008]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 10:00'', ''x'', ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 10:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09-00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09-00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09-00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09-00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09-00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18-00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18-00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18-00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18-00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18-00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '0a:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''0a:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''0a:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''0a:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '0a:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:0a-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:0a-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:0a-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:0a-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:0a-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-1a:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-1a:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-1a:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-1a:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-1a:00')); end;
 end;
 /
 begin
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:0a', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:0a'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:0a'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:0a'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:0a')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09x00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09x00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09x00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09x00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09x00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00x18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00x18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00x18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00x18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00x18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:60-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:60-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:60-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:60-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:60-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:60', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:60'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:60'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:60'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:60')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '25:00-26:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''25:00-26:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''25:00-26:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''25:00-26:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '25:00-26:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '24:00-24:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''24:00-24:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''24:00-24:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''24:00-24:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '24:00-24:00')); end;
   begin t.chk('dates_calendar', '900', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-24:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-24:00'', '''')', null);
   exception when others then t.err('dates_calendar', '900', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-24:00'', '''')', null); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-24:01', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-24:01'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-24:01'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-24:01'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-24:01')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-25:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-25:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-25:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-25:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-25:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '9:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''9:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''9:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''9:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '9:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:00,', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00,'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00,'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00,'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:00,')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:00,13:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00,13:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00,13:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00,13:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:00,13:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:00;13:00-14:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00;13:00-14:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00;13:00-14:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00;13:00-14:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:00;13:00-14:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:00,13:00-14:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00,13:00-14:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00,13:00-14:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00,13:00-14:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:00,13:00-14:00')); end;
   begin t.chk('dates_calendar', '540', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-12:00,12:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-12:00,12:00-18:00'', '''')', null);
   exception when others then t.err('dates_calendar', '540', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-12:00,12:00-18:00'', '''')', null); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-12:00,11:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-12:00,11:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-12:00,11:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-12:00,11:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-12:00,11:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '18:00-09:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''18:00-09:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''18:00-09:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''18:00-09:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '18:00-09:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-09:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-09:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-09:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-09:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-09:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', '''', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', '''', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', '''', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-12:00,13:00-18:00,', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-12:00,13:00-18:00,'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-12:00,13:00-18:00,'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-12:00,13:00-18:00,'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-12:00,13:00-18:00,')); end;
   begin t.chk('dates_calendar', '540', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-12:00,13:00-18:00,19:00-20:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-12:00,13:00-18:00,19:00-20:00'', '''')', null);
   exception when others then t.err('dates_calendar', '540', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-12:00,13:00-18:00,19:00-20:00'', '''')', null); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 09:00', '09:00-12:00x13:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-12:00x13:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-12:00x13:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-12:00x13:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-10 09:00', '09:00-12:00x13:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:0', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:0'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:0'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:0'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:0', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09 09:0', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:0'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:0'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:0'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-09 09:0', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09  09:00', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09  09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09  09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09  09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09  09:00', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09  09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09  09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09  09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09  09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-09  09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09T09:00', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09T09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09T09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09T09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09T09:00', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09T09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09T09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09T09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09T09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-09T09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 9:00', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 9:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 9:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 9:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 9:00', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09 9:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 9:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 9:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 9:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-09 9:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:0a', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:0a'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:0a'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:0a'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:0a', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09 09:0a', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:0a'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:0a'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:0a'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-09 09:0a', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 0a:00', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 0a:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 0a:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 0a:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 0a:00', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09 0a:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 0a:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 0a:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 0a:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-09 0a:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09-00', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09-00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09-00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09-00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09-00', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09 09-00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09-00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09-00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09-00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-09 09-00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 24:00', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 24:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 24:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 24:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 24:00', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09 24:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 24:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 24:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 24:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-09 24:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:60', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:60'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:60'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:60'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:60', '2026-12-10 09:00', '09:00-18:00')); end;
 end;
 /
 begin
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09 09:60', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:60'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:60'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:60'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-09 09:60', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-32 09:00', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-32 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-32 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-32 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-32 09:00', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-32 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-32 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-32 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-32 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-32 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-02-30 09:00', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-02-30 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-02-30 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-02-30 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-02-30 09:00', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-02-30 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-02-30 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-02-30 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-02-30 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-02-30 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-1-09 09:00', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-1-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-1-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-1-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-1-09 09:00', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-1-09 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-1-09 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-1-09 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-1-09 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-1-09 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00 ', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00 '', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00 '', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00 '', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00 ', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09 09:00 ', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:00 '', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:00 '', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 09:00 '', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-09 09:00 ', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between(' 2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between('' 2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between('' 2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between('' 2026-12-09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list(' 2026-12-09 09:00', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', ' 2026-12-09 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', '' 2026-12-09 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', '' 2026-12-09 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', '' 2026-12-09 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', ' 2026-12-09 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026/12/09 09:00', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026/12/09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026/12/09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026/12/09 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026/12/09 09:00', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026/12/09 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026/12/09 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026/12/09 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026/12/09 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026/12/09 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between('''', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between('''', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between('''', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', '''', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', '''', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', '''', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '2026-12-09', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('0000-01-01 09:00', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''0000-01-01 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''0000-01-01 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''0000-01-01 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('0000-01-01 09:00', '2026-12-10 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '0000-01-01 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''0000-01-01 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''0000-01-01 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''0000-01-01 09:00'', ''09:00-18:00'', '''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）',
+    sys.odcivarchar2list('2026-12-09 09:00', '0000-01-01 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '-14412060', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2100-01-05 09:00', '2026-12-10 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2100-01-05 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', null);
   exception when others then t.err('dates_calendar', '-14412060', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2100-01-05 09:00'', ''2026-12-10 09:00'', ''09:00-18:00'', '''')', null); end;
   begin t.chk('dates_calendar', '14412600', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2100-01-05 09:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2100-01-05 09:00'', ''09:00-18:00'', '''')', null);
@@ -5203,23 +5616,30 @@ begin
   begin t.chk('dates_calendar', '0', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-09 00:00', '09:00-18:00', '')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 00:00'', ''09:00-18:00'', '''')', null);
   exception when others then t.err('dates_calendar', '0', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-09 00:00'', ''09:00-18:00'', '''')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2100-01-05 09:00', '2100-01-06 09:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2100-01-05 09:00'', ''2100-01-06 09:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2100-01-05 09:00'', ''2100-01-06 09:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2100-01-05 09:00'', ''2100-01-06 09:00'', ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05 09:00', '2100-01-06 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '-540', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-10 09:00', '2026-12-09 09:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-10 09:00'', ''2026-12-09 09:00'', ''09:00-18:00'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '-540', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-10 09:00'', ''2026-12-09 09:00'', ''09:00-18:00'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2099-12-30 09:00', '2100-01-02 09:00', '09:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2099-12-30 09:00'', ''2100-01-02 09:00'', ''09:00-18:00'', ''base=std'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2099-12-30 09:00'', ''2100-01-02 09:00'', ''09:00-18:00'', ''base=std'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2099-12-30 09:00'', ''2100-01-02 09:00'', ''09:00-18:00'', ''base=std'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30 09:00', '2100-01-02 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2100-01-05 09:00', '2100-01-06 09:00', '09:00-18:00', 'x=1')), '!NULL'), 'dates.calendar.business_minutes_between(''2100-01-05 09:00'', ''2100-01-06 09:00'', ''09:00-18:00'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2100-01-05 09:00'', ''2100-01-06 09:00'', ''09:00-18:00'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2100-01-05 09:00'', ''2100-01-06 09:00'', ''09:00-18:00'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05 09:00', '2100-01-06 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-10 09:00', '2026-12-09 09:00', '09:00-18:00', 'x=1')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-10 09:00'', ''2026-12-09 09:00'', ''09:00-18:00'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-10 09:00'', ''2026-12-09 09:00'', ''09:00-18:00'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-10 09:00'', ''2026-12-09 09:00'', ''09:00-18:00'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10 09:00', '2026-12-09 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!INVALID@x[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2099-12-30 09:00', '2100-01-02 09:00', '09:00-18:00', 'x=1')), '!NULL'), 'dates.calendar.business_minutes_between(''2099-12-30 09:00'', ''2100-01-02 09:00'', ''09:00-18:00'', ''x=1'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2099-12-30 09:00'', ''2100-01-02 09:00'', ''09:00-18:00'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!INVALID@x[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2099-12-30 09:00'', ''2100-01-02 09:00'', ''09:00-18:00'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30 09:00', '2100-01-02 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2100-01-05 09:00', '2100-01-06 09:00', '09:00-18:00', 'holiday=jp')), '!NULL'), 'dates.calendar.business_minutes_between(''2100-01-05 09:00'', ''2100-01-06 09:00'', ''09:00-18:00'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2100-01-05 09:00'', ''2100-01-06 09:00'', ''09:00-18:00'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2100-01-05 09:00'', ''2100-01-06 09:00'', ''09:00-18:00'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2100-01-05 09:00', '2100-01-06 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '-540', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-10 09:00', '2026-12-09 09:00', '09:00-18:00', 'holiday=jp')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-10 09:00'', ''2026-12-09 09:00'', ''09:00-18:00'', ''holiday=jp'')', null);
   exception when others then t.err('dates_calendar', '-540', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-10 09:00'', ''2026-12-09 09:00'', ''09:00-18:00'', ''holiday=jp'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2099-12-30 09:00', '2100-01-02 09:00', '09:00-18:00', 'holiday=jp')), '!NULL'), 'dates.calendar.business_minutes_between(''2099-12-30 09:00'', ''2100-01-02 09:00'', ''09:00-18:00'', ''holiday=jp'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2099-12-30 09:00'', ''2100-01-02 09:00'', ''09:00-18:00'', ''holiday=jp'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2099-12-30 09:00'', ''2100-01-02 09:00'', ''09:00-18:00'', ''holiday=jp'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30 09:00', '2100-01-02 09:00', '09:00-18:00')); end;
   begin t.chk('dates_calendar', '660', nvl(to_char(hikarikit.dates_calendar_business_minutes_between('2026-12-09 09:00', '2026-12-10 12:00', '09:00-12:00,13:00-18:00', 'base=std')), '!NULL'), 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 12:00'', ''09:00-12:00,13:00-18:00'', ''base=std'')', null);
   exception when others then t.err('dates_calendar', '660', sqlcode, sqlerrm, 'dates.calendar.business_minutes_between(''2026-12-09 09:00'', ''2026-12-10 12:00'', ''09:00-12:00,13:00-18:00'', ''base=std'')', null); end;
   begin t.chk('dates_calendar', '1955-01-01|元日;1955-01-15|成人の日;1955-03-21|春分の日;1955-04-29|天皇誕生日;1955-05-03|憲法記念日;1955-05-05|こどもの日;1955-09-24|秋分の日;1955-11-03|文化の日;1955-11-23|勤労感謝の日', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_year(1955)) q order by q.ord', ';'), 'dates.holidays.list_year(1955)', null);
@@ -5335,15 +5755,19 @@ begin
   begin t.chk('dates_calendar', '1955-01-01|元日', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''1955-01-01'', date ''1955-01-01'')) q order by q.ord', ';'), 'dates.holidays.list_range(''1955-01-01'', ''1955-01-01'')', null);
   exception when others then t.err('dates_calendar', '1955-01-01|元日', sqlcode, sqlerrm, 'dates.holidays.list_range(''1955-01-01'', ''1955-01-01'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''1954-12-31'', date ''1955-01-01'')) q order by q.ord', ';'), 'dates.holidays.list_range(''1954-12-31'', ''1955-01-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''1954-12-31'', ''1955-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''1954-12-31'', ''1955-01-01'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '1955-01-01', '31-DEC-54', '01-JAN-55')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''1954-12-31'', date ''1954-12-31'')) q order by q.ord', ';'), 'dates.holidays.list_range(''1954-12-31'', ''1954-12-31'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''1954-12-31'', ''1954-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''1954-12-31'', ''1954-12-31'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''2099-12-31'', date ''2099-12-31'')) q order by q.ord', ';'), 'dates.holidays.list_range(''2099-12-31'', ''2099-12-31'')', null);
   exception when others then t.err('dates_calendar', '', sqlcode, sqlerrm, 'dates.holidays.list_range(''2099-12-31'', ''2099-12-31'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''2099-12-30'', date ''2100-01-01'')) q order by q.ord', ';'), 'dates.holidays.list_range(''2099-12-30'', ''2100-01-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''2099-12-30'', ''2100-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''2099-12-30'', ''2100-01-01'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-01', '30-DEC-99', '01-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''2100-01-01'', date ''2100-01-01'')) q order by q.ord', ';'), 'dates.holidays.list_range(''2100-01-01'', ''2100-01-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''2100-01-01'', ''2100-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''2100-01-01'', ''2100-01-01'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00', '01-JAN-00')); end;
   begin t.chk('dates_calendar', 'LONG:37963:a7b2de4645ddf8828b7ebb24ff8101b0', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''1955-01-01'', date ''2099-12-31'')) q order by q.ord', ';'), 'dates.holidays.list_range(''1955-01-01'', ''2099-12-31'')', null);
   exception when others then t.err('dates_calendar', 'LONG:37963:a7b2de4645ddf8828b7ebb24ff8101b0', sqlcode, sqlerrm, 'dates.holidays.list_range(''1955-01-01'', ''2099-12-31'')', null); end;
   begin t.chk('dates_calendar', '1989-01-15|成人の日;1989-01-16|休日;1989-02-11|建国記念の日;1989-02-24|大喪の礼', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''1989-01-07'', date ''1989-02-24'')) q order by q.ord', ';'), 'dates.holidays.list_range(''1989-01-07'', ''1989-02-24'')', null);
@@ -5361,27 +5785,37 @@ begin
   begin t.chk('dates_calendar', '2026-02-11|建国記念の日;2026-02-23|天皇誕生日', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''2026-02-01'', date ''2026-02-28'')) q order by q.ord', ';'), 'dates.holidays.list_range(''2026-02-01'', ''2026-02-28'')', null);
   exception when others then t.err('dates_calendar', '2026-02-11|建国記念の日;2026-02-23|天皇誕生日', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-02-01'', ''2026-02-28'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''0001-01-01'', date ''2026-01-01'')) q order by q.ord', ';'), 'dates.holidays.list_range(''0001-01-01'', ''2026-01-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''0001-01-01'', ''2026-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''0001-01-01'', ''2026-01-01'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '01-JAN-26')); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(to_date(''2026-02-30'', ''YYYY-MM-DD''), date ''2026-12-10'')) q order by q.ord', ';'), 'dates.holidays.list_range(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(to_date(''2026-04-31'', ''YYYY-MM-DD''), date ''2026-12-10'')) q order by q.ord', ';'), 'dates.holidays.list_range(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''2026-12-10'', to_date(''2026-02-30'', ''YYYY-MM-DD''))) q order by q.ord', ';'), 'dates.holidays.list_range(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''2026-12-10'', to_date(''2026-04-31'', ''YYYY-MM-DD''))) q order by q.ord', ';'), 'dates.holidays.list_range(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''1954-12-31'', date ''2026-01-01'')) q order by q.ord', ';'), 'dates.holidays.list_range(''1954-12-31'', ''2026-01-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''1954-12-31'', ''2026-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''1954-12-31'', ''2026-01-01'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '2026-01-01', '31-DEC-54', '01-JAN-26')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''2026-01-01'', date ''2100-01-01'')) q order by q.ord', ';'), 'dates.holidays.list_range(''2026-01-01'', ''2100-01-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-01-01'', ''2100-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-01-01'', ''2100-01-01'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '2100-01-01', '01-JAN-26', '01-JAN-00')); end;
   begin t.chk('dates_calendar', '', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''2026-12-31'', date ''2026-01-01'')) q order by q.ord', ';'), 'dates.holidays.list_range(''2026-12-31'', ''2026-01-01'')', null);
   exception when others then t.err('dates_calendar', '', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-12-31'', ''2026-01-01'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''2100-01-01'', date ''2100-12-31'')) q order by q.ord', ';'), 'dates.holidays.list_range(''2100-01-01'', ''2100-12-31'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''2100-01-01'', ''2100-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''2100-01-01'', ''2100-12-31'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '2100-12-31', '01-JAN-00', '31-DEC-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''2026-01-01'', date ''1954-12-31'')) q order by q.ord', ';'), 'dates.holidays.list_range(''2026-01-01'', ''1954-12-31'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-01-01'', ''1954-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-01-01'', ''1954-12-31'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '1954-12-31', '01-JAN-26', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''1955-01-01'', date ''1954-12-31'')) q order by q.ord', ';'), 'dates.holidays.list_range(''1955-01-01'', ''1954-12-31'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''1955-01-01'', ''1954-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.list_range(''1955-01-01'', ''1954-12-31'')', '番号まで',
+    sys.odcivarchar2list('1955-01-01', '1954-12-31', '01-JAN-55', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '2027-01-01|元日;2027-01-11|成人の日', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_list_range(date ''2026-12-01'', date ''2027-01-31'')) q order by q.ord', ';'), 'dates.holidays.list_range(''2026-12-01'', ''2027-01-31'')', null);
   exception when others then t.err('dates_calendar', '2027-01-01|元日;2027-01-11|成人の日', sqlcode, sqlerrm, 'dates.holidays.list_range(''2026-12-01'', ''2027-01-31'')', null); end;
   begin t.chk('dates_calendar', '2027-01-01|元日', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''2026-12-09'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''2026-12-09'')', null);
@@ -5430,21 +5864,26 @@ begin
   begin t.chk('dates_calendar', '1955-01-15|成人の日', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''1955-01-01'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''1955-01-01'')', null);
   exception when others then t.err('dates_calendar', '1955-01-15|成人の日', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''1955-01-01'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''1954-12-31'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''1954-12-31'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''1954-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''1954-12-31'')', '番号まで',
+    sys.odcivarchar2list('1954-12-31', '31-DEC-54')); end;
   begin t.chk('dates_calendar', '1955-01-15|成人の日', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''1955-01-02'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''1955-01-02'')', null);
   exception when others then t.err('dates_calendar', '1955-01-15|成人の日', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''1955-01-02'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''2099-12-31'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''2099-12-31'')', '番号まで');
   exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2099-12-31'')', '番号まで'); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''2099-12-30'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''2099-12-30'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2099-12-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2099-12-30'')', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '30-DEC-99')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''2099-12-01'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''2099-12-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2099-12-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2099-12-01'')', '番号まで',
+    sys.odcivarchar2list('2099-12-01', '01-DEC-99')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''2099-11-23'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''2099-11-23'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2099-11-23'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2099-11-23'')', '番号まで',
+    sys.odcivarchar2list('2099-11-23', '23-NOV-99')); end;
   begin t.chk('dates_calendar', '2099-11-23|勤労感謝の日', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''2099-11-22'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''2099-11-22'')', null);
   exception when others then t.err('dates_calendar', '2099-11-23|勤労感謝の日', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2099-11-22'')', null); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''2100-01-01'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''2100-01-01'')', '番号まで');
-  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2100-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2100-01-01'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''0001-01-01'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''0001-01-01'')', '番号まで');
   exception when others then t.err('dates_calendar', '!RANGE[HK-DATE-0001]', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''0001-01-01'')', '番号まで'); end;
   begin t.chk('dates_calendar', '!RANGE[HK-DATE-0001]', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''9999-12-31'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''9999-12-31'')', '番号まで');
@@ -5472,9 +5911,11 @@ begin
   begin t.chk('dates_calendar', '2009-09-22|休日', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''2009-09-21'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''2009-09-21'')', null);
   exception when others then t.err('dates_calendar', '2009-09-22|休日', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2009-09-21'')', null); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(to_date(''2026-02-30'', ''YYYY-MM-DD''))) q order by q.ord', ';'), 'dates.holidays.next_holiday(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calendar', '!INVALID', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(to_date(''2026-04-31'', ''YYYY-MM-DD''))) q order by q.ord', ';'), 'dates.holidays.next_holiday(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calendar', '!INVALID', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calendar', '2027-01-01|元日', t.agg('select to_char(q.day, ''YYYY-MM-DD'') || ''|'' || q.name from table(hikarikit.dates_holidays_next_holiday(date ''2026-12-09'')) q order by q.ord', ';'), 'dates.holidays.next_holiday(''2026-12-09'')', null);
   exception when others then t.err('dates_calendar', '2027-01-01|元日', sqlcode, sqlerrm, 'dates.holidays.next_holiday(''2026-12-09'')', null); end;
 end;
@@ -5487,33 +5928,42 @@ begin
  || chr(1)
  || '[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.normalize(''\x01'')', '番号まで'); end;
   begin t.chk('errcode', '!INVALID@​[HK-CAL-0001]', nvl(to_char(hikarikit.dates_calendar_adjust(date '1800-01-01', 4, '​'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''1800-01-01'', 4, ''\u200b'')', '番号まで');
-  exception when others then t.err('errcode', '!INVALID@​[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1800-01-01'', 4, ''\u200b'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID@​[HK-CAL-0001]', sqlcode, sqlerrm, 'dates.calendar.adjust(''1800-01-01'', 4, ''\u200b'')', '番号まで',
+    sys.odcivarchar2list('1800-01-01', '01-JAN-00')); end;
   begin t.chk('errcode', '!INVALID@nth[HK-CAL-0002]', nvl(hikarikit.dates_calendar_normalize('nth'), '!NULL'), 'dates.calendar.normalize(''nth'')', '番号まで');
   exception when others then t.err('errcode', '!INVALID@nth[HK-CAL-0002]', sqlcode, sqlerrm, 'dates.calendar.normalize(''nth'')', '番号まで'); end;
   begin t.chk('errcode', '!INVALID@base[HK-CAL-0002]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2026-12-13', 1, 'base'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2026-12-13'', 1, ''base'')', '番号まで');
-  exception when others then t.err('errcode', '!INVALID@base[HK-CAL-0002]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-13'', 1, ''base'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID@base[HK-CAL-0002]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-12-13'', 1, ''base'')', '番号まで',
+    sys.odcivarchar2list('2026-12-13', '13-DEC-26')); end;
   begin t.chk('errcode', '!INVALID@base[HK-CAL-0003]', nvl(hikarikit.dates_calendar_normalize('base='), '!NULL'), 'dates.calendar.normalize(''base='')', '番号まで');
   exception when others then t.err('errcode', '!INVALID@base[HK-CAL-0003]', sqlcode, sqlerrm, 'dates.calendar.normalize(''base='')', '番号まで'); end;
   begin t.chk('errcode', '!INVALID@base[HK-CAL-0003]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2026-05-31', 1, 'base='), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2026-05-31'', 1, ''base='')', '番号まで');
-  exception when others then t.err('errcode', '!INVALID@base[HK-CAL-0003]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-05-31'', 1, ''base='')', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID@base[HK-CAL-0003]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-05-31'', 1, ''base='')', '番号まで',
+    sys.odcivarchar2list('2026-05-31', '31-MAY-26')); end;
   begin t.chk('errcode', '!INVALID@nth:1[HK-CAL-0004]', nvl(hikarikit.dates_calendar_normalize('nth=0'), '!NULL'), 'dates.calendar.normalize(''nth=0'')', '番号まで');
   exception when others then t.err('errcode', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.normalize(''nth=0'')', '番号まで'); end;
   begin t.chk('errcode', '!INVALID@nth:1[HK-CAL-0004]', nvl(hikarikit.dates_calendar_closed_reason(date '2026-11-14', 'nth=2'), '!NULL'), 'dates.calendar.closed_reason(''2026-11-14'', ''nth=2'')', '番号まで');
-  exception when others then t.err('errcode', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-11-14'', ''nth=2'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID@nth:1[HK-CAL-0004]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-11-14'', ''nth=2'')', '番号まで',
+    sys.odcivarchar2list('2026-11-14', '14-NOV-26')); end;
   begin t.chk('errcode', '!INVALID@yearly:1[HK-CAL-0005]', nvl(hikarikit.dates_calendar_normalize('yearly=,'), '!NULL'), 'dates.calendar.normalize(''yearly=,'')', '番号まで');
   exception when others then t.err('errcode', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.normalize(''yearly=,'')', '番号まで'); end;
   begin t.chk('errcode', '!INVALID@yearly:1[HK-CAL-0005]', nvl(hikarikit.dates_calendar_closed_reason(date '2026-09-21', 'yearly=0-29'), '!NULL'), 'dates.calendar.closed_reason(''2026-09-21'', ''yearly=0-29'')', '番号まで');
-  exception when others then t.err('errcode', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-09-21'', ''yearly=0-29'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID@yearly:1[HK-CAL-0005]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2026-09-21'', ''yearly=0-29'')', '番号まで',
+    sys.odcivarchar2list('2026-09-21', '21-SEP-26')); end;
   begin t.chk('errcode', '!INVALID@dates:1[HK-CAL-0006]', nvl(hikarikit.dates_calendar_normalize('dates=202'), '!NULL'), 'dates.calendar.normalize(''dates=202'')', '番号まで');
   exception when others then t.err('errcode', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.normalize(''dates=202'')', '番号まで'); end;
   begin t.chk('errcode', '!INVALID@dates:1[HK-CAL-0006]', nvl(hikarikit.dates_calendar_closed_reason(date '2027-04-05', 'dates=2'), '!NULL'), 'dates.calendar.closed_reason(''2027-04-05'', ''dates=2'')', '番号まで');
-  exception when others then t.err('errcode', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2027-04-05'', ''dates=2'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID@dates:1[HK-CAL-0006]', sqlcode, sqlerrm, 'dates.calendar.closed_reason(''2027-04-05'', ''dates=2'')', '番号まで',
+    sys.odcivarchar2list('2027-04-05', '05-APR-27')); end;
   begin t.chk('errcode', '!INVALID[HK-CAL-0009]', nvl(hikarikit.dates_calendar_add_business_minutes('2026-12-09 09:00', -1, 'ﾗﾀ', 'x=1'), '!NULL'), 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', -1, ''ﾗﾀ'', ''x=1'')', '番号まで');
-  exception when others then t.err('errcode', '!INVALID[HK-CAL-0009]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', -1, ''ﾗﾀ'', ''x=1'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID[HK-CAL-0009]', sqlcode, sqlerrm, 'dates.calendar.add_business_minutes(''2026-12-09 09:00'', -1, ''ﾗﾀ'', ''x=1'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09 09:00')); end;
   begin t.chk('errcode', '!RANGE[HK-CAL-0010]', nvl(to_char(hikarikit.dates_calendar_adjust(date '2026-01-02', 1, 'dates=2026-01-02..2040-01-01'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.adjust(''2026-01-02'', 1, ''dates=2026-01-02..2040-01-01'')', '番号まで');
-  exception when others then t.err('errcode', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-01-02'', 1, ''dates=2026-01-02..2040-01-01'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.adjust(''2026-01-02'', 1, ''dates=2026-01-02..2040-01-01'')', '番号まで',
+    sys.odcivarchar2list('2026-01-02', '02-JAN-26')); end;
   begin t.chk('errcode', '!RANGE[HK-CAL-0010]', nvl(to_char(hikarikit.dates_calendar_next_business_day(date '2026-01-01', 'dates=2026-01-02..2036-02-18'), 'YYYY-MM-DD'), '!NULL'), 'dates.calendar.next_business_day(''2026-01-01'', ''dates=2026-01-02..2036-02-18'')', '番号まで');
-  exception when others then t.err('errcode', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-01-01'', ''dates=2026-01-02..2036-02-18'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!RANGE[HK-CAL-0010]', sqlcode, sqlerrm, 'dates.calendar.next_business_day(''2026-01-01'', ''dates=2026-01-02..2036-02-18'')', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '01-JAN-26')); end;
 end;
 /
 declare

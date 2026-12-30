@@ -179,9 +179,11 @@ begin
   begin t.chk('number_check', '3', to_char(hikarikit.number_check_digits_my_number_check_digit('98765432109')), 'number.check_digits.my_number_check_digit(''98765432109'')', null);
   exception when others then t.err('number_check', '3', sqlcode, sqlerrm, 'number.check_digits.my_number_check_digit(''98765432109'')', null); end;
   begin t.chk('number_check', '!INVALID[HK-NUM-0001]', to_char(hikarikit.number_check_digits_my_number_check_digit('1234567890')), 'number.check_digits.my_number_check_digit(''1234567890'')', '番号まで');
-  exception when others then t.err('number_check', '!INVALID[HK-NUM-0001]', sqlcode, sqlerrm, 'number.check_digits.my_number_check_digit(''1234567890'')', '番号まで'); end;
+  exception when others then t.err('number_check', '!INVALID[HK-NUM-0001]', sqlcode, sqlerrm, 'number.check_digits.my_number_check_digit(''1234567890'')', '番号まで',
+    sys.odcivarchar2list('1234567890')); end;
   begin t.chk('number_check', '!INVALID[HK-NUM-0001]', to_char(hikarikit.number_check_digits_my_number_check_digit('1234567890a')), 'number.check_digits.my_number_check_digit(''1234567890a'')', '番号まで');
-  exception when others then t.err('number_check', '!INVALID[HK-NUM-0001]', sqlcode, sqlerrm, 'number.check_digits.my_number_check_digit(''1234567890a'')', '番号まで'); end;
+  exception when others then t.err('number_check', '!INVALID[HK-NUM-0001]', sqlcode, sqlerrm, 'number.check_digits.my_number_check_digit(''1234567890a'')', '番号まで',
+    sys.odcivarchar2list('1234567890a')); end;
   begin t.chk('number_check', '!INVALID', to_char(hikarikit.number_check_digits_my_number_check_digit('')), 'number.check_digits.my_number_check_digit('''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
   exception when others then t.err('number_check', '!INVALID', sqlcode, sqlerrm, 'number.check_digits.my_number_check_digit('''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
   begin t.chk('number_check', '7', to_char(hikarikit.number_check_digits_corporate_number_check_digit('000012050002')), 'number.check_digits.corporate_number_check_digit(''000012050002'')', null);
@@ -191,9 +193,11 @@ begin
   begin t.chk('number_check', '9', to_char(hikarikit.number_check_digits_corporate_number_check_digit('999999999999')), 'number.check_digits.corporate_number_check_digit(''999999999999'')', null);
   exception when others then t.err('number_check', '9', sqlcode, sqlerrm, 'number.check_digits.corporate_number_check_digit(''999999999999'')', null); end;
   begin t.chk('number_check', '!INVALID[HK-NUM-0001]', to_char(hikarikit.number_check_digits_corporate_number_check_digit('00001205000')), 'number.check_digits.corporate_number_check_digit(''00001205000'')', '番号まで');
-  exception when others then t.err('number_check', '!INVALID[HK-NUM-0001]', sqlcode, sqlerrm, 'number.check_digits.corporate_number_check_digit(''00001205000'')', '番号まで'); end;
+  exception when others then t.err('number_check', '!INVALID[HK-NUM-0001]', sqlcode, sqlerrm, 'number.check_digits.corporate_number_check_digit(''00001205000'')', '番号まで',
+    sys.odcivarchar2list('00001205000')); end;
   begin t.chk('number_check', '!INVALID[HK-NUM-0001]', to_char(hikarikit.number_check_digits_corporate_number_check_digit('０００012050002')), 'number.check_digits.corporate_number_check_digit(''０００012050002'')', '番号まで');
-  exception when others then t.err('number_check', '!INVALID[HK-NUM-0001]', sqlcode, sqlerrm, 'number.check_digits.corporate_number_check_digit(''０００012050002'')', '番号まで'); end;
+  exception when others then t.err('number_check', '!INVALID[HK-NUM-0001]', sqlcode, sqlerrm, 'number.check_digits.corporate_number_check_digit(''０００012050002'')', '番号まで',
+    sys.odcivarchar2list('０００012050002')); end;
   begin t.chk('number_check', '4', to_char(hikarikit.number_check_digits_gtin_check_digit('490123456789')), 'number.check_digits.gtin_check_digit(''490123456789'')', null);
   exception when others then t.err('number_check', '4', sqlcode, sqlerrm, 'number.check_digits.gtin_check_digit(''490123456789'')', null); end;
   begin t.chk('number_check', '6', to_char(hikarikit.number_check_digits_gtin_check_digit('4912345')), 'number.check_digits.gtin_check_digit(''4912345'')', null);
@@ -205,15 +209,19 @@ begin
   begin t.chk('number_check', '3', to_char(hikarikit.number_check_digits_gtin_check_digit('49012345678')), 'number.check_digits.gtin_check_digit(''49012345678'')', null);
   exception when others then t.err('number_check', '3', sqlcode, sqlerrm, 'number.check_digits.gtin_check_digit(''49012345678'')', null); end;
   begin t.chk('number_check', '!INVALID[HK-NUM-0001]', to_char(hikarikit.number_check_digits_gtin_check_digit('49012345678x')), 'number.check_digits.gtin_check_digit(''49012345678x'')', '番号まで');
-  exception when others then t.err('number_check', '!INVALID[HK-NUM-0001]', sqlcode, sqlerrm, 'number.check_digits.gtin_check_digit(''49012345678x'')', '番号まで'); end;
+  exception when others then t.err('number_check', '!INVALID[HK-NUM-0001]', sqlcode, sqlerrm, 'number.check_digits.gtin_check_digit(''49012345678x'')', '番号まで',
+    sys.odcivarchar2list('49012345678x')); end;
   begin t.chk('number_check', '!INVALID[HK-NUM-0002]', to_char(hikarikit.number_check_digits_gtin_check_digit('123456')), 'number.check_digits.gtin_check_digit(''123456'')', '番号まで');
-  exception when others then t.err('number_check', '!INVALID[HK-NUM-0002]', sqlcode, sqlerrm, 'number.check_digits.gtin_check_digit(''123456'')', '番号まで'); end;
+  exception when others then t.err('number_check', '!INVALID[HK-NUM-0002]', sqlcode, sqlerrm, 'number.check_digits.gtin_check_digit(''123456'')', '番号まで',
+    sys.odcivarchar2list('123456')); end;
   begin t.chk('number_check', '!INVALID[HK-NUM-0002]', to_char(hikarikit.number_check_digits_gtin_check_digit('12345678')), 'number.check_digits.gtin_check_digit(''12345678'')', '番号まで');
-  exception when others then t.err('number_check', '!INVALID[HK-NUM-0002]', sqlcode, sqlerrm, 'number.check_digits.gtin_check_digit(''12345678'')', '番号まで'); end;
+  exception when others then t.err('number_check', '!INVALID[HK-NUM-0002]', sqlcode, sqlerrm, 'number.check_digits.gtin_check_digit(''12345678'')', '番号まで',
+    sys.odcivarchar2list('12345678')); end;
   begin t.chk('number_check', '1', to_char(hikarikit.number_check_digits_gtin_check_digit('1234567890123')), 'number.check_digits.gtin_check_digit(''1234567890123'')', null);
   exception when others then t.err('number_check', '1', sqlcode, sqlerrm, 'number.check_digits.gtin_check_digit(''1234567890123'')', null); end;
   begin t.chk('number_check', '!INVALID[HK-NUM-0002]', to_char(hikarikit.number_check_digits_gtin_check_digit('49012345678901')), 'number.check_digits.gtin_check_digit(''49012345678901'')', '番号まで');
-  exception when others then t.err('number_check', '!INVALID[HK-NUM-0002]', sqlcode, sqlerrm, 'number.check_digits.gtin_check_digit(''49012345678901'')', '番号まで'); end;
+  exception when others then t.err('number_check', '!INVALID[HK-NUM-0002]', sqlcode, sqlerrm, 'number.check_digits.gtin_check_digit(''49012345678901'')', '番号まで',
+    sys.odcivarchar2list('49012345678901')); end;
   begin t.chk('number_check', '1', to_char(hikarikit.number_check_digits_luhn_check_digit('411111111111111')), 'number.check_digits.luhn_check_digit(''411111111111111'')', null);
   exception when others then t.err('number_check', '1', sqlcode, sqlerrm, 'number.check_digits.luhn_check_digit(''411111111111111'')', null); end;
   begin t.chk('number_check', '3', to_char(hikarikit.number_check_digits_luhn_check_digit('7992739871')), 'number.check_digits.luhn_check_digit(''7992739871'')', null);
@@ -2090,7 +2098,8 @@ begin
   begin t.chk('number_phone', '1', to_char(hikarikit.number_phone_numbers_is_valid_phone('0126741234')), 'number.phone_numbers.is_valid_phone(''0126741234'')', null);
   exception when others then t.err('number_phone', '1', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0126741234'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('0100005678'), 'number.phone_numbers.format_phone(''0100005678'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0100005678'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0100005678'')', '番号まで',
+    sys.odcivarchar2list('0100005678')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('0100005678')), 'number.phone_numbers.is_valid_phone(''0100005678'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0100005678'')', null); end;
   begin t.chk('number_phone', '0162-08-5678', hikarikit.number_phone_numbers_format_phone('0162085678'), 'number.phone_numbers.format_phone(''0162085678'')', null);
@@ -2098,7 +2107,8 @@ begin
   begin t.chk('number_phone', '1', to_char(hikarikit.number_phone_numbers_is_valid_phone('0162085678')), 'number.phone_numbers.is_valid_phone(''0162085678'')', null);
   exception when others then t.err('number_phone', '1', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0162085678'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('0231725678'), 'number.phone_numbers.format_phone(''0231725678'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0231725678'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0231725678'')', '番号まで',
+    sys.odcivarchar2list('0231725678')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('0231725678')), 'number.phone_numbers.is_valid_phone(''0231725678'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0231725678'')', null); end;
   begin t.chk('number_phone', '03-2081-5678', hikarikit.number_phone_numbers_format_phone('0320815678'), 'number.phone_numbers.format_phone(''0320815678'')', null);
@@ -2114,7 +2124,8 @@ begin
   begin t.chk('number_phone', '1', to_char(hikarikit.number_phone_numbers_is_valid_phone('0463115678')), 'number.phone_numbers.is_valid_phone(''0463115678'')', null);
   exception when others then t.err('number_phone', '1', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0463115678'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('0540915678'), 'number.phone_numbers.format_phone(''0540915678'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0540915678'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0540915678'')', '番号まで',
+    sys.odcivarchar2list('0540915678')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('0540915678')), 'number.phone_numbers.is_valid_phone(''0540915678'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0540915678'')', null); end;
   begin t.chk('number_phone', '06-1911-5678', hikarikit.number_phone_numbers_format_phone('0619115678'), 'number.phone_numbers.format_phone(''0619115678'')', null);
@@ -2130,15 +2141,18 @@ begin
   begin t.chk('number_phone', '1', to_char(hikarikit.number_phone_numbers_is_valid_phone('0737025678')), 'number.phone_numbers.is_valid_phone(''0737025678'')', null);
   exception when others then t.err('number_phone', '1', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0737025678'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('0824185678'), 'number.phone_numbers.format_phone(''0824185678'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0824185678'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0824185678'')', '番号まで',
+    sys.odcivarchar2list('0824185678')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('0824185678')), 'number.phone_numbers.is_valid_phone(''0824185678'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0824185678'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('0906785678'), 'number.phone_numbers.format_phone(''0906785678'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0906785678'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0906785678'')', '番号まで',
+    sys.odcivarchar2list('0906785678')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('0906785678')), 'number.phone_numbers.is_valid_phone(''0906785678'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0906785678'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('0999995678'), 'number.phone_numbers.format_phone(''0999995678'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0999995678'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0999995678'')', '番号まで',
+    sys.odcivarchar2list('0999995678')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('0999995678')), 'number.phone_numbers.is_valid_phone(''0999995678'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0999995678'')', null); end;
   begin t.chk('number_phone', '03-1234-5678', hikarikit.number_phone_numbers_format_phone('03-1234-5678'), 'number.phone_numbers.format_phone(''03-1234-5678'')', null);
@@ -2229,26 +2243,31 @@ begin
   begin t.chk('number_phone', '1', to_char(hikarikit.number_phone_numbers_is_valid_phone('0180123456')), 'number.phone_numbers.is_valid_phone(''0180123456'')', null);
   exception when others then t.err('number_phone', '1', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0180123456'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('0120-1234-567'), 'number.phone_numbers.format_phone(''0120-1234-567'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0120-1234-567'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0120-1234-567'')', '番号まで',
+    sys.odcivarchar2list('0120-1234-567')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('0120-1234-567')), 'number.phone_numbers.is_valid_phone(''0120-1234-567'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0120-1234-567'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('1234567890'), 'number.phone_numbers.format_phone(''1234567890'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''1234567890'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''1234567890'')', '番号まで',
+    sys.odcivarchar2list('1234567890')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('1234567890')), 'number.phone_numbers.is_valid_phone(''1234567890'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''1234567890'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('031234567'), 'number.phone_numbers.format_phone(''031234567'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''031234567'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''031234567'')', '番号まで',
+    sys.odcivarchar2list('031234567')); end;
 end;
 /
 begin
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('031234567')), 'number.phone_numbers.is_valid_phone(''031234567'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''031234567'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('031234567890'), 'number.phone_numbers.format_phone(''031234567890'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''031234567890'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''031234567890'')', '番号まで',
+    sys.odcivarchar2list('031234567890')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('031234567890')), 'number.phone_numbers.is_valid_phone(''031234567890'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''031234567890'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('03-1234-567a'), 'number.phone_numbers.format_phone(''03-1234-567a'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''03-1234-567a'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''03-1234-567a'')', '番号まで',
+    sys.odcivarchar2list('03-1234-567a')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('03-1234-567a')), 'number.phone_numbers.is_valid_phone(''03-1234-567a'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''03-1234-567a'')', null); end;
   begin t.chk('number_phone', '!INVALID', hikarikit.number_phone_numbers_format_phone(''), 'number.phone_numbers.format_phone('''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
@@ -2256,11 +2275,13 @@ begin
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('')), 'number.phone_numbers.is_valid_phone('''')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone('''')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('+1-202-555-0100'), 'number.phone_numbers.format_phone(''+1-202-555-0100'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''+1-202-555-0100'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''+1-202-555-0100'')', '番号まで',
+    sys.odcivarchar2list('+1-202-555-0100')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('+1-202-555-0100')), 'number.phone_numbers.is_valid_phone(''+1-202-555-0100'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''+1-202-555-0100'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('00012345678'), 'number.phone_numbers.format_phone(''00012345678'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''00012345678'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''00012345678'')', '番号まで',
+    sys.odcivarchar2list('00012345678')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('00012345678')), 'number.phone_numbers.is_valid_phone(''00012345678'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''00012345678'')', null); end;
   begin t.chk('number_phone', '06-1234-5678', hikarikit.number_phone_numbers_format_phone('0612345678'), 'number.phone_numbers.format_phone(''0612345678'')', null);
@@ -2268,7 +2289,8 @@ begin
   begin t.chk('number_phone', '1', to_char(hikarikit.number_phone_numbers_is_valid_phone('0612345678')), 'number.phone_numbers.is_valid_phone(''0612345678'')', null);
   exception when others then t.err('number_phone', '1', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0612345678'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('0422123456'), 'number.phone_numbers.format_phone(''0422123456'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0422123456'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0422123456'')', '番号まで',
+    sys.odcivarchar2list('0422123456')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('0422123456')), 'number.phone_numbers.is_valid_phone(''0422123456'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0422123456'')', null); end;
   begin t.chk('number_phone', '0422-51-1234', hikarikit.number_phone_numbers_format_phone('0422511234'), 'number.phone_numbers.format_phone(''0422511234'')', null);
@@ -2280,7 +2302,8 @@ begin
   begin t.chk('number_phone', '1', to_char(hikarikit.number_phone_numbers_is_valid_phone('0166123456')), 'number.phone_numbers.is_valid_phone(''0166123456'')', null);
   exception when others then t.err('number_phone', '1', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0166123456'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('0498123456'), 'number.phone_numbers.format_phone(''0498123456'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0498123456'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0498123456'')', '番号まで',
+    sys.odcivarchar2list('0498123456')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('0498123456')), 'number.phone_numbers.is_valid_phone(''0498123456'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0498123456'')', null); end;
   begin t.chk('number_phone', '0800-123-4567', hikarikit.number_phone_numbers_format_phone('0800-123-4567'), 'number.phone_numbers.format_phone(''0800-123-4567'')', null);
@@ -2288,15 +2311,18 @@ begin
   begin t.chk('number_phone', '1', to_char(hikarikit.number_phone_numbers_is_valid_phone('0800-123-4567')), 'number.phone_numbers.is_valid_phone(''0800-123-4567'')', null);
   exception when others then t.err('number_phone', '1', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0800-123-4567'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('0012345678'), 'number.phone_numbers.format_phone(''0012345678'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0012345678'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0012345678'')', '番号まで',
+    sys.odcivarchar2list('0012345678')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('0012345678')), 'number.phone_numbers.is_valid_phone(''0012345678'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0012345678'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('0000000000'), 'number.phone_numbers.format_phone(''0000000000'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0000000000'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0000000000'')', '番号まで',
+    sys.odcivarchar2list('0000000000')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('0000000000')), 'number.phone_numbers.is_valid_phone(''0000000000'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0000000000'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('0099991234'), 'number.phone_numbers.format_phone(''0099991234'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0099991234'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''0099991234'')', '番号まで',
+    sys.odcivarchar2list('0099991234')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('0099991234')), 'number.phone_numbers.is_valid_phone(''0099991234'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''0099991234'')', null); end;
   begin t.chk('number_phone', '03-1234-5678', hikarikit.number_phone_numbers_format_phone('03ー1234ー5678'), 'number.phone_numbers.format_phone(''03ー1234ー5678'')', null);
@@ -2335,11 +2361,13 @@ begin
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('+81')), 'number.phone_numbers.is_valid_phone(''+81'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''+81'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('+8190'), 'number.phone_numbers.format_phone(''+8190'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''+8190'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''+8190'')', '番号まで',
+    sys.odcivarchar2list('+8190')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('+8190')), 'number.phone_numbers.is_valid_phone(''+8190'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''+8190'')', null); end;
   begin t.chk('number_phone', '!INVALID[HK-NUM-0004]', hikarikit.number_phone_numbers_format_phone('03+12345678'), 'number.phone_numbers.format_phone(''03+12345678'')', '番号まで');
-  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''03+12345678'')', '番号まで'); end;
+  exception when others then t.err('number_phone', '!INVALID[HK-NUM-0004]', sqlcode, sqlerrm, 'number.phone_numbers.format_phone(''03+12345678'')', '番号まで',
+    sys.odcivarchar2list('03+12345678')); end;
   begin t.chk('number_phone', '0', to_char(hikarikit.number_phone_numbers_is_valid_phone('03+12345678')), 'number.phone_numbers.is_valid_phone(''03+12345678'')', null);
   exception when others then t.err('number_phone', '0', sqlcode, sqlerrm, 'number.phone_numbers.is_valid_phone(''03+12345678'')', null); end;
   begin t.chk('number_postal', '100-0001', hikarikit.number_phone_numbers_format_postal_code('1000001'), 'number.phone_numbers.format_postal_code(''1000001'')', null);
@@ -2355,11 +2383,14 @@ begin
   begin t.chk('number_postal', '100-0001', hikarikit.number_phone_numbers_format_postal_code(' 100 0001 '), 'number.phone_numbers.format_postal_code('' 100 0001 '')', null);
   exception when others then t.err('number_postal', '100-0001', sqlcode, sqlerrm, 'number.phone_numbers.format_postal_code('' 100 0001 '')', null); end;
   begin t.chk('number_postal', '!INVALID[HK-NUM-0005]', hikarikit.number_phone_numbers_format_postal_code('100-001'), 'number.phone_numbers.format_postal_code(''100-001'')', '番号まで');
-  exception when others then t.err('number_postal', '!INVALID[HK-NUM-0005]', sqlcode, sqlerrm, 'number.phone_numbers.format_postal_code(''100-001'')', '番号まで'); end;
+  exception when others then t.err('number_postal', '!INVALID[HK-NUM-0005]', sqlcode, sqlerrm, 'number.phone_numbers.format_postal_code(''100-001'')', '番号まで',
+    sys.odcivarchar2list('100-001')); end;
   begin t.chk('number_postal', '!INVALID[HK-NUM-0005]', hikarikit.number_phone_numbers_format_postal_code('10000011'), 'number.phone_numbers.format_postal_code(''10000011'')', '番号まで');
-  exception when others then t.err('number_postal', '!INVALID[HK-NUM-0005]', sqlcode, sqlerrm, 'number.phone_numbers.format_postal_code(''10000011'')', '番号まで'); end;
+  exception when others then t.err('number_postal', '!INVALID[HK-NUM-0005]', sqlcode, sqlerrm, 'number.phone_numbers.format_postal_code(''10000011'')', '番号まで',
+    sys.odcivarchar2list('10000011')); end;
   begin t.chk('number_postal', '!INVALID[HK-NUM-0005]', hikarikit.number_phone_numbers_format_postal_code('100-000a'), 'number.phone_numbers.format_postal_code(''100-000a'')', '番号まで');
-  exception when others then t.err('number_postal', '!INVALID[HK-NUM-0005]', sqlcode, sqlerrm, 'number.phone_numbers.format_postal_code(''100-000a'')', '番号まで'); end;
+  exception when others then t.err('number_postal', '!INVALID[HK-NUM-0005]', sqlcode, sqlerrm, 'number.phone_numbers.format_postal_code(''100-000a'')', '番号まで',
+    sys.odcivarchar2list('100-000a')); end;
   begin t.chk('number_postal', '!INVALID', hikarikit.number_phone_numbers_format_postal_code(''), 'number.phone_numbers.format_postal_code('''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
   exception when others then t.err('number_postal', '!INVALID', sqlcode, sqlerrm, 'number.phone_numbers.format_postal_code('''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
   begin t.chk('number_postal', '!INVALID[HK-NUM-0005]', hikarikit.number_phone_numbers_format_postal_code('〒'), 'number.phone_numbers.format_postal_code(''〒'')', '番号まで');
@@ -6760,9 +6791,11 @@ begin
   begin t.chk('code_lg_check', '!INVALID[HK-NUM-0003]', to_char(hikarikit.number_public_codes_local_government_code_check_digit('1310')), 'number.public_codes.local_government_code_check_digit(''1310'')', '番号まで');
   exception when others then t.err('code_lg_check', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.local_government_code_check_digit(''1310'')', '番号まで'); end;
   begin t.chk('code_lg_check', '!INVALID[HK-NUM-0003]', to_char(hikarikit.number_public_codes_local_government_code_check_digit('131012')), 'number.public_codes.local_government_code_check_digit(''131012'')', '番号まで');
-  exception when others then t.err('code_lg_check', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.local_government_code_check_digit(''131012'')', '番号まで'); end;
+  exception when others then t.err('code_lg_check', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.local_government_code_check_digit(''131012'')', '番号まで',
+    sys.odcivarchar2list('131012')); end;
   begin t.chk('code_lg_check', '!INVALID[HK-NUM-0003]', to_char(hikarikit.number_public_codes_local_government_code_check_digit('1310a')), 'number.public_codes.local_government_code_check_digit(''1310a'')', '番号まで');
-  exception when others then t.err('code_lg_check', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.local_government_code_check_digit(''1310a'')', '番号まで'); end;
+  exception when others then t.err('code_lg_check', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.local_government_code_check_digit(''1310a'')', '番号まで',
+    sys.odcivarchar2list('1310a')); end;
   begin t.chk('code_school', '1', to_char(hikarikit.number_public_codes_is_valid_school_code('A101110000012', 0)), 'number.public_codes.is_valid_school_code(''A101110000012'', False)', null);
   exception when others then t.err('code_school', '1', sqlcode, sqlerrm, 'number.public_codes.is_valid_school_code(''A101110000012'', False)', null); end;
   begin t.chk('code_school', '1', to_char(hikarikit.number_public_codes_is_valid_school_code('A101110000012', 1)), 'number.public_codes.is_valid_school_code(''A101110000012'', True)', null);
@@ -15003,13 +15036,17 @@ begin
   begin t.chk('code_school_check', '!INVALID', to_char(hikarikit.number_public_codes_school_code_check_digit('')), 'number.public_codes.school_code_check_digit('''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
   exception when others then t.err('code_school_check', '!INVALID', sqlcode, sqlerrm, 'number.public_codes.school_code_check_digit('''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
   begin t.chk('code_school_check', '!INVALID[HK-NUM-0003]', to_char(hikarikit.number_public_codes_school_code_check_digit('B1482123456')), 'number.public_codes.school_code_check_digit(''B1482123456'')', '番号まで');
-  exception when others then t.err('code_school_check', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.school_code_check_digit(''B1482123456'')', '番号まで'); end;
+  exception when others then t.err('code_school_check', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.school_code_check_digit(''B1482123456'')', '番号まで',
+    sys.odcivarchar2list('B1482123456')); end;
   begin t.chk('code_school_check', '!INVALID[HK-NUM-0003]', to_char(hikarikit.number_public_codes_school_code_check_digit('Z14821234567')), 'number.public_codes.school_code_check_digit(''Z14821234567'')', '番号まで');
-  exception when others then t.err('code_school_check', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.school_code_check_digit(''Z14821234567'')', '番号まで'); end;
+  exception when others then t.err('code_school_check', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.school_code_check_digit(''Z14821234567'')', '番号まで',
+    sys.odcivarchar2list('Z14821234567')); end;
   begin t.chk('code_school_check', '!INVALID[HK-NUM-0003]', to_char(hikarikit.number_public_codes_school_code_check_digit('B1482123456x')), 'number.public_codes.school_code_check_digit(''B1482123456x'')', '番号まで');
-  exception when others then t.err('code_school_check', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.school_code_check_digit(''B1482123456x'')', '番号まで'); end;
+  exception when others then t.err('code_school_check', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.school_code_check_digit(''B1482123456x'')', '番号まで',
+    sys.odcivarchar2list('B1482123456x')); end;
   begin t.chk('code_school_check', '!INVALID[HK-NUM-0003]', to_char(hikarikit.number_public_codes_school_code_check_digit('b14821234567')), 'number.public_codes.school_code_check_digit(''b14821234567'')', '番号まで');
-  exception when others then t.err('code_school_check', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.school_code_check_digit(''b14821234567'')', '番号まで'); end;
+  exception when others then t.err('code_school_check', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.school_code_check_digit(''b14821234567'')', '番号まで',
+    sys.odcivarchar2list('b14821234567')); end;
   begin t.chk('code_insurer', '1', to_char(hikarikit.number_public_codes_is_valid_insurer_number('01130012')), 'number.public_codes.is_valid_insurer_number(''01130012'')', null);
   exception when others then t.err('code_insurer', '1', sqlcode, sqlerrm, 'number.public_codes.is_valid_insurer_number(''01130012'')', null); end;
   begin t.chk('code_insurer', '1', to_char(hikarikit.number_public_codes_is_valid_insurer_number('131011')), 'number.public_codes.is_valid_insurer_number(''131011'')', null);
@@ -15169,7 +15206,8 @@ begin
   begin t.chk('code_prefecture', '!INVALID', nvl(hikarikit.number_public_codes_prefecture_name('ab'), '!INVALID'), 'number.public_codes.prefecture_name(''ab'')', null);
   exception when others then t.err('code_prefecture', '!INVALID', sqlcode, sqlerrm, 'number.public_codes.prefecture_name(''ab'')', null); end;
   begin t.chk('number_misc', '!INVALID[HK-NUM-0003]', to_char(hikarikit.number_public_codes_insurer_number_check_digit('011300')), 'number.public_codes.insurer_number_check_digit(''011300'')', '番号まで');
-  exception when others then t.err('number_misc', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.insurer_number_check_digit(''011300'')', '番号まで'); end;
+  exception when others then t.err('number_misc', '!INVALID[HK-NUM-0003]', sqlcode, sqlerrm, 'number.public_codes.insurer_number_check_digit(''011300'')', '番号まで',
+    sys.odcivarchar2list('011300')); end;
   begin t.chk('number_misc', '2', to_char(hikarikit.number_public_codes_insurer_number_check_digit('0113001')), 'number.public_codes.insurer_number_check_digit(''0113001'')', null);
   exception when others then t.err('number_misc', '2', sqlcode, sqlerrm, 'number.public_codes.insurer_number_check_digit(''0113001'')', null); end;
   begin t.chk('number_misc', '1', to_char(hikarikit.number_check_digits_is_valid_invoice_number(hikarikit.number_check_digits_normalize('Ｔ７０００－０１２０－５０００２'))), 'number.check_digits.is_valid_invoice_number(number.check_digits.normalize(''Ｔ７０００－０１２０－５０００２''))', null);

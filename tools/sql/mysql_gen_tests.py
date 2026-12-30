@@ -91,11 +91,14 @@ def call_sql(fn, args, entry):
     return "IFNULL(%s, %s)" % (call, lit((entry or {}).get("null_as") or "!NULL"))
 
 
-def case_block(module, label, expect, expr, mode=None):
-    """1 件の照合。エラーは種類（`!INVALID@3` など）で、mode が番号まで比べるもの（error_codes.MODE_CODE）なら番号も（`!INVALID@3[HK-TEXT-0001]`）。"""
+def case_block(module, label, expect, expr, mode=None, secrets=()):
+    """1 件の照合。エラーは種類（`!INVALID@3` など）で、mode が番号まで比べるもの（error_codes.MODE_CODE）なら番号も（`!INVALID@3[HK-TEXT-0001]`）。
+    secrets（渡した金額・日付・文字列）のどれかがエラーの文にそのまま入っていれば、不合格にする。"""
     with_code = bool(error_codes) and mode == error_codes.MODE_CODE
     kind = "SUBSTRING_INDEX(@m, ': ', 1)"
     got = "CONCAT('!', @k, %s)" % ("CONCAT('[', IF(LEFT(@r, 4) = '[HK-' AND LOCATE('] ', @r) > 0, SUBSTRING(@r, 2, LOCATE('] ', @r) - 2), '番号なし'), ']')" if with_code else "''")
+    if secrets:
+        got = "CONCAT(%s, IF(%s, CONCAT(' 値が文に出ている: ', @m), ''))" % (got, " OR ".join("LOCATE(%s, @r) > 0" % lit(x) for x in secrets))
     m = lit(mode) if mode else "NULL"
     return ("  BEGIN\n"
             "    DECLARE EXIT HANDLER FOR SQLEXCEPTION\n"
@@ -376,6 +379,10 @@ def main():
                 vc = VCase("fuzz", fn["id"], None, expect)
                 vc.mode = error_codes.MODE_CODE
                 vc.code = True
+                try:
+                    vc.args = error_codes.typed_args(fn, wire)
+                except (error_codes.NotTyped, ValueError):
+                    pass
             call = call_sql(fn, raw_from_wire(fn, wire), None)
             if expect == "!OK":   # 止まらないこと（値は比べない）
                 call = "IFNULL(CONCAT(LEFT(%s, 0), '!OK'), '!OK')" % call
@@ -396,7 +403,9 @@ def main():
                 exp = exp + "[" + vc.code + "]"
         if m == "fuzz":   # MESSAGE_TEXT は 3 バイト文字までなので、4 バイト文字（𠮷・絵文字）は「?」で返る
             exp = "".join("?" if ord(ch) > 0xFFFF else ch for ch in exp)
-        final.append((m, label, exp, expr, mode))
+        final.append((m, label, exp, expr, mode, error_codes.secrets(vc) if mode else []))
+    if error_codes:
+        print("エラーの文に値が出ていないかも見る件: %d 件" % sum(1 for x in final if x[5]))
     if stats:
         print("エラーを期待した件の比べ方（番号まで比べた件と、種類だけで比べた件）:")
         for k, v in sorted(stats.items(), key=lambda x: (x[0] != (error_codes.MODE_CODE if error_codes else ""), x[0])):
@@ -407,8 +416,8 @@ def main():
         chunk = final[k:k + CASES_PER_PROC]
         name = "chunk_%d" % (k // CASES_PER_PROC + 1)
         out.append("DELIMITER $$\nCREATE PROCEDURE %s()\nBEGIN\n" % name)
-        for m, label, exp, expr, mode in chunk:
-            out.append(case_block(m, label, exp, expr, mode))
+        for m, label, exp, expr, mode, sec in chunk:
+            out.append(case_block(m, label, exp, expr, mode, sec))
         out.append("END$$\nDELIMITER ;\nCALL %s();\nDROP PROCEDURE %s;\n" % (name, name))
     if "dates" in mods:
         out.append(holidays_all_days(a.vectors))

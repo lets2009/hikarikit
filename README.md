@@ -29,7 +29,7 @@
 ## エラー番号を調べる
 
 [エラー番号の一覧](https://lets2009.github.io/hikarikit/errors/)で、エラーの文に付く `[HK-DATE-0001]` のような番号から、原因と直し方を調べられます。言葉や関数名でも探せます。
-同じ内容は [`docs/error-codes.md`](docs/error-codes.md) にもあります。
+同じ内容は [`docs/error-codes.md`](docs/error-codes.md) にもあります。文の末尾に付く「（引数 amount: 負の数）」の読み方は [`docs/error-detail.md`](docs/error-detail.md) にあります。
 
 ## 改修の提案・不具合の報告
 

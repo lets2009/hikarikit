@@ -227,13 +227,17 @@ begin
   begin t.chk('dates_calc', '2', nvl(to_char(hikarikit.dates_calc_weekday(date '2400-02-29', 1)), '!NULL'), 'dates.calc.weekday(''2400-02-29'', 1)', null);
   exception when others then t.err('dates_calc', '2', sqlcode, sqlerrm, 'dates.calc.weekday(''2400-02-29'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_weekday(date '2026-01-05', 2)), '!NULL'), 'dates.calc.weekday(''2026-01-05'', 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.weekday(''2026-01-05'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.weekday(''2026-01-05'', 2)', '番号まで',
+    sys.odcivarchar2list('2026-01-05', '05-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_weekday(date '2026-01-05', -1)), '!NULL'), 'dates.calc.weekday(''2026-01-05'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.weekday(''2026-01-05'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.weekday(''2026-01-05'', -1)', '番号まで',
+    sys.odcivarchar2list('2026-01-05', '05-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_weekday(to_date('2026-02-30', 'YYYY-MM-DD'), 0)), '!NULL'), 'dates.calc.weekday(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.weekday(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.weekday(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_weekday(to_date('2026-04-31', 'YYYY-MM-DD'), 0)), '!NULL'), 'dates.calc.weekday(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.weekday(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.weekday(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '3', nvl(to_char(hikarikit.dates_calc_weekday(date '2026-12-09', 0)), '!NULL'), 'dates.calc.weekday(''2026-12-09'', 0)', null);
   exception when others then t.err('dates_calc', '3', sqlcode, sqlerrm, 'dates.calc.weekday(''2026-12-09'', 0)', null); end;
   begin t.chk('dates_calc', '日', nvl(hikarikit.dates_calc_weekday_name(date '2026-12-27', 0), '!NULL'), 'dates.calc.weekday_name(''2026-12-27'', 0)', null);
@@ -478,13 +482,17 @@ begin
   begin t.chk('dates_calc', 'Monday', nvl(hikarikit.dates_calc_weekday_name(date '0001-01-01', 3), '!NULL'), 'dates.calc.weekday_name(''0001-01-01'', 3)', null);
   exception when others then t.err('dates_calc', 'Monday', sqlcode, sqlerrm, 'dates.calc.weekday_name(''0001-01-01'', 3)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_calc_weekday_name(date '2026-01-05', 4), '!NULL'), 'dates.calc.weekday_name(''2026-01-05'', 4)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.weekday_name(''2026-01-05'', 4)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.weekday_name(''2026-01-05'', 4)', '番号まで',
+    sys.odcivarchar2list('2026-01-05', '05-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_calc_weekday_name(date '2026-01-05', -1), '!NULL'), 'dates.calc.weekday_name(''2026-01-05'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.weekday_name(''2026-01-05'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.weekday_name(''2026-01-05'', -1)', '番号まで',
+    sys.odcivarchar2list('2026-01-05', '05-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(hikarikit.dates_calc_weekday_name(to_date('2026-02-30', 'YYYY-MM-DD'), 0), '!NULL'), 'dates.calc.weekday_name(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.weekday_name(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.weekday_name(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(hikarikit.dates_calc_weekday_name(to_date('2026-04-31', 'YYYY-MM-DD'), 0), '!NULL'), 'dates.calc.weekday_name(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.weekday_name(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.weekday_name(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '水曜日', nvl(hikarikit.dates_calc_weekday_name(date '2026-12-09', 1), '!NULL'), 'dates.calc.weekday_name(''2026-12-09'', 1)', null);
   exception when others then t.err('dates_calc', '水曜日', sqlcode, sqlerrm, 'dates.calc.weekday_name(''2026-12-09'', 1)', null); end;
   begin t.chk('dates_calc', 'false', nvl(case hikarikit.dates_calc_is_weekend(date '0001-01-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.is_weekend(''0001-01-01'')', null);
@@ -602,9 +610,11 @@ begin
   begin t.chk('dates_calc', 'false', nvl(case hikarikit.dates_calc_is_weekend(date '2027-01-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.is_weekend(''2027-01-01'')', null);
   exception when others then t.err('dates_calc', 'false', sqlcode, sqlerrm, 'dates.calc.is_weekend(''2027-01-01'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(case hikarikit.dates_calc_is_weekend(to_date('2026-02-30', 'YYYY-MM-DD')) when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.is_weekend(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.is_weekend(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.is_weekend(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(case hikarikit.dates_calc_is_weekend(to_date('2026-04-31', 'YYYY-MM-DD')) when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.is_weekend(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.is_weekend(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.is_weekend(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', 'true', nvl(case hikarikit.dates_calc_is_weekend(date '2026-12-12') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.is_weekend(''2026-12-12'')', null);
   exception when others then t.err('dates_calc', 'true', sqlcode, sqlerrm, 'dates.calc.is_weekend(''2026-12-12'')', null); end;
   begin t.chk('dates_calc', '0001-01-05', nvl(to_char(hikarikit.dates_calc_next_weekday(date '0001-01-01', 5, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.next_weekday(''0001-01-01'', 5, True)', null);
@@ -626,11 +636,14 @@ begin
   begin t.chk('dates_calc', '2026-01-04', nvl(to_char(hikarikit.dates_calc_next_weekday(date '2025-12-28', 7, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.next_weekday(''2025-12-28'', 7, False)', null);
   exception when others then t.err('dates_calc', '2026-01-04', sqlcode, sqlerrm, 'dates.calc.next_weekday(''2025-12-28'', 7, False)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_next_weekday(date '9999-12-30', 7, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.next_weekday(''9999-12-30'', 7, False)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.next_weekday(''9999-12-30'', 7, False)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.next_weekday(''9999-12-30'', 7, False)', '番号まで',
+    sys.odcivarchar2list('9999-12-30', '30-DEC-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_next_weekday(date '9999-12-30', 3, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.next_weekday(''9999-12-30'', 3, True)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.next_weekday(''9999-12-30'', 3, True)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.next_weekday(''9999-12-30'', 3, True)', '番号まで',
+    sys.odcivarchar2list('9999-12-30', '30-DEC-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_next_weekday(date '9999-12-30', 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.next_weekday(''9999-12-30'', 1, False)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.next_weekday(''9999-12-30'', 1, False)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.next_weekday(''9999-12-30'', 1, False)', '番号まで',
+    sys.odcivarchar2list('9999-12-30', '30-DEC-99')); end;
   begin t.chk('dates_calc', '1926-12-25', nvl(to_char(hikarikit.dates_calc_next_weekday(date '1926-12-24', 6, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.next_weekday(''1926-12-24'', 6, True)', null);
   exception when others then t.err('dates_calc', '1926-12-25', sqlcode, sqlerrm, 'dates.calc.next_weekday(''1926-12-24'', 6, True)', null); end;
   begin t.chk('dates_calc', '1926-12-30', nvl(to_char(hikarikit.dates_calc_next_weekday(date '1926-12-24', 4, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.next_weekday(''1926-12-24'', 4, True)', null);
@@ -762,11 +775,14 @@ begin
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_next_weekday(date '9999-12-31', 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.next_weekday(''9999-12-31'', 1, False)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.next_weekday(''9999-12-31'', 1, False)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_next_weekday(date '2026-01-05', 0, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.next_weekday(''2026-01-05'', 0, True)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.next_weekday(''2026-01-05'', 0, True)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.next_weekday(''2026-01-05'', 0, True)', '番号まで',
+    sys.odcivarchar2list('2026-01-05', '05-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_next_weekday(to_date('2026-02-30', 'YYYY-MM-DD'), 0, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.next_weekday(''2026-02-30'', 0, False)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.next_weekday(''2026-02-30'', 0, False)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.next_weekday(''2026-02-30'', 0, False)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_next_weekday(to_date('2026-04-31', 'YYYY-MM-DD'), 0, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.next_weekday(''2026-04-31'', 0, False)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.next_weekday(''2026-04-31'', 0, False)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.next_weekday(''2026-04-31'', 0, False)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2026-12-14', nvl(to_char(hikarikit.dates_calc_next_weekday(date '2026-12-09', 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.next_weekday(''2026-12-09'', 1, False)', null);
   exception when others then t.err('dates_calc', '2026-12-14', sqlcode, sqlerrm, 'dates.calc.next_weekday(''2026-12-09'', 1, False)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_prev_weekday(date '0001-01-01', 5, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.prev_weekday(''0001-01-01'', 5, False)', '番号まで');
@@ -922,11 +938,14 @@ begin
   begin t.chk('dates_calc', '0001-01-01', nvl(to_char(hikarikit.dates_calc_prev_weekday(date '0001-01-02', 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.prev_weekday(''0001-01-02'', 1, False)', null);
   exception when others then t.err('dates_calc', '0001-01-01', sqlcode, sqlerrm, 'dates.calc.prev_weekday(''0001-01-02'', 1, False)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_prev_weekday(date '2026-01-05', 8, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.prev_weekday(''2026-01-05'', 8, False)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.prev_weekday(''2026-01-05'', 8, False)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.prev_weekday(''2026-01-05'', 8, False)', '番号まで',
+    sys.odcivarchar2list('2026-01-05', '05-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_prev_weekday(to_date('2026-02-30', 'YYYY-MM-DD'), 0, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.prev_weekday(''2026-02-30'', 0, False)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.prev_weekday(''2026-02-30'', 0, False)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.prev_weekday(''2026-02-30'', 0, False)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_prev_weekday(to_date('2026-04-31', 'YYYY-MM-DD'), 0, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.prev_weekday(''2026-04-31'', 0, False)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.prev_weekday(''2026-04-31'', 0, False)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.prev_weekday(''2026-04-31'', 0, False)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2026-12-07', nvl(to_char(hikarikit.dates_calc_prev_weekday(date '2026-12-09', 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.prev_weekday(''2026-12-09'', 1, False)', null);
   exception when others then t.err('dates_calc', '2026-12-07', sqlcode, sqlerrm, 'dates.calc.prev_weekday(''2026-12-09'', 1, False)', null); end;
   begin t.chk('dates_calc', '2026-12-02', nvl(to_char(hikarikit.dates_calc_nth_weekday(2026, 12, 1, 3), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.nth_weekday(2026, 12, 1, 3)', null);
@@ -1268,7 +1287,8 @@ begin
   begin t.chk('dates_calc', '0001-03-01', nvl(to_char(hikarikit.dates_calc_add_days(date '0001-02-28', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''0001-02-28'', 1)', null);
   exception when others then t.err('dates_calc', '0001-03-01', sqlcode, sqlerrm, 'dates.calc.add_days(''0001-02-28'', 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_days(date '0001-12-31', -365), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''0001-12-31'', -365)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_days(''0001-12-31'', -365)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_days(''0001-12-31'', -365)', '番号まで',
+    sys.odcivarchar2list('0001-12-31', '31-DEC-01')); end;
   begin t.chk('dates_calc', '0004-01-30', nvl(to_char(hikarikit.dates_calc_add_days(date '0004-02-29', -30), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''0004-02-29'', -30)', null);
   exception when others then t.err('dates_calc', '0004-01-30', sqlcode, sqlerrm, 'dates.calc.add_days(''0004-02-29'', -30)', null); end;
   begin t.chk('dates_calc', '0110-02-26', nvl(to_char(hikarikit.dates_calc_add_days(date '0100-02-28', 3650), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''0100-02-28'', 3650)', null);
@@ -1385,13 +1405,15 @@ begin
   begin t.chk('dates_calc', '9999-07-01', nvl(to_char(hikarikit.dates_calc_add_days(date '9999-06-30', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''9999-06-30'', 1)', null);
   exception when others then t.err('dates_calc', '9999-07-01', sqlcode, sqlerrm, 'dates.calc.add_days(''9999-06-30'', 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_days(date '9999-12-30', 3650), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''9999-12-30'', 3650)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_days(''9999-12-30'', 3650)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_days(''9999-12-30'', 3650)', '番号まで',
+    sys.odcivarchar2list('9999-12-30', '30-DEC-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_days(date '9999-12-31', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''9999-12-31'', 1)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_days(''9999-12-31'', 1)', '番号まで'); end;
   begin t.chk('dates_calc', '9999-12-31', nvl(to_char(hikarikit.dates_calc_add_days(date '9999-12-30', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''9999-12-30'', 1)', null);
   exception when others then t.err('dates_calc', '9999-12-31', sqlcode, sqlerrm, 'dates.calc.add_days(''9999-12-30'', 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_days(date '9999-12-30', 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''9999-12-30'', 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_days(''9999-12-30'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_days(''9999-12-30'', 2)', '番号まで',
+    sys.odcivarchar2list('9999-12-30', '30-DEC-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_days(date '0001-01-01', -1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''0001-01-01'', -1)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_days(''0001-01-01'', -1)', '番号まで'); end;
   begin t.chk('dates_calc', '0001-01-01', nvl(to_char(hikarikit.dates_calc_add_days(date '0001-01-02', -1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''0001-01-02'', -1)', null);
@@ -1407,7 +1429,8 @@ begin
   begin t.chk('dates_calc', '7502-10-03', nvl(to_char(hikarikit.dates_calc_add_days(date '2026-12-09', 2000000), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''2026-12-09'', 2000000)', null);
   exception when others then t.err('dates_calc', '7502-10-03', sqlcode, sqlerrm, 'dates.calc.add_days(''2026-12-09'', 2000000)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_days(date '2026-12-09', -2000000), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''2026-12-09'', -2000000)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_days(''2026-12-09'', -2000000)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_days(''2026-12-09'', -2000000)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
 end;
 /
 begin
@@ -1424,15 +1447,18 @@ begin
   begin t.chk('dates_calc', '2400-02-29', nvl(to_char(hikarikit.dates_calc_add_days(date '2400-02-28', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''2400-02-28'', 1)', null);
   exception when others then t.err('dates_calc', '2400-02-29', sqlcode, sqlerrm, 'dates.calc.add_days(''2400-02-28'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_add_days(to_date('2026-02-30', 'YYYY-MM-DD'), 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_days(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_days(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_add_days(to_date('2026-04-31', 'YYYY-MM-DD'), 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_days(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_days(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2027-01-08', nvl(to_char(hikarikit.dates_calc_add_days(date '2026-12-09', 30), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''2026-12-09'', 30)', null);
   exception when others then t.err('dates_calc', '2027-01-08', sqlcode, sqlerrm, 'dates.calc.add_days(''2026-12-09'', 30)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_weeks(date '0001-01-01', -520), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''0001-01-01'', -520)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_weeks(''0001-01-01'', -520)', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_weeks(date '0001-01-02', -520), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''0001-01-02'', -520)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_weeks(''0001-01-02'', -520)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_weeks(''0001-01-02'', -520)', '番号まで',
+    sys.odcivarchar2list('0001-01-02', '02-JAN-01')); end;
   begin t.chk('dates_calc', '0002-02-27', nvl(to_char(hikarikit.dates_calc_add_weeks(date '0001-02-28', 52), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''0001-02-28'', 52)', null);
   exception when others then t.err('dates_calc', '0002-02-27', sqlcode, sqlerrm, 'dates.calc.add_weeks(''0001-02-28'', 52)', null); end;
   begin t.chk('dates_calc', '0001-12-24', nvl(to_char(hikarikit.dates_calc_add_weeks(date '0001-12-31', -1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''0001-12-31'', -1)', null);
@@ -1513,11 +1539,13 @@ begin
   begin t.chk('dates_calc', '2035-12-20', nvl(to_char(hikarikit.dates_calc_add_weeks(date '2026-01-01', 520), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''2026-01-01'', 520)', null);
   exception when others then t.err('dates_calc', '2035-12-20', sqlcode, sqlerrm, 'dates.calc.add_weeks(''2026-01-01'', 520)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_weeks(date '9999-12-25', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''9999-12-25'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_weeks(''9999-12-25'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_weeks(''9999-12-25'', 1)', '番号まで',
+    sys.odcivarchar2list('9999-12-25', '25-DEC-99')); end;
   begin t.chk('dates_calc', '9999-12-31', nvl(to_char(hikarikit.dates_calc_add_weeks(date '9999-12-24', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''9999-12-24'', 1)', null);
   exception when others then t.err('dates_calc', '9999-12-31', sqlcode, sqlerrm, 'dates.calc.add_weeks(''9999-12-24'', 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_weeks(date '0001-01-07', -1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''0001-01-07'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_weeks(''0001-01-07'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_weeks(''0001-01-07'', -1)', '番号まで',
+    sys.odcivarchar2list('0001-01-07', '07-JAN-01')); end;
   begin t.chk('dates_calc', '0001-01-01', nvl(to_char(hikarikit.dates_calc_add_weeks(date '0001-01-08', -1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''0001-01-08'', -1)', null);
   exception when others then t.err('dates_calc', '0001-01-01', sqlcode, sqlerrm, 'dates.calc.add_weeks(''0001-01-08'', -1)', null); end;
   begin t.chk('dates_calc', '9999-12-27', nvl(to_char(hikarikit.dates_calc_add_weeks(date '0001-01-01', 521722), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''0001-01-01'', 521722)', null);
@@ -1529,9 +1557,11 @@ begin
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_weeks(date '9999-12-31', -521723), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''9999-12-31'', -521723)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_weeks(''9999-12-31'', -521723)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_add_weeks(to_date('2026-02-30', 'YYYY-MM-DD'), 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_weeks(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_weeks(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_add_weeks(to_date('2026-04-31', 'YYYY-MM-DD'), 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_weeks(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_weeks(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2026-12-23', nvl(to_char(hikarikit.dates_calc_add_weeks(date '2026-12-09', 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_weeks(''2026-12-09'', 2)', null);
   exception when others then t.err('dates_calc', '2026-12-23', sqlcode, sqlerrm, 'dates.calc.add_weeks(''2026-12-09'', 2)', null); end;
   begin t.chk('dates_calc', '2026-02-28', nvl(to_char(hikarikit.dates_calc_add_months(date '2026-01-31', 1, 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''2026-01-31'', 1, 2)', null);
@@ -1833,25 +1863,31 @@ begin
   begin t.chk('dates_calc', '9999-12-31', nvl(to_char(hikarikit.dates_calc_add_months(date '9999-01-31', 11, 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''9999-01-31'', 11, 2)', null);
   exception when others then t.err('dates_calc', '9999-12-31', sqlcode, sqlerrm, 'dates.calc.add_months(''9999-01-31'', 11, 2)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_months(date '9999-01-31', 12, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''9999-01-31'', 12, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_months(''9999-01-31'', 12, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_months(''9999-01-31'', 12, 0)', '番号まで',
+    sys.odcivarchar2list('9999-01-31', '31-JAN-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_months(date '0001-01-31', -1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''0001-01-31'', -1, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_months(''0001-01-31'', -1, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_months(''0001-01-31'', -1, 0)', '番号まで',
+    sys.odcivarchar2list('0001-01-31', '31-JAN-01')); end;
   begin t.chk('dates_calc', '0001-01-28', nvl(to_char(hikarikit.dates_calc_add_months(date '0001-02-28', -1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''0001-02-28'', -1, 0)', null);
   exception when others then t.err('dates_calc', '0001-01-28', sqlcode, sqlerrm, 'dates.calc.add_months(''0001-02-28'', -1, 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_months(date '0001-02-28', -2, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''0001-02-28'', -2, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_months(''0001-02-28'', -2, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_months(''0001-02-28'', -2, 0)', '番号まで',
+    sys.odcivarchar2list('0001-02-28', '28-FEB-01')); end;
   begin t.chk('dates_calc', '9999-12-31', nvl(to_char(hikarikit.dates_calc_add_months(date '0001-01-31', 119987, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''0001-01-31'', 119987, 0)', null);
   exception when others then t.err('dates_calc', '9999-12-31', sqlcode, sqlerrm, 'dates.calc.add_months(''0001-01-31'', 119987, 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_months(date '0001-01-31', 119988, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''0001-01-31'', 119988, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_months(''0001-01-31'', 119988, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_months(''0001-01-31'', 119988, 0)', '番号まで',
+    sys.odcivarchar2list('0001-01-31', '31-JAN-01')); end;
   begin t.chk('dates_calc', '0001-01-31', nvl(to_char(hikarikit.dates_calc_add_months(date '9999-12-31', -119987, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''9999-12-31'', -119987, 0)', null);
   exception when others then t.err('dates_calc', '0001-01-31', sqlcode, sqlerrm, 'dates.calc.add_months(''9999-12-31'', -119987, 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_months(date '9999-12-31', -119988, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''9999-12-31'', -119988, 1)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_months(''9999-12-31'', -119988, 1)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_add_months(date '2026-01-31', 1, 3), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''2026-01-31'', 1, 3)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_months(''2026-01-31'', 1, 3)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_months(''2026-01-31'', 1, 3)', '番号まで',
+    sys.odcivarchar2list('2026-01-31', '31-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_add_months(date '2026-01-31', 1, -1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''2026-01-31'', 1, -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_months(''2026-01-31'', 1, -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_months(''2026-01-31'', 1, -1)', '番号まで',
+    sys.odcivarchar2list('2026-01-31', '31-JAN-26')); end;
   begin t.chk('dates_calc', '2027-02-28', nvl(to_char(hikarikit.dates_calc_add_months(date '2026-02-28', 12, 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''2026-02-28'', 12, 2)', null);
   exception when others then t.err('dates_calc', '2027-02-28', sqlcode, sqlerrm, 'dates.calc.add_months(''2026-02-28'', 12, 2)', null); end;
   begin t.chk('dates_calc', '2025-02-28', nvl(to_char(hikarikit.dates_calc_add_months(date '2024-02-29', 12, 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''2024-02-29'', 12, 2)', null);
@@ -1873,9 +1909,11 @@ begin
   begin t.chk('dates_calc', '2027-02-28', nvl(to_char(hikarikit.dates_calc_add_months(date '2026-10-31', 4, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''2026-10-31'', 4, 0)', null);
   exception when others then t.err('dates_calc', '2027-02-28', sqlcode, sqlerrm, 'dates.calc.add_months(''2026-10-31'', 4, 0)', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_add_months(to_date('2026-02-30', 'YYYY-MM-DD'), 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''2026-02-30'', 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_months(''2026-02-30'', 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_months(''2026-02-30'', 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_add_months(to_date('2026-04-31', 'YYYY-MM-DD'), 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''2026-04-31'', 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_months(''2026-04-31'', 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_months(''2026-04-31'', 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2026-02-28', nvl(to_char(hikarikit.dates_calc_add_months(date '2026-01-31', 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_months(''2026-01-31'', 1, 0)', null);
   exception when others then t.err('dates_calc', '2026-02-28', sqlcode, sqlerrm, 'dates.calc.add_months(''2026-01-31'', 1, 0)', null); end;
   begin t.chk('dates_calc', '2023-02-28', nvl(to_char(hikarikit.dates_calc_add_years(date '2024-02-29', -1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''2024-02-29'', -1, 0)', null);
@@ -1980,9 +2018,11 @@ begin
   begin t.chk('dates_calc', '0005-03-01', nvl(to_char(hikarikit.dates_calc_add_years(date '0004-02-29', 1, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''0004-02-29'', 1, 1)', null);
   exception when others then t.err('dates_calc', '0005-03-01', sqlcode, sqlerrm, 'dates.calc.add_years(''0004-02-29'', 1, 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_calc_add_years(date '0004-02-29', -4, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''0004-02-29'', -4, 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''0004-02-29'', -4, 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''0004-02-29'', -4, 1)', '番号まで',
+    sys.odcivarchar2list('0004-02-29', '29-FEB-04')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_calc_add_years(date '0004-02-29', -100, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''0004-02-29'', -100, 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''0004-02-29'', -100, 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''0004-02-29'', -100, 1)', '番号まで',
+    sys.odcivarchar2list('0004-02-29', '29-FEB-04')); end;
   begin t.chk('dates_calc', '0404-02-29', nvl(to_char(hikarikit.dates_calc_add_years(date '0004-02-29', 400, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''0004-02-29'', 400, 1)', null);
   exception when others then t.err('dates_calc', '0404-02-29', sqlcode, sqlerrm, 'dates.calc.add_years(''0004-02-29'', 400, 1)', null); end;
   begin t.chk('dates_calc', '0005-02-28', nvl(to_char(hikarikit.dates_calc_add_years(date '0004-02-29', 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''0004-02-29'', 1, 0)', null);
@@ -2001,17 +2041,20 @@ begin
   begin t.chk('dates_calc', '9997-02-28', nvl(to_char(hikarikit.dates_calc_add_years(date '9996-02-29', 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''9996-02-29'', 1, 0)', null);
   exception when others then t.err('dates_calc', '9997-02-28', sqlcode, sqlerrm, 'dates.calc.add_years(''9996-02-29'', 1, 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_calc_add_years(date '9996-02-29', 4, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''9996-02-29'', 4, 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''9996-02-29'', 4, 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''9996-02-29'', 4, 1)', '番号まで',
+    sys.odcivarchar2list('9996-02-29', '29-FEB-96')); end;
   begin t.chk('dates_calc', '9992-02-29', nvl(to_char(hikarikit.dates_calc_add_years(date '9996-02-29', -4, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''9996-02-29'', -4, 0)', null);
   exception when others then t.err('dates_calc', '9992-02-29', sqlcode, sqlerrm, 'dates.calc.add_years(''9996-02-29'', -4, 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_calc_add_years(date '9996-02-29', 100, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''9996-02-29'', 100, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''9996-02-29'', 100, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''9996-02-29'', 100, 0)', '番号まで',
+    sys.odcivarchar2list('9996-02-29', '29-FEB-96')); end;
   begin t.chk('dates_calc', '9996-02-29', nvl(to_char(hikarikit.dates_calc_add_years(date '9996-02-29', 0, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''9996-02-29'', 0, 0)', null);
   exception when others then t.err('dates_calc', '9996-02-29', sqlcode, sqlerrm, 'dates.calc.add_years(''9996-02-29'', 0, 0)', null); end;
   begin t.chk('dates_calc', '9596-02-29', nvl(to_char(hikarikit.dates_calc_add_years(date '9996-02-29', -400, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''9996-02-29'', -400, 0)', null);
   exception when others then t.err('dates_calc', '9596-02-29', sqlcode, sqlerrm, 'dates.calc.add_years(''9996-02-29'', -400, 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_calc_add_years(date '9996-02-29', 4, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''9996-02-29'', 4, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''9996-02-29'', 4, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''9996-02-29'', 4, 0)', '番号まで',
+    sys.odcivarchar2list('9996-02-29', '29-FEB-96')); end;
   begin t.chk('dates_calc', '9995-02-28', nvl(to_char(hikarikit.dates_calc_add_years(date '9996-02-29', -1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''9996-02-29'', -1, 0)', null);
   exception when others then t.err('dates_calc', '9995-02-28', sqlcode, sqlerrm, 'dates.calc.add_years(''9996-02-29'', -1, 0)', null); end;
   begin t.chk('dates_calc', '9997-03-01', nvl(to_char(hikarikit.dates_calc_add_years(date '9996-02-29', 1, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''9996-02-29'', 1, 1)', null);
@@ -2122,37 +2165,48 @@ begin
   begin t.chk('dates_calc', '9999-12-31', nvl(to_char(hikarikit.dates_calc_add_years(date '9998-12-31', 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''9998-12-31'', 1, 0)', null);
   exception when others then t.err('dates_calc', '9999-12-31', sqlcode, sqlerrm, 'dates.calc.add_years(''9998-12-31'', 1, 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_calc_add_years(date '9998-12-31', 2, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''9998-12-31'', 2, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''9998-12-31'', 2, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''9998-12-31'', 2, 0)', '番号まで',
+    sys.odcivarchar2list('9998-12-31', '31-DEC-98')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_calc_add_years(date '0001-01-01', -1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''0001-01-01'', -1, 0)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''0001-01-01'', -1, 0)', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_calc_add_years(date '0001-12-31', -1, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''0001-12-31'', -1, 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''0001-12-31'', -1, 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''0001-12-31'', -1, 1)', '番号まで',
+    sys.odcivarchar2list('0001-12-31', '31-DEC-01')); end;
   begin t.chk('dates_calc', '0001-02-28', nvl(to_char(hikarikit.dates_calc_add_years(date '0004-02-29', -3, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''0004-02-29'', -3, 0)', null);
   exception when others then t.err('dates_calc', '0001-02-28', sqlcode, sqlerrm, 'dates.calc.add_years(''0004-02-29'', -3, 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_calc_add_years(date '0004-02-29', -4, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''0004-02-29'', -4, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''0004-02-29'', -4, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''0004-02-29'', -4, 0)', '番号まで',
+    sys.odcivarchar2list('0004-02-29', '29-FEB-04')); end;
   begin t.chk('dates_calc', '0001-03-01', nvl(to_char(hikarikit.dates_calc_add_years(date '0004-02-29', -3, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''0004-02-29'', -3, 1)', null);
   exception when others then t.err('dates_calc', '0001-03-01', sqlcode, sqlerrm, 'dates.calc.add_years(''0004-02-29'', -3, 1)', null); end;
   begin t.chk('dates_calc', '9999-03-01', nvl(to_char(hikarikit.dates_calc_add_years(date '9996-02-29', 3, 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''9996-02-29'', 3, 1)', null);
   exception when others then t.err('dates_calc', '9999-03-01', sqlcode, sqlerrm, 'dates.calc.add_years(''9996-02-29'', 3, 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_add_years(date '2026-02-28', 2, 5), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''2026-02-28'', 2, 5)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_years(''2026-02-28'', 2, 5)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_years(''2026-02-28'', 2, 5)', '番号まで',
+    sys.odcivarchar2list('2026-02-28', '28-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_add_years(date '2024-02-29', 1, -1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''2024-02-29'', 1, -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_years(''2024-02-29'', 1, -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_years(''2024-02-29'', 1, -1)', '番号まで',
+    sys.odcivarchar2list('2024-02-29', '29-FEB-24')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_add_years(date '2024-02-29', 1, 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''2024-02-29'', 1, 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_years(''2024-02-29'', 1, 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_years(''2024-02-29'', 1, 2)', '番号まで',
+    sys.odcivarchar2list('2024-02-29', '29-FEB-24')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_calc_add_years(date '2024-02-29', 9975, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''2024-02-29'', 9975, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''2024-02-29'', 9975, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''2024-02-29'', 9975, 0)', '番号まで',
+    sys.odcivarchar2list('2024-02-29', '29-FEB-24')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_calc_add_years(date '2024-02-29', 9976, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''2024-02-29'', 9976, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''2024-02-29'', 9976, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''2024-02-29'', 9976, 0)', '番号まで',
+    sys.odcivarchar2list('2024-02-29', '29-FEB-24')); end;
   begin t.chk('dates_calc', '0001-02-28', nvl(to_char(hikarikit.dates_calc_add_years(date '2024-02-29', -2023, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''2024-02-29'', -2023, 0)', null);
   exception when others then t.err('dates_calc', '0001-02-28', sqlcode, sqlerrm, 'dates.calc.add_years(''2024-02-29'', -2023, 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_calc_add_years(date '2024-02-29', -2024, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''2024-02-29'', -2024, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''2024-02-29'', -2024, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.add_years(''2024-02-29'', -2024, 0)', '番号まで',
+    sys.odcivarchar2list('2024-02-29', '29-FEB-24')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_add_years(to_date('2026-02-30', 'YYYY-MM-DD'), 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''2026-02-30'', 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_years(''2026-02-30'', 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_years(''2026-02-30'', 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_add_years(to_date('2026-04-31', 'YYYY-MM-DD'), 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''2026-04-31'', 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_years(''2026-04-31'', 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_years(''2026-04-31'', 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2025-02-28', nvl(to_char(hikarikit.dates_calc_add_years(date '2024-02-29', 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_years(''2024-02-29'', 1, 0)', null);
   exception when others then t.err('dates_calc', '2025-02-28', sqlcode, sqlerrm, 'dates.calc.add_years(''2024-02-29'', 1, 0)', null); end;
 end;
@@ -2264,21 +2318,28 @@ begin
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_ymd(date '9999-12-31', 0, 1, -31, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_ymd(''9999-12-31'', 0, 1, -31, 0)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_ymd(''9999-12-31'', 0, 1, -31, 0)', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_ymd(date '9999-12-01', 0, 1, -30, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_ymd(''9999-12-01'', 0, 1, -30, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_ymd(''9999-12-01'', 0, 1, -30, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_ymd(''9999-12-01'', 0, 1, -30, 0)', '番号まで',
+    sys.odcivarchar2list('9999-12-01', '01-DEC-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_ymd(date '9999-12-01', 0, 12, -400, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_ymd(''9999-12-01'', 0, 12, -400, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_ymd(''9999-12-01'', 0, 12, -400, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_ymd(''9999-12-01'', 0, 12, -400, 0)', '番号まで',
+    sys.odcivarchar2list('9999-12-01', '01-DEC-99')); end;
   begin t.chk('dates_calc', '0001-01-01', nvl(to_char(hikarikit.dates_calc_add_ymd(date '0001-02-01', 0, -1, 0, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_ymd(''0001-02-01'', 0, -1, 0, 0)', null);
   exception when others then t.err('dates_calc', '0001-01-01', sqlcode, sqlerrm, 'dates.calc.add_ymd(''0001-02-01'', 0, -1, 0, 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_ymd(date '0001-12-31', -1, 0, 0, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_ymd(''0001-12-31'', -1, 0, 0, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_ymd(''0001-12-31'', -1, 0, 0, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_ymd(''0001-12-31'', -1, 0, 0, 0)', '番号まで',
+    sys.odcivarchar2list('0001-12-31', '31-DEC-01')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_add_ymd(date '2026-01-31', 0, 1, 0, 3), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_ymd(''2026-01-31'', 0, 1, 0, 3)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_ymd(''2026-01-31'', 0, 1, 0, 3)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_ymd(''2026-01-31'', 0, 1, 0, 3)', '番号まで',
+    sys.odcivarchar2list('2026-01-31', '31-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_add_ymd(date '2026-01-31', 1, 1, 1, -1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_ymd(''2026-01-31'', 1, 1, 1, -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_ymd(''2026-01-31'', 1, 1, 1, -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.add_ymd(''2026-01-31'', 1, 1, 1, -1)', '番号まで',
+    sys.odcivarchar2list('2026-01-31', '31-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_add_ymd(to_date('2026-02-30', 'YYYY-MM-DD'), 1, 1, 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_ymd(''2026-02-30'', 1, 1, 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_ymd(''2026-02-30'', 1, 1, 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_ymd(''2026-02-30'', 1, 1, 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_add_ymd(to_date('2026-04-31', 'YYYY-MM-DD'), 1, 1, 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_ymd(''2026-04-31'', 1, 1, 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_ymd(''2026-04-31'', 1, 1, 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_ymd(''2026-04-31'', 1, 1, 1, 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2026-03-01', nvl(to_char(hikarikit.dates_calc_add_ymd(date '2026-01-31', 0, 1, 1, 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_ymd(''2026-01-31'', 0, 1, 1, 0)', null);
   exception when others then t.err('dates_calc', '2026-03-01', sqlcode, sqlerrm, 'dates.calc.add_ymd(''2026-01-31'', 0, 1, 1, 0)', null); end;
   begin t.chk('dates_calc', '1490', nvl(to_char(hikarikit.dates_calc_diff_days(date '2024-01-31', date '2028-02-29')), '!NULL'), 'dates.calc.diff_days(''2024-01-31'', ''2028-02-29'')', null);
@@ -2519,13 +2580,17 @@ begin
   begin t.chk('dates_calc', '28', nvl(to_char(hikarikit.dates_calc_diff_days(date '9999-01-31', date '9999-02-28')), '!NULL'), 'dates.calc.diff_days(''9999-01-31'', ''9999-02-28'')', null);
   exception when others then t.err('dates_calc', '28', sqlcode, sqlerrm, 'dates.calc.diff_days(''9999-01-31'', ''9999-02-28'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_days(to_date('2026-02-30', 'YYYY-MM-DD'), date '2026-12-10')), '!NULL'), 'dates.calc.diff_days(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_days(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_days(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_days(to_date('2026-04-31', 'YYYY-MM-DD'), date '2026-12-10')), '!NULL'), 'dates.calc.diff_days(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_days(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_days(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_days(date '2026-12-10', to_date('2026-02-30', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.diff_days(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_days(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_days(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_days(date '2026-12-10', to_date('2026-04-31', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.diff_days(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_days(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_days(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26')); end;
   begin t.chk('dates_calc', '342', nvl(to_char(hikarikit.dates_calc_diff_days(date '2026-01-01', date '2026-12-09')), '!NULL'), 'dates.calc.diff_days(''2026-01-01'', ''2026-12-09'')', null);
   exception when others then t.err('dates_calc', '342', sqlcode, sqlerrm, 'dates.calc.diff_days(''2026-01-01'', ''2026-12-09'')', null); end;
   begin t.chk('dates_calc', '212', nvl(to_char(hikarikit.dates_calc_diff_weeks(date '2024-01-31', date '2028-02-29')), '!NULL'), 'dates.calc.diff_weeks(''2024-01-31'', ''2028-02-29'')', null);
@@ -2766,13 +2831,17 @@ begin
   begin t.chk('dates_calc', '4', nvl(to_char(hikarikit.dates_calc_diff_weeks(date '9999-01-31', date '9999-02-28')), '!NULL'), 'dates.calc.diff_weeks(''9999-01-31'', ''9999-02-28'')', null);
   exception when others then t.err('dates_calc', '4', sqlcode, sqlerrm, 'dates.calc.diff_weeks(''9999-01-31'', ''9999-02-28'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_weeks(to_date('2026-02-30', 'YYYY-MM-DD'), date '2026-12-10')), '!NULL'), 'dates.calc.diff_weeks(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_weeks(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_weeks(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_weeks(to_date('2026-04-31', 'YYYY-MM-DD'), date '2026-12-10')), '!NULL'), 'dates.calc.diff_weeks(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_weeks(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_weeks(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_weeks(date '2026-12-10', to_date('2026-02-30', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.diff_weeks(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_weeks(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_weeks(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_weeks(date '2026-12-10', to_date('2026-04-31', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.diff_weeks(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_weeks(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_weeks(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26')); end;
   begin t.chk('dates_calc', '48', nvl(to_char(hikarikit.dates_calc_diff_weeks(date '2026-01-01', date '2026-12-09')), '!NULL'), 'dates.calc.diff_weeks(''2026-01-01'', ''2026-12-09'')', null);
   exception when others then t.err('dates_calc', '48', sqlcode, sqlerrm, 'dates.calc.diff_weeks(''2026-01-01'', ''2026-12-09'')', null); end;
   begin t.chk('dates_calc', '49', nvl(to_char(hikarikit.dates_calc_diff_months(date '2024-01-31', date '2028-02-29')), '!NULL'), 'dates.calc.diff_months(''2024-01-31'', ''2028-02-29'')', null);
@@ -3013,13 +3082,17 @@ begin
   begin t.chk('dates_calc', '1', nvl(to_char(hikarikit.dates_calc_diff_months(date '9999-01-31', date '9999-02-28')), '!NULL'), 'dates.calc.diff_months(''9999-01-31'', ''9999-02-28'')', null);
   exception when others then t.err('dates_calc', '1', sqlcode, sqlerrm, 'dates.calc.diff_months(''9999-01-31'', ''9999-02-28'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_months(to_date('2026-02-30', 'YYYY-MM-DD'), date '2026-12-10')), '!NULL'), 'dates.calc.diff_months(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_months(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_months(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_months(to_date('2026-04-31', 'YYYY-MM-DD'), date '2026-12-10')), '!NULL'), 'dates.calc.diff_months(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_months(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_months(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_months(date '2026-12-10', to_date('2026-02-30', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.diff_months(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_months(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_months(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_months(date '2026-12-10', to_date('2026-04-31', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.diff_months(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_months(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_months(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26')); end;
   begin t.chk('dates_calc', '1', nvl(to_char(hikarikit.dates_calc_diff_months(date '2026-01-31', date '2026-02-28')), '!NULL'), 'dates.calc.diff_months(''2026-01-31'', ''2026-02-28'')', null);
   exception when others then t.err('dates_calc', '1', sqlcode, sqlerrm, 'dates.calc.diff_months(''2026-01-31'', ''2026-02-28'')', null); end;
   begin t.chk('dates_calc', '4', nvl(to_char(hikarikit.dates_calc_diff_years(date '2024-01-31', date '2028-02-29')), '!NULL'), 'dates.calc.diff_years(''2024-01-31'', ''2028-02-29'')', null);
@@ -3260,13 +3333,17 @@ begin
   begin t.chk('dates_calc', '0', nvl(to_char(hikarikit.dates_calc_diff_years(date '9999-01-31', date '9999-02-28')), '!NULL'), 'dates.calc.diff_years(''9999-01-31'', ''9999-02-28'')', null);
   exception when others then t.err('dates_calc', '0', sqlcode, sqlerrm, 'dates.calc.diff_years(''9999-01-31'', ''9999-02-28'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_years(to_date('2026-02-30', 'YYYY-MM-DD'), date '2026-12-10')), '!NULL'), 'dates.calc.diff_years(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_years(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_years(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_years(to_date('2026-04-31', 'YYYY-MM-DD'), date '2026-12-10')), '!NULL'), 'dates.calc.diff_years(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_years(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_years(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_years(date '2026-12-10', to_date('2026-02-30', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.diff_years(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_years(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_years(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_diff_years(date '2026-12-10', to_date('2026-04-31', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.diff_years(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_years(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_years(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26')); end;
   begin t.chk('dates_calc', '1', nvl(to_char(hikarikit.dates_calc_diff_years(date '2000-02-29', date '2001-02-28')), '!NULL'), 'dates.calc.diff_years(''2000-02-29'', ''2001-02-28'')', null);
   exception when others then t.err('dates_calc', '1', sqlcode, sqlerrm, 'dates.calc.diff_years(''2000-02-29'', ''2001-02-28'')', null); end;
   begin t.chk('dates_calc', '4|1|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2024-01-31'', date ''2028-02-29'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2024-01-31'', ''2028-02-29'')', null);
@@ -3274,7 +3351,8 @@ begin
   begin t.chk('dates_calc', '2|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2024-02-29'', date ''2026-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2024-02-29'', ''2026-02-28'')', null);
   exception when others then t.err('dates_calc', '2|0|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2024-02-29'', ''2026-02-28'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-05-15'', date ''2024-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-05-15'', ''2024-02-28'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-05-15'', ''2024-02-28'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-05-15'', ''2024-02-28'')', '番号まで',
+    sys.odcivarchar2list('2026-05-15', '2024-02-28', '15-MAY-26', '28-FEB-24')); end;
   begin t.chk('dates_calc', '126|11|3', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''1900-02-28'', date ''2027-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''1900-02-28'', ''2027-01-31'')', null);
   exception when others then t.err('dates_calc', '126|11|3', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''1900-02-28'', ''2027-01-31'')', null); end;
   begin t.chk('dates_calc', '0|1|3', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-30'', date ''2026-03-03'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-30'', ''2026-03-03'')', null);
@@ -3282,29 +3360,34 @@ begin
   begin t.chk('dates_calc', '1|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2024-02-29'', date ''2025-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2024-02-29'', ''2025-02-28'')', null);
   exception when others then t.err('dates_calc', '1|0|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2024-02-29'', ''2025-02-28'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-05-15'', date ''2025-12-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-05-15'', ''2025-12-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-05-15'', ''2025-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-05-15'', ''2025-12-31'')', '番号まで',
+    sys.odcivarchar2list('2026-05-15', '2025-12-31', '15-MAY-26', '31-DEC-25')); end;
   begin t.chk('dates_calc', '0|3|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-30'', date ''2026-04-30'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-30'', ''2026-04-30'')', null);
   exception when others then t.err('dates_calc', '0|3|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-30'', ''2026-04-30'')', null); end;
   begin t.chk('dates_calc', '0|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-04-30'', date ''2026-04-30'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-04-30'', ''2026-04-30'')', null);
   exception when others then t.err('dates_calc', '0|0|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-30'', ''2026-04-30'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-29'', date ''2024-02-29'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-29'', ''2024-02-29'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-29'', ''2024-02-29'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-29'', ''2024-02-29'')', '番号まで',
+    sys.odcivarchar2list('2026-01-29', '2024-02-29', '29-JAN-26', '29-FEB-24')); end;
   begin t.chk('dates_calc', '6|1|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2024-01-31'', date ''2030-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2024-01-31'', ''2030-02-28'')', null);
   exception when others then t.err('dates_calc', '6|1|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2024-01-31'', ''2030-02-28'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-02-28'', date ''2024-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-02-28'', ''2024-02-28'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-02-28'', ''2024-02-28'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-02-28'', ''2024-02-28'')', '番号まで',
+    sys.odcivarchar2list('2026-02-28', '2024-02-28', '28-FEB-26', '28-FEB-24')); end;
   begin t.chk('dates_calc', '0|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-31'', date ''2026-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-31'', ''2026-01-31'')', null);
   exception when others then t.err('dates_calc', '0|0|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-31'', ''2026-01-31'')', null); end;
   begin t.chk('dates_calc', '0|2|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-31'', date ''2027-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-31'', ''2027-02-28'')', null);
   exception when others then t.err('dates_calc', '0|2|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2027-02-28'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-03-31'', date ''2026-03-03'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-03-31'', ''2026-03-03'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-03-31'', ''2026-03-03'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-03-31'', ''2026-03-03'')', '番号まで',
+    sys.odcivarchar2list('2026-03-31', '2026-03-03', '31-MAR-26', '03-MAR-26')); end;
   begin t.chk('dates_calc', '126|0|3', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''1900-02-28'', date ''2026-03-03'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''1900-02-28'', ''2026-03-03'')', null);
   exception when others then t.err('dates_calc', '126|0|3', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''1900-02-28'', ''2026-03-03'')', null); end;
   begin t.chk('dates_calc', '2|3|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2023-12-31'', date ''2026-03-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2023-12-31'', ''2026-03-31'')', null);
   exception when others then t.err('dates_calc', '2|3|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2023-12-31'', ''2026-03-31'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-05-15'', date ''2024-02-29'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-05-15'', ''2024-02-29'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-05-15'', ''2024-02-29'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-05-15'', ''2024-02-29'')', '番号まで',
+    sys.odcivarchar2list('2026-05-15', '2024-02-29', '15-MAY-26', '29-FEB-24')); end;
   begin t.chk('dates_calc', '1|1|28', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-31'', date ''2028-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-31'', ''2028-02-28'')', null);
   exception when others then t.err('dates_calc', '1|1|28', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2028-02-28'')', null); end;
   begin t.chk('dates_calc', '0|8|16', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-05-15'', date ''2027-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-05-15'', ''2027-01-31'')', null);
@@ -3312,18 +3395,22 @@ begin
   begin t.chk('dates_calc', '0|0|1', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-30'', date ''2026-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-30'', ''2026-01-31'')', null);
   exception when others then t.err('dates_calc', '0|0|1', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-30'', ''2026-01-31'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-03-31'', date ''2026-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-03-31'', ''2026-01-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-03-31'', ''2026-01-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-03-31'', ''2026-01-31'')', '番号まで',
+    sys.odcivarchar2list('2026-03-31', '2026-01-31', '31-MAR-26', '31-JAN-26')); end;
   begin t.chk('dates_calc', '1|9|13', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-05-15'', date ''2028-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-05-15'', ''2028-02-28'')', null);
   exception when others then t.err('dates_calc', '1|9|13', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-05-15'', ''2028-02-28'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-04-30'', date ''2026-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-04-30'', ''2026-01-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-30'', ''2026-01-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-30'', ''2026-01-31'')', '番号まで',
+    sys.odcivarchar2list('2026-04-30', '2026-01-31', '30-APR-26', '31-JAN-26')); end;
 end;
 /
 begin
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-02-28'', date ''2025-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-02-28'', ''2025-02-28'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-02-28'', ''2025-02-28'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-02-28'', ''2025-02-28'')', '番号まで',
+    sys.odcivarchar2list('2026-02-28', '2025-02-28', '28-FEB-26', '28-FEB-25')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-04-30'', date ''2025-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-04-30'', ''2025-02-28'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-30'', ''2025-02-28'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-30'', ''2025-02-28'')', '番号まで',
+    sys.odcivarchar2list('2026-04-30', '2025-02-28', '30-APR-26', '28-FEB-25')); end;
   begin t.chk('dates_calc', '124|0|1', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''1900-02-28'', date ''2024-02-29'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''1900-02-28'', ''2024-02-29'')', null);
   exception when others then t.err('dates_calc', '124|0|1', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''1900-02-28'', ''2024-02-29'')', null); end;
   begin t.chk('dates_calc', '28|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2000-02-29'', date ''2028-02-29'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2000-02-29'', ''2028-02-29'')', null);
@@ -3339,21 +3426,27 @@ begin
   begin t.chk('dates_calc', '0|0|28', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2024-01-31'', date ''2024-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2024-01-31'', ''2024-02-28'')', null);
   exception when others then t.err('dates_calc', '0|0|28', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2024-01-31'', ''2024-02-28'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-31'', date ''2025-12-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-31'', ''2025-12-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-31'', ''2025-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-31'', ''2025-12-31'')', '番号まで',
+    sys.odcivarchar2list('2026-01-31', '2025-12-31', '31-JAN-26', '31-DEC-25')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-31'', date ''2026-03-01'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-31'', ''2026-03-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2026-03-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2026-03-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-31', '2026-03-01', '31-DEC-26', '01-MAR-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-31'', date ''2026-02-27'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-31'', ''2026-02-27'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2026-02-27'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2026-02-27'')', '番号まで',
+    sys.odcivarchar2list('2026-12-31', '2026-02-27', '31-DEC-26', '27-FEB-26')); end;
   begin t.chk('dates_calc', '25|11|29', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2000-02-29'', date ''2026-02-27'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2000-02-29'', ''2026-02-27'')', null);
   exception when others then t.err('dates_calc', '25|11|29', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2000-02-29'', ''2026-02-27'')', null); end;
   begin t.chk('dates_calc', '6|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2024-02-29'', date ''2030-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2024-02-29'', ''2030-02-28'')', null);
   exception when others then t.err('dates_calc', '6|0|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2024-02-29'', ''2030-02-28'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-31'', date ''2024-02-29'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-31'', ''2024-02-29'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2024-02-29'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2024-02-29'')', '番号まで',
+    sys.odcivarchar2list('2026-12-31', '2024-02-29', '31-DEC-26', '29-FEB-24')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2024-02-29'', date ''2024-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2024-02-29'', ''2024-02-28'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2024-02-29'', ''2024-02-28'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2024-02-29'', ''2024-02-28'')', '番号まで',
+    sys.odcivarchar2list('2024-02-29', '2024-02-28', '29-FEB-24', '28-FEB-24')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-04-30'', date ''2026-03-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-04-30'', ''2026-03-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-30'', ''2026-03-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-30'', ''2026-03-31'')', '番号まで',
+    sys.odcivarchar2list('2026-04-30', '2026-03-31', '30-APR-26', '31-MAR-26')); end;
   begin t.chk('dates_calc', '1|10|28', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-03-31'', date ''2028-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-03-31'', ''2028-02-28'')', null);
   exception when others then t.err('dates_calc', '1|10|28', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-03-31'', ''2028-02-28'')', null); end;
   begin t.chk('dates_calc', '2|0|3', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2024-02-29'', date ''2026-03-03'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2024-02-29'', ''2026-03-03'')', null);
@@ -3361,11 +3454,13 @@ begin
   begin t.chk('dates_calc', '0|0|29', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-29'', date ''2026-02-27'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-29'', ''2026-02-27'')', null);
   exception when others then t.err('dates_calc', '0|0|29', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-29'', ''2026-02-27'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-31'', date ''2025-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-31'', ''2025-02-28'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-31'', ''2025-02-28'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-31'', ''2025-02-28'')', '番号まで',
+    sys.odcivarchar2list('2026-01-31', '2025-02-28', '31-JAN-26', '28-FEB-25')); end;
   begin t.chk('dates_calc', '0|1|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2024-01-31'', date ''2024-02-29'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2024-01-31'', ''2024-02-29'')', null);
   exception when others then t.err('dates_calc', '0|1|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2024-01-31'', ''2024-02-29'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-31'', date ''2026-03-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-31'', ''2026-03-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2026-03-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2026-03-31'')', '番号まで',
+    sys.odcivarchar2list('2026-12-31', '2026-03-31', '31-DEC-26', '31-MAR-26')); end;
   begin t.chk('dates_calc', '2|0|1', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2024-02-29'', date ''2026-03-01'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2024-02-29'', ''2026-03-01'')', null);
   exception when others then t.err('dates_calc', '2|0|1', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2024-02-29'', ''2026-03-01'')', null); end;
   begin t.chk('dates_calc', '0|0|27', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-31'', date ''2026-02-27'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-31'', ''2026-02-27'')', null);
@@ -3373,11 +3468,13 @@ begin
   begin t.chk('dates_calc', '1|0|2', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-29'', date ''2027-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-29'', ''2027-01-31'')', null);
   exception when others then t.err('dates_calc', '1|0|2', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-29'', ''2027-01-31'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-31'', date ''2025-12-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-31'', ''2025-12-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2025-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2025-12-31'')', '番号まで',
+    sys.odcivarchar2list('2026-12-31', '2025-12-31', '31-DEC-26', '31-DEC-25')); end;
   begin t.chk('dates_calc', '125|10|3', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''1900-02-28'', date ''2025-12-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''1900-02-28'', ''2025-12-31'')', null);
   exception when others then t.err('dates_calc', '125|10|3', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''1900-02-28'', ''2025-12-31'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-04-30'', date ''2024-02-29'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-04-30'', ''2024-02-29'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-30'', ''2024-02-29'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-30'', ''2024-02-29'')', '番号まで',
+    sys.odcivarchar2list('2026-04-30', '2024-02-29', '30-APR-26', '29-FEB-24')); end;
   begin t.chk('dates_calc', '0|1|1', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-31'', date ''2026-03-01'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-31'', ''2026-03-01'')', null);
   exception when others then t.err('dates_calc', '0|1|1', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-31'', ''2026-03-01'')', null); end;
   begin t.chk('dates_calc', '0|1|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-31'', date ''2026-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-31'', ''2026-02-28'')', null);
@@ -3385,7 +3482,8 @@ begin
   begin t.chk('dates_calc', '2|2|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2024-01-31'', date ''2026-03-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2024-01-31'', ''2026-03-31'')', null);
   exception when others then t.err('dates_calc', '2|2|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2024-01-31'', ''2026-03-31'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-02-28'', date ''2025-12-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-02-28'', ''2025-12-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-02-28'', ''2025-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-02-28'', ''2025-12-31'')', '番号まで',
+    sys.odcivarchar2list('2026-02-28', '2025-12-31', '28-FEB-26', '31-DEC-25')); end;
   begin t.chk('dates_calc', '127|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''1900-02-28'', date ''2027-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''1900-02-28'', ''2027-02-28'')', null);
   exception when others then t.err('dates_calc', '127|0|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''1900-02-28'', ''2027-02-28'')', null); end;
   begin t.chk('dates_calc', '126|0|1', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''1900-02-28'', date ''2026-03-01'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''1900-02-28'', ''2026-03-01'')', null);
@@ -3395,7 +3493,8 @@ begin
   begin t.chk('dates_calc', '2|1|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-30'', date ''2028-02-29'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-30'', ''2028-02-29'')', null);
   exception when others then t.err('dates_calc', '2|1|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-30'', ''2028-02-29'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-03-31'', date ''2025-12-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-03-31'', ''2025-12-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-03-31'', ''2025-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-03-31'', ''2025-12-31'')', '番号まで',
+    sys.odcivarchar2list('2026-03-31', '2025-12-31', '31-MAR-26', '31-DEC-25')); end;
   begin t.chk('dates_calc', '0|11|3', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-02-28'', date ''2027-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-02-28'', ''2027-01-31'')', null);
   exception when others then t.err('dates_calc', '0|11|3', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-02-28'', ''2027-01-31'')', null); end;
   begin t.chk('dates_calc', '27|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2000-02-29'', date ''2027-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2000-02-29'', ''2027-02-28'')', null);
@@ -3412,7 +3511,8 @@ begin
   begin t.chk('dates_calc', '0|9|1', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-04-30'', date ''2027-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-04-30'', ''2027-01-31'')', null);
   exception when others then t.err('dates_calc', '0|9|1', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-30'', ''2027-01-31'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-05-15'', date ''2026-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-05-15'', ''2026-02-28'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-05-15'', ''2026-02-28'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-05-15'', ''2026-02-28'')', '番号まで',
+    sys.odcivarchar2list('2026-05-15', '2026-02-28', '15-MAY-26', '28-FEB-26')); end;
   begin t.chk('dates_calc', '2|1|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-31'', date ''2028-02-29'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-31'', ''2028-02-29'')', null);
   exception when others then t.err('dates_calc', '2|1|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-31'', ''2028-02-29'')', null); end;
   begin t.chk('dates_calc', '126|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''1900-02-28'', date ''2026-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''1900-02-28'', ''2026-02-28'')', null);
@@ -3426,11 +3526,14 @@ begin
   begin t.chk('dates_calc', '0|0|28', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-30'', date ''2026-02-27'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-30'', ''2026-02-27'')', null);
   exception when others then t.err('dates_calc', '0|0|28', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-30'', ''2026-02-27'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-30'', date ''2024-02-29'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-30'', ''2024-02-29'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-30'', ''2024-02-29'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-30'', ''2024-02-29'')', '番号まで',
+    sys.odcivarchar2list('2026-01-30', '2024-02-29', '30-JAN-26', '29-FEB-24')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-31'', date ''2026-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-31'', ''2026-01-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2026-01-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2026-01-31'')', '番号まで',
+    sys.odcivarchar2list('2026-12-31', '2026-01-31', '31-DEC-26', '31-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-31'', date ''2026-03-03'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-31'', ''2026-03-03'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2026-03-03'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2026-03-03'')', '番号まで',
+    sys.odcivarchar2list('2026-12-31', '2026-03-03', '31-DEC-26', '03-MAR-26')); end;
   begin t.chk('dates_calc', '2|0|29', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-30'', date ''2028-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-30'', ''2028-02-28'')', null);
   exception when others then t.err('dates_calc', '2|0|29', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-30'', ''2028-02-28'')', null); end;
   begin t.chk('dates_calc', '2|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2023-12-31'', date ''2025-12-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2023-12-31'', ''2025-12-31'')', null);
@@ -3438,21 +3541,26 @@ begin
   begin t.chk('dates_calc', '0|1|1', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-29'', date ''2026-03-01'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-29'', ''2026-03-01'')', null);
   exception when others then t.err('dates_calc', '0|1|1', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-29'', ''2026-03-01'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-04-30'', date ''2026-02-27'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-04-30'', ''2026-02-27'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-30'', ''2026-02-27'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-30'', ''2026-02-27'')', '番号まで',
+    sys.odcivarchar2list('2026-04-30', '2026-02-27', '30-APR-26', '27-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-03-31'', date ''2026-03-01'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-03-31'', ''2026-03-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-03-31'', ''2026-03-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-03-31'', ''2026-03-01'')', '番号まで',
+    sys.odcivarchar2list('2026-03-31', '2026-03-01', '31-MAR-26', '01-MAR-26')); end;
   begin t.chk('dates_calc', '2|0|27', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2024-01-31'', date ''2026-02-27'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2024-01-31'', ''2026-02-27'')', null);
   exception when others then t.err('dates_calc', '2|0|27', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2024-01-31'', ''2026-02-27'')', null); end;
   begin t.chk('dates_calc', '125|11|3', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''1900-02-28'', date ''2026-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''1900-02-28'', ''2026-01-31'')', null);
   exception when others then t.err('dates_calc', '125|11|3', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''1900-02-28'', ''2026-01-31'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-05-15'', date ''2026-04-30'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-05-15'', ''2026-04-30'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-05-15'', ''2026-04-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-05-15'', ''2026-04-30'')', '番号まで',
+    sys.odcivarchar2list('2026-05-15', '2026-04-30', '15-MAY-26', '30-APR-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-31'', date ''2026-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-31'', ''2026-02-28'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2026-02-28'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2026-02-28'')', '番号まで',
+    sys.odcivarchar2list('2026-12-31', '2026-02-28', '31-DEC-26', '28-FEB-26')); end;
   begin t.chk('dates_calc', '0|0|2', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-29'', date ''2026-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-29'', ''2026-01-31'')', null);
   exception when others then t.err('dates_calc', '0|0|2', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-29'', ''2026-01-31'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-03-31'', date ''2026-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-03-31'', ''2026-02-28'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-03-31'', ''2026-02-28'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-03-31'', ''2026-02-28'')', '番号まで',
+    sys.odcivarchar2list('2026-03-31', '2026-02-28', '31-MAR-26', '28-FEB-26')); end;
   begin t.chk('dates_calc', '26|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2000-02-29'', date ''2026-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2000-02-29'', ''2026-02-28'')', null);
   exception when others then t.err('dates_calc', '26|0|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2000-02-29'', ''2026-02-28'')', null); end;
   begin t.chk('dates_calc', '0|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-01'', date ''2026-01-01'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-01'', ''2026-01-01'')', null);
@@ -3462,9 +3570,11 @@ begin
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''9999-12-31'', date ''0001-01-01'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''9999-12-31'', ''0001-01-01'')', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''9999-12-31'', ''0001-01-01'')', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-02-28'', date ''2026-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-02-28'', ''2026-01-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-02-28'', ''2026-01-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-02-28'', ''2026-01-31'')', '番号まで',
+    sys.odcivarchar2list('2026-02-28', '2026-01-31', '28-FEB-26', '31-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-02-27'', date ''2026-01-31'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-02-27'', ''2026-01-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-02-27'', ''2026-01-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-02-27'', ''2026-01-31'')', '番号まで',
+    sys.odcivarchar2list('2026-02-27', '2026-01-31', '27-FEB-26', '31-JAN-26')); end;
   begin t.chk('dates_calc', '1|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2000-02-29'', date ''2001-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2000-02-29'', ''2001-02-28'')', null);
   exception when others then t.err('dates_calc', '1|0|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2000-02-29'', ''2001-02-28'')', null); end;
   begin t.chk('dates_calc', '1|0|1', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2000-02-29'', date ''2001-03-01'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2000-02-29'', ''2001-03-01'')', null);
@@ -3476,7 +3586,8 @@ begin
   begin t.chk('dates_calc', '1|0|1', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2024-02-29'', date ''2025-03-01'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2024-02-29'', ''2025-03-01'')', null);
   exception when others then t.err('dates_calc', '1|0|1', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2024-02-29'', ''2025-03-01'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2025-02-28'', date ''2024-02-29'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2025-02-28'', ''2024-02-29'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2025-02-28'', ''2024-02-29'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2025-02-28'', ''2024-02-29'')', '番号まで',
+    sys.odcivarchar2list('2025-02-28', '2024-02-29', '28-FEB-25', '29-FEB-24')); end;
   begin t.chk('dates_calc', '0|0|1', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-31'', date ''2027-01-01'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-31'', ''2027-01-01'')', null);
   exception when others then t.err('dates_calc', '0|0|1', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-31'', ''2027-01-01'')', null); end;
   begin t.chk('dates_calc', '0|1|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-03-31'', date ''2026-04-30'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-03-31'', ''2026-04-30'')', null);
@@ -3493,13 +3604,16 @@ begin
   begin t.chk('dates_calc', '1|0|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-01'', date ''2027-01-01'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-01'', ''2027-01-01'')', null);
   exception when others then t.err('dates_calc', '1|0|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-01'', ''2027-01-01'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-09'', date ''2026-01-09'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-09'', ''2026-01-09'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-09'', ''2026-01-09'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-09'', ''2026-01-09'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '2026-01-09', '09-DEC-26', '09-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-09'', date ''2026-01-10'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-09'', ''2026-01-10'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-09'', ''2026-01-10'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-09'', ''2026-01-10'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '2026-01-10', '09-DEC-26', '10-JAN-26')); end;
   begin t.chk('dates_calc', '36|6|24', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''1990-05-15'', date ''2026-12-09'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''1990-05-15'', ''2026-12-09'')', null);
   exception when others then t.err('dates_calc', '36|6|24', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''1990-05-15'', ''2026-12-09'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-09'', date ''1990-05-15'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-09'', ''1990-05-15'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-09'', ''1990-05-15'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-09'', ''1990-05-15'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '1990-05-15', '09-DEC-26', '15-MAY-90')); end;
   begin t.chk('dates_calc', '0|1|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2000-01-31'', date ''2000-02-29'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2000-01-31'', ''2000-02-29'')', null);
   exception when others then t.err('dates_calc', '0|1|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2000-01-31'', ''2000-02-29'')', null); end;
   begin t.chk('dates_calc', '0|0|28', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2000-01-31'', date ''2000-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2000-01-31'', ''2000-02-28'')', null);
@@ -3507,13 +3621,17 @@ begin
   begin t.chk('dates_calc', '0|1|0', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''9999-01-31'', date ''9999-02-28'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''9999-01-31'', ''9999-02-28'')', null);
   exception when others then t.err('dates_calc', '0|1|0', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''9999-01-31'', ''9999-02-28'')', null); end;
   begin t.chk('dates_calc', '!INVALID', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(to_date(''2026-02-30'', ''YYYY-MM-DD''), date ''2026-12-10'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(to_date(''2026-04-31'', ''YYYY-MM-DD''), date ''2026-12-10'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-10'', to_date(''2026-02-30'', ''YYYY-MM-DD''))) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-12-10'', to_date(''2026-04-31'', ''YYYY-MM-DD''))) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26')); end;
   begin t.chk('dates_calc', '1|1|1', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''2026-01-31'', date ''2027-03-01'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''2026-01-31'', ''2027-03-01'')', null);
   exception when others then t.err('dates_calc', '1|1|1', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''2026-01-31'', ''2027-03-01'')', null); end;
   begin t.chk('dates_calc', '0001-01-01', nvl(to_char(hikarikit.dates_calc_first_of_month(date '0001-01-01'), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.first_of_month(''0001-01-01'')', null);
@@ -3661,9 +3779,11 @@ begin
   begin t.chk('dates_calc', '2026-11-01', nvl(to_char(hikarikit.dates_calc_first_of_month(date '2026-11-30'), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.first_of_month(''2026-11-30'')', null);
   exception when others then t.err('dates_calc', '2026-11-01', sqlcode, sqlerrm, 'dates.calc.first_of_month(''2026-11-30'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_first_of_month(to_date('2026-02-30', 'YYYY-MM-DD')), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.first_of_month(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.first_of_month(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.first_of_month(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_first_of_month(to_date('2026-04-31', 'YYYY-MM-DD')), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.first_of_month(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.first_of_month(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.first_of_month(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2026-12-01', nvl(to_char(hikarikit.dates_calc_first_of_month(date '2026-12-09'), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.first_of_month(''2026-12-09'')', null);
   exception when others then t.err('dates_calc', '2026-12-01', sqlcode, sqlerrm, 'dates.calc.first_of_month(''2026-12-09'')', null); end;
   begin t.chk('dates_calc', '0001-01-31', nvl(to_char(hikarikit.dates_calc_end_of_month(date '0001-01-01'), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.end_of_month(''0001-01-01'')', null);
@@ -3808,9 +3928,11 @@ begin
   begin t.chk('dates_calc', '2026-11-30', nvl(to_char(hikarikit.dates_calc_end_of_month(date '2026-11-30'), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.end_of_month(''2026-11-30'')', null);
   exception when others then t.err('dates_calc', '2026-11-30', sqlcode, sqlerrm, 'dates.calc.end_of_month(''2026-11-30'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_end_of_month(to_date('2026-02-30', 'YYYY-MM-DD')), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.end_of_month(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.end_of_month(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.end_of_month(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_end_of_month(to_date('2026-04-31', 'YYYY-MM-DD')), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.end_of_month(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.end_of_month(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.end_of_month(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2026-02-28', nvl(to_char(hikarikit.dates_calc_end_of_month(date '2026-02-09'), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.end_of_month(''2026-02-09'')', null);
   exception when others then t.err('dates_calc', '2026-02-28', sqlcode, sqlerrm, 'dates.calc.end_of_month(''2026-02-09'')', null); end;
   begin t.chk('dates_calc', '31', nvl(to_char(hikarikit.dates_calc_days_in_month(1900, 1)), '!NULL'), 'dates.calc.days_in_month(1900, 1)', null);
@@ -4225,9 +4347,11 @@ begin
   begin t.chk('dates_calc', '334', nvl(to_char(hikarikit.dates_calc_day_of_year(date '2026-11-30')), '!NULL'), 'dates.calc.day_of_year(''2026-11-30'')', null);
   exception when others then t.err('dates_calc', '334', sqlcode, sqlerrm, 'dates.calc.day_of_year(''2026-11-30'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_day_of_year(to_date('2026-02-30', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.day_of_year(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.day_of_year(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.day_of_year(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_day_of_year(to_date('2026-04-31', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.day_of_year(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.day_of_year(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.day_of_year(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '365', nvl(to_char(hikarikit.dates_calc_day_of_year(date '2026-12-31')), '!NULL'), 'dates.calc.day_of_year(''2026-12-31'')', null);
   exception when others then t.err('dates_calc', '365', sqlcode, sqlerrm, 'dates.calc.day_of_year(''2026-12-31'')', null); end;
 end;
@@ -4248,9 +4372,11 @@ begin
   begin t.chk('dates_calc', '2018-08', nvl(hikarikit.dates_calc_add_year_month('2026-12', -100), '!NULL'), 'dates.calc.add_year_month(''2026-12'', -100)', null);
   exception when others then t.err('dates_calc', '2018-08', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-12'', -100)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('2026-12', 119988), '!NULL'), 'dates.calc.add_year_month(''2026-12'', 119988)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-12'', 119988)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-12'', 119988)', '番号まで',
+    sys.odcivarchar2list('2026-12')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('2026-12', -119988), '!NULL'), 'dates.calc.add_year_month(''2026-12'', -119988)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-12'', -119988)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-12'', -119988)', '番号まで',
+    sys.odcivarchar2list('2026-12')); end;
   begin t.chk('dates_calc', '2026-02', nvl(hikarikit.dates_calc_add_year_month('2026-01', 1), '!NULL'), 'dates.calc.add_year_month(''2026-01'', 1)', null);
   exception when others then t.err('dates_calc', '2026-02', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-01'', 1)', null); end;
   begin t.chk('dates_calc', '2025-12', nvl(hikarikit.dates_calc_add_year_month('2026-01', -1), '!NULL'), 'dates.calc.add_year_month(''2026-01'', -1)', null);
@@ -4260,15 +4386,18 @@ begin
   begin t.chk('dates_calc', '2027-02', nvl(hikarikit.dates_calc_add_year_month('2026-01', 13), '!NULL'), 'dates.calc.add_year_month(''2026-01'', 13)', null);
   exception when others then t.err('dates_calc', '2027-02', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-01'', 13)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('2026-01', 119988), '!NULL'), 'dates.calc.add_year_month(''2026-01'', 119988)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-01'', 119988)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-01'', 119988)', '番号まで',
+    sys.odcivarchar2list('2026-01')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('2026-01', -119988), '!NULL'), 'dates.calc.add_year_month(''2026-01'', -119988)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-01'', -119988)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-01'', -119988)', '番号まで',
+    sys.odcivarchar2list('2026-01')); end;
   begin t.chk('dates_calc', '2025-02', nvl(hikarikit.dates_calc_add_year_month('2026-02', -12), '!NULL'), 'dates.calc.add_year_month(''2026-02'', -12)', null);
   exception when others then t.err('dates_calc', '2025-02', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-02'', -12)', null); end;
   begin t.chk('dates_calc', '2017-10', nvl(hikarikit.dates_calc_add_year_month('2026-02', -100), '!NULL'), 'dates.calc.add_year_month(''2026-02'', -100)', null);
   exception when others then t.err('dates_calc', '2017-10', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-02'', -100)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('2026-02', 119987), '!NULL'), 'dates.calc.add_year_month(''2026-02'', 119987)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-02'', 119987)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-02'', 119987)', '番号まで',
+    sys.odcivarchar2list('2026-02')); end;
   begin t.chk('dates_calc', '2126-02', nvl(hikarikit.dates_calc_add_year_month('2026-02', 1200), '!NULL'), 'dates.calc.add_year_month(''2026-02'', 1200)', null);
   exception when others then t.err('dates_calc', '2126-02', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-02'', 1200)', null); end;
   begin t.chk('dates_calc', '2026-12', nvl(hikarikit.dates_calc_add_year_month('2025-12', 12), '!NULL'), 'dates.calc.add_year_month(''2025-12'', 12)', null);
@@ -4278,31 +4407,41 @@ begin
   begin t.chk('dates_calc', '2034-04', nvl(hikarikit.dates_calc_add_year_month('2025-12', 100), '!NULL'), 'dates.calc.add_year_month(''2025-12'', 100)', null);
   exception when others then t.err('dates_calc', '2034-04', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2025-12'', 100)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('2025-12', -119988), '!NULL'), 'dates.calc.add_year_month(''2025-12'', -119988)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2025-12'', -119988)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2025-12'', -119988)', '番号まで',
+    sys.odcivarchar2list('2025-12')); end;
   begin t.chk('dates_calc', '0002-01', nvl(hikarikit.dates_calc_add_year_month('0001-01', 12), '!NULL'), 'dates.calc.add_year_month(''0001-01'', 12)', null);
   exception when others then t.err('dates_calc', '0002-01', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-01'', 12)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('0001-01', -12), '!NULL'), 'dates.calc.add_year_month(''0001-01'', -12)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-01'', -12)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-01'', -12)', '番号まで',
+    sys.odcivarchar2list('0001-01')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('0001-01', -13), '!NULL'), 'dates.calc.add_year_month(''0001-01'', -13)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-01'', -13)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-01'', -13)', '番号まで',
+    sys.odcivarchar2list('0001-01')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('0001-01', 119988), '!NULL'), 'dates.calc.add_year_month(''0001-01'', 119988)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-01'', 119988)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-01'', 119988)', '番号まで',
+    sys.odcivarchar2list('0001-01')); end;
   begin t.chk('dates_calc', '0101-01', nvl(hikarikit.dates_calc_add_year_month('0001-01', 1200), '!NULL'), 'dates.calc.add_year_month(''0001-01'', 1200)', null);
   exception when others then t.err('dates_calc', '0101-01', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-01'', 1200)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('0001-02', -13), '!NULL'), 'dates.calc.add_year_month(''0001-02'', -13)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-02'', -13)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-02'', -13)', '番号まで',
+    sys.odcivarchar2list('0001-02')); end;
   begin t.chk('dates_calc', '0009-06', nvl(hikarikit.dates_calc_add_year_month('0001-02', 100), '!NULL'), 'dates.calc.add_year_month(''0001-02'', 100)', null);
   exception when others then t.err('dates_calc', '0009-06', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-02'', 100)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('0001-02', -100), '!NULL'), 'dates.calc.add_year_month(''0001-02'', -100)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-02'', -100)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-02'', -100)', '番号まで',
+    sys.odcivarchar2list('0001-02')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('0001-02', 119987), '!NULL'), 'dates.calc.add_year_month(''0001-02'', 119987)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-02'', 119987)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-02'', 119987)', '番号まで',
+    sys.odcivarchar2list('0001-02')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('0001-02', -119987), '!NULL'), 'dates.calc.add_year_month(''0001-02'', -119987)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-02'', -119987)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-02'', -119987)', '番号まで',
+    sys.odcivarchar2list('0001-02')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('0001-02', 119988), '!NULL'), 'dates.calc.add_year_month(''0001-02'', 119988)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-02'', 119988)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-02'', 119988)', '番号まで',
+    sys.odcivarchar2list('0001-02')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('0001-02', -119988), '!NULL'), 'dates.calc.add_year_month(''0001-02'', -119988)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-02'', -119988)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-02'', -119988)', '番号まで',
+    sys.odcivarchar2list('0001-02')); end;
   begin t.chk('dates_calc', '9999-11', nvl(hikarikit.dates_calc_add_year_month('9999-12', -1), '!NULL'), 'dates.calc.add_year_month(''9999-12'', -1)', null);
   exception when others then t.err('dates_calc', '9999-11', sqlcode, sqlerrm, 'dates.calc.add_year_month(''9999-12'', -1)', null); end;
   begin t.chk('dates_calc', '9998-12', nvl(hikarikit.dates_calc_add_year_month('9999-12', -12), '!NULL'), 'dates.calc.add_year_month(''9999-12'', -12)', null);
@@ -4310,16 +4449,19 @@ begin
   begin t.chk('dates_calc', '9991-08', nvl(hikarikit.dates_calc_add_year_month('9999-12', -100), '!NULL'), 'dates.calc.add_year_month(''9999-12'', -100)', null);
   exception when others then t.err('dates_calc', '9991-08', sqlcode, sqlerrm, 'dates.calc.add_year_month(''9999-12'', -100)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('9999-12', 119987), '!NULL'), 'dates.calc.add_year_month(''9999-12'', 119987)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''9999-12'', 119987)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''9999-12'', 119987)', '番号まで',
+    sys.odcivarchar2list('9999-12')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('9999-12', 119988), '!NULL'), 'dates.calc.add_year_month(''9999-12'', 119988)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''9999-12'', 119988)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''9999-12'', 119988)', '番号まで',
+    sys.odcivarchar2list('9999-12')); end;
 end;
 /
 begin
   begin t.chk('dates_calc', '9999-10', nvl(hikarikit.dates_calc_add_year_month('9999-11', -1), '!NULL'), 'dates.calc.add_year_month(''9999-11'', -1)', null);
   exception when others then t.err('dates_calc', '9999-10', sqlcode, sqlerrm, 'dates.calc.add_year_month(''9999-11'', -1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('9999-11', 13), '!NULL'), 'dates.calc.add_year_month(''9999-11'', 13)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''9999-11'', 13)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''9999-11'', 13)', '番号まで',
+    sys.odcivarchar2list('9999-11')); end;
   begin t.chk('dates_calc', '9991-07', nvl(hikarikit.dates_calc_add_year_month('9999-11', -100), '!NULL'), 'dates.calc.add_year_month(''9999-11'', -100)', null);
   exception when others then t.err('dates_calc', '9991-07', sqlcode, sqlerrm, 'dates.calc.add_year_month(''9999-11'', -100)', null); end;
   begin t.chk('dates_calc', '1999-02', nvl(hikarikit.dates_calc_add_year_month('2000-02', -12), '!NULL'), 'dates.calc.add_year_month(''2000-02'', -12)', null);
@@ -4333,53 +4475,73 @@ begin
   begin t.chk('dates_calc', '1991-08', nvl(hikarikit.dates_calc_add_year_month('1999-12', -100), '!NULL'), 'dates.calc.add_year_month(''1999-12'', -100)', null);
   exception when others then t.err('dates_calc', '1991-08', sqlcode, sqlerrm, 'dates.calc.add_year_month(''1999-12'', -100)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('1999-12', 119987), '!NULL'), 'dates.calc.add_year_month(''1999-12'', 119987)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''1999-12'', 119987)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''1999-12'', 119987)', '番号まで',
+    sys.odcivarchar2list('1999-12')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('1999-12', 119988), '!NULL'), 'dates.calc.add_year_month(''1999-12'', 119988)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''1999-12'', 119988)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''1999-12'', 119988)', '番号まで',
+    sys.odcivarchar2list('1999-12')); end;
   begin t.chk('dates_calc', '2099-12', nvl(hikarikit.dates_calc_add_year_month('1999-12', 1200), '!NULL'), 'dates.calc.add_year_month(''1999-12'', 1200)', null);
   exception when others then t.err('dates_calc', '2099-12', sqlcode, sqlerrm, 'dates.calc.add_year_month(''1999-12'', 1200)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('9999-12', 1), '!NULL'), 'dates.calc.add_year_month(''9999-12'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''9999-12'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''9999-12'', 1)', '番号まで',
+    sys.odcivarchar2list('9999-12')); end;
   begin t.chk('dates_calc', '9999-12', nvl(hikarikit.dates_calc_add_year_month('9999-12', 0), '!NULL'), 'dates.calc.add_year_month(''9999-12'', 0)', null);
   exception when others then t.err('dates_calc', '9999-12', sqlcode, sqlerrm, 'dates.calc.add_year_month(''9999-12'', 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('0001-01', -1), '!NULL'), 'dates.calc.add_year_month(''0001-01'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-01'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-01'', -1)', '番号まで',
+    sys.odcivarchar2list('0001-01')); end;
   begin t.chk('dates_calc', '9999-12', nvl(hikarikit.dates_calc_add_year_month('0001-01', 119987), '!NULL'), 'dates.calc.add_year_month(''0001-01'', 119987)', null);
   exception when others then t.err('dates_calc', '9999-12', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0001-01'', 119987)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_calc_add_year_month('2026-13', 1), '!NULL'), 'dates.calc.add_year_month(''2026-13'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-13'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-13'', 1)', '番号まで',
+    sys.odcivarchar2list('2026-13')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_calc_add_year_month('2026-00', 1), '!NULL'), 'dates.calc.add_year_month(''2026-00'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-00'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-00'', 1)', '番号まで',
+    sys.odcivarchar2list('2026-00')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_calc_add_year_month('2026-1', 1), '!NULL'), 'dates.calc.add_year_month(''2026-1'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-1'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-1'', 1)', '番号まで',
+    sys.odcivarchar2list('2026-1')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_calc_add_year_month('26-01', 1), '!NULL'), 'dates.calc.add_year_month(''26-01'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''26-01'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''26-01'', 1)', '番号まで',
+    sys.odcivarchar2list('26-01')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_calc_add_year_month('2026/01', 1), '!NULL'), 'dates.calc.add_year_month(''2026/01'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026/01'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026/01'', 1)', '番号まで',
+    sys.odcivarchar2list('2026/01')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_calc_add_year_month('2026-01-01', 1), '!NULL'), 'dates.calc.add_year_month(''2026-01-01'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-01-01'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-01-01'', 1)', '番号まで',
+    sys.odcivarchar2list('2026-01-01')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(hikarikit.dates_calc_add_year_month('', 1), '!NULL'), 'dates.calc.add_year_month('''', 1)', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
   exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.add_year_month('''', 1)', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_calc_add_year_month('0000-12', 1), '!NULL'), 'dates.calc.add_year_month(''0000-12'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0000-12'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''0000-12'', 1)', '番号まで',
+    sys.odcivarchar2list('0000-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_calc_add_year_month('2026-１2', 1), '!NULL'), 'dates.calc.add_year_month(''2026-１2'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-１2'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-１2'', 1)', '番号まで',
+    sys.odcivarchar2list('2026-１2')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_calc_add_year_month(' 2026-01', 1), '!NULL'), 'dates.calc.add_year_month('' 2026-01'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month('' 2026-01'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month('' 2026-01'', 1)', '番号まで',
+    sys.odcivarchar2list(' 2026-01')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_calc_add_year_month('2026-01 ', 1), '!NULL'), 'dates.calc.add_year_month(''2026-01 '', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-01 '', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-01 '', 1)', '番号まで',
+    sys.odcivarchar2list('2026-01 ')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_calc_add_year_month('ab26-12', 1), '!NULL'), 'dates.calc.add_year_month(''ab26-12'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''ab26-12'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''ab26-12'', 1)', '番号まで',
+    sys.odcivarchar2list('ab26-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_calc_add_year_month('2026-1a', 1), '!NULL'), 'dates.calc.add_year_month(''2026-1a'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-1a'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-1a'', 1)', '番号まで',
+    sys.odcivarchar2list('2026-1a')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_calc_add_year_month('202a-12', 1), '!NULL'), 'dates.calc.add_year_month(''202a-12'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''202a-12'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''202a-12'', 1)', '番号まで',
+    sys.odcivarchar2list('202a-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_calc_add_year_month('2026-a2', 1), '!NULL'), 'dates.calc.add_year_month(''2026-a2'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-a2'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-a2'', 1)', '番号まで',
+    sys.odcivarchar2list('2026-a2')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_calc_add_year_month('2026/12', 1), '!NULL'), 'dates.calc.add_year_month(''2026/12'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026/12'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026/12'', 1)', '番号まで',
+    sys.odcivarchar2list('2026/12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_calc_add_year_month('2026-12-', 1), '!NULL'), 'dates.calc.add_year_month(''2026-12-'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-12-'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-12-'', 1)', '番号まで',
+    sys.odcivarchar2list('2026-12-')); end;
   begin t.chk('dates_calc', '2027-01', nvl(hikarikit.dates_calc_add_year_month('2026-12', 1), '!NULL'), 'dates.calc.add_year_month(''2026-12'', 1)', null);
   exception when others then t.err('dates_calc', '2027-01', sqlcode, sqlerrm, 'dates.calc.add_year_month(''2026-12'', 1)', null); end;
   begin t.chk('dates_calc', '0', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-12', '2026-12')), '!NULL'), 'dates.calc.diff_year_month(''2026-12'', ''2026-12'')', null);
@@ -4436,49 +4598,71 @@ begin
   begin t.chk('dates_calc', '-119987', nvl(to_char(hikarikit.dates_calc_diff_year_month('9999-12', '0001-01')), '!NULL'), 'dates.calc.diff_year_month(''9999-12'', ''0001-01'')', null);
   exception when others then t.err('dates_calc', '-119987', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''9999-12'', ''0001-01'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0003]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-13', '2026-01')), '!NULL'), 'dates.calc.diff_year_month(''2026-13'', ''2026-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-13'', ''2026-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-13'', ''2026-01'')', '番号まで',
+    sys.odcivarchar2list('2026-13', '2026-01')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0003]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-01', '2026-00')), '!NULL'), 'dates.calc.diff_year_month(''2026-01'', ''2026-00'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-01'', ''2026-00'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-01'', ''2026-00'')', '番号まで',
+    sys.odcivarchar2list('2026-01', '2026-00')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('0000-01', '2026-01')), '!NULL'), 'dates.calc.diff_year_month(''0000-01'', ''2026-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''0000-01'', ''2026-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''0000-01'', ''2026-01'')', '番号まで',
+    sys.odcivarchar2list('0000-01', '2026-01')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-01', 'x')), '!NULL'), 'dates.calc.diff_year_month(''2026-01'', ''x'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-01'', ''x'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-01'', ''x'')', '番号まで',
+    sys.odcivarchar2list('2026-01')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('ab26-12', '2026-12')), '!NULL'), 'dates.calc.diff_year_month(''ab26-12'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''ab26-12'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''ab26-12'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('ab26-12', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-12', 'ab26-12')), '!NULL'), 'dates.calc.diff_year_month(''2026-12'', ''ab26-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''ab26-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''ab26-12'')', '番号まで',
+    sys.odcivarchar2list('2026-12', 'ab26-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-1a', '2026-12')), '!NULL'), 'dates.calc.diff_year_month(''2026-1a'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-1a'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-1a'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026-1a', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-12', '2026-1a')), '!NULL'), 'dates.calc.diff_year_month(''2026-12'', ''2026-1a'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026-1a'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026-1a'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026-1a')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('202a-12', '2026-12')), '!NULL'), 'dates.calc.diff_year_month(''202a-12'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''202a-12'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''202a-12'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('202a-12', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-12', '202a-12')), '!NULL'), 'dates.calc.diff_year_month(''2026-12'', ''202a-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''202a-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''202a-12'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '202a-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-a2', '2026-12')), '!NULL'), 'dates.calc.diff_year_month(''2026-a2'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-a2'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-a2'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026-a2', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-12', '2026-a2')), '!NULL'), 'dates.calc.diff_year_month(''2026-12'', ''2026-a2'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026-a2'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026-a2'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026-a2')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026/12', '2026-12')), '!NULL'), 'dates.calc.diff_year_month(''2026/12'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026/12'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026/12'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026/12', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-12', '2026/12')), '!NULL'), 'dates.calc.diff_year_month(''2026-12'', ''2026/12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026/12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026/12'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026/12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-1', '2026-12')), '!NULL'), 'dates.calc.diff_year_month(''2026-1'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-1'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-1'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026-1', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-12', '2026-1')), '!NULL'), 'dates.calc.diff_year_month(''2026-12'', ''2026-1'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026-1'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026-1'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026-1')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-12-', '2026-12')), '!NULL'), 'dates.calc.diff_year_month(''2026-12-'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12-'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12-'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026-12-', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-12', '2026-12-')), '!NULL'), 'dates.calc.diff_year_month(''2026-12'', ''2026-12-'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026-12-'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026-12-'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026-12-')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0003]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-13', '2026-12')), '!NULL'), 'dates.calc.diff_year_month(''2026-13'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-13'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-13'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026-13', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0003]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-12', '2026-13')), '!NULL'), 'dates.calc.diff_year_month(''2026-12'', ''2026-13'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026-13'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026-13'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026-13')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0003]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-00', '2026-12')), '!NULL'), 'dates.calc.diff_year_month(''2026-00'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-00'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-00'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026-00', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0003]', nvl(to_char(hikarikit.dates_calc_diff_year_month('2026-12', '2026-00')), '!NULL'), 'dates.calc.diff_year_month(''2026-12'', ''2026-00'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026-00'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.diff_year_month(''2026-12'', ''2026-00'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026-00')); end;
 end;
 /
 begin
@@ -4509,53 +4693,74 @@ begin
   begin t.chk('dates_calc', 'LONG:29511:bf58a1ee75d79124ebcaf434048a2826', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''0001-01'', ''0308-05'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''0001-01'', ''0308-05'')', null);
   exception when others then t.err('dates_calc', 'LONG:29511:bf58a1ee75d79124ebcaf434048a2826', sqlcode, sqlerrm, 'dates.calc.list_year_months(''0001-01'', ''0308-05'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0003]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2000-01'', ''2000-13'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2000-01'', ''2000-13'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2000-01'', ''2000-13'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2000-01'', ''2000-13'')', '番号まで',
+    sys.odcivarchar2list('2000-01', '2000-13')); end;
   begin t.chk('dates_calc', '1999-12|2000-01', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''1999-12'', ''2000-01'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''1999-12'', ''2000-01'')', null);
   exception when others then t.err('dates_calc', '1999-12|2000-01', sqlcode, sqlerrm, 'dates.calc.list_year_months(''1999-12'', ''2000-01'')', null); end;
   begin t.chk('dates_calc', '', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''9999-12'', ''9999-01'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''9999-12'', ''9999-01'')', null);
   exception when others then t.err('dates_calc', '', sqlcode, sqlerrm, 'dates.calc.list_year_months(''9999-12'', ''9999-01'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-12'', ''2026-12x'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-12'', ''2026-12x'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-12x'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-12x'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026-12x')); end;
   begin t.chk('dates_calc', '!RANGE[HK-CALC-0009]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''0001-01'', ''9999-12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''0001-01'', ''9999-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''0001-01'', ''9999-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''0001-01'', ''9999-12'')', '番号まで',
+    sys.odcivarchar2list('0001-01', '9999-12')); end;
   begin t.chk('dates_calc', '', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-06'', ''2026-01'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-06'', ''2026-01'')', null);
   exception when others then t.err('dates_calc', '', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-06'', ''2026-01'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''ab26-12'', ''2026-12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''ab26-12'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''ab26-12'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''ab26-12'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('ab26-12', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-12'', ''ab26-12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-12'', ''ab26-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''ab26-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''ab26-12'')', '番号まで',
+    sys.odcivarchar2list('2026-12', 'ab26-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-1a'', ''2026-12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-1a'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-1a'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-1a'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026-1a', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-12'', ''2026-1a'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-12'', ''2026-1a'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-1a'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-1a'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026-1a')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''202a-12'', ''2026-12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''202a-12'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''202a-12'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''202a-12'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('202a-12', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-12'', ''202a-12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-12'', ''202a-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''202a-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''202a-12'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '202a-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-a2'', ''2026-12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-a2'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-a2'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-a2'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026-a2', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-12'', ''2026-a2'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-12'', ''2026-a2'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-a2'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-a2'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026-a2')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026/12'', ''2026-12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026/12'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026/12'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026/12'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026/12', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-12'', ''2026/12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-12'', ''2026/12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026/12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026/12'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026/12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-1'', ''2026-12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-1'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-1'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-1'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026-1', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-12'', ''2026-1'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-12'', ''2026-1'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-1'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-1'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026-1')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-12-'', ''2026-12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-12-'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12-'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12-'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026-12-', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0002]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-12'', ''2026-12-'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-12'', ''2026-12-'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-12-'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-12-'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026-12-')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0003]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-13'', ''2026-12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-13'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-13'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-13'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026-13', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0003]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-12'', ''2026-13'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-12'', ''2026-13'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-13'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-13'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026-13')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0003]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-00'', ''2026-12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-00'', ''2026-12'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-00'', ''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-00'', ''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026-00', '2026-12')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0003]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-12'', ''2026-00'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-12'', ''2026-00'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-00'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-12'', ''2026-00'')', '番号まで',
+    sys.odcivarchar2list('2026-12', '2026-00')); end;
   begin t.chk('dates_calc', '2026-04|2026-05|2026-06|2026-07|2026-08|2026-09|2026-10|2026-11|2026-12|2027-01|2027-02|2027-03', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''2026-04'', ''2027-03'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''2026-04'', ''2027-03'')', null);
   exception when others then t.err('dates_calc', '2026-04|2026-05|2026-06|2026-07|2026-08|2026-09|2026-10|2026-11|2026-12|2027-01|2027-02|2027-03', sqlcode, sqlerrm, 'dates.calc.list_year_months(''2026-04'', ''2027-03'')', null); end;
   begin t.chk('dates_calc', '0001-01-01', nvl(to_char(hikarikit.dates_calc_week_start(date '0001-01-01', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''0001-01-01'', 0)', null);
@@ -4568,7 +4773,8 @@ begin
   begin t.chk('dates_calc', '0001-01-01', nvl(to_char(hikarikit.dates_calc_week_start(date '0001-01-02', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''0001-01-02'', 0)', null);
   exception when others then t.err('dates_calc', '0001-01-01', sqlcode, sqlerrm, 'dates.calc.week_start(''0001-01-02'', 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_week_start(date '0001-01-02', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''0001-01-02'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.week_start(''0001-01-02'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.week_start(''0001-01-02'', 1)', '番号まで',
+    sys.odcivarchar2list('0001-01-02', '02-JAN-01')); end;
   begin t.chk('dates_calc', '0001-02-26', nvl(to_char(hikarikit.dates_calc_week_start(date '0001-02-28', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''0001-02-28'', 0)', null);
   exception when others then t.err('dates_calc', '0001-02-26', sqlcode, sqlerrm, 'dates.calc.week_start(''0001-02-28'', 0)', null); end;
   begin t.chk('dates_calc', '0001-02-25', nvl(to_char(hikarikit.dates_calc_week_start(date '0001-02-28', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''0001-02-28'', 1)', null);
@@ -4873,7 +5079,8 @@ begin
   begin t.chk('dates_calc', '0001-01-01', nvl(to_char(hikarikit.dates_calc_week_start(date '0001-01-06', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''0001-01-06'', 0)', null);
   exception when others then t.err('dates_calc', '0001-01-01', sqlcode, sqlerrm, 'dates.calc.week_start(''0001-01-06'', 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_week_start(date '0001-01-06', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''0001-01-06'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.week_start(''0001-01-06'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.week_start(''0001-01-06'', 1)', '番号まで',
+    sys.odcivarchar2list('0001-01-06', '06-JAN-01')); end;
   begin t.chk('dates_calc', '0001-01-01', nvl(to_char(hikarikit.dates_calc_week_start(date '0001-01-07', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''0001-01-07'', 0)', null);
   exception when others then t.err('dates_calc', '0001-01-01', sqlcode, sqlerrm, 'dates.calc.week_start(''0001-01-07'', 0)', null); end;
   begin t.chk('dates_calc', '0001-01-07', nvl(to_char(hikarikit.dates_calc_week_start(date '0001-01-07', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''0001-01-07'', 1)', null);
@@ -4887,13 +5094,17 @@ begin
   begin t.chk('dates_calc', '9999-12-26', nvl(to_char(hikarikit.dates_calc_week_start(date '9999-12-26', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''9999-12-26'', 1)', null);
   exception when others then t.err('dates_calc', '9999-12-26', sqlcode, sqlerrm, 'dates.calc.week_start(''9999-12-26'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_week_start(date '2026-01-05', 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''2026-01-05'', 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.week_start(''2026-01-05'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.week_start(''2026-01-05'', 2)', '番号まで',
+    sys.odcivarchar2list('2026-01-05', '05-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_week_start(date '2026-01-05', -1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''2026-01-05'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.week_start(''2026-01-05'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.week_start(''2026-01-05'', -1)', '番号まで',
+    sys.odcivarchar2list('2026-01-05', '05-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_week_start(to_date('2026-02-30', 'YYYY-MM-DD'), 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.week_start(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.week_start(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_week_start(to_date('2026-04-31', 'YYYY-MM-DD'), 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_start(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.week_start(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.week_start(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
 end;
 /
 begin
@@ -5149,9 +5360,11 @@ begin
   begin t.chk('dates_calc', '9999-07-03', nvl(to_char(hikarikit.dates_calc_week_end(date '9999-06-30', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_end(''9999-06-30'', 1)', null);
   exception when others then t.err('dates_calc', '9999-07-03', sqlcode, sqlerrm, 'dates.calc.week_end(''9999-06-30'', 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_week_end(date '9999-12-30', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_end(''9999-12-30'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.week_end(''9999-12-30'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.week_end(''9999-12-30'', 0)', '番号まで',
+    sys.odcivarchar2list('9999-12-30', '30-DEC-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_week_end(date '9999-12-30', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_end(''9999-12-30'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.week_end(''9999-12-30'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.week_end(''9999-12-30'', 1)', '番号まで',
+    sys.odcivarchar2list('9999-12-30', '30-DEC-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_week_end(date '9999-12-31', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_end(''9999-12-31'', 0)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.week_end(''9999-12-31'', 0)', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_week_end(date '9999-12-31', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_end(''9999-12-31'', 1)', '番号まで');
@@ -5223,16 +5436,20 @@ begin
   begin t.chk('dates_calc', '9999-12-26', nvl(to_char(hikarikit.dates_calc_week_end(date '9999-12-26', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_end(''9999-12-26'', 0)', null);
   exception when others then t.err('dates_calc', '9999-12-26', sqlcode, sqlerrm, 'dates.calc.week_end(''9999-12-26'', 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_week_end(date '9999-12-26', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_end(''9999-12-26'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.week_end(''9999-12-26'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.week_end(''9999-12-26'', 1)', '番号まで',
+    sys.odcivarchar2list('9999-12-26', '26-DEC-99')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_week_end(date '2026-01-05', 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_end(''2026-01-05'', 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.week_end(''2026-01-05'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.week_end(''2026-01-05'', 2)', '番号まで',
+    sys.odcivarchar2list('2026-01-05', '05-JAN-26')); end;
 end;
 /
 begin
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_week_end(to_date('2026-02-30', 'YYYY-MM-DD'), 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_end(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.week_end(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.week_end(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_week_end(to_date('2026-04-31', 'YYYY-MM-DD'), 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_end(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.week_end(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.week_end(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2026-12-13', nvl(to_char(hikarikit.dates_calc_week_end(date '2026-12-09', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_end(''2026-12-09'', 0)', null);
   exception when others then t.err('dates_calc', '2026-12-13', sqlcode, sqlerrm, 'dates.calc.week_end(''2026-12-09'', 0)', null); end;
   begin t.chk('dates_calc', '53', nvl(to_char(hikarikit.dates_calc_iso_week(date '2015-12-28')), '!NULL'), 'dates.calc.iso_week(''2015-12-28'')', null);
@@ -5493,9 +5710,11 @@ begin
   begin t.chk('dates_calc', '7', nvl(to_char(hikarikit.dates_calc_iso_week(date '2423-02-19')), '!NULL'), 'dates.calc.iso_week(''2423-02-19'')', null);
   exception when others then t.err('dates_calc', '7', sqlcode, sqlerrm, 'dates.calc.iso_week(''2423-02-19'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_iso_week(to_date('2026-02-30', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.iso_week(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.iso_week(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.iso_week(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_iso_week(to_date('2026-04-31', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.iso_week(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.iso_week(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.iso_week(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '53', nvl(to_char(hikarikit.dates_calc_iso_week(date '2026-12-31')), '!NULL'), 'dates.calc.iso_week(''2026-12-31'')', null);
   exception when others then t.err('dates_calc', '53', sqlcode, sqlerrm, 'dates.calc.iso_week(''2026-12-31'')', null); end;
   begin t.chk('dates_calc', '2015', nvl(to_char(hikarikit.dates_calc_iso_week_year(date '2015-12-28')), '!NULL'), 'dates.calc.iso_week_year(''2015-12-28'')', null);
@@ -5756,9 +5975,11 @@ begin
   begin t.chk('dates_calc', '2423', nvl(to_char(hikarikit.dates_calc_iso_week_year(date '2423-02-19')), '!NULL'), 'dates.calc.iso_week_year(''2423-02-19'')', null);
   exception when others then t.err('dates_calc', '2423', sqlcode, sqlerrm, 'dates.calc.iso_week_year(''2423-02-19'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_iso_week_year(to_date('2026-02-30', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.iso_week_year(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.iso_week_year(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.iso_week_year(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_iso_week_year(to_date('2026-04-31', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.iso_week_year(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.iso_week_year(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.iso_week_year(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2026', nvl(to_char(hikarikit.dates_calc_iso_week_year(date '2027-01-01')), '!NULL'), 'dates.calc.iso_week_year(''2027-01-01'')', null);
   exception when others then t.err('dates_calc', '2026', sqlcode, sqlerrm, 'dates.calc.iso_week_year(''2027-01-01'')', null); end;
   begin t.chk('dates_calc', '1', nvl(to_char(hikarikit.dates_calc_week_of_month(date '2026-12-01', 0)), '!NULL'), 'dates.calc.week_of_month(''2026-12-01'', 0)', null);
@@ -5908,11 +6129,14 @@ begin
   begin t.chk('dates_calc', '4', nvl(to_char(hikarikit.dates_calc_week_of_month(date '1926-12-25', 1)), '!NULL'), 'dates.calc.week_of_month(''1926-12-25'', 1)', null);
   exception when others then t.err('dates_calc', '4', sqlcode, sqlerrm, 'dates.calc.week_of_month(''1926-12-25'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_calc_week_of_month(date '2026-12-07', 2)), '!NULL'), 'dates.calc.week_of_month(''2026-12-07'', 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.week_of_month(''2026-12-07'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.calc.week_of_month(''2026-12-07'', 2)', '番号まで',
+    sys.odcivarchar2list('2026-12-07', '07-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_week_of_month(to_date('2026-02-30', 'YYYY-MM-DD'), 0)), '!NULL'), 'dates.calc.week_of_month(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.week_of_month(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.week_of_month(''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_week_of_month(to_date('2026-04-31', 'YYYY-MM-DD'), 0)), '!NULL'), 'dates.calc.week_of_month(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.week_of_month(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.week_of_month(''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2', nvl(to_char(hikarikit.dates_calc_week_of_month(date '2026-12-09', 0)), '!NULL'), 'dates.calc.week_of_month(''2026-12-09'', 0)', null);
   exception when others then t.err('dates_calc', '2', sqlcode, sqlerrm, 'dates.calc.week_of_month(''2026-12-09'', 0)', null); end;
   begin t.chk('dates_calc', '2025', nvl(to_char(hikarikit.dates_calc_fiscal_year(date '2026-03-31', 4)), '!NULL'), 'dates.calc.fiscal_year(''2026-03-31'', 4)', null);
@@ -6232,17 +6456,23 @@ begin
   begin t.chk('dates_calc', '9998', nvl(to_char(hikarikit.dates_calc_fiscal_year(date '9999-09-30', 12)), '!NULL'), 'dates.calc.fiscal_year(''9999-09-30'', 12)', null);
   exception when others then t.err('dates_calc', '9998', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''9999-09-30'', 12)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_fiscal_year(date '2026-12-09', 0)), '!NULL'), 'dates.calc.fiscal_year(''2026-12-09'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''2026-12-09'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''2026-12-09'', 0)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_fiscal_year(date '2026-12-09', 13)), '!NULL'), 'dates.calc.fiscal_year(''2026-12-09'', 13)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''2026-12-09'', 13)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''2026-12-09'', 13)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_fiscal_year(date '2026-12-09', -1)), '!NULL'), 'dates.calc.fiscal_year(''2026-12-09'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''2026-12-09'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''2026-12-09'', -1)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_fiscal_year(date '2026-12-09', 100)), '!NULL'), 'dates.calc.fiscal_year(''2026-12-09'', 100)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''2026-12-09'', 100)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''2026-12-09'', 100)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_fiscal_year(to_date('2026-02-30', 'YYYY-MM-DD'), 1)), '!NULL'), 'dates.calc.fiscal_year(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_fiscal_year(to_date('2026-04-31', 'YYYY-MM-DD'), 1)), '!NULL'), 'dates.calc.fiscal_year(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2026', nvl(to_char(hikarikit.dates_calc_fiscal_year(date '2027-03-31', 4)), '!NULL'), 'dates.calc.fiscal_year(''2027-03-31'', 4)', null);
   exception when others then t.err('dates_calc', '2026', sqlcode, sqlerrm, 'dates.calc.fiscal_year(''2027-03-31'', 4)', null); end;
   begin t.chk('dates_calc', '2026-04-01', nvl(to_char(hikarikit.dates_calc_fiscal_year_start(2026, 4), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.fiscal_year_start(2026, 4)', null);
@@ -6728,17 +6958,23 @@ begin
   begin t.chk('dates_calc', '1', nvl(to_char(hikarikit.dates_calc_fiscal_quarter(date '2026-11-17', 9)), '!NULL'), 'dates.calc.fiscal_quarter(''2026-11-17'', 9)', null);
   exception when others then t.err('dates_calc', '1', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-11-17'', 9)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_fiscal_quarter(date '2026-12-09', 0)), '!NULL'), 'dates.calc.fiscal_quarter(''2026-12-09'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-12-09'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-12-09'', 0)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_fiscal_quarter(date '2026-12-09', 13)), '!NULL'), 'dates.calc.fiscal_quarter(''2026-12-09'', 13)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-12-09'', 13)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-12-09'', 13)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_fiscal_quarter(date '2026-12-09', -1)), '!NULL'), 'dates.calc.fiscal_quarter(''2026-12-09'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-12-09'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-12-09'', -1)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_fiscal_quarter(date '2026-12-09', 100)), '!NULL'), 'dates.calc.fiscal_quarter(''2026-12-09'', 100)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-12-09'', 100)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-12-09'', 100)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_fiscal_quarter(to_date('2026-02-30', 'YYYY-MM-DD'), 1)), '!NULL'), 'dates.calc.fiscal_quarter(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_fiscal_quarter(to_date('2026-04-31', 'YYYY-MM-DD'), 1)), '!NULL'), 'dates.calc.fiscal_quarter(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '3', nvl(to_char(hikarikit.dates_calc_fiscal_quarter(date '2026-12-09', 4)), '!NULL'), 'dates.calc.fiscal_quarter(''2026-12-09'', 4)', null);
   exception when others then t.err('dates_calc', '3', sqlcode, sqlerrm, 'dates.calc.fiscal_quarter(''2026-12-09'', 4)', null); end;
   begin t.chk('dates_calc', '2026-01-01', nvl(to_char(hikarikit.dates_calc_quarter_start(date '2026-03-31', 4), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''2026-03-31'', 4)', null);
@@ -6966,7 +7202,8 @@ begin
   begin t.chk('dates_calc', '0001-02-01', nvl(to_char(hikarikit.dates_calc_quarter_start(date '0001-02-01', 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''0001-02-01'', 2)', null);
   exception when others then t.err('dates_calc', '0001-02-01', sqlcode, sqlerrm, 'dates.calc.quarter_start(''0001-02-01'', 2)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_start(date '0001-02-01', 3), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''0001-02-01'', 3)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_start(''0001-02-01'', 3)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_start(''0001-02-01'', 3)', '番号まで',
+    sys.odcivarchar2list('0001-02-01', '01-FEB-01')); end;
   begin t.chk('dates_calc', '0001-01-01', nvl(to_char(hikarikit.dates_calc_quarter_start(date '0001-02-01', 4), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''0001-02-01'', 4)', null);
   exception when others then t.err('dates_calc', '0001-01-01', sqlcode, sqlerrm, 'dates.calc.quarter_start(''0001-02-01'', 4)', null); end;
 end;
@@ -6981,7 +7218,8 @@ begin
   begin t.chk('dates_calc', '0001-02-01', nvl(to_char(hikarikit.dates_calc_quarter_start(date '0001-02-01', 11), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''0001-02-01'', 11)', null);
   exception when others then t.err('dates_calc', '0001-02-01', sqlcode, sqlerrm, 'dates.calc.quarter_start(''0001-02-01'', 11)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_start(date '0001-02-01', 12), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''0001-02-01'', 12)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_start(''0001-02-01'', 12)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_start(''0001-02-01'', 12)', '番号まで',
+    sys.odcivarchar2list('0001-02-01', '01-FEB-01')); end;
   begin t.chk('dates_calc', '0001-11-01', nvl(to_char(hikarikit.dates_calc_quarter_start(date '0001-12-31', 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''0001-12-31'', 2)', null);
   exception when others then t.err('dates_calc', '0001-11-01', sqlcode, sqlerrm, 'dates.calc.quarter_start(''0001-12-31'', 2)', null); end;
   begin t.chk('dates_calc', '0001-12-01', nvl(to_char(hikarikit.dates_calc_quarter_start(date '0001-12-31', 3), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''0001-12-31'', 3)', null);
@@ -7058,17 +7296,23 @@ begin
   begin t.chk('dates_calc', '9999-09-01', nvl(to_char(hikarikit.dates_calc_quarter_start(date '9999-09-30', 12), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''9999-09-30'', 12)', null);
   exception when others then t.err('dates_calc', '9999-09-01', sqlcode, sqlerrm, 'dates.calc.quarter_start(''9999-09-30'', 12)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_quarter_start(date '2026-12-09', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''2026-12-09'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_start(''2026-12-09'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_start(''2026-12-09'', 0)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_quarter_start(date '2026-12-09', 13), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''2026-12-09'', 13)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_start(''2026-12-09'', 13)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_start(''2026-12-09'', 13)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_quarter_start(date '2026-12-09', -1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''2026-12-09'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_start(''2026-12-09'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_start(''2026-12-09'', -1)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_quarter_start(date '2026-12-09', 100), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''2026-12-09'', 100)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_start(''2026-12-09'', 100)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_start(''2026-12-09'', 100)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_quarter_start(to_date('2026-02-30', 'YYYY-MM-DD'), 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.quarter_start(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.quarter_start(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_quarter_start(to_date('2026-04-31', 'YYYY-MM-DD'), 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.quarter_start(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.quarter_start(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2026-10-01', nvl(to_char(hikarikit.dates_calc_quarter_start(date '2026-12-09', 4), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_start(''2026-12-09'', 4)', null);
   exception when others then t.err('dates_calc', '2026-10-01', sqlcode, sqlerrm, 'dates.calc.quarter_start(''2026-12-09'', 4)', null); end;
   begin t.chk('dates_calc', '2026-03-31', nvl(to_char(hikarikit.dates_calc_quarter_end(date '2026-03-31', 4), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''2026-03-31'', 4)', null);
@@ -7205,17 +7449,22 @@ begin
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-12-31', 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-12-31'', 2)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-12-31'', 2)', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-30', 4), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-30'', 4)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-30'', 4)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-30'', 4)', '番号まで',
+    sys.odcivarchar2list('9999-11-30', '30-NOV-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-30', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-30'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-30'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-30'', 1)', '番号まで',
+    sys.odcivarchar2list('9999-11-30', '30-NOV-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-30', 10), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-30'', 10)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-30'', 10)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-30'', 10)', '番号まで',
+    sys.odcivarchar2list('9999-11-30', '30-NOV-99')); end;
   begin t.chk('dates_calc', '9999-11-30', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-30', 12), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-30'', 12)', null);
   exception when others then t.err('dates_calc', '9999-11-30', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-30'', 12)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-30', 7), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-30'', 7)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-30'', 7)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-30'', 7)', '番号まで',
+    sys.odcivarchar2list('9999-11-30', '30-NOV-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-30', 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-30'', 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-30'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-30'', 2)', '番号まで',
+    sys.odcivarchar2list('9999-11-30', '30-NOV-99')); end;
   begin t.chk('dates_calc', '9999-11-30', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-30', 9), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-30'', 9)', null);
   exception when others then t.err('dates_calc', '9999-11-30', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-30'', 9)', null); end;
 end;
@@ -7337,19 +7586,25 @@ begin
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-12-31', 12), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-12-31'', 12)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-12-31'', 12)', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-01', 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-01'', 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 2)', '番号まで',
+    sys.odcivarchar2list('9999-11-01', '01-NOV-99')); end;
   begin t.chk('dates_calc', '9999-11-30', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-01', 3), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-01'', 3)', null);
   exception when others then t.err('dates_calc', '9999-11-30', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 3)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-01', 4), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-01'', 4)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 4)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 4)', '番号まで',
+    sys.odcivarchar2list('9999-11-01', '01-NOV-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-01', 5), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-01'', 5)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 5)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 5)', '番号まで',
+    sys.odcivarchar2list('9999-11-01', '01-NOV-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-01', 7), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-01'', 7)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 7)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 7)', '番号まで',
+    sys.odcivarchar2list('9999-11-01', '01-NOV-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-01', 10), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-01'', 10)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 10)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 10)', '番号まで',
+    sys.odcivarchar2list('9999-11-01', '01-NOV-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-01', 11), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-01'', 11)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 11)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 11)', '番号まで',
+    sys.odcivarchar2list('9999-11-01', '01-NOV-99')); end;
   begin t.chk('dates_calc', '9999-11-30', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-11-01', 12), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-11-01'', 12)', null);
   exception when others then t.err('dates_calc', '9999-11-30', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-11-01'', 12)', null); end;
   begin t.chk('dates_calc', '9999-10-31', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-10-31', 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-10-31'', 2)', null);
@@ -7357,13 +7612,16 @@ begin
   begin t.chk('dates_calc', '9999-11-30', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-10-31', 3), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-10-31'', 3)', null);
   exception when others then t.err('dates_calc', '9999-11-30', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-10-31'', 3)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-10-31', 4), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-10-31'', 4)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-10-31'', 4)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-10-31'', 4)', '番号まで',
+    sys.odcivarchar2list('9999-10-31', '31-OCT-99')); end;
   begin t.chk('dates_calc', '9999-10-31', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-10-31', 5), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-10-31'', 5)', null);
   exception when others then t.err('dates_calc', '9999-10-31', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-10-31'', 5)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-10-31', 7), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-10-31'', 7)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-10-31'', 7)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-10-31'', 7)', '番号まで',
+    sys.odcivarchar2list('9999-10-31', '31-OCT-99')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-10-31', 10), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-10-31'', 10)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-10-31'', 10)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-10-31'', 10)', '番号まで',
+    sys.odcivarchar2list('9999-10-31', '31-OCT-99')); end;
   begin t.chk('dates_calc', '9999-10-31', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-10-31', 11), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-10-31'', 11)', null);
   exception when others then t.err('dates_calc', '9999-10-31', sqlcode, sqlerrm, 'dates.calc.quarter_end(''9999-10-31'', 11)', null); end;
   begin t.chk('dates_calc', '9999-11-30', nvl(to_char(hikarikit.dates_calc_quarter_end(date '9999-10-31', 12), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''9999-10-31'', 12)', null);
@@ -7388,17 +7646,23 @@ end;
 /
 begin
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '2026-12-09', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''2026-12-09'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''2026-12-09'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''2026-12-09'', 0)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '2026-12-09', 13), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''2026-12-09'', 13)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''2026-12-09'', 13)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''2026-12-09'', 13)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '2026-12-09', -1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''2026-12-09'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''2026-12-09'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''2026-12-09'', -1)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_quarter_end(date '2026-12-09', 100), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''2026-12-09'', 100)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''2026-12-09'', 100)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.quarter_end(''2026-12-09'', 100)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_quarter_end(to_date('2026-02-30', 'YYYY-MM-DD'), 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.quarter_end(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.quarter_end(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_quarter_end(to_date('2026-04-31', 'YYYY-MM-DD'), 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.quarter_end(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.quarter_end(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2026-12-31', nvl(to_char(hikarikit.dates_calc_quarter_end(date '2026-12-09', 4), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.quarter_end(''2026-12-09'', 4)', null);
   exception when others then t.err('dates_calc', '2026-12-31', sqlcode, sqlerrm, 'dates.calc.quarter_end(''2026-12-09'', 4)', null); end;
   begin t.chk('dates_calc', '2', nvl(to_char(hikarikit.dates_calc_fiscal_half(date '2026-03-31', 4)), '!NULL'), 'dates.calc.fiscal_half(''2026-03-31'', 4)', null);
@@ -7612,17 +7876,23 @@ begin
   begin t.chk('dates_calc', '1', nvl(to_char(hikarikit.dates_calc_fiscal_half(date '2026-11-17', 9)), '!NULL'), 'dates.calc.fiscal_half(''2026-11-17'', 9)', null);
   exception when others then t.err('dates_calc', '1', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-11-17'', 9)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_fiscal_half(date '2026-12-09', 0)), '!NULL'), 'dates.calc.fiscal_half(''2026-12-09'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-12-09'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-12-09'', 0)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_fiscal_half(date '2026-12-09', 13)), '!NULL'), 'dates.calc.fiscal_half(''2026-12-09'', 13)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-12-09'', 13)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-12-09'', 13)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_fiscal_half(date '2026-12-09', -1)), '!NULL'), 'dates.calc.fiscal_half(''2026-12-09'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-12-09'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-12-09'', -1)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0004]', nvl(to_char(hikarikit.dates_calc_fiscal_half(date '2026-12-09', 100)), '!NULL'), 'dates.calc.fiscal_half(''2026-12-09'', 100)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-12-09'', 100)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0004]', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-12-09'', 100)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_fiscal_half(to_date('2026-02-30', 'YYYY-MM-DD'), 1)), '!NULL'), 'dates.calc.fiscal_half(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_fiscal_half(to_date('2026-04-31', 'YYYY-MM-DD'), 1)), '!NULL'), 'dates.calc.fiscal_half(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '2', nvl(to_char(hikarikit.dates_calc_fiscal_half(date '2026-12-09', 4)), '!NULL'), 'dates.calc.fiscal_half(''2026-12-09'', 4)', null);
   exception when others then t.err('dates_calc', '2', sqlcode, sqlerrm, 'dates.calc.fiscal_half(''2026-12-09'', 4)', null); end;
   begin t.chk('dates_calc', 'true', nvl(case hikarikit.dates_calc_overlaps(date '2026-04-01', date '2026-04-30', date '2026-04-01', date '2026-04-30') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-04-01'', ''2026-04-30'', ''2026-04-01'', ''2026-04-30'')', null);
@@ -7762,27 +8032,38 @@ begin
   begin t.chk('dates_calc', 'true', nvl(case hikarikit.dates_calc_overlaps(date '2026-01-01', date '2026-12-31', date '2026-01-01', date '2026-12-31') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-01-01'', ''2026-12-31'', ''2026-01-01'', ''2026-12-31'')', null);
   exception when others then t.err('dates_calc', 'true', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-01-01'', ''2026-12-31'', ''2026-01-01'', ''2026-12-31'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0008]', nvl(case hikarikit.dates_calc_overlaps(date '2026-05-01', date '2026-04-01', date '2026-04-01', date '2026-04-30') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-05-01'', ''2026-04-01'', ''2026-04-01'', ''2026-04-30'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-05-01'', ''2026-04-01'', ''2026-04-01'', ''2026-04-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-05-01'', ''2026-04-01'', ''2026-04-01'', ''2026-04-30'')', '番号まで',
+    sys.odcivarchar2list('2026-05-01', '2026-04-01', '2026-04-30', '01-MAY-26', '01-APR-26', '01-APR-26', '30-APR-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0008]', nvl(case hikarikit.dates_calc_overlaps(date '2026-04-01', date '2026-04-30', date '2026-05-06', date '2026-05-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-04-01'', ''2026-04-30'', ''2026-05-06'', ''2026-05-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-04-01'', ''2026-04-30'', ''2026-05-06'', ''2026-05-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-04-01'', ''2026-04-30'', ''2026-05-06'', ''2026-05-01'')', '番号まで',
+    sys.odcivarchar2list('2026-04-01', '2026-04-30', '2026-05-06', '2026-05-01', '01-APR-26', '30-APR-26', '06-MAY-26', '01-MAY-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0008]', nvl(case hikarikit.dates_calc_overlaps(date '2026-05-01', date '2026-04-01', date '2026-05-06', date '2026-05-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-05-01'', ''2026-04-01'', ''2026-05-06'', ''2026-05-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-05-01'', ''2026-04-01'', ''2026-05-06'', ''2026-05-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-05-01'', ''2026-04-01'', ''2026-05-06'', ''2026-05-01'')', '番号まで',
+    sys.odcivarchar2list('2026-05-01', '2026-04-01', '2026-05-06', '01-MAY-26', '01-APR-26', '06-MAY-26', '01-MAY-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(case hikarikit.dates_calc_overlaps(to_date('2026-02-30', 'YYYY-MM-DD'), date '2026-12-10', date '2026-12-10', date '2026-12-10') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-02-30'', ''2026-12-10'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-02-30'', ''2026-12-10'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-02-30'', ''2026-12-10'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26', '10-DEC-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(case hikarikit.dates_calc_overlaps(to_date('2026-04-31', 'YYYY-MM-DD'), date '2026-12-10', date '2026-12-10', date '2026-12-10') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-04-31'', ''2026-12-10'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-04-31'', ''2026-12-10'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-04-31'', ''2026-12-10'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26', '10-DEC-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(case hikarikit.dates_calc_overlaps(date '2026-12-10', to_date('2026-02-30', 'YYYY-MM-DD'), date '2026-12-10', date '2026-12-10') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-12-10'', ''2026-02-30'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-12-10'', ''2026-02-30'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-12-10'', ''2026-02-30'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26', '10-DEC-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(case hikarikit.dates_calc_overlaps(date '2026-12-10', to_date('2026-04-31', 'YYYY-MM-DD'), date '2026-12-10', date '2026-12-10') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-12-10'', ''2026-04-31'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-12-10'', ''2026-04-31'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-12-10'', ''2026-04-31'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26', '10-DEC-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(case hikarikit.dates_calc_overlaps(date '2026-12-10', date '2026-12-10', to_date('2026-02-30', 'YYYY-MM-DD'), date '2026-12-10') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-12-10'', ''2026-12-10'', ''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-12-10'', ''2026-12-10'', ''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-12-10'', ''2026-12-10'', ''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '10-DEC-26', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(case hikarikit.dates_calc_overlaps(date '2026-12-10', date '2026-12-10', to_date('2026-04-31', 'YYYY-MM-DD'), date '2026-12-10') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-12-10'', ''2026-12-10'', ''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-12-10'', ''2026-12-10'', ''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-12-10'', ''2026-12-10'', ''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '10-DEC-26', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(case hikarikit.dates_calc_overlaps(date '2026-12-10', date '2026-12-10', date '2026-12-10', to_date('2026-02-30', 'YYYY-MM-DD')) when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-12-10'', ''2026-12-10'', ''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-12-10'', ''2026-12-10'', ''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-12-10'', ''2026-12-10'', ''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '10-DEC-26', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(case hikarikit.dates_calc_overlaps(date '2026-12-10', date '2026-12-10', date '2026-12-10', to_date('2026-04-31', 'YYYY-MM-DD')) when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-12-10'', ''2026-12-10'', ''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-12-10'', ''2026-12-10'', ''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-12-10'', ''2026-12-10'', ''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '10-DEC-26', '10-DEC-26', '31-APR-26')); end;
   begin t.chk('dates_calc', 'true', nvl(case hikarikit.dates_calc_overlaps(date '2026-04-01', date '2026-04-30', date '2026-04-30', date '2026-05-06') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''2026-04-01'', ''2026-04-30'', ''2026-04-30'', ''2026-05-06'')', null);
   exception when others then t.err('dates_calc', 'true', sqlcode, sqlerrm, 'dates.calc.overlaps(''2026-04-01'', ''2026-04-30'', ''2026-04-30'', ''2026-05-06'')', null); end;
   begin t.chk('dates_calc', '30', nvl(to_char(hikarikit.dates_calc_overlap_days(date '2026-04-01', date '2026-04-30', date '2026-04-01', date '2026-04-30')), '!NULL'), 'dates.calc.overlap_days(''2026-04-01'', ''2026-04-30'', ''2026-04-01'', ''2026-04-30'')', null);
@@ -7922,27 +8203,38 @@ begin
   begin t.chk('dates_calc', '365', nvl(to_char(hikarikit.dates_calc_overlap_days(date '2026-01-01', date '2026-12-31', date '2026-01-01', date '2026-12-31')), '!NULL'), 'dates.calc.overlap_days(''2026-01-01'', ''2026-12-31'', ''2026-01-01'', ''2026-12-31'')', null);
   exception when others then t.err('dates_calc', '365', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-01-01'', ''2026-12-31'', ''2026-01-01'', ''2026-12-31'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0008]', nvl(to_char(hikarikit.dates_calc_overlap_days(date '2026-05-01', date '2026-04-01', date '2026-04-01', date '2026-04-30')), '!NULL'), 'dates.calc.overlap_days(''2026-05-01'', ''2026-04-01'', ''2026-04-01'', ''2026-04-30'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-05-01'', ''2026-04-01'', ''2026-04-01'', ''2026-04-30'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-05-01'', ''2026-04-01'', ''2026-04-01'', ''2026-04-30'')', '番号まで',
+    sys.odcivarchar2list('2026-05-01', '2026-04-01', '2026-04-30', '01-MAY-26', '01-APR-26', '01-APR-26', '30-APR-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0008]', nvl(to_char(hikarikit.dates_calc_overlap_days(date '2026-04-01', date '2026-04-30', date '2026-05-06', date '2026-05-01')), '!NULL'), 'dates.calc.overlap_days(''2026-04-01'', ''2026-04-30'', ''2026-05-06'', ''2026-05-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-04-01'', ''2026-04-30'', ''2026-05-06'', ''2026-05-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-04-01'', ''2026-04-30'', ''2026-05-06'', ''2026-05-01'')', '番号まで',
+    sys.odcivarchar2list('2026-04-01', '2026-04-30', '2026-05-06', '2026-05-01', '01-APR-26', '30-APR-26', '06-MAY-26', '01-MAY-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0008]', nvl(to_char(hikarikit.dates_calc_overlap_days(date '2026-05-01', date '2026-04-01', date '2026-05-06', date '2026-05-01')), '!NULL'), 'dates.calc.overlap_days(''2026-05-01'', ''2026-04-01'', ''2026-05-06'', ''2026-05-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-05-01'', ''2026-04-01'', ''2026-05-06'', ''2026-05-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-05-01'', ''2026-04-01'', ''2026-05-06'', ''2026-05-01'')', '番号まで',
+    sys.odcivarchar2list('2026-05-01', '2026-04-01', '2026-05-06', '01-MAY-26', '01-APR-26', '06-MAY-26', '01-MAY-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_overlap_days(to_date('2026-02-30', 'YYYY-MM-DD'), date '2026-12-10', date '2026-12-10', date '2026-12-10')), '!NULL'), 'dates.calc.overlap_days(''2026-02-30'', ''2026-12-10'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-02-30'', ''2026-12-10'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-02-30'', ''2026-12-10'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26', '10-DEC-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_overlap_days(to_date('2026-04-31', 'YYYY-MM-DD'), date '2026-12-10', date '2026-12-10', date '2026-12-10')), '!NULL'), 'dates.calc.overlap_days(''2026-04-31'', ''2026-12-10'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-04-31'', ''2026-12-10'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-04-31'', ''2026-12-10'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26', '10-DEC-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_overlap_days(date '2026-12-10', to_date('2026-02-30', 'YYYY-MM-DD'), date '2026-12-10', date '2026-12-10')), '!NULL'), 'dates.calc.overlap_days(''2026-12-10'', ''2026-02-30'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-12-10'', ''2026-02-30'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-12-10'', ''2026-02-30'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26', '10-DEC-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_overlap_days(date '2026-12-10', to_date('2026-04-31', 'YYYY-MM-DD'), date '2026-12-10', date '2026-12-10')), '!NULL'), 'dates.calc.overlap_days(''2026-12-10'', ''2026-04-31'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-12-10'', ''2026-04-31'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-12-10'', ''2026-04-31'', ''2026-12-10'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26', '10-DEC-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_overlap_days(date '2026-12-10', date '2026-12-10', to_date('2026-02-30', 'YYYY-MM-DD'), date '2026-12-10')), '!NULL'), 'dates.calc.overlap_days(''2026-12-10'', ''2026-12-10'', ''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-12-10'', ''2026-12-10'', ''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-12-10'', ''2026-12-10'', ''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '10-DEC-26', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_overlap_days(date '2026-12-10', date '2026-12-10', to_date('2026-04-31', 'YYYY-MM-DD'), date '2026-12-10')), '!NULL'), 'dates.calc.overlap_days(''2026-12-10'', ''2026-12-10'', ''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-12-10'', ''2026-12-10'', ''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-12-10'', ''2026-12-10'', ''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '10-DEC-26', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_overlap_days(date '2026-12-10', date '2026-12-10', date '2026-12-10', to_date('2026-02-30', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.overlap_days(''2026-12-10'', ''2026-12-10'', ''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-12-10'', ''2026-12-10'', ''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-12-10'', ''2026-12-10'', ''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '10-DEC-26', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_calc_overlap_days(date '2026-12-10', date '2026-12-10', date '2026-12-10', to_date('2026-04-31', 'YYYY-MM-DD'))), '!NULL'), 'dates.calc.overlap_days(''2026-12-10'', ''2026-12-10'', ''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-12-10'', ''2026-12-10'', ''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-12-10'', ''2026-12-10'', ''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '10-DEC-26', '10-DEC-26', '31-APR-26')); end;
   begin t.chk('dates_calc', '11', nvl(to_char(hikarikit.dates_calc_overlap_days(date '2026-04-01', date '2026-04-30', date '2026-04-20', date '2026-05-06')), '!NULL'), 'dates.calc.overlap_days(''2026-04-01'', ''2026-04-30'', ''2026-04-20'', ''2026-05-06'')', null);
   exception when others then t.err('dates_calc', '11', sqlcode, sqlerrm, 'dates.calc.overlap_days(''2026-04-01'', ''2026-04-30'', ''2026-04-20'', ''2026-05-06'')', null); end;
   begin t.chk('dates_calc', '2026-12-01|2026-12-02|2026-12-03|2026-12-04|2026-12-05|2026-12-06|2026-12-07|2026-12-08|2026-12-09|2026-12-10|2026-12-11|2026-12-12|2026-12-13|2026-12-14|2026-12-15|2026-12-16|2026-12-17|2026-12-18|2026-12-19|2026-12-20|2026-12-21|2026-12-22|2026-12-23|2026-12-24|2026-12-25|2026-12-26|2026-12-27|2026-12-28|2026-12-29|2026-12-30|2026-12-31', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''2026-12-01'', date ''2026-12-31'', 127)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-12-01'', ''2026-12-31'', 127)', null);
@@ -8064,29 +8356,40 @@ begin
   begin t.chk('dates_calc', 'LONG:16081:530a657d41c0e17566878ec4e846febc', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''2026-01-01'', date ''2030-01-01'', 127)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-01-01'', ''2030-01-01'', 127)', null);
   exception when others then t.err('dates_calc', 'LONG:16081:530a657d41c0e17566878ec4e846febc', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2030-01-01'', 127)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0010]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''2026-01-01'', date ''2026-12-31'', 0)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-01-01'', ''2026-12-31'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0010]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2026-12-31'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0010]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2026-12-31'', 0)', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '2026-12-31', '01-JAN-26', '31-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0010]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''2026-01-01'', date ''2026-12-31'', 128)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-01-01'', ''2026-12-31'', 128)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0010]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2026-12-31'', 128)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0010]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2026-12-31'', 128)', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '2026-12-31', '01-JAN-26', '31-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0010]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''2026-01-01'', date ''2026-01-31'', -1)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-01-01'', ''2026-01-31'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0010]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2026-01-31'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0010]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2026-01-31'', -1)', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '2026-01-31', '01-JAN-26', '31-JAN-26')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0010]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''2026-01-01'', date ''2026-01-31'', 255)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-01-01'', ''2026-01-31'', 255)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0010]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2026-01-31'', 255)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0010]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2026-01-31'', 255)', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '2026-01-31', '01-JAN-26', '31-JAN-26')); end;
   begin t.chk('dates_calc', 'LONG:40171:e34956fca767a3ada7554f3f72d4879e', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''2026-01-02'', date ''2036-01-01'', 127)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-01-02'', ''2036-01-01'', 127)', null);
   exception when others then t.err('dates_calc', 'LONG:40171:e34956fca767a3ada7554f3f72d4879e', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-02'', ''2036-01-01'', 127)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-CALC-0009]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''2026-01-01'', date ''2096-12-31'', 64)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-01-01'', ''2096-12-31'', 64)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2096-12-31'', 64)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2096-12-31'', 64)', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '2096-12-31', '01-JAN-26', '31-DEC-96')); end;
   begin t.chk('dates_calc', '!RANGE[HK-CALC-0009]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''2026-01-01'', date ''2097-12-31'', 64)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-01-01'', ''2097-12-31'', 64)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2097-12-31'', 64)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2097-12-31'', 64)', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '2097-12-31', '01-JAN-26', '31-DEC-97')); end;
   begin t.chk('dates_calc', '!RANGE[HK-CALC-0009]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''2026-01-01'', date ''2098-01-31'', 64)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-01-01'', ''2098-01-31'', 64)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2098-01-31'', 64)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-01-01'', ''2098-01-31'', 64)', '番号まで',
+    sys.odcivarchar2list('2026-01-01', '2098-01-31', '01-JAN-26', '31-JAN-98')); end;
   begin t.chk('dates_calc', '!INVALID', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(to_date(''2026-02-30'', ''YYYY-MM-DD''), date ''2026-12-10'', 1)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-02-30'', ''2026-12-10'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-02-30'', ''2026-12-10'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-02-30'', ''2026-12-10'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(to_date(''2026-04-31'', ''YYYY-MM-DD''), date ''2026-12-10'', 1)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-04-31'', ''2026-12-10'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-04-31'', ''2026-12-10'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-04-31'', ''2026-12-10'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''2026-12-10'', to_date(''2026-02-30'', ''YYYY-MM-DD''), 1)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-12-10'', ''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-12-10'', ''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-12-10'', ''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''2026-12-10'', to_date(''2026-04-31'', ''YYYY-MM-DD''), 1)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-12-10'', ''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-12-10'', ''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-12-10'', ''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26')); end;
   begin t.chk('dates_calc', '2026-12-07|2026-12-08|2026-12-09|2026-12-10|2026-12-11', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''2026-12-07'', date ''2026-12-13'', 31)) q order by q.ord', '|'), 'dates.calc.list_days(''2026-12-07'', ''2026-12-13'', 31)', null);
   exception when others then t.err('dates_calc', '2026-12-07|2026-12-08|2026-12-09|2026-12-10|2026-12-11', sqlcode, sqlerrm, 'dates.calc.list_days(''2026-12-07'', ''2026-12-13'', 31)', null); end;
   begin t.chk('dates_calc', 'true', nvl(case hikarikit.dates_calc_is_valid_date('2026-12-09') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.is_valid_date(''2026-12-09'')', null);
@@ -8181,7 +8484,8 @@ begin
   begin t.chk('dates_calc', 'false', nvl(case hikarikit.dates_calc_is_valid_date('2026-02-29') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.is_valid_date(''2026-02-29'')', null);
   exception when others then t.err('dates_calc', 'false', sqlcode, sqlerrm, 'dates.calc.is_valid_date(''2026-02-29'')', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_era_of(date '1872-12-31'), '!NULL'), 'dates.wareki.era_of(''1872-12-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_of(''1872-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_of(''1872-12-31'')', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '明治', nvl(hikarikit.dates_wareki_era_of(date '1873-01-01'), '!NULL'), 'dates.wareki.era_of(''1873-01-01'')', null);
   exception when others then t.err('dates_calc', '明治', sqlcode, sqlerrm, 'dates.wareki.era_of(''1873-01-01'')', null); end;
   begin t.chk('dates_calc', '明治', nvl(hikarikit.dates_wareki_era_of(date '1873-01-02'), '!NULL'), 'dates.wareki.era_of(''1873-01-02'')', null);
@@ -8207,7 +8511,8 @@ begin
   begin t.chk('dates_calc', '令和', nvl(hikarikit.dates_wareki_era_of(date '2099-12-31'), '!NULL'), 'dates.wareki.era_of(''2099-12-31'')', null);
   exception when others then t.err('dates_calc', '令和', sqlcode, sqlerrm, 'dates.wareki.era_of(''2099-12-31'')', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_era_of(date '2100-01-01'), '!NULL'), 'dates.wareki.era_of(''2100-01-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_of(''2100-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_of(''2100-01-01'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_era_of(date '0001-01-01'), '!NULL'), 'dates.wareki.era_of(''0001-01-01'')', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_of(''0001-01-01'')', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_era_of(date '9999-12-31'), '!NULL'), 'dates.wareki.era_of(''9999-12-31'')', '番号まで');
@@ -8230,7 +8535,8 @@ begin
   begin t.chk('dates_calc', '令和', nvl(hikarikit.dates_wareki_era_of(date '2026-01-01'), '!NULL'), 'dates.wareki.era_of(''2026-01-01'')', null);
   exception when others then t.err('dates_calc', '令和', sqlcode, sqlerrm, 'dates.wareki.era_of(''2026-01-01'')', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_era_of(date '9998-12-31'), '!NULL'), 'dates.wareki.era_of(''9998-12-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_of(''9998-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_of(''9998-12-31'')', '番号まで',
+    sys.odcivarchar2list('9998-12-31', '31-DEC-98')); end;
   begin t.chk('dates_calc', '令和', nvl(hikarikit.dates_wareki_era_of(date '2024-02-29'), '!NULL'), 'dates.wareki.era_of(''2024-02-29'')', null);
   exception when others then t.err('dates_calc', '令和', sqlcode, sqlerrm, 'dates.wareki.era_of(''2024-02-29'')', null); end;
   begin t.chk('dates_calc', '令和', nvl(hikarikit.dates_wareki_era_of(date '2026-01-05'), '!NULL'), 'dates.wareki.era_of(''2026-01-05'')', null);
@@ -8238,11 +8544,13 @@ begin
   begin t.chk('dates_calc', '平成', nvl(hikarikit.dates_wareki_era_of(date '2000-02-28'), '!NULL'), 'dates.wareki.era_of(''2000-02-28'')', null);
   exception when others then t.err('dates_calc', '平成', sqlcode, sqlerrm, 'dates.wareki.era_of(''2000-02-28'')', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_era_of(date '9999-01-01'), '!NULL'), 'dates.wareki.era_of(''9999-01-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_of(''9999-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_of(''9999-01-01'')', '番号まで',
+    sys.odcivarchar2list('9999-01-01', '01-JAN-99')); end;
   begin t.chk('dates_calc', '平成', nvl(hikarikit.dates_wareki_era_of(date '2000-12-31'), '!NULL'), 'dates.wareki.era_of(''2000-12-31'')', null);
   exception when others then t.err('dates_calc', '平成', sqlcode, sqlerrm, 'dates.wareki.era_of(''2000-12-31'')', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_era_of(date '0001-02-28'), '!NULL'), 'dates.wareki.era_of(''0001-02-28'')', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_of(''0001-02-28'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_of(''0001-02-28'')', '番号まで',
+    sys.odcivarchar2list('0001-02-28', '28-FEB-01')); end;
   begin t.chk('dates_calc', '令和', nvl(hikarikit.dates_wareki_era_of(date '2026-04-30'), '!NULL'), 'dates.wareki.era_of(''2026-04-30'')', null);
   exception when others then t.err('dates_calc', '令和', sqlcode, sqlerrm, 'dates.wareki.era_of(''2026-04-30'')', null); end;
   begin t.chk('dates_calc', '大正', nvl(hikarikit.dates_wareki_era_of(date '1912-09-27'), '!NULL'), 'dates.wareki.era_of(''1912-09-27'')', null);
@@ -8276,13 +8584,16 @@ begin
   begin t.chk('dates_calc', '昭和', nvl(hikarikit.dates_wareki_era_of(date '1965-07-11'), '!NULL'), 'dates.wareki.era_of(''1965-07-11'')', null);
   exception when others then t.err('dates_calc', '昭和', sqlcode, sqlerrm, 'dates.wareki.era_of(''1965-07-11'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(hikarikit.dates_wareki_era_of(to_date('2026-02-30', 'YYYY-MM-DD')), '!NULL'), 'dates.wareki.era_of(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.era_of(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.era_of(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(hikarikit.dates_wareki_era_of(to_date('2026-04-31', 'YYYY-MM-DD')), '!NULL'), 'dates.wareki.era_of(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.era_of(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.era_of(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '令和', nvl(hikarikit.dates_wareki_era_of(date '2026-12-09'), '!NULL'), 'dates.wareki.era_of(''2026-12-09'')', null);
   exception when others then t.err('dates_calc', '令和', sqlcode, sqlerrm, 'dates.wareki.era_of(''2026-12-09'')', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_era_year(date '1872-12-31')), '!NULL'), 'dates.wareki.era_year(''1872-12-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_year(''1872-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_year(''1872-12-31'')', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '6', nvl(to_char(hikarikit.dates_wareki_era_year(date '1873-01-01')), '!NULL'), 'dates.wareki.era_year(''1873-01-01'')', null);
   exception when others then t.err('dates_calc', '6', sqlcode, sqlerrm, 'dates.wareki.era_year(''1873-01-01'')', null); end;
   begin t.chk('dates_calc', '6', nvl(to_char(hikarikit.dates_wareki_era_year(date '1873-01-02')), '!NULL'), 'dates.wareki.era_year(''1873-01-02'')', null);
@@ -8311,7 +8622,8 @@ begin
   begin t.chk('dates_calc', '81', nvl(to_char(hikarikit.dates_wareki_era_year(date '2099-12-31')), '!NULL'), 'dates.wareki.era_year(''2099-12-31'')', null);
   exception when others then t.err('dates_calc', '81', sqlcode, sqlerrm, 'dates.wareki.era_year(''2099-12-31'')', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_era_year(date '2100-01-01')), '!NULL'), 'dates.wareki.era_year(''2100-01-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_year(''2100-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_year(''2100-01-01'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_era_year(date '0001-01-01')), '!NULL'), 'dates.wareki.era_year(''0001-01-01'')', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_year(''0001-01-01'')', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_era_year(date '9999-12-31')), '!NULL'), 'dates.wareki.era_year(''9999-12-31'')', '番号まで');
@@ -8331,7 +8643,8 @@ begin
   begin t.chk('dates_calc', '8', nvl(to_char(hikarikit.dates_wareki_era_year(date '2026-01-01')), '!NULL'), 'dates.wareki.era_year(''2026-01-01'')', null);
   exception when others then t.err('dates_calc', '8', sqlcode, sqlerrm, 'dates.wareki.era_year(''2026-01-01'')', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_era_year(date '9998-12-31')), '!NULL'), 'dates.wareki.era_year(''9998-12-31'')', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_year(''9998-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_year(''9998-12-31'')', '番号まで',
+    sys.odcivarchar2list('9998-12-31', '31-DEC-98')); end;
   begin t.chk('dates_calc', '6', nvl(to_char(hikarikit.dates_wareki_era_year(date '2024-02-29')), '!NULL'), 'dates.wareki.era_year(''2024-02-29'')', null);
   exception when others then t.err('dates_calc', '6', sqlcode, sqlerrm, 'dates.wareki.era_year(''2024-02-29'')', null); end;
   begin t.chk('dates_calc', '8', nvl(to_char(hikarikit.dates_wareki_era_year(date '2026-01-05')), '!NULL'), 'dates.wareki.era_year(''2026-01-05'')', null);
@@ -8339,11 +8652,13 @@ begin
   begin t.chk('dates_calc', '12', nvl(to_char(hikarikit.dates_wareki_era_year(date '2000-02-28')), '!NULL'), 'dates.wareki.era_year(''2000-02-28'')', null);
   exception when others then t.err('dates_calc', '12', sqlcode, sqlerrm, 'dates.wareki.era_year(''2000-02-28'')', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_era_year(date '9999-01-01')), '!NULL'), 'dates.wareki.era_year(''9999-01-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_year(''9999-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_year(''9999-01-01'')', '番号まで',
+    sys.odcivarchar2list('9999-01-01', '01-JAN-99')); end;
   begin t.chk('dates_calc', '12', nvl(to_char(hikarikit.dates_wareki_era_year(date '2000-12-31')), '!NULL'), 'dates.wareki.era_year(''2000-12-31'')', null);
   exception when others then t.err('dates_calc', '12', sqlcode, sqlerrm, 'dates.wareki.era_year(''2000-12-31'')', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_era_year(date '0001-02-28')), '!NULL'), 'dates.wareki.era_year(''0001-02-28'')', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_year(''0001-02-28'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.era_year(''0001-02-28'')', '番号まで',
+    sys.odcivarchar2list('0001-02-28', '28-FEB-01')); end;
   begin t.chk('dates_calc', '8', nvl(to_char(hikarikit.dates_wareki_era_year(date '2026-04-30')), '!NULL'), 'dates.wareki.era_year(''2026-04-30'')', null);
   exception when others then t.err('dates_calc', '8', sqlcode, sqlerrm, 'dates.wareki.era_year(''2026-04-30'')', null); end;
   begin t.chk('dates_calc', '1', nvl(to_char(hikarikit.dates_wareki_era_year(date '1912-09-27')), '!NULL'), 'dates.wareki.era_year(''1912-09-27'')', null);
@@ -8377,9 +8692,11 @@ begin
   begin t.chk('dates_calc', '40', nvl(to_char(hikarikit.dates_wareki_era_year(date '1965-07-11')), '!NULL'), 'dates.wareki.era_year(''1965-07-11'')', null);
   exception when others then t.err('dates_calc', '40', sqlcode, sqlerrm, 'dates.wareki.era_year(''1965-07-11'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_wareki_era_year(to_date('2026-02-30', 'YYYY-MM-DD'))), '!NULL'), 'dates.wareki.era_year(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.era_year(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.era_year(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_wareki_era_year(to_date('2026-04-31', 'YYYY-MM-DD'))), '!NULL'), 'dates.wareki.era_year(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.era_year(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.era_year(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
 end;
 /
 begin
@@ -8594,9 +8911,11 @@ begin
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0011]', nvl(to_char(hikarikit.dates_wareki_to_seireki('RR', 1)), '!NULL'), 'dates.wareki.to_seireki(''RR'', 1)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0011]', sqlcode, sqlerrm, 'dates.wareki.to_seireki(''RR'', 1)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0011]', nvl(to_char(hikarikit.dates_wareki_to_seireki('reiwa', 1)), '!NULL'), 'dates.wareki.to_seireki(''reiwa'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0011]', sqlcode, sqlerrm, 'dates.wareki.to_seireki(''reiwa'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0011]', sqlcode, sqlerrm, 'dates.wareki.to_seireki(''reiwa'', 1)', '番号まで',
+    sys.odcivarchar2list('reiwa')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0011]', nvl(to_char(hikarikit.dates_wareki_to_seireki('Reiwa', 1)), '!NULL'), 'dates.wareki.to_seireki(''Reiwa'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0011]', sqlcode, sqlerrm, 'dates.wareki.to_seireki(''Reiwa'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0011]', sqlcode, sqlerrm, 'dates.wareki.to_seireki(''Reiwa'', 1)', '番号まで',
+    sys.odcivarchar2list('Reiwa')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0011]', nvl(to_char(hikarikit.dates_wareki_to_seireki('令和年', 1)), '!NULL'), 'dates.wareki.to_seireki(''令和年'', 1)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0011]', sqlcode, sqlerrm, 'dates.wareki.to_seireki(''令和年'', 1)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0011]', nvl(to_char(hikarikit.dates_wareki_to_seireki('{', 1)), '!NULL'), 'dates.wareki.to_seireki(''{'', 1)', '番号まで');
@@ -9582,11 +9901,14 @@ begin
   begin t.chk('dates_calc', '2022', nvl(to_char(hikarikit.dates_wareki_year_from_code('504', 0)), '!NULL'), 'dates.wareki.year_from_code(''504'', 0)', null);
   exception when others then t.err('dates_calc', '2022', sqlcode, sqlerrm, 'dates.wareki.year_from_code(''504'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_wareki_from_code('5040401', -1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5040401'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5040401'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5040401'', -1)', '番号まで',
+    sys.odcivarchar2list('5040401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_wareki_from_code('5040401', 2), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5040401'', 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5040401'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5040401'', 2)', '番号まで',
+    sys.odcivarchar2list('5040401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(to_char(hikarikit.dates_wareki_from_code('5040401', 9), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5040401'', 9)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5040401'', 9)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5040401'', 9)', '番号まで',
+    sys.odcivarchar2list('5040401')); end;
   begin t.chk('dates_calc', '2022-04-01', nvl(to_char(hikarikit.dates_wareki_from_code('5040401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5040401'', 0)', null);
   exception when others then t.err('dates_calc', '2022-04-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''5040401'', 0)', null); end;
   begin t.chk('dates_calc', '2026-12-09', nvl(to_char(hikarikit.dates_wareki_from_code('5081209', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5081209'', 0)', null);
@@ -9594,62 +9916,80 @@ begin
   begin t.chk('dates_calc', '2019-05-01', nvl(to_char(hikarikit.dates_wareki_from_code('5010501', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5010501'', 0)', null);
   exception when others then t.err('dates_calc', '2019-05-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''5010501'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('5010430', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5010430'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5010430'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5010430'', 0)', '番号まで',
+    sys.odcivarchar2list('5010430')); end;
   begin t.chk('dates_calc', '2019-04-30', nvl(to_char(hikarikit.dates_wareki_from_code('4310430', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4310430'', 0)', null);
   exception when others then t.err('dates_calc', '2019-04-30', sqlcode, sqlerrm, 'dates.wareki.from_code(''4310430'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('4310501', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4310501'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4310501'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4310501'', 0)', '番号まで',
+    sys.odcivarchar2list('4310501')); end;
   begin t.chk('dates_calc', '1989-01-08', nvl(to_char(hikarikit.dates_wareki_from_code('4010108', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4010108'', 0)', null);
   exception when others then t.err('dates_calc', '1989-01-08', sqlcode, sqlerrm, 'dates.wareki.from_code(''4010108'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('4010107', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4010107'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4010107'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4010107'', 0)', '番号まで',
+    sys.odcivarchar2list('4010107')); end;
   begin t.chk('dates_calc', '1989-01-07', nvl(to_char(hikarikit.dates_wareki_from_code('3640107', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3640107'', 0)', null);
   exception when others then t.err('dates_calc', '1989-01-07', sqlcode, sqlerrm, 'dates.wareki.from_code(''3640107'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('3640108', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3640108'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3640108'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3640108'', 0)', '番号まで',
+    sys.odcivarchar2list('3640108')); end;
   begin t.chk('dates_calc', '1926-12-25', nvl(to_char(hikarikit.dates_wareki_from_code('3011225', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3011225'', 0)', null);
   exception when others then t.err('dates_calc', '1926-12-25', sqlcode, sqlerrm, 'dates.wareki.from_code(''3011225'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('3011224', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3011224'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3011224'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3011224'', 0)', '番号まで',
+    sys.odcivarchar2list('3011224')); end;
   begin t.chk('dates_calc', '1926-12-24', nvl(to_char(hikarikit.dates_wareki_from_code('2151224', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2151224'', 0)', null);
   exception when others then t.err('dates_calc', '1926-12-24', sqlcode, sqlerrm, 'dates.wareki.from_code(''2151224'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('2151225', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2151225'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2151225'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2151225'', 0)', '番号まで',
+    sys.odcivarchar2list('2151225')); end;
   begin t.chk('dates_calc', '1912-07-30', nvl(to_char(hikarikit.dates_wareki_from_code('2010730', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2010730'', 0)', null);
   exception when others then t.err('dates_calc', '1912-07-30', sqlcode, sqlerrm, 'dates.wareki.from_code(''2010730'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('2010729', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2010729'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2010729'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2010729'', 0)', '番号まで',
+    sys.odcivarchar2list('2010729')); end;
   begin t.chk('dates_calc', '1912-07-29', nvl(to_char(hikarikit.dates_wareki_from_code('1450729', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1450729'', 0)', null);
   exception when others then t.err('dates_calc', '1912-07-29', sqlcode, sqlerrm, 'dates.wareki.from_code(''1450729'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('1450730', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1450730'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1450730'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1450730'', 0)', '番号まで',
+    sys.odcivarchar2list('1450730')); end;
   begin t.chk('dates_calc', '1873-01-01', nvl(to_char(hikarikit.dates_wareki_from_code('1060101', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1060101'', 0)', null);
   exception when others then t.err('dates_calc', '1873-01-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''1060101'', 0)', null); end;
 end;
 /
 begin
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_from_code('1051231', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1051231'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1051231'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1051231'', 0)', '番号まで',
+    sys.odcivarchar2list('1051231')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_from_code('1010101', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1010101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1010101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1010101'', 0)', '番号まで',
+    sys.odcivarchar2list('1010101')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_from_code('1011231', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1011231'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1011231'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1011231'', 0)', '番号まで',
+    sys.odcivarchar2list('1011231')); end;
   begin t.chk('dates_calc', '2099-12-31', nvl(to_char(hikarikit.dates_wareki_from_code('5811231', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5811231'', 0)', null);
   exception when others then t.err('dates_calc', '2099-12-31', sqlcode, sqlerrm, 'dates.wareki.from_code(''5811231'', 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_from_code('5820101', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5820101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5820101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5820101'', 0)', '番号まで',
+    sys.odcivarchar2list('5820101')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_from_code('5990101', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5990101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5990101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5990101'', 0)', '番号まで',
+    sys.odcivarchar2list('5990101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('4320101', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4320101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4320101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4320101'', 0)', '番号まで',
+    sys.odcivarchar2list('4320101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('4990101', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4990101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4990101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4990101'', 0)', '番号まで',
+    sys.odcivarchar2list('4990101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('3650101', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3650101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3650101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3650101'', 0)', '番号まで',
+    sys.odcivarchar2list('3650101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('2160101', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2160101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2160101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2160101'', 0)', '番号まで',
+    sys.odcivarchar2list('2160101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('1460101', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1460101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1460101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1460101'', 0)', '番号まで',
+    sys.odcivarchar2list('1460101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_wareki_from_code('5040229', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5040229'', 0)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5040229'', 0)', '番号まで'); end;
   begin t.chk('dates_calc', '2024-02-29', nvl(to_char(hikarikit.dates_wareki_from_code('5060229', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5060229'', 0)', null);
@@ -9671,15 +10011,20 @@ begin
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_wareki_from_code('5040100', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5040100'', 0)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5040100'', 0)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(to_char(hikarikit.dates_wareki_from_code('5000401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5000401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5000401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5000401'', 0)', '番号まで',
+    sys.odcivarchar2list('5000401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(to_char(hikarikit.dates_wareki_from_code('0040401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''0040401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''0040401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''0040401'', 0)', '番号まで',
+    sys.odcivarchar2list('0040401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(to_char(hikarikit.dates_wareki_from_code('6040401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''6040401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''6040401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''6040401'', 0)', '番号まで',
+    sys.odcivarchar2list('6040401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(to_char(hikarikit.dates_wareki_from_code('9990101', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''9990101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''9990101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''9990101'', 0)', '番号まで',
+    sys.odcivarchar2list('9990101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(to_char(hikarikit.dates_wareki_from_code('0000000', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''0000000'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''0000000'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''0000000'', 0)', '番号まで',
+    sys.odcivarchar2list('0000000')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_wareki_from_code('5049999', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5049999'', 0)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5049999'', 0)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_wareki_from_code('5041232', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5041232'', 0)', '番号まで');
@@ -9691,11 +10036,14 @@ begin
   begin t.chk('dates_calc', '1964-10-10', nvl(to_char(hikarikit.dates_wareki_from_code('3391010', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3391010'', 0)', null);
   exception when others then t.err('dates_calc', '1964-10-10', sqlcode, sqlerrm, 'dates.wareki.from_code(''3391010'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('4320115', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4320115'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4320115'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4320115'', 0)', '番号まで',
+    sys.odcivarchar2list('4320115')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('4320331', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4320331'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4320331'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4320331'', 0)', '番号まで',
+    sys.odcivarchar2list('4320331')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('4320401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4320401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4320401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4320401'', 0)', '番号まで',
+    sys.odcivarchar2list('4320401')); end;
   begin t.chk('dates_calc', '2020-03-31', nvl(to_char(hikarikit.dates_wareki_from_code('5020331', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5020331'', 0)', null);
   exception when others then t.err('dates_calc', '2020-03-31', sqlcode, sqlerrm, 'dates.wareki.from_code(''5020331'', 0)', null); end;
   begin t.chk('dates_calc', '2020-04-01', nvl(to_char(hikarikit.dates_wareki_from_code('5020401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5020401'', 0)', null);
@@ -9703,9 +10051,11 @@ begin
   begin t.chk('dates_calc', '2019-12-31', nvl(to_char(hikarikit.dates_wareki_from_code('5011231', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5011231'', 0)', null);
   exception when others then t.err('dates_calc', '2019-12-31', sqlcode, sqlerrm, 'dates.wareki.from_code(''5011231'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('3640201', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3640201'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3640201'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3640201'', 0)', '番号まで',
+    sys.odcivarchar2list('3640201')); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('3640331', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3640331'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3640331'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3640331'', 0)', '番号まで',
+    sys.odcivarchar2list('3640331')); end;
   begin t.chk('dates_calc', '1989-03-31', nvl(to_char(hikarikit.dates_wareki_from_code('4010331', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4010331'', 0)', null);
   exception when others then t.err('dates_calc', '1989-03-31', sqlcode, sqlerrm, 'dates.wareki.from_code(''4010331'', 0)', null); end;
 end;
@@ -9714,7 +10064,8 @@ begin
   begin t.chk('dates_calc', '1989-04-01', nvl(to_char(hikarikit.dates_wareki_from_code('4010401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4010401'', 0)', null);
   exception when others then t.err('dates_calc', '1989-04-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''4010401'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('2151230', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2151230'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2151230'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2151230'', 0)', '番号まで',
+    sys.odcivarchar2list('2151230')); end;
   begin t.chk('dates_calc', '1926-12-30', nvl(to_char(hikarikit.dates_wareki_from_code('3011230', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3011230'', 0)', null);
   exception when others then t.err('dates_calc', '1926-12-30', sqlcode, sqlerrm, 'dates.wareki.from_code(''3011230'', 0)', null); end;
   begin t.chk('dates_calc', '1927-03-31', nvl(to_char(hikarikit.dates_wareki_from_code('3020331', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3020331'', 0)', null);
@@ -9722,15 +10073,18 @@ begin
   begin t.chk('dates_calc', '1927-04-01', nvl(to_char(hikarikit.dates_wareki_from_code('3020401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3020401'', 0)', null);
   exception when others then t.err('dates_calc', '1927-04-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''3020401'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('1450801', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1450801'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1450801'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1450801'', 0)', '番号まで',
+    sys.odcivarchar2list('1450801')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('1460331', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1460331'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1460331'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1460331'', 0)', '番号まで',
+    sys.odcivarchar2list('1460331')); end;
   begin t.chk('dates_calc', '1912-08-01', nvl(to_char(hikarikit.dates_wareki_from_code('2010801', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2010801'', 0)', null);
   exception when others then t.err('dates_calc', '1912-08-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''2010801'', 0)', null); end;
   begin t.chk('dates_calc', '1913-04-01', nvl(to_char(hikarikit.dates_wareki_from_code('2020401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2020401'', 0)', null);
   exception when others then t.err('dates_calc', '1913-04-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''2020401'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('4330101', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4330101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4330101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4330101'', 0)', '番号まで',
+    sys.odcivarchar2list('4330101')); end;
   begin t.chk('dates_calc', '1976-12-26', nvl(to_char(hikarikit.dates_wareki_from_code('3511226', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3511226'', 0)', null);
   exception when others then t.err('dates_calc', '1976-12-26', sqlcode, sqlerrm, 'dates.wareki.from_code(''3511226'', 0)', null); end;
   begin t.chk('dates_calc', '2058-09-08', nvl(to_char(hikarikit.dates_wareki_from_code('5400908', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5400908'', 0)', null);
@@ -9786,9 +10140,11 @@ begin
   begin t.chk('dates_calc', '2026-12-09', nvl(to_char(hikarikit.dates_wareki_from_code('5081209', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5081209'', 1)', null);
   exception when others then t.err('dates_calc', '2026-12-09', sqlcode, sqlerrm, 'dates.wareki.from_code(''5081209'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('5010501', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5010501'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5010501'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5010501'', 1)', '番号まで',
+    sys.odcivarchar2list('5010501')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('5010430', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5010430'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5010430'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5010430'', 1)', '番号まで',
+    sys.odcivarchar2list('5010430')); end;
   begin t.chk('dates_calc', '2019-04-30', nvl(to_char(hikarikit.dates_wareki_from_code('4310430', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4310430'', 1)', null);
   exception when others then t.err('dates_calc', '2019-04-30', sqlcode, sqlerrm, 'dates.wareki.from_code(''4310430'', 1)', null); end;
 end;
@@ -9797,25 +10153,31 @@ begin
   begin t.chk('dates_calc', '2019-05-01', nvl(to_char(hikarikit.dates_wareki_from_code('4310501', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4310501'', 1)', null);
   exception when others then t.err('dates_calc', '2019-05-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''4310501'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('4010108', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4010108'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4010108'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4010108'', 1)', '番号まで',
+    sys.odcivarchar2list('4010108')); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('4010107', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4010107'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4010107'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4010107'', 1)', '番号まで',
+    sys.odcivarchar2list('4010107')); end;
   begin t.chk('dates_calc', '1989-01-07', nvl(to_char(hikarikit.dates_wareki_from_code('3640107', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3640107'', 1)', null);
   exception when others then t.err('dates_calc', '1989-01-07', sqlcode, sqlerrm, 'dates.wareki.from_code(''3640107'', 1)', null); end;
   begin t.chk('dates_calc', '1989-01-08', nvl(to_char(hikarikit.dates_wareki_from_code('3640108', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3640108'', 1)', null);
   exception when others then t.err('dates_calc', '1989-01-08', sqlcode, sqlerrm, 'dates.wareki.from_code(''3640108'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('3011225', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3011225'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3011225'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3011225'', 1)', '番号まで',
+    sys.odcivarchar2list('3011225')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('3011224', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3011224'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3011224'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3011224'', 1)', '番号まで',
+    sys.odcivarchar2list('3011224')); end;
   begin t.chk('dates_calc', '1926-12-24', nvl(to_char(hikarikit.dates_wareki_from_code('2151224', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2151224'', 1)', null);
   exception when others then t.err('dates_calc', '1926-12-24', sqlcode, sqlerrm, 'dates.wareki.from_code(''2151224'', 1)', null); end;
   begin t.chk('dates_calc', '1926-12-25', nvl(to_char(hikarikit.dates_wareki_from_code('2151225', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2151225'', 1)', null);
   exception when others then t.err('dates_calc', '1926-12-25', sqlcode, sqlerrm, 'dates.wareki.from_code(''2151225'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('2010730', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2010730'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2010730'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2010730'', 1)', '番号まで',
+    sys.odcivarchar2list('2010730')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('2010729', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2010729'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2010729'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2010729'', 1)', '番号まで',
+    sys.odcivarchar2list('2010729')); end;
   begin t.chk('dates_calc', '1912-07-29', nvl(to_char(hikarikit.dates_wareki_from_code('1450729', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1450729'', 1)', null);
   exception when others then t.err('dates_calc', '1912-07-29', sqlcode, sqlerrm, 'dates.wareki.from_code(''1450729'', 1)', null); end;
   begin t.chk('dates_calc', '1912-07-30', nvl(to_char(hikarikit.dates_wareki_from_code('1450730', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1450730'', 1)', null);
@@ -9823,23 +10185,30 @@ begin
   begin t.chk('dates_calc', '1873-01-01', nvl(to_char(hikarikit.dates_wareki_from_code('1060101', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1060101'', 1)', null);
   exception when others then t.err('dates_calc', '1873-01-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''1060101'', 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_from_code('1051231', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1051231'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1051231'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1051231'', 1)', '番号まで',
+    sys.odcivarchar2list('1051231')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_from_code('1010101', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1010101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1010101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1010101'', 1)', '番号まで',
+    sys.odcivarchar2list('1010101')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_from_code('1011231', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1011231'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1011231'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1011231'', 1)', '番号まで',
+    sys.odcivarchar2list('1011231')); end;
   begin t.chk('dates_calc', '2099-12-31', nvl(to_char(hikarikit.dates_wareki_from_code('5811231', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5811231'', 1)', null);
   exception when others then t.err('dates_calc', '2099-12-31', sqlcode, sqlerrm, 'dates.wareki.from_code(''5811231'', 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_from_code('5820101', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5820101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5820101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5820101'', 1)', '番号まで',
+    sys.odcivarchar2list('5820101')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_from_code('5990101', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5990101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5990101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5990101'', 1)', '番号まで',
+    sys.odcivarchar2list('5990101')); end;
   begin t.chk('dates_calc', '2020-01-01', nvl(to_char(hikarikit.dates_wareki_from_code('4320101', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4320101'', 1)', null);
   exception when others then t.err('dates_calc', '2020-01-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''4320101'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('4990101', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4990101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4990101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4990101'', 1)', '番号まで',
+    sys.odcivarchar2list('4990101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('3650101', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3650101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3650101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3650101'', 1)', '番号まで',
+    sys.odcivarchar2list('3650101')); end;
   begin t.chk('dates_calc', '1927-01-01', nvl(to_char(hikarikit.dates_wareki_from_code('2160101', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2160101'', 1)', null);
   exception when others then t.err('dates_calc', '1927-01-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''2160101'', 1)', null); end;
   begin t.chk('dates_calc', '1913-01-01', nvl(to_char(hikarikit.dates_wareki_from_code('1460101', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1460101'', 1)', null);
@@ -9865,15 +10234,20 @@ begin
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_wareki_from_code('5040100', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5040100'', 1)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5040100'', 1)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(to_char(hikarikit.dates_wareki_from_code('5000401', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5000401'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5000401'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5000401'', 1)', '番号まで',
+    sys.odcivarchar2list('5000401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(to_char(hikarikit.dates_wareki_from_code('0040401', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''0040401'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''0040401'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''0040401'', 1)', '番号まで',
+    sys.odcivarchar2list('0040401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(to_char(hikarikit.dates_wareki_from_code('6040401', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''6040401'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''6040401'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''6040401'', 1)', '番号まで',
+    sys.odcivarchar2list('6040401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(to_char(hikarikit.dates_wareki_from_code('9990101', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''9990101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''9990101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''9990101'', 1)', '番号まで',
+    sys.odcivarchar2list('9990101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(to_char(hikarikit.dates_wareki_from_code('0000000', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''0000000'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''0000000'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''0000000'', 1)', '番号まで',
+    sys.odcivarchar2list('0000000')); end;
 end;
 /
 begin
@@ -9892,27 +10266,33 @@ begin
   begin t.chk('dates_calc', '2020-03-31', nvl(to_char(hikarikit.dates_wareki_from_code('4320331', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4320331'', 1)', null);
   exception when others then t.err('dates_calc', '2020-03-31', sqlcode, sqlerrm, 'dates.wareki.from_code(''4320331'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('4320401', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4320401'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4320401'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4320401'', 1)', '番号まで',
+    sys.odcivarchar2list('4320401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('5020331', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5020331'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5020331'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5020331'', 1)', '番号まで',
+    sys.odcivarchar2list('5020331')); end;
   begin t.chk('dates_calc', '2020-04-01', nvl(to_char(hikarikit.dates_wareki_from_code('5020401', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5020401'', 1)', null);
   exception when others then t.err('dates_calc', '2020-04-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''5020401'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('5011231', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5011231'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5011231'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5011231'', 1)', '番号まで',
+    sys.odcivarchar2list('5011231')); end;
   begin t.chk('dates_calc', '1989-02-01', nvl(to_char(hikarikit.dates_wareki_from_code('3640201', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3640201'', 1)', null);
   exception when others then t.err('dates_calc', '1989-02-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''3640201'', 1)', null); end;
   begin t.chk('dates_calc', '1989-03-31', nvl(to_char(hikarikit.dates_wareki_from_code('3640331', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3640331'', 1)', null);
   exception when others then t.err('dates_calc', '1989-03-31', sqlcode, sqlerrm, 'dates.wareki.from_code(''3640331'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('4010331', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4010331'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4010331'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4010331'', 1)', '番号まで',
+    sys.odcivarchar2list('4010331')); end;
   begin t.chk('dates_calc', '1989-04-01', nvl(to_char(hikarikit.dates_wareki_from_code('4010401', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4010401'', 1)', null);
   exception when others then t.err('dates_calc', '1989-04-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''4010401'', 1)', null); end;
   begin t.chk('dates_calc', '1926-12-30', nvl(to_char(hikarikit.dates_wareki_from_code('2151230', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2151230'', 1)', null);
   exception when others then t.err('dates_calc', '1926-12-30', sqlcode, sqlerrm, 'dates.wareki.from_code(''2151230'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('3011230', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3011230'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3011230'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3011230'', 1)', '番号まで',
+    sys.odcivarchar2list('3011230')); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('3020331', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3020331'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3020331'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''3020331'', 1)', '番号まで',
+    sys.odcivarchar2list('3020331')); end;
   begin t.chk('dates_calc', '1927-04-01', nvl(to_char(hikarikit.dates_wareki_from_code('3020401', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3020401'', 1)', null);
   exception when others then t.err('dates_calc', '1927-04-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''3020401'', 1)', null); end;
   begin t.chk('dates_calc', '1912-08-01', nvl(to_char(hikarikit.dates_wareki_from_code('1450801', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1450801'', 1)', null);
@@ -9920,11 +10300,13 @@ begin
   begin t.chk('dates_calc', '1913-03-31', nvl(to_char(hikarikit.dates_wareki_from_code('1460331', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1460331'', 1)', null);
   exception when others then t.err('dates_calc', '1913-03-31', sqlcode, sqlerrm, 'dates.wareki.from_code(''1460331'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('2010801', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2010801'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2010801'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''2010801'', 1)', '番号まで',
+    sys.odcivarchar2list('2010801')); end;
   begin t.chk('dates_calc', '1913-04-01', nvl(to_char(hikarikit.dates_wareki_from_code('2020401', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''2020401'', 1)', null);
   exception when others then t.err('dates_calc', '1913-04-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''2020401'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('4330101', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''4330101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4330101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''4330101'', 1)', '番号まで',
+    sys.odcivarchar2list('4330101')); end;
   begin t.chk('dates_calc', '1974-06-11', nvl(to_char(hikarikit.dates_wareki_from_code('3490611', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''3490611'', 1)', null);
   exception when others then t.err('dates_calc', '1974-06-11', sqlcode, sqlerrm, 'dates.wareki.from_code(''3490611'', 1)', null); end;
   begin t.chk('dates_calc', '2091-12-10', nvl(to_char(hikarikit.dates_wareki_from_code('5731210', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5731210'', 1)', null);
@@ -9981,47 +10363,67 @@ begin
   begin t.chk('dates_calc', '!PARSE', nvl(to_char(hikarikit.dates_wareki_from_code('', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code('''', 0)', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
   exception when others then t.err('dates_calc', '!PARSE', sqlcode, sqlerrm, 'dates.wareki.from_code('''', 0)', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(to_char(hikarikit.dates_wareki_from_code('504040', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''504040'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''504040'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''504040'', 0)', '番号まで',
+    sys.odcivarchar2list('504040')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(to_char(hikarikit.dates_wareki_from_code('50404010', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''50404010'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''50404010'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''50404010'', 0)', '番号まで',
+    sys.odcivarchar2list('50404010')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(to_char(hikarikit.dates_wareki_from_code('5040401 ', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5040401 '', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5040401 '', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5040401 '', 0)', '番号まで',
+    sys.odcivarchar2list('5040401 ')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(to_char(hikarikit.dates_wareki_from_code(' 5040401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code('' 5040401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code('' 5040401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code('' 5040401'', 0)', '番号まで',
+    sys.odcivarchar2list(' 5040401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(to_char(hikarikit.dates_wareki_from_code('5-04-04', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5-04-04'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5-04-04'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5-04-04'', 0)', '番号まで',
+    sys.odcivarchar2list('5-04-04')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(to_char(hikarikit.dates_wareki_from_code('R040401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''R040401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''R040401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''R040401'', 0)', '番号まで',
+    sys.odcivarchar2list('R040401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(to_char(hikarikit.dates_wareki_from_code('５040401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''５040401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''５040401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''５040401'', 0)', '番号まで',
+    sys.odcivarchar2list('５040401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(to_char(hikarikit.dates_wareki_from_code('504040１', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''504040１'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''504040１'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''504040１'', 0)', '番号まで',
+    sys.odcivarchar2list('504040１')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(to_char(hikarikit.dates_wareki_from_code('5,04,04', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5,04,04'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5,04,04'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''5,04,04'', 0)', '番号まで',
+    sys.odcivarchar2list('5,04,04')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(to_char(hikarikit.dates_wareki_from_code('50404.1', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''50404.1'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''50404.1'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''50404.1'', 0)', '番号まで',
+    sys.odcivarchar2list('50404.1')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(to_char(hikarikit.dates_wareki_from_code('+040401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''+040401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''+040401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''+040401'', 0)', '番号まで',
+    sys.odcivarchar2list('+040401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(to_char(hikarikit.dates_wareki_from_code('-040401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''-040401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''-040401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''-040401'', 0)', '番号まで',
+    sys.odcivarchar2list('-040401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(to_char(hikarikit.dates_wareki_from_code('令和040401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''令和040401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''令和040401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.from_code(''令和040401'', 0)', '番号まで',
+    sys.odcivarchar2list('令和040401')); end;
   begin t.chk('dates_calc', '2022-04-01', nvl(to_char(hikarikit.dates_wareki_from_code('5040401', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''5040401'', 0)', null);
   exception when others then t.err('dates_calc', '2022-04-01', sqlcode, sqlerrm, 'dates.wareki.from_code(''5040401'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_to_code(date '2022-04-01', -1), '!NULL'), 'dates.wareki.to_code(''2022-04-01'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.to_code(''2022-04-01'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.to_code(''2022-04-01'', -1)', '番号まで',
+    sys.odcivarchar2list('2022-04-01', '01-APR-22')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_to_code(date '1872-12-31', -1), '!NULL'), 'dates.wareki.to_code(''1872-12-31'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''1872-12-31'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''1872-12-31'', -1)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_to_code(date '2022-04-01', 2), '!NULL'), 'dates.wareki.to_code(''2022-04-01'', 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.to_code(''2022-04-01'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.to_code(''2022-04-01'', 2)', '番号まで',
+    sys.odcivarchar2list('2022-04-01', '01-APR-22')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_to_code(date '1872-12-31', 2), '!NULL'), 'dates.wareki.to_code(''1872-12-31'', 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''1872-12-31'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''1872-12-31'', 2)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_to_code(date '2022-04-01', 9), '!NULL'), 'dates.wareki.to_code(''2022-04-01'', 9)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.to_code(''2022-04-01'', 9)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.to_code(''2022-04-01'', 9)', '番号まで',
+    sys.odcivarchar2list('2022-04-01', '01-APR-22')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_to_code(date '1872-12-31', 9), '!NULL'), 'dates.wareki.to_code(''1872-12-31'', 9)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''1872-12-31'', 9)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''1872-12-31'', 9)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_to_code(date '1872-12-31', 0), '!NULL'), 'dates.wareki.to_code(''1872-12-31'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''1872-12-31'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''1872-12-31'', 0)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '1060101', nvl(hikarikit.dates_wareki_to_code(date '1873-01-01', 0), '!NULL'), 'dates.wareki.to_code(''1873-01-01'', 0)', null);
   exception when others then t.err('dates_calc', '1060101', sqlcode, sqlerrm, 'dates.wareki.to_code(''1873-01-01'', 0)', null); end;
   begin t.chk('dates_calc', '1060102', nvl(hikarikit.dates_wareki_to_code(date '1873-01-02', 0), '!NULL'), 'dates.wareki.to_code(''1873-01-02'', 0)', null);
@@ -10050,7 +10452,8 @@ begin
   begin t.chk('dates_calc', '5811231', nvl(hikarikit.dates_wareki_to_code(date '2099-12-31', 0), '!NULL'), 'dates.wareki.to_code(''2099-12-31'', 0)', null);
   exception when others then t.err('dates_calc', '5811231', sqlcode, sqlerrm, 'dates.wareki.to_code(''2099-12-31'', 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_to_code(date '2100-01-01', 0), '!NULL'), 'dates.wareki.to_code(''2100-01-01'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''2100-01-01'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''2100-01-01'', 0)', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_to_code(date '0001-01-01', 0), '!NULL'), 'dates.wareki.to_code(''0001-01-01'', 0)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''0001-01-01'', 0)', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_to_code(date '9999-12-31', 0), '!NULL'), 'dates.wareki.to_code(''9999-12-31'', 0)', '番号まで');
@@ -10189,7 +10592,8 @@ begin
   begin t.chk('dates_calc', '5121027', nvl(hikarikit.dates_wareki_to_code(date '2030-10-27', 0), '!NULL'), 'dates.wareki.to_code(''2030-10-27'', 0)', null);
   exception when others then t.err('dates_calc', '5121027', sqlcode, sqlerrm, 'dates.wareki.to_code(''2030-10-27'', 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_to_code(date '1872-12-31', 1), '!NULL'), 'dates.wareki.to_code(''1872-12-31'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''1872-12-31'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''1872-12-31'', 1)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '1060101', nvl(hikarikit.dates_wareki_to_code(date '1873-01-01', 1), '!NULL'), 'dates.wareki.to_code(''1873-01-01'', 1)', null);
   exception when others then t.err('dates_calc', '1060101', sqlcode, sqlerrm, 'dates.wareki.to_code(''1873-01-01'', 1)', null); end;
   begin t.chk('dates_calc', '1060102', nvl(hikarikit.dates_wareki_to_code(date '1873-01-02', 1), '!NULL'), 'dates.wareki.to_code(''1873-01-02'', 1)', null);
@@ -10218,7 +10622,8 @@ begin
   begin t.chk('dates_calc', '5811231', nvl(hikarikit.dates_wareki_to_code(date '2099-12-31', 1), '!NULL'), 'dates.wareki.to_code(''2099-12-31'', 1)', null);
   exception when others then t.err('dates_calc', '5811231', sqlcode, sqlerrm, 'dates.wareki.to_code(''2099-12-31'', 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_to_code(date '2100-01-01', 1), '!NULL'), 'dates.wareki.to_code(''2100-01-01'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''2100-01-01'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''2100-01-01'', 1)', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_to_code(date '0001-01-01', 1), '!NULL'), 'dates.wareki.to_code(''0001-01-01'', 1)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_code(''0001-01-01'', 1)', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_to_code(date '9999-12-31', 1), '!NULL'), 'dates.wareki.to_code(''9999-12-31'', 1)', '番号まで');
@@ -10357,9 +10762,11 @@ begin
   begin t.chk('dates_calc', '1260924', nvl(hikarikit.dates_wareki_to_code(date '1893-09-24', 1), '!NULL'), 'dates.wareki.to_code(''1893-09-24'', 1)', null);
   exception when others then t.err('dates_calc', '1260924', sqlcode, sqlerrm, 'dates.wareki.to_code(''1893-09-24'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(hikarikit.dates_wareki_to_code(to_date('2026-02-30', 'YYYY-MM-DD'), 1), '!NULL'), 'dates.wareki.to_code(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.to_code(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.to_code(''2026-02-30'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(hikarikit.dates_wareki_to_code(to_date('2026-04-31', 'YYYY-MM-DD'), 1), '!NULL'), 'dates.wareki.to_code(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.to_code(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.to_code(''2026-04-31'', 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '5040401', nvl(hikarikit.dates_wareki_to_code(date '2022-04-01', 0), '!NULL'), 'dates.wareki.to_code(''2022-04-01'', 0)', null);
   exception when others then t.err('dates_calc', '5040401', sqlcode, sqlerrm, 'dates.wareki.to_code(''2022-04-01'', 0)', null); end;
   begin t.chk('dates_calc', '20260401', nvl(hikarikit.dates_wareki_code_to_ymd('5080401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5080401'', 0)', null);
@@ -10371,62 +10778,80 @@ begin
   begin t.chk('dates_calc', '20190501', nvl(hikarikit.dates_wareki_code_to_ymd('5010501', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5010501'', 0)', null);
   exception when others then t.err('dates_calc', '20190501', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5010501'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('5010430', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5010430'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5010430'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5010430'', 0)', '番号まで',
+    sys.odcivarchar2list('5010430')); end;
 end;
 /
 begin
   begin t.chk('dates_calc', '20190430', nvl(hikarikit.dates_wareki_code_to_ymd('4310430', 0), '!NULL'), 'dates.wareki.code_to_ymd(''4310430'', 0)', null);
   exception when others then t.err('dates_calc', '20190430', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4310430'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('4310501', 0), '!NULL'), 'dates.wareki.code_to_ymd(''4310501'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4310501'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4310501'', 0)', '番号まで',
+    sys.odcivarchar2list('4310501')); end;
   begin t.chk('dates_calc', '19890108', nvl(hikarikit.dates_wareki_code_to_ymd('4010108', 0), '!NULL'), 'dates.wareki.code_to_ymd(''4010108'', 0)', null);
   exception when others then t.err('dates_calc', '19890108', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4010108'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('4010107', 0), '!NULL'), 'dates.wareki.code_to_ymd(''4010107'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4010107'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4010107'', 0)', '番号まで',
+    sys.odcivarchar2list('4010107')); end;
   begin t.chk('dates_calc', '19890107', nvl(hikarikit.dates_wareki_code_to_ymd('3640107', 0), '!NULL'), 'dates.wareki.code_to_ymd(''3640107'', 0)', null);
   exception when others then t.err('dates_calc', '19890107', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3640107'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('3640108', 0), '!NULL'), 'dates.wareki.code_to_ymd(''3640108'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3640108'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3640108'', 0)', '番号まで',
+    sys.odcivarchar2list('3640108')); end;
   begin t.chk('dates_calc', '19261225', nvl(hikarikit.dates_wareki_code_to_ymd('3011225', 0), '!NULL'), 'dates.wareki.code_to_ymd(''3011225'', 0)', null);
   exception when others then t.err('dates_calc', '19261225', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3011225'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('3011224', 0), '!NULL'), 'dates.wareki.code_to_ymd(''3011224'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3011224'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3011224'', 0)', '番号まで',
+    sys.odcivarchar2list('3011224')); end;
   begin t.chk('dates_calc', '19261224', nvl(hikarikit.dates_wareki_code_to_ymd('2151224', 0), '!NULL'), 'dates.wareki.code_to_ymd(''2151224'', 0)', null);
   exception when others then t.err('dates_calc', '19261224', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2151224'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('2151225', 0), '!NULL'), 'dates.wareki.code_to_ymd(''2151225'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2151225'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2151225'', 0)', '番号まで',
+    sys.odcivarchar2list('2151225')); end;
   begin t.chk('dates_calc', '19120730', nvl(hikarikit.dates_wareki_code_to_ymd('2010730', 0), '!NULL'), 'dates.wareki.code_to_ymd(''2010730'', 0)', null);
   exception when others then t.err('dates_calc', '19120730', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2010730'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('2010729', 0), '!NULL'), 'dates.wareki.code_to_ymd(''2010729'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2010729'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2010729'', 0)', '番号まで',
+    sys.odcivarchar2list('2010729')); end;
   begin t.chk('dates_calc', '19120729', nvl(hikarikit.dates_wareki_code_to_ymd('1450729', 0), '!NULL'), 'dates.wareki.code_to_ymd(''1450729'', 0)', null);
   exception when others then t.err('dates_calc', '19120729', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1450729'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('1450730', 0), '!NULL'), 'dates.wareki.code_to_ymd(''1450730'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1450730'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1450730'', 0)', '番号まで',
+    sys.odcivarchar2list('1450730')); end;
   begin t.chk('dates_calc', '18730101', nvl(hikarikit.dates_wareki_code_to_ymd('1060101', 0), '!NULL'), 'dates.wareki.code_to_ymd(''1060101'', 0)', null);
   exception when others then t.err('dates_calc', '18730101', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1060101'', 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_code_to_ymd('1051231', 0), '!NULL'), 'dates.wareki.code_to_ymd(''1051231'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1051231'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1051231'', 0)', '番号まで',
+    sys.odcivarchar2list('1051231')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_code_to_ymd('1010101', 0), '!NULL'), 'dates.wareki.code_to_ymd(''1010101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1010101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1010101'', 0)', '番号まで',
+    sys.odcivarchar2list('1010101')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_code_to_ymd('1011231', 0), '!NULL'), 'dates.wareki.code_to_ymd(''1011231'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1011231'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1011231'', 0)', '番号まで',
+    sys.odcivarchar2list('1011231')); end;
   begin t.chk('dates_calc', '20991231', nvl(hikarikit.dates_wareki_code_to_ymd('5811231', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5811231'', 0)', null);
   exception when others then t.err('dates_calc', '20991231', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5811231'', 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_code_to_ymd('5820101', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5820101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5820101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5820101'', 0)', '番号まで',
+    sys.odcivarchar2list('5820101')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_code_to_ymd('5990101', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5990101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5990101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5990101'', 0)', '番号まで',
+    sys.odcivarchar2list('5990101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('4320101', 0), '!NULL'), 'dates.wareki.code_to_ymd(''4320101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4320101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4320101'', 0)', '番号まで',
+    sys.odcivarchar2list('4320101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('4990101', 0), '!NULL'), 'dates.wareki.code_to_ymd(''4990101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4990101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4990101'', 0)', '番号まで',
+    sys.odcivarchar2list('4990101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('3650101', 0), '!NULL'), 'dates.wareki.code_to_ymd(''3650101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3650101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3650101'', 0)', '番号まで',
+    sys.odcivarchar2list('3650101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('2160101', 0), '!NULL'), 'dates.wareki.code_to_ymd(''2160101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2160101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2160101'', 0)', '番号まで',
+    sys.odcivarchar2list('2160101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('1460101', 0), '!NULL'), 'dates.wareki.code_to_ymd(''1460101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1460101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1460101'', 0)', '番号まで',
+    sys.odcivarchar2list('1460101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_wareki_code_to_ymd('5040229', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5040229'', 0)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5040229'', 0)', '番号まで'); end;
   begin t.chk('dates_calc', '20240229', nvl(hikarikit.dates_wareki_code_to_ymd('5060229', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5060229'', 0)', null);
@@ -10448,18 +10873,23 @@ begin
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_wareki_code_to_ymd('5040100', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5040100'', 0)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5040100'', 0)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(hikarikit.dates_wareki_code_to_ymd('5000401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5000401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5000401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5000401'', 0)', '番号まで',
+    sys.odcivarchar2list('5000401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(hikarikit.dates_wareki_code_to_ymd('0040401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''0040401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''0040401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''0040401'', 0)', '番号まで',
+    sys.odcivarchar2list('0040401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(hikarikit.dates_wareki_code_to_ymd('6040401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''6040401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''6040401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''6040401'', 0)', '番号まで',
+    sys.odcivarchar2list('6040401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(hikarikit.dates_wareki_code_to_ymd('9990101', 0), '!NULL'), 'dates.wareki.code_to_ymd(''9990101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''9990101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''9990101'', 0)', '番号まで',
+    sys.odcivarchar2list('9990101')); end;
 end;
 /
 begin
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(hikarikit.dates_wareki_code_to_ymd('0000000', 0), '!NULL'), 'dates.wareki.code_to_ymd(''0000000'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''0000000'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''0000000'', 0)', '番号まで',
+    sys.odcivarchar2list('0000000')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_wareki_code_to_ymd('5049999', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5049999'', 0)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5049999'', 0)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_wareki_code_to_ymd('5041232', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5041232'', 0)', '番号まで');
@@ -10471,11 +10901,14 @@ begin
   begin t.chk('dates_calc', '19641010', nvl(hikarikit.dates_wareki_code_to_ymd('3391010', 0), '!NULL'), 'dates.wareki.code_to_ymd(''3391010'', 0)', null);
   exception when others then t.err('dates_calc', '19641010', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3391010'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('4320115', 0), '!NULL'), 'dates.wareki.code_to_ymd(''4320115'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4320115'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4320115'', 0)', '番号まで',
+    sys.odcivarchar2list('4320115')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('4320331', 0), '!NULL'), 'dates.wareki.code_to_ymd(''4320331'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4320331'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4320331'', 0)', '番号まで',
+    sys.odcivarchar2list('4320331')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('4320401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''4320401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4320401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4320401'', 0)', '番号まで',
+    sys.odcivarchar2list('4320401')); end;
   begin t.chk('dates_calc', '20200331', nvl(hikarikit.dates_wareki_code_to_ymd('5020331', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5020331'', 0)', null);
   exception when others then t.err('dates_calc', '20200331', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5020331'', 0)', null); end;
   begin t.chk('dates_calc', '20200401', nvl(hikarikit.dates_wareki_code_to_ymd('5020401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5020401'', 0)', null);
@@ -10483,15 +10916,18 @@ begin
   begin t.chk('dates_calc', '20191231', nvl(hikarikit.dates_wareki_code_to_ymd('5011231', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5011231'', 0)', null);
   exception when others then t.err('dates_calc', '20191231', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5011231'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('3640201', 0), '!NULL'), 'dates.wareki.code_to_ymd(''3640201'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3640201'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3640201'', 0)', '番号まで',
+    sys.odcivarchar2list('3640201')); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('3640331', 0), '!NULL'), 'dates.wareki.code_to_ymd(''3640331'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3640331'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3640331'', 0)', '番号まで',
+    sys.odcivarchar2list('3640331')); end;
   begin t.chk('dates_calc', '19890331', nvl(hikarikit.dates_wareki_code_to_ymd('4010331', 0), '!NULL'), 'dates.wareki.code_to_ymd(''4010331'', 0)', null);
   exception when others then t.err('dates_calc', '19890331', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4010331'', 0)', null); end;
   begin t.chk('dates_calc', '19890401', nvl(hikarikit.dates_wareki_code_to_ymd('4010401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''4010401'', 0)', null);
   exception when others then t.err('dates_calc', '19890401', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4010401'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('2151230', 0), '!NULL'), 'dates.wareki.code_to_ymd(''2151230'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2151230'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2151230'', 0)', '番号まで',
+    sys.odcivarchar2list('2151230')); end;
   begin t.chk('dates_calc', '19261230', nvl(hikarikit.dates_wareki_code_to_ymd('3011230', 0), '!NULL'), 'dates.wareki.code_to_ymd(''3011230'', 0)', null);
   exception when others then t.err('dates_calc', '19261230', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3011230'', 0)', null); end;
   begin t.chk('dates_calc', '19270331', nvl(hikarikit.dates_wareki_code_to_ymd('3020331', 0), '!NULL'), 'dates.wareki.code_to_ymd(''3020331'', 0)', null);
@@ -10499,15 +10935,18 @@ begin
   begin t.chk('dates_calc', '19270401', nvl(hikarikit.dates_wareki_code_to_ymd('3020401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''3020401'', 0)', null);
   exception when others then t.err('dates_calc', '19270401', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3020401'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('1450801', 0), '!NULL'), 'dates.wareki.code_to_ymd(''1450801'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1450801'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1450801'', 0)', '番号まで',
+    sys.odcivarchar2list('1450801')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('1460331', 0), '!NULL'), 'dates.wareki.code_to_ymd(''1460331'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1460331'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1460331'', 0)', '番号まで',
+    sys.odcivarchar2list('1460331')); end;
   begin t.chk('dates_calc', '19120801', nvl(hikarikit.dates_wareki_code_to_ymd('2010801', 0), '!NULL'), 'dates.wareki.code_to_ymd(''2010801'', 0)', null);
   exception when others then t.err('dates_calc', '19120801', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2010801'', 0)', null); end;
   begin t.chk('dates_calc', '19130401', nvl(hikarikit.dates_wareki_code_to_ymd('2020401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''2020401'', 0)', null);
   exception when others then t.err('dates_calc', '19130401', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2020401'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('4330101', 0), '!NULL'), 'dates.wareki.code_to_ymd(''4330101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4330101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4330101'', 0)', '番号まで',
+    sys.odcivarchar2list('4330101')); end;
   begin t.chk('dates_calc', '20710620', nvl(hikarikit.dates_wareki_code_to_ymd('5530620', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5530620'', 0)', null);
   exception when others then t.err('dates_calc', '20710620', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5530620'', 0)', null); end;
   begin t.chk('dates_calc', '19841006', nvl(hikarikit.dates_wareki_code_to_ymd('3591006', 0), '!NULL'), 'dates.wareki.code_to_ymd(''3591006'', 0)', null);
@@ -10568,33 +11007,41 @@ begin
   begin t.chk('dates_calc', '20261209', nvl(hikarikit.dates_wareki_code_to_ymd('5081209', 1), '!NULL'), 'dates.wareki.code_to_ymd(''5081209'', 1)', null);
   exception when others then t.err('dates_calc', '20261209', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5081209'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('5010501', 1), '!NULL'), 'dates.wareki.code_to_ymd(''5010501'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5010501'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5010501'', 1)', '番号まで',
+    sys.odcivarchar2list('5010501')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('5010430', 1), '!NULL'), 'dates.wareki.code_to_ymd(''5010430'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5010430'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5010430'', 1)', '番号まで',
+    sys.odcivarchar2list('5010430')); end;
   begin t.chk('dates_calc', '20190430', nvl(hikarikit.dates_wareki_code_to_ymd('4310430', 1), '!NULL'), 'dates.wareki.code_to_ymd(''4310430'', 1)', null);
   exception when others then t.err('dates_calc', '20190430', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4310430'', 1)', null); end;
   begin t.chk('dates_calc', '20190501', nvl(hikarikit.dates_wareki_code_to_ymd('4310501', 1), '!NULL'), 'dates.wareki.code_to_ymd(''4310501'', 1)', null);
   exception when others then t.err('dates_calc', '20190501', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4310501'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('4010108', 1), '!NULL'), 'dates.wareki.code_to_ymd(''4010108'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4010108'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4010108'', 1)', '番号まで',
+    sys.odcivarchar2list('4010108')); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('4010107', 1), '!NULL'), 'dates.wareki.code_to_ymd(''4010107'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4010107'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4010107'', 1)', '番号まで',
+    sys.odcivarchar2list('4010107')); end;
   begin t.chk('dates_calc', '19890107', nvl(hikarikit.dates_wareki_code_to_ymd('3640107', 1), '!NULL'), 'dates.wareki.code_to_ymd(''3640107'', 1)', null);
   exception when others then t.err('dates_calc', '19890107', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3640107'', 1)', null); end;
   begin t.chk('dates_calc', '19890108', nvl(hikarikit.dates_wareki_code_to_ymd('3640108', 1), '!NULL'), 'dates.wareki.code_to_ymd(''3640108'', 1)', null);
   exception when others then t.err('dates_calc', '19890108', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3640108'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('3011225', 1), '!NULL'), 'dates.wareki.code_to_ymd(''3011225'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3011225'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3011225'', 1)', '番号まで',
+    sys.odcivarchar2list('3011225')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('3011224', 1), '!NULL'), 'dates.wareki.code_to_ymd(''3011224'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3011224'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3011224'', 1)', '番号まで',
+    sys.odcivarchar2list('3011224')); end;
   begin t.chk('dates_calc', '19261224', nvl(hikarikit.dates_wareki_code_to_ymd('2151224', 1), '!NULL'), 'dates.wareki.code_to_ymd(''2151224'', 1)', null);
   exception when others then t.err('dates_calc', '19261224', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2151224'', 1)', null); end;
   begin t.chk('dates_calc', '19261225', nvl(hikarikit.dates_wareki_code_to_ymd('2151225', 1), '!NULL'), 'dates.wareki.code_to_ymd(''2151225'', 1)', null);
   exception when others then t.err('dates_calc', '19261225', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2151225'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('2010730', 1), '!NULL'), 'dates.wareki.code_to_ymd(''2010730'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2010730'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2010730'', 1)', '番号まで',
+    sys.odcivarchar2list('2010730')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('2010729', 1), '!NULL'), 'dates.wareki.code_to_ymd(''2010729'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2010729'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2010729'', 1)', '番号まで',
+    sys.odcivarchar2list('2010729')); end;
   begin t.chk('dates_calc', '19120729', nvl(hikarikit.dates_wareki_code_to_ymd('1450729', 1), '!NULL'), 'dates.wareki.code_to_ymd(''1450729'', 1)', null);
   exception when others then t.err('dates_calc', '19120729', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1450729'', 1)', null); end;
   begin t.chk('dates_calc', '19120730', nvl(hikarikit.dates_wareki_code_to_ymd('1450730', 1), '!NULL'), 'dates.wareki.code_to_ymd(''1450730'', 1)', null);
@@ -10602,23 +11049,30 @@ begin
   begin t.chk('dates_calc', '18730101', nvl(hikarikit.dates_wareki_code_to_ymd('1060101', 1), '!NULL'), 'dates.wareki.code_to_ymd(''1060101'', 1)', null);
   exception when others then t.err('dates_calc', '18730101', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1060101'', 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_code_to_ymd('1051231', 1), '!NULL'), 'dates.wareki.code_to_ymd(''1051231'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1051231'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1051231'', 1)', '番号まで',
+    sys.odcivarchar2list('1051231')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_code_to_ymd('1010101', 1), '!NULL'), 'dates.wareki.code_to_ymd(''1010101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1010101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1010101'', 1)', '番号まで',
+    sys.odcivarchar2list('1010101')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_code_to_ymd('1011231', 1), '!NULL'), 'dates.wareki.code_to_ymd(''1011231'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1011231'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1011231'', 1)', '番号まで',
+    sys.odcivarchar2list('1011231')); end;
   begin t.chk('dates_calc', '20991231', nvl(hikarikit.dates_wareki_code_to_ymd('5811231', 1), '!NULL'), 'dates.wareki.code_to_ymd(''5811231'', 1)', null);
   exception when others then t.err('dates_calc', '20991231', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5811231'', 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_code_to_ymd('5820101', 1), '!NULL'), 'dates.wareki.code_to_ymd(''5820101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5820101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5820101'', 1)', '番号まで',
+    sys.odcivarchar2list('5820101')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_code_to_ymd('5990101', 1), '!NULL'), 'dates.wareki.code_to_ymd(''5990101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5990101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5990101'', 1)', '番号まで',
+    sys.odcivarchar2list('5990101')); end;
   begin t.chk('dates_calc', '20200101', nvl(hikarikit.dates_wareki_code_to_ymd('4320101', 1), '!NULL'), 'dates.wareki.code_to_ymd(''4320101'', 1)', null);
   exception when others then t.err('dates_calc', '20200101', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4320101'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('4990101', 1), '!NULL'), 'dates.wareki.code_to_ymd(''4990101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4990101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4990101'', 1)', '番号まで',
+    sys.odcivarchar2list('4990101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('3650101', 1), '!NULL'), 'dates.wareki.code_to_ymd(''3650101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3650101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3650101'', 1)', '番号まで',
+    sys.odcivarchar2list('3650101')); end;
   begin t.chk('dates_calc', '19270101', nvl(hikarikit.dates_wareki_code_to_ymd('2160101', 1), '!NULL'), 'dates.wareki.code_to_ymd(''2160101'', 1)', null);
   exception when others then t.err('dates_calc', '19270101', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2160101'', 1)', null); end;
 end;
@@ -10647,15 +11101,20 @@ begin
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_wareki_code_to_ymd('5040100', 1), '!NULL'), 'dates.wareki.code_to_ymd(''5040100'', 1)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5040100'', 1)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(hikarikit.dates_wareki_code_to_ymd('5000401', 1), '!NULL'), 'dates.wareki.code_to_ymd(''5000401'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5000401'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5000401'', 1)', '番号まで',
+    sys.odcivarchar2list('5000401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(hikarikit.dates_wareki_code_to_ymd('0040401', 1), '!NULL'), 'dates.wareki.code_to_ymd(''0040401'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''0040401'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''0040401'', 1)', '番号まで',
+    sys.odcivarchar2list('0040401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(hikarikit.dates_wareki_code_to_ymd('6040401', 1), '!NULL'), 'dates.wareki.code_to_ymd(''6040401'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''6040401'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''6040401'', 1)', '番号まで',
+    sys.odcivarchar2list('6040401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(hikarikit.dates_wareki_code_to_ymd('9990101', 1), '!NULL'), 'dates.wareki.code_to_ymd(''9990101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''9990101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''9990101'', 1)', '番号まで',
+    sys.odcivarchar2list('9990101')); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0014]', nvl(hikarikit.dates_wareki_code_to_ymd('0000000', 1), '!NULL'), 'dates.wareki.code_to_ymd(''0000000'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''0000000'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''0000000'', 1)', '番号まで',
+    sys.odcivarchar2list('0000000')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_wareki_code_to_ymd('5049999', 1), '!NULL'), 'dates.wareki.code_to_ymd(''5049999'', 1)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5049999'', 1)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_wareki_code_to_ymd('5041232', 1), '!NULL'), 'dates.wareki.code_to_ymd(''5041232'', 1)', '番号まで');
@@ -10671,27 +11130,33 @@ begin
   begin t.chk('dates_calc', '20200331', nvl(hikarikit.dates_wareki_code_to_ymd('4320331', 1), '!NULL'), 'dates.wareki.code_to_ymd(''4320331'', 1)', null);
   exception when others then t.err('dates_calc', '20200331', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4320331'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('4320401', 1), '!NULL'), 'dates.wareki.code_to_ymd(''4320401'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4320401'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4320401'', 1)', '番号まで',
+    sys.odcivarchar2list('4320401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('5020331', 1), '!NULL'), 'dates.wareki.code_to_ymd(''5020331'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5020331'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5020331'', 1)', '番号まで',
+    sys.odcivarchar2list('5020331')); end;
   begin t.chk('dates_calc', '20200401', nvl(hikarikit.dates_wareki_code_to_ymd('5020401', 1), '!NULL'), 'dates.wareki.code_to_ymd(''5020401'', 1)', null);
   exception when others then t.err('dates_calc', '20200401', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5020401'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('5011231', 1), '!NULL'), 'dates.wareki.code_to_ymd(''5011231'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5011231'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5011231'', 1)', '番号まで',
+    sys.odcivarchar2list('5011231')); end;
   begin t.chk('dates_calc', '19890201', nvl(hikarikit.dates_wareki_code_to_ymd('3640201', 1), '!NULL'), 'dates.wareki.code_to_ymd(''3640201'', 1)', null);
   exception when others then t.err('dates_calc', '19890201', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3640201'', 1)', null); end;
   begin t.chk('dates_calc', '19890331', nvl(hikarikit.dates_wareki_code_to_ymd('3640331', 1), '!NULL'), 'dates.wareki.code_to_ymd(''3640331'', 1)', null);
   exception when others then t.err('dates_calc', '19890331', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3640331'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('4010331', 1), '!NULL'), 'dates.wareki.code_to_ymd(''4010331'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4010331'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4010331'', 1)', '番号まで',
+    sys.odcivarchar2list('4010331')); end;
   begin t.chk('dates_calc', '19890401', nvl(hikarikit.dates_wareki_code_to_ymd('4010401', 1), '!NULL'), 'dates.wareki.code_to_ymd(''4010401'', 1)', null);
   exception when others then t.err('dates_calc', '19890401', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4010401'', 1)', null); end;
   begin t.chk('dates_calc', '19261230', nvl(hikarikit.dates_wareki_code_to_ymd('2151230', 1), '!NULL'), 'dates.wareki.code_to_ymd(''2151230'', 1)', null);
   exception when others then t.err('dates_calc', '19261230', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2151230'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('3011230', 1), '!NULL'), 'dates.wareki.code_to_ymd(''3011230'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3011230'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3011230'', 1)', '番号まで',
+    sys.odcivarchar2list('3011230')); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_wareki_code_to_ymd('3020331', 1), '!NULL'), 'dates.wareki.code_to_ymd(''3020331'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3020331'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3020331'', 1)', '番号まで',
+    sys.odcivarchar2list('3020331')); end;
   begin t.chk('dates_calc', '19270401', nvl(hikarikit.dates_wareki_code_to_ymd('3020401', 1), '!NULL'), 'dates.wareki.code_to_ymd(''3020401'', 1)', null);
   exception when others then t.err('dates_calc', '19270401', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''3020401'', 1)', null); end;
   begin t.chk('dates_calc', '19120801', nvl(hikarikit.dates_wareki_code_to_ymd('1450801', 1), '!NULL'), 'dates.wareki.code_to_ymd(''1450801'', 1)', null);
@@ -10699,11 +11164,13 @@ begin
   begin t.chk('dates_calc', '19130331', nvl(hikarikit.dates_wareki_code_to_ymd('1460331', 1), '!NULL'), 'dates.wareki.code_to_ymd(''1460331'', 1)', null);
   exception when others then t.err('dates_calc', '19130331', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''1460331'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('2010801', 1), '!NULL'), 'dates.wareki.code_to_ymd(''2010801'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2010801'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2010801'', 1)', '番号まで',
+    sys.odcivarchar2list('2010801')); end;
   begin t.chk('dates_calc', '19130401', nvl(hikarikit.dates_wareki_code_to_ymd('2020401', 1), '!NULL'), 'dates.wareki.code_to_ymd(''2020401'', 1)', null);
   exception when others then t.err('dates_calc', '19130401', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''2020401'', 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-CALC-0012]', nvl(hikarikit.dates_wareki_code_to_ymd('4330101', 1), '!NULL'), 'dates.wareki.code_to_ymd(''4330101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4330101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''4330101'', 1)', '番号まで',
+    sys.odcivarchar2list('4330101')); end;
 end;
 /
 begin
@@ -10760,40 +11227,54 @@ begin
   begin t.chk('dates_calc', '!PARSE', nvl(hikarikit.dates_wareki_code_to_ymd('', 0), '!NULL'), 'dates.wareki.code_to_ymd('''', 0)', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
   exception when others then t.err('dates_calc', '!PARSE', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd('''', 0)', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd('508040', 0), '!NULL'), 'dates.wareki.code_to_ymd(''508040'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''508040'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''508040'', 0)', '番号まで',
+    sys.odcivarchar2list('508040')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd('50804010', 0), '!NULL'), 'dates.wareki.code_to_ymd(''50804010'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''50804010'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''50804010'', 0)', '番号まで',
+    sys.odcivarchar2list('50804010')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd('5080401 ', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5080401 '', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5080401 '', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5080401 '', 0)', '番号まで',
+    sys.odcivarchar2list('5080401 ')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd(' 5080401', 0), '!NULL'), 'dates.wareki.code_to_ymd('' 5080401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd('' 5080401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd('' 5080401'', 0)', '番号まで',
+    sys.odcivarchar2list(' 5080401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd('5-08-04', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5-08-04'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5-08-04'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5-08-04'', 0)', '番号まで',
+    sys.odcivarchar2list('5-08-04')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd('R080401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''R080401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''R080401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''R080401'', 0)', '番号まで',
+    sys.odcivarchar2list('R080401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd('５080401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''５080401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''５080401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''５080401'', 0)', '番号まで',
+    sys.odcivarchar2list('５080401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd('508040１', 0), '!NULL'), 'dates.wareki.code_to_ymd(''508040１'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''508040１'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''508040１'', 0)', '番号まで',
+    sys.odcivarchar2list('508040１')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd('5.08.04.01', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5.08.04.01'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5.08.04.01'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5.08.04.01'', 0)', '番号まで',
+    sys.odcivarchar2list('5.08.04.01')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd('令和080401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''令和080401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''令和080401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''令和080401'', 0)', '番号まで',
+    sys.odcivarchar2list('令和080401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd('20260401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''20260401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''20260401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''20260401'', 0)', '番号まで',
+    sys.odcivarchar2list('20260401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_code_to_ymd('5080401', -1), '!NULL'), 'dates.wareki.code_to_ymd(''5080401'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5080401'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5080401'', -1)', '番号まで',
+    sys.odcivarchar2list('5080401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd('x', -1), '!NULL'), 'dates.wareki.code_to_ymd(''x'', -1)', '番号まで');
   exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''x'', -1)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_code_to_ymd('5080401', 2), '!NULL'), 'dates.wareki.code_to_ymd(''5080401'', 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5080401'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5080401'', 2)', '番号まで',
+    sys.odcivarchar2list('5080401')); end;
 end;
 /
 begin
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd('x', 2), '!NULL'), 'dates.wareki.code_to_ymd(''x'', 2)', '番号まで');
   exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''x'', 2)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_code_to_ymd('5080401', 9), '!NULL'), 'dates.wareki.code_to_ymd(''5080401'', 9)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5080401'', 9)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''5080401'', 9)', '番号まで',
+    sys.odcivarchar2list('5080401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_code_to_ymd('x', 9), '!NULL'), 'dates.wareki.code_to_ymd(''x'', 9)', '番号まで');
   exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.code_to_ymd(''x'', 9)', '番号まで'); end;
   begin t.chk('dates_calc', '20260401', nvl(hikarikit.dates_wareki_code_to_ymd('5080401', 0), '!NULL'), 'dates.wareki.code_to_ymd(''5080401'', 0)', null);
@@ -10801,7 +11282,8 @@ begin
   begin t.chk('dates_calc', '5080401', nvl(hikarikit.dates_wareki_ymd_to_code('20260401', 0), '!NULL'), 'dates.wareki.ymd_to_code(''20260401'', 0)', null);
   exception when others then t.err('dates_calc', '5080401', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260401'', 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_ymd_to_code('18721231', 0), '!NULL'), 'dates.wareki.ymd_to_code(''18721231'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''18721231'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''18721231'', 0)', '番号まで',
+    sys.odcivarchar2list('18721231')); end;
   begin t.chk('dates_calc', '1060101', nvl(hikarikit.dates_wareki_ymd_to_code('18730101', 0), '!NULL'), 'dates.wareki.ymd_to_code(''18730101'', 0)', null);
   exception when others then t.err('dates_calc', '1060101', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''18730101'', 0)', null); end;
   begin t.chk('dates_calc', '1060102', nvl(hikarikit.dates_wareki_ymd_to_code('18730102', 0), '!NULL'), 'dates.wareki.ymd_to_code(''18730102'', 0)', null);
@@ -10827,11 +11309,14 @@ begin
   begin t.chk('dates_calc', '5811231', nvl(hikarikit.dates_wareki_ymd_to_code('20991231', 0), '!NULL'), 'dates.wareki.ymd_to_code(''20991231'', 0)', null);
   exception when others then t.err('dates_calc', '5811231', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20991231'', 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_ymd_to_code('21000101', 0), '!NULL'), 'dates.wareki.ymd_to_code(''21000101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''21000101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''21000101'', 0)', '番号まで',
+    sys.odcivarchar2list('21000101')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_ymd_to_code('00010101', 0), '!NULL'), 'dates.wareki.ymd_to_code(''00010101'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''00010101'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''00010101'', 0)', '番号まで',
+    sys.odcivarchar2list('00010101')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_ymd_to_code('99991231', 0), '!NULL'), 'dates.wareki.ymd_to_code(''99991231'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''99991231'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''99991231'', 0)', '番号まで',
+    sys.odcivarchar2list('99991231')); end;
   begin t.chk('dates_calc', '1330101', nvl(hikarikit.dates_wareki_ymd_to_code('19000101', 0), '!NULL'), 'dates.wareki.ymd_to_code(''19000101'', 0)', null);
   exception when others then t.err('dates_calc', '1330101', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''19000101'', 0)', null); end;
   begin t.chk('dates_calc', '4111231', nvl(hikarikit.dates_wareki_ymd_to_code('19991231', 0), '!NULL'), 'dates.wareki.ymd_to_code(''19991231'', 0)', null);
@@ -10961,7 +11446,8 @@ begin
   begin t.chk('dates_calc', '5080401', nvl(hikarikit.dates_wareki_ymd_to_code('20260401', 1), '!NULL'), 'dates.wareki.ymd_to_code(''20260401'', 1)', null);
   exception when others then t.err('dates_calc', '5080401', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260401'', 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_ymd_to_code('18721231', 1), '!NULL'), 'dates.wareki.ymd_to_code(''18721231'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''18721231'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''18721231'', 1)', '番号まで',
+    sys.odcivarchar2list('18721231')); end;
   begin t.chk('dates_calc', '1060101', nvl(hikarikit.dates_wareki_ymd_to_code('18730101', 1), '!NULL'), 'dates.wareki.ymd_to_code(''18730101'', 1)', null);
   exception when others then t.err('dates_calc', '1060101', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''18730101'', 1)', null); end;
   begin t.chk('dates_calc', '1060102', nvl(hikarikit.dates_wareki_ymd_to_code('18730102', 1), '!NULL'), 'dates.wareki.ymd_to_code(''18730102'', 1)', null);
@@ -10987,11 +11473,14 @@ begin
   begin t.chk('dates_calc', '5811231', nvl(hikarikit.dates_wareki_ymd_to_code('20991231', 1), '!NULL'), 'dates.wareki.ymd_to_code(''20991231'', 1)', null);
   exception when others then t.err('dates_calc', '5811231', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20991231'', 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_ymd_to_code('21000101', 1), '!NULL'), 'dates.wareki.ymd_to_code(''21000101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''21000101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''21000101'', 1)', '番号まで',
+    sys.odcivarchar2list('21000101')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_ymd_to_code('00010101', 1), '!NULL'), 'dates.wareki.ymd_to_code(''00010101'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''00010101'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''00010101'', 1)', '番号まで',
+    sys.odcivarchar2list('00010101')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_ymd_to_code('99991231', 1), '!NULL'), 'dates.wareki.ymd_to_code(''99991231'', 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''99991231'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''99991231'', 1)', '番号まで',
+    sys.odcivarchar2list('99991231')); end;
   begin t.chk('dates_calc', '1330101', nvl(hikarikit.dates_wareki_ymd_to_code('19000101', 1), '!NULL'), 'dates.wareki.ymd_to_code(''19000101'', 1)', null);
   exception when others then t.err('dates_calc', '1330101', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''19000101'', 1)', null); end;
   begin t.chk('dates_calc', '4111231', nvl(hikarikit.dates_wareki_ymd_to_code('19991231', 1), '!NULL'), 'dates.wareki.ymd_to_code(''19991231'', 1)', null);
@@ -11118,34 +11607,47 @@ begin
   begin t.chk('dates_calc', '!PARSE', nvl(hikarikit.dates_wareki_ymd_to_code('', 0), '!NULL'), 'dates.wareki.ymd_to_code('''', 0)', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
   exception when others then t.err('dates_calc', '!PARSE', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code('''', 0)', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('2026040', 0), '!NULL'), 'dates.wareki.ymd_to_code(''2026040'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''2026040'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''2026040'', 0)', '番号まで',
+    sys.odcivarchar2list('2026040')); end;
 end;
 /
 begin
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('202604010', 0), '!NULL'), 'dates.wareki.ymd_to_code(''202604010'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''202604010'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''202604010'', 0)', '番号まで',
+    sys.odcivarchar2list('202604010')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('20260401 ', 0), '!NULL'), 'dates.wareki.ymd_to_code(''20260401 '', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260401 '', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260401 '', 0)', '番号まで',
+    sys.odcivarchar2list('20260401 ')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code(' 20260401', 0), '!NULL'), 'dates.wareki.ymd_to_code('' 20260401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code('' 20260401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code('' 20260401'', 0)', '番号まで',
+    sys.odcivarchar2list(' 20260401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('2026-04-01', 0), '!NULL'), 'dates.wareki.ymd_to_code(''2026-04-01'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''2026-04-01'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''2026-04-01'', 0)', '番号まで',
+    sys.odcivarchar2list('2026-04-01')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('2026/4/1', 0), '!NULL'), 'dates.wareki.ymd_to_code(''2026/4/1'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''2026/4/1'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''2026/4/1'', 0)', '番号まで',
+    sys.odcivarchar2list('2026/4/1')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('２0260401', 0), '!NULL'), 'dates.wareki.ymd_to_code(''２0260401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''２0260401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''２0260401'', 0)', '番号まで',
+    sys.odcivarchar2list('２0260401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('2026040１', 0), '!NULL'), 'dates.wareki.ymd_to_code(''2026040１'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''2026040１'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''2026040１'', 0)', '番号まで',
+    sys.odcivarchar2list('2026040１')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('+2026041', 0), '!NULL'), 'dates.wareki.ymd_to_code(''+2026041'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''+2026041'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''+2026041'', 0)', '番号まで',
+    sys.odcivarchar2list('+2026041')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('-2026041', 0), '!NULL'), 'dates.wareki.ymd_to_code(''-2026041'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''-2026041'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''-2026041'', 0)', '番号まで',
+    sys.odcivarchar2list('-2026041')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('2026.401', 0), '!NULL'), 'dates.wareki.ymd_to_code(''2026.401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''2026.401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''2026.401'', 0)', '番号まで',
+    sys.odcivarchar2list('2026.401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('2026040a', 0), '!NULL'), 'dates.wareki.ymd_to_code(''2026040a'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''2026040a'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''2026040a'', 0)', '番号まで',
+    sys.odcivarchar2list('2026040a')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('5080401', 0), '!NULL'), 'dates.wareki.ymd_to_code(''5080401'', 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''5080401'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''5080401'', 0)', '番号まで',
+    sys.odcivarchar2list('5080401')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_wareki_ymd_to_code('20260230', 0), '!NULL'), 'dates.wareki.ymd_to_code(''20260230'', 0)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260230'', 0)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_wareki_ymd_to_code('20250229', 0), '!NULL'), 'dates.wareki.ymd_to_code(''20250229'', 0)', '番号まで');
@@ -11171,48 +11673,61 @@ begin
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_wareki_ymd_to_code('99999999', 0), '!NULL'), 'dates.wareki.ymd_to_code(''99999999'', 0)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''99999999'', 0)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_ymd_to_code('20260401', -1), '!NULL'), 'dates.wareki.ymd_to_code(''20260401'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260401'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260401'', -1)', '番号まで',
+    sys.odcivarchar2list('20260401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('x', -1), '!NULL'), 'dates.wareki.ymd_to_code(''x'', -1)', '番号まで');
   exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''x'', -1)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_wareki_ymd_to_code('20260230', -1), '!NULL'), 'dates.wareki.ymd_to_code(''20260230'', -1)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260230'', -1)', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_ymd_to_code('18721231', -1), '!NULL'), 'dates.wareki.ymd_to_code(''18721231'', -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''18721231'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''18721231'', -1)', '番号まで',
+    sys.odcivarchar2list('18721231')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_ymd_to_code('20260401', 2), '!NULL'), 'dates.wareki.ymd_to_code(''20260401'', 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260401'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260401'', 2)', '番号まで',
+    sys.odcivarchar2list('20260401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('x', 2), '!NULL'), 'dates.wareki.ymd_to_code(''x'', 2)', '番号まで');
   exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''x'', 2)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_wareki_ymd_to_code('20260230', 2), '!NULL'), 'dates.wareki.ymd_to_code(''20260230'', 2)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260230'', 2)', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_ymd_to_code('18721231', 2), '!NULL'), 'dates.wareki.ymd_to_code(''18721231'', 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''18721231'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''18721231'', 2)', '番号まで',
+    sys.odcivarchar2list('18721231')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_ymd_to_code('20260401', 9), '!NULL'), 'dates.wareki.ymd_to_code(''20260401'', 9)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260401'', 9)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260401'', 9)', '番号まで',
+    sys.odcivarchar2list('20260401')); end;
   begin t.chk('dates_calc', '!PARSE[HK-CALC-0013]', nvl(hikarikit.dates_wareki_ymd_to_code('x', 9), '!NULL'), 'dates.wareki.ymd_to_code(''x'', 9)', '番号まで');
   exception when others then t.err('dates_calc', '!PARSE[HK-CALC-0013]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''x'', 9)', '番号まで'); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0002]', nvl(hikarikit.dates_wareki_ymd_to_code('20260230', 9), '!NULL'), 'dates.wareki.ymd_to_code(''20260230'', 9)', '番号まで');
   exception when others then t.err('dates_calc', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260230'', 9)', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_ymd_to_code('18721231', 9), '!NULL'), 'dates.wareki.ymd_to_code(''18721231'', 9)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''18721231'', 9)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''18721231'', 9)', '番号まで',
+    sys.odcivarchar2list('18721231')); end;
   begin t.chk('dates_calc', '5080401', nvl(hikarikit.dates_wareki_ymd_to_code('20260401', 0), '!NULL'), 'dates.wareki.ymd_to_code(''20260401'', 0)', null);
   exception when others then t.err('dates_calc', '5080401', sqlcode, sqlerrm, 'dates.wareki.ymd_to_code(''20260401'', 0)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_format_with_rule(date '2022-04-01', 0, -1), '!NULL'), 'dates.wareki.format_with_rule(''2022-04-01'', 0, -1)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2022-04-01'', 0, -1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2022-04-01'', 0, -1)', '番号まで',
+    sys.odcivarchar2list('2022-04-01', '01-APR-22')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_format_with_rule(date '2022-04-01', 0, 2), '!NULL'), 'dates.wareki.format_with_rule(''2022-04-01'', 0, 2)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2022-04-01'', 0, 2)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2022-04-01'', 0, 2)', '番号まで',
+    sys.odcivarchar2list('2022-04-01', '01-APR-22')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_format_with_rule(date '2022-04-01', 0, 9), '!NULL'), 'dates.wareki.format_with_rule(''2022-04-01'', 0, 9)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2022-04-01'', 0, 9)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2022-04-01'', 0, 9)', '番号まで',
+    sys.odcivarchar2list('2022-04-01', '01-APR-22')); end;
 end;
 /
 begin
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '1872-12-31', 0, 0), '!NULL'), 'dates.wareki.format_with_rule(''1872-12-31'', 0, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 0, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 0, 0)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '1872-12-31', 1, 0), '!NULL'), 'dates.wareki.format_with_rule(''1872-12-31'', 1, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 1, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 1, 0)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '1872-12-31', 2, 0), '!NULL'), 'dates.wareki.format_with_rule(''1872-12-31'', 2, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 2, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 2, 0)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '1872-12-31', 3, 0), '!NULL'), 'dates.wareki.format_with_rule(''1872-12-31'', 3, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 3, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 3, 0)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '明治6年1月1日', nvl(hikarikit.dates_wareki_format_with_rule(date '1873-01-01', 0, 0), '!NULL'), 'dates.wareki.format_with_rule(''1873-01-01'', 0, 0)', null);
   exception when others then t.err('dates_calc', '明治6年1月1日', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1873-01-01'', 0, 0)', null); end;
   begin t.chk('dates_calc', '明治6年1月1日', nvl(hikarikit.dates_wareki_format_with_rule(date '1873-01-01', 1, 0), '!NULL'), 'dates.wareki.format_with_rule(''1873-01-01'', 1, 0)', null);
@@ -11313,13 +11828,17 @@ begin
   begin t.chk('dates_calc', 'R81.12.31', nvl(hikarikit.dates_wareki_format_with_rule(date '2099-12-31', 3, 0), '!NULL'), 'dates.wareki.format_with_rule(''2099-12-31'', 3, 0)', null);
   exception when others then t.err('dates_calc', 'R81.12.31', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2099-12-31'', 3, 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '2100-01-01', 0, 0), '!NULL'), 'dates.wareki.format_with_rule(''2100-01-01'', 0, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 0, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 0, 0)', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '2100-01-01', 1, 0), '!NULL'), 'dates.wareki.format_with_rule(''2100-01-01'', 1, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 1, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 1, 0)', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '2100-01-01', 2, 0), '!NULL'), 'dates.wareki.format_with_rule(''2100-01-01'', 2, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 2, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 2, 0)', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '2100-01-01', 3, 0), '!NULL'), 'dates.wareki.format_with_rule(''2100-01-01'', 3, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 3, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 3, 0)', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '0001-01-01', 0, 0), '!NULL'), 'dates.wareki.format_with_rule(''0001-01-01'', 0, 0)', '番号まで');
   exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''0001-01-01'', 0, 0)', '番号まで'); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '0001-01-01', 1, 0), '!NULL'), 'dates.wareki.format_with_rule(''0001-01-01'', 1, 0)', '番号まで');
@@ -11669,13 +12188,17 @@ begin
   begin t.chk('dates_calc', '平成17年8月25日', nvl(hikarikit.dates_wareki_format_with_rule(date '2005-08-25', 1, 0), '!NULL'), 'dates.wareki.format_with_rule(''2005-08-25'', 1, 0)', null);
   exception when others then t.err('dates_calc', '平成17年8月25日', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2005-08-25'', 1, 0)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '1872-12-31', 0, 1), '!NULL'), 'dates.wareki.format_with_rule(''1872-12-31'', 0, 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 0, 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 0, 1)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '1872-12-31', 1, 1), '!NULL'), 'dates.wareki.format_with_rule(''1872-12-31'', 1, 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 1, 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 1, 1)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '1872-12-31', 2, 1), '!NULL'), 'dates.wareki.format_with_rule(''1872-12-31'', 2, 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 2, 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 2, 1)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '1872-12-31', 3, 1), '!NULL'), 'dates.wareki.format_with_rule(''1872-12-31'', 3, 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 3, 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1872-12-31'', 3, 1)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_calc', '明治6年1月1日', nvl(hikarikit.dates_wareki_format_with_rule(date '1873-01-01', 0, 1), '!NULL'), 'dates.wareki.format_with_rule(''1873-01-01'', 0, 1)', null);
   exception when others then t.err('dates_calc', '明治6年1月1日', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1873-01-01'', 0, 1)', null); end;
   begin t.chk('dates_calc', '明治6年1月1日', nvl(hikarikit.dates_wareki_format_with_rule(date '1873-01-01', 1, 1), '!NULL'), 'dates.wareki.format_with_rule(''1873-01-01'', 1, 1)', null);
@@ -11776,13 +12299,17 @@ begin
   begin t.chk('dates_calc', 'R81.12.31', nvl(hikarikit.dates_wareki_format_with_rule(date '2099-12-31', 3, 1), '!NULL'), 'dates.wareki.format_with_rule(''2099-12-31'', 3, 1)', null);
   exception when others then t.err('dates_calc', 'R81.12.31', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2099-12-31'', 3, 1)', null); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '2100-01-01', 0, 1), '!NULL'), 'dates.wareki.format_with_rule(''2100-01-01'', 0, 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 0, 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 0, 1)', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '2100-01-01', 1, 1), '!NULL'), 'dates.wareki.format_with_rule(''2100-01-01'', 1, 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 1, 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 1, 1)', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '2100-01-01', 2, 1), '!NULL'), 'dates.wareki.format_with_rule(''2100-01-01'', 2, 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 2, 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 2, 1)', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '2100-01-01', 3, 1), '!NULL'), 'dates.wareki.format_with_rule(''2100-01-01'', 3, 1)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 3, 1)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 3, 1)', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
 end;
 /
 begin
@@ -12135,21 +12662,29 @@ begin
   begin t.chk('dates_calc', '明治32年8月7日', nvl(hikarikit.dates_wareki_format_with_rule(date '1899-08-07', 1, 1), '!NULL'), 'dates.wareki.format_with_rule(''1899-08-07'', 1, 1)', null);
   exception when others then t.err('dates_calc', '明治32年8月7日', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''1899-08-07'', 1, 1)', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_format_with_rule(date '2026-12-09', -1, 0), '!NULL'), 'dates.wareki.format_with_rule(''2026-12-09'', -1, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2026-12-09'', -1, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2026-12-09'', -1, 0)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '2100-01-01', -1, 5), '!NULL'), 'dates.wareki.format_with_rule(''2100-01-01'', -1, 5)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', -1, 5)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', -1, 5)', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_format_with_rule(date '2026-12-09', 4, 0), '!NULL'), 'dates.wareki.format_with_rule(''2026-12-09'', 4, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2026-12-09'', 4, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2026-12-09'', 4, 0)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '2100-01-01', 4, 5), '!NULL'), 'dates.wareki.format_with_rule(''2100-01-01'', 4, 5)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 4, 5)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 4, 5)', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_wareki_format_with_rule(date '2026-12-09', 9, 0), '!NULL'), 'dates.wareki.format_with_rule(''2026-12-09'', 9, 0)', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2026-12-09'', 9, 0)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2026-12-09'', 9, 0)', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '09-DEC-26')); end;
   begin t.chk('dates_calc', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_wareki_format_with_rule(date '2100-01-01', 9, 5), '!NULL'), 'dates.wareki.format_with_rule(''2100-01-01'', 9, 5)', '番号まで');
-  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 9, 5)', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2100-01-01'', 9, 5)', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(hikarikit.dates_wareki_format_with_rule(to_date('2026-02-30', 'YYYY-MM-DD'), 1, 1), '!NULL'), 'dates.wareki.format_with_rule(''2026-02-30'', 1, 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2026-02-30'', 1, 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2026-02-30'', 1, 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(hikarikit.dates_wareki_format_with_rule(to_date('2026-04-31', 'YYYY-MM-DD'), 1, 1), '!NULL'), 'dates.wareki.format_with_rule(''2026-04-31'', 1, 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2026-04-31'', 1, 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2026-04-31'', 1, 1)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '平成32年1月15日', nvl(hikarikit.dates_wareki_format_with_rule(date '2020-01-15', 0, 1), '!NULL'), 'dates.wareki.format_with_rule(''2020-01-15'', 0, 1)', null);
   exception when others then t.err('dates_calc', '平成32年1月15日', sqlcode, sqlerrm, 'dates.wareki.format_with_rule(''2020-01-15'', 0, 1)', null); end;
   begin t.chk('dates_calc', '甲子', nvl(hikarikit.dates_calc_eto_of_year(4), '!NULL'), 'dates.calc.eto_of_year(4)', null);
@@ -12307,9 +12842,11 @@ begin
   begin t.chk('dates_calc', '乙亥', nvl(hikarikit.dates_calc_eto_of_day(date '2026-03-02'), '!NULL'), 'dates.calc.eto_of_day(''2026-03-02'')', null);
   exception when others then t.err('dates_calc', '乙亥', sqlcode, sqlerrm, 'dates.calc.eto_of_day(''2026-03-02'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(hikarikit.dates_calc_eto_of_day(to_date('2026-02-30', 'YYYY-MM-DD')), '!NULL'), 'dates.calc.eto_of_day(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.eto_of_day(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.eto_of_day(''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(hikarikit.dates_calc_eto_of_day(to_date('2026-04-31', 'YYYY-MM-DD')), '!NULL'), 'dates.calc.eto_of_day(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.eto_of_day(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.calc.eto_of_day(''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_calc', '戊午', nvl(hikarikit.dates_calc_eto_of_day(date '2000-01-01'), '!NULL'), 'dates.calc.eto_of_day(''2000-01-01'')', null);
   exception when others then t.err('dates_calc', '戊午', sqlcode, sqlerrm, 'dates.calc.eto_of_day(''2000-01-01'')', null); end;
   begin t.chk('dates_calc', '8', nvl(to_char(hikarikit.dates_ages_school_grade(date '2013-04-01', date '2026-12-09')), '!NULL'), 'dates.ages.school_grade(''2013-04-01'', ''2026-12-09'')', null);
@@ -12347,7 +12884,8 @@ begin
   begin t.chk('dates_calc', '13', nvl(to_char(hikarikit.dates_ages_school_grade(date '1990-01-01', date '2026-03-31')), '!NULL'), 'dates.ages.school_grade(''1990-01-01'', ''2026-03-31'')', null);
   exception when others then t.err('dates_calc', '13', sqlcode, sqlerrm, 'dates.ages.school_grade(''1990-01-01'', ''2026-03-31'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0007]', nvl(to_char(hikarikit.dates_ages_school_grade(date '2027-03-31', date '2020-04-01')), '!NULL'), 'dates.ages.school_grade(''2027-03-31'', ''2020-04-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2027-03-31'', ''2020-04-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2027-03-31'', ''2020-04-01'')', '番号まで',
+    sys.odcivarchar2list('2027-03-31', '2020-04-01', '31-MAR-27', '01-APR-20')); end;
   begin t.chk('dates_calc', '2', nvl(to_char(hikarikit.dates_ages_school_grade(date '2027-03-31', date '2035-03-31')), '!NULL'), 'dates.ages.school_grade(''2027-03-31'', ''2035-03-31'')', null);
   exception when others then t.err('dates_calc', '2', sqlcode, sqlerrm, 'dates.ages.school_grade(''2027-03-31'', ''2035-03-31'')', null); end;
   begin t.chk('dates_calc', '13', nvl(to_char(hikarikit.dates_ages_school_grade(date '2020-03-31', date '2060-04-01')), '!NULL'), 'dates.ages.school_grade(''2020-03-31'', ''2060-04-01'')', null);
@@ -12368,7 +12906,8 @@ end;
 /
 begin
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0007]', nvl(to_char(hikarikit.dates_ages_school_grade(date '2026-12-09', date '2026-04-02')), '!NULL'), 'dates.ages.school_grade(''2026-12-09'', ''2026-04-02'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-09'', ''2026-04-02'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-09'', ''2026-04-02'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '2026-04-02', '09-DEC-26', '02-APR-26')); end;
   begin t.chk('dates_calc', '13', nvl(to_char(hikarikit.dates_ages_school_grade(date '2008-04-01', date '2060-04-01')), '!NULL'), 'dates.ages.school_grade(''2008-04-01'', ''2060-04-01'')', null);
   exception when others then t.err('dates_calc', '13', sqlcode, sqlerrm, 'dates.ages.school_grade(''2008-04-01'', ''2060-04-01'')', null); end;
   begin t.chk('dates_calc', '11', nvl(to_char(hikarikit.dates_ages_school_grade(date '2019-04-02', date '2036-04-01')), '!NULL'), 'dates.ages.school_grade(''2019-04-02'', ''2036-04-01'')', null);
@@ -12392,7 +12931,8 @@ begin
   begin t.chk('dates_calc', '7', nvl(to_char(hikarikit.dates_ages_school_grade(date '2008-04-01', date '2020-04-01')), '!NULL'), 'dates.ages.school_grade(''2008-04-01'', ''2020-04-01'')', null);
   exception when others then t.err('dates_calc', '7', sqlcode, sqlerrm, 'dates.ages.school_grade(''2008-04-01'', ''2020-04-01'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0007]', nvl(to_char(hikarikit.dates_ages_school_grade(date '2026-12-09', date '2020-04-01')), '!NULL'), 'dates.ages.school_grade(''2026-12-09'', ''2020-04-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-09'', ''2020-04-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-09'', ''2020-04-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '2020-04-01', '09-DEC-26', '01-APR-20')); end;
   begin t.chk('dates_calc', '0', nvl(to_char(hikarikit.dates_ages_school_grade(date '2026-12-09', date '2033-03-31')), '!NULL'), 'dates.ages.school_grade(''2026-12-09'', ''2033-03-31'')', null);
   exception when others then t.err('dates_calc', '0', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-09'', ''2033-03-31'')', null); end;
   begin t.chk('dates_calc', '1', nvl(to_char(hikarikit.dates_ages_school_grade(date '2020-03-31', date '2026-12-09')), '!NULL'), 'dates.ages.school_grade(''2020-03-31'', ''2026-12-09'')', null);
@@ -12412,7 +12952,8 @@ begin
   begin t.chk('dates_calc', '1', nvl(to_char(hikarikit.dates_ages_school_grade(date '2019-04-02', date '2026-04-01')), '!NULL'), 'dates.ages.school_grade(''2019-04-02'', ''2026-04-01'')', null);
   exception when others then t.err('dates_calc', '1', sqlcode, sqlerrm, 'dates.ages.school_grade(''2019-04-02'', ''2026-04-01'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0007]', nvl(to_char(hikarikit.dates_ages_school_grade(date '2020-04-02', date '2020-04-01')), '!NULL'), 'dates.ages.school_grade(''2020-04-02'', ''2020-04-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2020-04-02'', ''2020-04-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2020-04-02'', ''2020-04-01'')', '番号まで',
+    sys.odcivarchar2list('2020-04-02', '2020-04-01', '02-APR-20', '01-APR-20')); end;
   begin t.chk('dates_calc', '0', nvl(to_char(hikarikit.dates_ages_school_grade(date '2026-04-01', date '2026-04-02')), '!NULL'), 'dates.ages.school_grade(''2026-04-01'', ''2026-04-02'')', null);
   exception when others then t.err('dates_calc', '0', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-04-01'', ''2026-04-02'')', null); end;
   begin t.chk('dates_calc', '7', nvl(to_char(hikarikit.dates_ages_school_grade(date '2019-04-02', date '2033-03-31')), '!NULL'), 'dates.ages.school_grade(''2019-04-02'', ''2033-03-31'')', null);
@@ -12432,13 +12973,15 @@ begin
   begin t.chk('dates_calc', '6', nvl(to_char(hikarikit.dates_ages_school_grade(date '2008-04-02', date '2020-04-01')), '!NULL'), 'dates.ages.school_grade(''2008-04-02'', ''2020-04-01'')', null);
   exception when others then t.err('dates_calc', '6', sqlcode, sqlerrm, 'dates.ages.school_grade(''2008-04-02'', ''2020-04-01'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0007]', nvl(to_char(hikarikit.dates_ages_school_grade(date '2019-04-02', date '2015-04-01')), '!NULL'), 'dates.ages.school_grade(''2019-04-02'', ''2015-04-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2019-04-02'', ''2015-04-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2019-04-02'', ''2015-04-01'')', '番号まで',
+    sys.odcivarchar2list('2019-04-02', '2015-04-01', '02-APR-19', '01-APR-15')); end;
   begin t.chk('dates_calc', '0', nvl(to_char(hikarikit.dates_ages_school_grade(date '2027-03-31', date '2027-03-31')), '!NULL'), 'dates.ages.school_grade(''2027-03-31'', ''2027-03-31'')', null);
   exception when others then t.err('dates_calc', '0', sqlcode, sqlerrm, 'dates.ages.school_grade(''2027-03-31'', ''2027-03-31'')', null); end;
   begin t.chk('dates_calc', '0', nvl(to_char(hikarikit.dates_ages_school_grade(date '2026-12-09', date '2027-04-01')), '!NULL'), 'dates.ages.school_grade(''2026-12-09'', ''2027-04-01'')', null);
   exception when others then t.err('dates_calc', '0', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-09'', ''2027-04-01'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0007]', nvl(to_char(hikarikit.dates_ages_school_grade(date '2026-04-01', date '2019-04-01')), '!NULL'), 'dates.ages.school_grade(''2026-04-01'', ''2019-04-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-04-01'', ''2019-04-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-04-01'', ''2019-04-01'')', '番号まで',
+    sys.odcivarchar2list('2026-04-01', '2019-04-01', '01-APR-26', '01-APR-19')); end;
   begin t.chk('dates_calc', '13', nvl(to_char(hikarikit.dates_ages_school_grade(date '2013-04-02', date '2035-04-01')), '!NULL'), 'dates.ages.school_grade(''2013-04-02'', ''2035-04-01'')', null);
   exception when others then t.err('dates_calc', '13', sqlcode, sqlerrm, 'dates.ages.school_grade(''2013-04-02'', ''2035-04-01'')', null); end;
   begin t.chk('dates_calc', '3', nvl(to_char(hikarikit.dates_ages_school_grade(date '2027-03-31', date '2035-04-01')), '!NULL'), 'dates.ages.school_grade(''2027-03-31'', ''2035-04-01'')', null);
@@ -12481,7 +13024,8 @@ begin
   begin t.chk('dates_calc', '13', nvl(to_char(hikarikit.dates_ages_school_grade(date '2008-04-01', date '2033-03-31')), '!NULL'), 'dates.ages.school_grade(''2008-04-01'', ''2033-03-31'')', null);
   exception when others then t.err('dates_calc', '13', sqlcode, sqlerrm, 'dates.ages.school_grade(''2008-04-01'', ''2033-03-31'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0007]', nvl(to_char(hikarikit.dates_ages_school_grade(date '2026-12-09', date '2015-04-01')), '!NULL'), 'dates.ages.school_grade(''2026-12-09'', ''2015-04-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-09'', ''2015-04-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-09'', ''2015-04-01'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '2015-04-01', '09-DEC-26', '01-APR-15')); end;
   begin t.chk('dates_calc', '0', nvl(to_char(hikarikit.dates_ages_school_grade(date '2013-04-02', date '2015-04-01')), '!NULL'), 'dates.ages.school_grade(''2013-04-02'', ''2015-04-01'')', null);
   exception when others then t.err('dates_calc', '0', sqlcode, sqlerrm, 'dates.ages.school_grade(''2013-04-02'', ''2015-04-01'')', null); end;
   begin t.chk('dates_calc', '13', nvl(to_char(hikarikit.dates_ages_school_grade(date '2014-04-01', date '2060-04-01')), '!NULL'), 'dates.ages.school_grade(''2014-04-01'', ''2060-04-01'')', null);
@@ -12489,7 +13033,8 @@ begin
   begin t.chk('dates_calc', '8', nvl(to_char(hikarikit.dates_ages_school_grade(date '2020-04-02', date '2035-03-31')), '!NULL'), 'dates.ages.school_grade(''2020-04-02'', ''2035-03-31'')', null);
   exception when others then t.err('dates_calc', '8', sqlcode, sqlerrm, 'dates.ages.school_grade(''2020-04-02'', ''2035-03-31'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0007]', nvl(to_char(hikarikit.dates_ages_school_grade(date '2026-04-01', date '2015-04-01')), '!NULL'), 'dates.ages.school_grade(''2026-04-01'', ''2015-04-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-04-01'', ''2015-04-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-04-01'', ''2015-04-01'')', '番号まで',
+    sys.odcivarchar2list('2026-04-01', '2015-04-01', '01-APR-26', '01-APR-15')); end;
   begin t.chk('dates_calc', '4', nvl(to_char(hikarikit.dates_ages_school_grade(date '2026-04-01', date '2035-04-01')), '!NULL'), 'dates.ages.school_grade(''2026-04-01'', ''2035-04-01'')', null);
   exception when others then t.err('dates_calc', '4', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-04-01'', ''2035-04-01'')', null); end;
   begin t.chk('dates_calc', '12', nvl(to_char(hikarikit.dates_ages_school_grade(date '2020-04-01', date '2038-03-31')), '!NULL'), 'dates.ages.school_grade(''2020-04-01'', ''2038-03-31'')', null);
@@ -12511,7 +13056,8 @@ begin
   begin t.chk('dates_calc', '2', nvl(to_char(hikarikit.dates_ages_school_grade(date '2008-04-01', date '2015-04-01')), '!NULL'), 'dates.ages.school_grade(''2008-04-01'', ''2015-04-01'')', null);
   exception when others then t.err('dates_calc', '2', sqlcode, sqlerrm, 'dates.ages.school_grade(''2008-04-01'', ''2015-04-01'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0007]', nvl(to_char(hikarikit.dates_ages_school_grade(date '2020-04-02', date '2019-04-01')), '!NULL'), 'dates.ages.school_grade(''2020-04-02'', ''2019-04-01'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2020-04-02'', ''2019-04-01'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2020-04-02'', ''2019-04-01'')', '番号まで',
+    sys.odcivarchar2list('2020-04-02', '2019-04-01', '02-APR-20', '01-APR-19')); end;
   begin t.chk('dates_calc', '6', nvl(to_char(hikarikit.dates_ages_school_grade(date '2014-04-01', date '2026-03-31')), '!NULL'), 'dates.ages.school_grade(''2014-04-01'', ''2026-03-31'')', null);
   exception when others then t.err('dates_calc', '6', sqlcode, sqlerrm, 'dates.ages.school_grade(''2014-04-01'', ''2026-03-31'')', null); end;
   begin t.chk('dates_calc', '12', nvl(to_char(hikarikit.dates_ages_school_grade(date '2008-04-02', date '2026-04-02')), '!NULL'), 'dates.ages.school_grade(''2008-04-02'', ''2026-04-02'')', null);
@@ -12529,7 +13075,8 @@ begin
   begin t.chk('dates_calc', '0', nvl(to_char(hikarikit.dates_ages_school_grade(date '2026-12-09', date '2026-12-09')), '!NULL'), 'dates.ages.school_grade(''2026-12-09'', ''2026-12-09'')', null);
   exception when others then t.err('dates_calc', '0', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-09'', ''2026-12-09'')', null); end;
   begin t.chk('dates_calc', '!INVALID[HK-DATE-0007]', nvl(to_char(hikarikit.dates_ages_school_grade(date '2026-12-09', date '2026-12-08')), '!NULL'), 'dates.ages.school_grade(''2026-12-09'', ''2026-12-08'')', '番号まで');
-  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-09'', ''2026-12-08'')', '番号まで'); end;
+  exception when others then t.err('dates_calc', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-09'', ''2026-12-08'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09', '2026-12-08', '09-DEC-26', '08-DEC-26')); end;
 end;
 /
 begin
@@ -12546,25 +13093,33 @@ begin
   begin t.chk('dates_calc', '13', nvl(to_char(hikarikit.dates_ages_school_grade(date '2000-02-29', date '2018-04-01')), '!NULL'), 'dates.ages.school_grade(''2000-02-29'', ''2018-04-01'')', null);
   exception when others then t.err('dates_calc', '13', sqlcode, sqlerrm, 'dates.ages.school_grade(''2000-02-29'', ''2018-04-01'')', null); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_ages_school_grade(to_date('2026-02-30', 'YYYY-MM-DD'), date '2026-12-10')), '!NULL'), 'dates.ages.school_grade(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-02-30'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_ages_school_grade(to_date('2026-04-31', 'YYYY-MM-DD'), date '2026-12-10')), '!NULL'), 'dates.ages.school_grade(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-04-31'', ''2026-12-10'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_ages_school_grade(date '2026-12-10', to_date('2026-02-30', 'YYYY-MM-DD'))), '!NULL'), 'dates.ages.school_grade(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-10'', ''2026-02-30'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_calc', '!INVALID', nvl(to_char(hikarikit.dates_ages_school_grade(date '2026-12-10', to_date('2026-04-31', 'YYYY-MM-DD'))), '!NULL'), 'dates.ages.school_grade(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_calc', '!INVALID', sqlcode, sqlerrm, 'dates.ages.school_grade(''2026-12-10'', ''2026-04-31'')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26')); end;
   begin t.chk('dates_calc', '0', nvl(to_char(hikarikit.dates_ages_school_grade(date '2020-04-02', date '2026-12-09')), '!NULL'), 'dates.ages.school_grade(''2020-04-02'', ''2026-12-09'')', null);
   exception when others then t.err('dates_calc', '0', sqlcode, sqlerrm, 'dates.ages.school_grade(''2020-04-02'', ''2026-12-09'')', null); end;
   begin t.chk('errcode', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_add_days(date '9999-12-30', 2), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.add_days(''9999-12-30'', 2)', '番号まで');
-  exception when others then t.err('errcode', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_days(''9999-12-30'', 2)', '番号まで'); end;
+  exception when others then t.err('errcode', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.add_days(''9999-12-30'', 2)', '番号まで',
+    sys.odcivarchar2list('9999-12-30', '30-DEC-99')); end;
   begin t.chk('errcode', '!RANGE[HK-DATE-0002]', nvl(to_char(hikarikit.dates_calc_week_end(date '9999-12-26', 1), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.week_end(''9999-12-26'', 1)', '番号まで');
-  exception when others then t.err('errcode', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.week_end(''9999-12-26'', 1)', '番号まで'); end;
+  exception when others then t.err('errcode', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.calc.week_end(''9999-12-26'', 1)', '番号まで',
+    sys.odcivarchar2list('9999-12-26', '26-DEC-99')); end;
   begin t.chk('errcode', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_wareki_to_seireki('M', 1)), '!NULL'), 'dates.wareki.to_seireki(''M'', 1)', '番号まで');
   exception when others then t.err('errcode', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.wareki.to_seireki(''M'', 1)', '番号まで'); end;
   begin t.chk('errcode', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_wareki_from_code('1450730', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1450730'', 0)', '番号まで');
-  exception when others then t.err('errcode', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1450730'', 0)', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1450730'', 0)', '番号まで',
+    sys.odcivarchar2list('1450730')); end;
   begin t.chk('errcode', '!INVALID[HK-DATE-0007]', nvl(to_char(hikarikit.dates_ages_school_grade(date '1860-02-27', date '1860-02-15')), '!NULL'), 'dates.ages.school_grade(''1860-02-27'', ''1860-02-15'')', '番号まで');
-  exception when others then t.err('errcode', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''1860-02-27'', ''1860-02-15'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID[HK-DATE-0007]', sqlcode, sqlerrm, 'dates.ages.school_grade(''1860-02-27'', ''1860-02-15'')', '番号まで',
+    sys.odcivarchar2list('1860-02-27', '1860-02-15', '27-FEB-60', '15-FEB-60')); end;
   begin t.chk('errcode', '!RANGE[HK-DATE-0011]', nvl(hikarikit.dates_calc_eto_of_year(0), '!NULL'), 'dates.calc.eto_of_year(0)', '番号まで');
   exception when others then t.err('errcode', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.calc.eto_of_year(0)', '番号まで'); end;
   begin t.chk('errcode', '!RANGE[HK-DATE-0011]', nvl(case hikarikit.dates_calc_is_leap_year(0) when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.is_leap_year(0)', '番号まで');
@@ -12582,23 +13137,31 @@ begin
   begin t.chk('errcode', '!INVALID[HK-CALC-0006]', nvl(to_char(hikarikit.dates_calc_nth_weekday(1, 1, 5, 7), 'YYYY-MM-DD'), '!NULL'), 'dates.calc.nth_weekday(1, 1, 5, 7)', '番号まで');
   exception when others then t.err('errcode', '!INVALID[HK-CALC-0006]', sqlcode, sqlerrm, 'dates.calc.nth_weekday(1, 1, 5, 7)', '番号まで'); end;
   begin t.chk('errcode', '!INVALID[HK-CALC-0007]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_diff_ymd(date ''1860-11-30'', date ''1860-07-17'')) q order by q.ord', '|'), 'dates.calc.diff_ymd(''1860-11-30'', ''1860-07-17'')', '番号まで');
-  exception when others then t.err('errcode', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''1860-11-30'', ''1860-07-17'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.calc.diff_ymd(''1860-11-30'', ''1860-07-17'')', '番号まで',
+    sys.odcivarchar2list('1860-11-30', '1860-07-17', '30-NOV-60', '17-JUL-60')); end;
   begin t.chk('errcode', '!INVALID[HK-CALC-0008]', nvl(case hikarikit.dates_calc_overlaps(date '0001-01-01', date '0001-01-01', date '0001-02-01', date '0001-01-01') when 1 then 'true' when 0 then 'false' end, '!NULL'), 'dates.calc.overlaps(''0001-01-01'', ''0001-01-01'', ''0001-02-01'', ''0001-01-01'')', '番号まで');
-  exception when others then t.err('errcode', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlaps(''0001-01-01'', ''0001-01-01'', ''0001-02-01'', ''0001-01-01'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlaps(''0001-01-01'', ''0001-01-01'', ''0001-02-01'', ''0001-01-01'')', '番号まで',
+    sys.odcivarchar2list('0001-02-01', '01-FEB-01')); end;
   begin t.chk('errcode', '!INVALID[HK-CALC-0008]', nvl(to_char(hikarikit.dates_calc_overlap_days(date '0001-01-01', date '0001-01-01', date '1926-08-04', date '0001-01-01')), '!NULL'), 'dates.calc.overlap_days(''0001-01-01'', ''0001-01-01'', ''1926-08-04'', ''0001-01-01'')', '番号まで');
-  exception when others then t.err('errcode', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlap_days(''0001-01-01'', ''0001-01-01'', ''1926-08-04'', ''0001-01-01'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID[HK-CALC-0008]', sqlcode, sqlerrm, 'dates.calc.overlap_days(''0001-01-01'', ''0001-01-01'', ''1926-08-04'', ''0001-01-01'')', '番号まで',
+    sys.odcivarchar2list('1926-08-04', '04-AUG-26')); end;
   begin t.chk('errcode', '!RANGE[HK-CALC-0009]', t.agg('select to_char(q.value) from table(hikarikit.dates_calc_list_year_months(''0001-01'', ''9299-12'')) q order by q.ord', '|'), 'dates.calc.list_year_months(''0001-01'', ''9299-12'')', '番号まで');
-  exception when others then t.err('errcode', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''0001-01'', ''9299-12'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calc.list_year_months(''0001-01'', ''9299-12'')', '番号まで',
+    sys.odcivarchar2list('0001-01', '9299-12')); end;
   begin t.chk('errcode', '!RANGE[HK-CALC-0009]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''1862-12-20'', date ''1980-02-13'', 57)) q order by q.ord', '|'), 'dates.calc.list_days(''1862-12-20'', ''1980-02-13'', 57)', '番号まで');
-  exception when others then t.err('errcode', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calc.list_days(''1862-12-20'', ''1980-02-13'', 57)', '番号まで'); end;
+  exception when others then t.err('errcode', '!RANGE[HK-CALC-0009]', sqlcode, sqlerrm, 'dates.calc.list_days(''1862-12-20'', ''1980-02-13'', 57)', '番号まで',
+    sys.odcivarchar2list('1862-12-20', '1980-02-13', '20-DEC-62', '13-FEB-80')); end;
   begin t.chk('errcode', '!INVALID[HK-CALC-0010]', t.agg('select to_char(q.value, ''YYYY-MM-DD'') from table(hikarikit.dates_calc_list_days(date ''1933-09-01'', date ''1932-09-03'', 0)) q order by q.ord', '|'), 'dates.calc.list_days(''1933-09-01'', ''1932-09-03'', 0)', '番号まで');
-  exception when others then t.err('errcode', '!INVALID[HK-CALC-0010]', sqlcode, sqlerrm, 'dates.calc.list_days(''1933-09-01'', ''1932-09-03'', 0)', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID[HK-CALC-0010]', sqlcode, sqlerrm, 'dates.calc.list_days(''1933-09-01'', ''1932-09-03'', 0)', '番号まで',
+    sys.odcivarchar2list('1933-09-01', '1932-09-03', '01-SEP-33', '03-SEP-32')); end;
   begin t.chk('errcode', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_to_seireki('H', 80)), '!NULL'), 'dates.wareki.to_seireki(''H'', 80)', '番号まで');
   exception when others then t.err('errcode', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.to_seireki(''H'', 80)', '番号まで'); end;
   begin t.chk('errcode', '!INVALID[HK-CALC-0012]', nvl(to_char(hikarikit.dates_wareki_from_code('1460101', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''1460101'', 0)', '番号まで');
-  exception when others then t.err('errcode', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1460101'', 0)', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID[HK-CALC-0012]', sqlcode, sqlerrm, 'dates.wareki.from_code(''1460101'', 0)', '番号まで',
+    sys.odcivarchar2list('1460101')); end;
   begin t.chk('errcode', '!INVALID[HK-CALC-0014]', nvl(to_char(hikarikit.dates_wareki_from_code('0000000', 0), 'YYYY-MM-DD'), '!NULL'), 'dates.wareki.from_code(''0000000'', 0)', '番号まで');
-  exception when others then t.err('errcode', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''0000000'', 0)', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.from_code(''0000000'', 0)', '番号まで',
+    sys.odcivarchar2list('0000000')); end;
   begin t.chk('errcode', '!INVALID[HK-CALC-0014]', nvl(to_char(hikarikit.dates_wareki_year_from_code('000', 0)), '!NULL'), 'dates.wareki.year_from_code(''000'', 0)', '番号まで');
   exception when others then t.err('errcode', '!INVALID[HK-CALC-0014]', sqlcode, sqlerrm, 'dates.wareki.year_from_code(''000'', 0)', '番号まで'); end;
 end;

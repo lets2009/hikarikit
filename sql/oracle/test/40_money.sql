@@ -1135,21 +1135,29 @@ begin
   begin t.chk('money_tax', '!INVALID[HK-MONEY-0002]', to_char(hikarikit.money_tax_tax_of_net((1000), -1, 3)), 'money.tax.tax_of_net(1000, -1, 3)', '番号まで');
   exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0002]', sqlcode, sqlerrm, 'money.tax.tax_of_net(1000, -1, 3)', '番号まで'); end;
   begin t.chk('money_tax', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_of_net((1000000000000000), 10, 0)), 'money.tax.tax_of_net(1000000000000000, 10, 0)', '番号まで');
-  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(1000000000000000, 10, 0)', '番号まで'); end;
+  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(1000000000000000, 10, 0)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
   begin t.chk('money_tax', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_of_net((1000000000000000), 10, 1)), 'money.tax.tax_of_net(1000000000000000, 10, 1)', '番号まで');
-  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(1000000000000000, 10, 1)', '番号まで'); end;
+  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(1000000000000000, 10, 1)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
   begin t.chk('money_tax', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_of_net((1000000000000000), 10, 2)), 'money.tax.tax_of_net(1000000000000000, 10, 2)', '番号まで');
-  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(1000000000000000, 10, 2)', '番号まで'); end;
+  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(1000000000000000, 10, 2)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
   begin t.chk('money_tax', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_of_net((1000000000000000), 10, 3)), 'money.tax.tax_of_net(1000000000000000, 10, 3)', '番号まで');
-  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(1000000000000000, 10, 3)', '番号まで'); end;
+  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(1000000000000000, 10, 3)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
   begin t.chk('money_tax', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_of_net((-1000000000000000), 10, 0)), 'money.tax.tax_of_net(-1000000000000000, 10, 0)', '番号まで');
-  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(-1000000000000000, 10, 0)', '番号まで'); end;
+  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(-1000000000000000, 10, 0)', '番号まで',
+    sys.odcivarchar2list('-1000000000000000')); end;
   begin t.chk('money_tax', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_of_net((-1000000000000000), 10, 1)), 'money.tax.tax_of_net(-1000000000000000, 10, 1)', '番号まで');
-  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(-1000000000000000, 10, 1)', '番号まで'); end;
+  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(-1000000000000000, 10, 1)', '番号まで',
+    sys.odcivarchar2list('-1000000000000000')); end;
   begin t.chk('money_tax', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_of_net((-1000000000000000), 10, 2)), 'money.tax.tax_of_net(-1000000000000000, 10, 2)', '番号まで');
-  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(-1000000000000000, 10, 2)', '番号まで'); end;
+  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(-1000000000000000, 10, 2)', '番号まで',
+    sys.odcivarchar2list('-1000000000000000')); end;
   begin t.chk('money_tax', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_of_net((-1000000000000000), 10, 3)), 'money.tax.tax_of_net(-1000000000000000, 10, 3)', '番号まで');
-  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(-1000000000000000, 10, 3)', '番号まで'); end;
+  exception when others then t.err('money_tax', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(-1000000000000000, 10, 3)', '番号まで',
+    sys.odcivarchar2list('-1000000000000000')); end;
   begin t.chk('money_tax_included', '0', to_char(hikarikit.money_tax_tax_in_gross((0), 10, 0)), 'money.tax.tax_in_gross(0, 10, 0)', null);
   exception when others then t.err('money_tax_included', '0', sqlcode, sqlerrm, 'money.tax.tax_in_gross(0, 10, 0)', null); end;
   begin t.chk('money_tax_included', '0', to_char(hikarikit.money_tax_net_of_gross((0), 10, 0)), 'money.tax.net_of_gross(0, 10, 0)', null);
@@ -1925,13 +1933,17 @@ end;
 /
 begin
   begin t.chk('money_tax_included', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_in_gross((1000000000000000), 10, 0)), 'money.tax.tax_in_gross(1000000000000000, 10, 0)', '番号まで');
-  exception when others then t.err('money_tax_included', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_in_gross(1000000000000000, 10, 0)', '番号まで'); end;
+  exception when others then t.err('money_tax_included', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_in_gross(1000000000000000, 10, 0)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
   begin t.chk('money_tax_included', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_in_gross((1000000000000000), 10, 1)), 'money.tax.tax_in_gross(1000000000000000, 10, 1)', '番号まで');
-  exception when others then t.err('money_tax_included', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_in_gross(1000000000000000, 10, 1)', '番号まで'); end;
+  exception when others then t.err('money_tax_included', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_in_gross(1000000000000000, 10, 1)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
   begin t.chk('money_tax_included', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_in_gross((1000000000000000), 10, 2)), 'money.tax.tax_in_gross(1000000000000000, 10, 2)', '番号まで');
-  exception when others then t.err('money_tax_included', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_in_gross(1000000000000000, 10, 2)', '番号まで'); end;
+  exception when others then t.err('money_tax_included', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_in_gross(1000000000000000, 10, 2)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
   begin t.chk('money_tax_included', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_in_gross((1000000000000000), 10, 3)), 'money.tax.tax_in_gross(1000000000000000, 10, 3)', '番号まで');
-  exception when others then t.err('money_tax_included', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_in_gross(1000000000000000, 10, 3)', '番号まで'); end;
+  exception when others then t.err('money_tax_included', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_in_gross(1000000000000000, 10, 3)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
   begin t.chk('money_invoice', '10:3000:300:3300;8:500:40:540', t_money.invoice_str(hikarikit.money_line_list(hikarikit.money_line(10, 1000), hikarikit.money_line(10, 2000), hikarikit.money_line(8, 500)), 0, 0), 'money.tax.invoice([(10, 1000), (10, 2000), (8, 500)], False, 0)', null);
   exception when others then t.err('money_invoice', '10:3000:300:3300;8:500:40:540', sqlcode, sqlerrm, 'money.tax.invoice([(10, 1000), (10, 2000), (8, 500)], False, 0)', null); end;
   begin t.chk('money_invoice', '10:2728:272:3000;8:463:37:500', t_money.invoice_str(hikarikit.money_line_list(hikarikit.money_line(10, 1000), hikarikit.money_line(10, 2000), hikarikit.money_line(8, 500)), 1, 0), 'money.tax.invoice([(10, 1000), (10, 2000), (8, 500)], True, 0)', null);
@@ -2198,11 +2210,14 @@ begin
   begin t.chk('money_kanji', '金九千九百九拾九兆九千九百九拾九億九千九百九拾九万九千九百九拾九円也', hikarikit.money_kanji_numbers_receipt_amount((9999999999999999)), 'money.kanji_numbers.receipt_amount(9999999999999999)', null);
   exception when others then t.err('money_kanji', '金九千九百九拾九兆九千九百九拾九億九千九百九拾九万九千九百九拾九円也', sqlcode, sqlerrm, 'money.kanji_numbers.receipt_amount(9999999999999999)', null); end;
   begin t.chk('money_kanji', '!INVALID[HK-MONEY-0004]', hikarikit.money_kanji_numbers_to_kanji((10000000000000000)), 'money.kanji_numbers.to_kanji(10000000000000000)', '番号まで');
-  exception when others then t.err('money_kanji', '!INVALID[HK-MONEY-0004]', sqlcode, sqlerrm, 'money.kanji_numbers.to_kanji(10000000000000000)', '番号まで'); end;
+  exception when others then t.err('money_kanji', '!INVALID[HK-MONEY-0004]', sqlcode, sqlerrm, 'money.kanji_numbers.to_kanji(10000000000000000)', '番号まで',
+    sys.odcivarchar2list('10000000000000000')); end;
   begin t.chk('money_kanji', '!INVALID[HK-MONEY-0004]', hikarikit.money_kanji_numbers_to_daiji((10000000000000000)), 'money.kanji_numbers.to_daiji(10000000000000000)', '番号まで');
-  exception when others then t.err('money_kanji', '!INVALID[HK-MONEY-0004]', sqlcode, sqlerrm, 'money.kanji_numbers.to_daiji(10000000000000000)', '番号まで'); end;
+  exception when others then t.err('money_kanji', '!INVALID[HK-MONEY-0004]', sqlcode, sqlerrm, 'money.kanji_numbers.to_daiji(10000000000000000)', '番号まで',
+    sys.odcivarchar2list('10000000000000000')); end;
   begin t.chk('money_kanji', '!INVALID[HK-MONEY-0005]', hikarikit.money_kanji_numbers_receipt_amount((10000000000000000)), 'money.kanji_numbers.receipt_amount(10000000000000000)', '番号まで');
-  exception when others then t.err('money_kanji', '!INVALID[HK-MONEY-0005]', sqlcode, sqlerrm, 'money.kanji_numbers.receipt_amount(10000000000000000)', '番号まで'); end;
+  exception when others then t.err('money_kanji', '!INVALID[HK-MONEY-0005]', sqlcode, sqlerrm, 'money.kanji_numbers.receipt_amount(10000000000000000)', '番号まで',
+    sys.odcivarchar2list('10000000000000000')); end;
   begin t.chk('money_kanji', '!INVALID[HK-MONEY-0004]', hikarikit.money_kanji_numbers_to_kanji((-1)), 'money.kanji_numbers.to_kanji(-1)', '番号まで');
   exception when others then t.err('money_kanji', '!INVALID[HK-MONEY-0004]', sqlcode, sqlerrm, 'money.kanji_numbers.to_kanji(-1)', '番号まで'); end;
   begin t.chk('money_kanji', '!INVALID[HK-MONEY-0004]', hikarikit.money_kanji_numbers_to_daiji((-1)), 'money.kanji_numbers.to_daiji(-1)', '番号まで');
@@ -2267,9 +2282,11 @@ begin
   begin t.chk('money_misc', '!INVALID[HK-COM-0005]', to_char(hikarikit.money_tax_round((-9223372036854775808), (2), 1)), 'money.tax.round(-9223372036854775808, 2, 1)', '番号まで');
   exception when others then t.err('money_misc', '!INVALID[HK-COM-0005]', sqlcode, sqlerrm, 'money.tax.round(-9223372036854775808, 2, 1)', '番号まで'); end;
   begin t.chk('errcode', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_of_net((1000000000000000), 0, 1)), 'money.tax.tax_of_net(1000000000000000, 0, 1)', '番号まで');
-  exception when others then t.err('errcode', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(1000000000000000, 0, 1)', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(1000000000000000, 0, 1)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
   begin t.chk('errcode', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_gross_of_net((1000000000000000), 1, 0)), 'money.tax.gross_of_net(1000000000000000, 1, 0)', '番号まで');
-  exception when others then t.err('errcode', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.gross_of_net(1000000000000000, 1, 0)', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.gross_of_net(1000000000000000, 1, 0)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
   begin t.chk('errcode', '!INVALID[HK-MONEY-0002]', to_char(hikarikit.money_tax_tax_of_net((0), -1, 3)), 'money.tax.tax_of_net(0, -1, 3)', '番号まで');
   exception when others then t.err('errcode', '!INVALID[HK-MONEY-0002]', sqlcode, sqlerrm, 'money.tax.tax_of_net(0, -1, 3)', '番号まで'); end;
   begin t.chk('errcode', '!INVALID[HK-MONEY-0002]', to_char(hikarikit.money_tax_gross_of_net((0), -1, 0)), 'money.tax.gross_of_net(0, -1, 0)', '番号まで');
@@ -2295,7 +2312,8 @@ begin
   begin t.chk('bad', '!INVALID[HK-COM-0001]', to_char(hikarikit.money_tax_gross_of_net((0), 8, 4)), 'money.tax.gross_of_net(0, 8, 4)', '番号まで');
   exception when others then t.err('bad', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'money.tax.gross_of_net(0, 8, 4)', '番号まで'); end;
   begin t.chk('bad', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_gross_of_net((1000000000000000), 8, 0)), 'money.tax.gross_of_net(1000000000000000, 8, 0)', '番号まで');
-  exception when others then t.err('bad', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.gross_of_net(1000000000000000, 8, 0)', '番号まで'); end;
+  exception when others then t.err('bad', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.gross_of_net(1000000000000000, 8, 0)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
   begin t.chk('bad', '!INVALID[HK-MONEY-0002]', t_money.invoice_str(hikarikit.money_line_list(hikarikit.money_line(-1, 105), hikarikit.money_line(10, -55)), 1, 0), 'money.tax.invoice([(-1, 105), (10, -55)], True, 0)', '番号まで');
   exception when others then t.err('bad', '!INVALID[HK-MONEY-0002]', sqlcode, sqlerrm, 'money.tax.invoice([(-1, 105), (10, -55)], True, 0)', '番号まで'); end;
   begin t.chk('bad', '!INVALID[HK-COM-0001]', t_money.invoice_str(hikarikit.money_line_list(hikarikit.money_line(10, 105), hikarikit.money_line(10, -55)), 1, 4), 'money.tax.invoice([(10, 105), (10, -55)], True, 4)', '番号まで');
@@ -2307,7 +2325,8 @@ begin
   begin t.chk('bad', '!INVALID[HK-COM-0001]', to_char(hikarikit.money_tax_net_of_gross((0), 8, 4)), 'money.tax.net_of_gross(0, 8, 4)', '番号まで');
   exception when others then t.err('bad', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'money.tax.net_of_gross(0, 8, 4)', '番号まで'); end;
   begin t.chk('bad', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_net_of_gross((1000000000000000), 8, 0)), 'money.tax.net_of_gross(1000000000000000, 8, 0)', '番号まで');
-  exception when others then t.err('bad', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.net_of_gross(1000000000000000, 8, 0)', '番号まで'); end;
+  exception when others then t.err('bad', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.net_of_gross(1000000000000000, 8, 0)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
   begin t.chk('bad', '!INVALID[HK-COM-0005]', to_char(hikarikit.money_tax_round((-9223372036854775808), (3), 0)), 'money.tax.round(-9223372036854775808, 3, 0)', '番号まで');
   exception when others then t.err('bad', '!INVALID[HK-COM-0005]', sqlcode, sqlerrm, 'money.tax.round(-9223372036854775808, 3, 0)', '番号まで'); end;
   begin t.chk('bad', '!INVALID[HK-MONEY-0003]', to_char(hikarikit.money_tax_round((1), (0), 0)), 'money.tax.round(1, 0, 0)', '番号まで');
@@ -2319,12 +2338,14 @@ begin
   begin t.chk('bad', '!INVALID[HK-COM-0001]', to_char(hikarikit.money_tax_tax_in_gross((0), 8, 4)), 'money.tax.tax_in_gross(0, 8, 4)', '番号まで');
   exception when others then t.err('bad', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'money.tax.tax_in_gross(0, 8, 4)', '番号まで'); end;
   begin t.chk('bad', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_in_gross((1000000000000000), 8, 0)), 'money.tax.tax_in_gross(1000000000000000, 8, 0)', '番号まで');
-  exception when others then t.err('bad', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_in_gross(1000000000000000, 8, 0)', '番号まで'); end;
+  exception when others then t.err('bad', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_in_gross(1000000000000000, 8, 0)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
   begin t.chk('bad', '!INVALID[HK-MONEY-0002]', to_char(hikarikit.money_tax_tax_of_net((0), -1, 0)), 'money.tax.tax_of_net(0, -1, 0)', '番号まで');
   exception when others then t.err('bad', '!INVALID[HK-MONEY-0002]', sqlcode, sqlerrm, 'money.tax.tax_of_net(0, -1, 0)', '番号まで'); end;
   begin t.chk('bad', '!INVALID[HK-COM-0001]', to_char(hikarikit.money_tax_tax_of_net((0), 8, 4)), 'money.tax.tax_of_net(0, 8, 4)', '番号まで');
   exception when others then t.err('bad', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(0, 8, 4)', '番号まで'); end;
   begin t.chk('bad', '!INVALID[HK-MONEY-0001]', to_char(hikarikit.money_tax_tax_of_net((1000000000000000), 8, 0)), 'money.tax.tax_of_net(1000000000000000, 8, 0)', '番号まで');
-  exception when others then t.err('bad', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(1000000000000000, 8, 0)', '番号まで'); end;
+  exception when others then t.err('bad', '!INVALID[HK-MONEY-0001]', sqlcode, sqlerrm, 'money.tax.tax_of_net(1000000000000000, 8, 0)', '番号まで',
+    sys.odcivarchar2list('1000000000000000')); end;
 end;
 /

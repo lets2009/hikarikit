@@ -217,56 +217,78 @@ begin
   begin t.chk('dates_text', '2026-12-09', nvl(to_char(hikarikit.dates_text_parse_date('20261209'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''20261209'')', null);
   exception when others then t.err('dates_text', '2026-12-09', sqlcode, sqlerrm, 'dates.text.parse_date(''20261209'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('26/1/5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''26/1/5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''26/1/5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''26/1/5'')', '番号まで',
+    sys.odcivarchar2list('26/1/5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('1/5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''1/5'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''1/5'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026/1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026/1'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/1'')', '番号まで',
+    sys.odcivarchar2list('2026/1')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01'')', '番号まで',
+    sys.odcivarchar2list('2026-01')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('202601'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''202601'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''202601'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''202601'')', '番号まで',
+    sys.odcivarchar2list('202601')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026010'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026010'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026010'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026010'')', '番号まで',
+    sys.odcivarchar2list('2026010')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('202601050'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''202601050'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''202601050'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''202601050'')', '番号まで',
+    sys.odcivarchar2list('202601050')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('20260'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''20260'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''20260'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''20260'')', '番号まで',
+    sys.odcivarchar2list('20260')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026年1月'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026年1月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1月'')', '番号まで',
+    sys.odcivarchar2list('2026年1月')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026年1月5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026年1月5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1月5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1月5'')', '番号まで',
+    sys.odcivarchar2list('2026年1月5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026年1月5日日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026年1月5日日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1月5日日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1月5日日'')', '番号まで',
+    sys.odcivarchar2list('2026年1月5日日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026年1月5日です'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026年1月5日です'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1月5日です'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1月5日です'')', '番号まで',
+    sys.odcivarchar2list('2026年1月5日です')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026/1.5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026/1.5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/1.5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/1.5'')', '番号まで',
+    sys.odcivarchar2list('2026/1.5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-1/5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-1/5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-1/5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-1/5'')', '番号まで',
+    sys.odcivarchar2list('2026-1/5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026.01-05'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026.01-05'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026.01-05'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026.01-05'')', '番号まで',
+    sys.odcivarchar2list('2026.01-05')); end;
 end;
 /
 begin
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026年1/5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026年1/5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1/5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1/5'')', '番号まで',
+    sys.odcivarchar2list('2026年1/5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026/1/5/'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026/1/5/'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/1/5/'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/1/5/'')', '番号まで',
+    sys.odcivarchar2list('2026/1/5/')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('/2026/1/5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''/2026/1/5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''/2026/1/5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''/2026/1/5'')', '番号まで',
+    sys.odcivarchar2list('/2026/1/5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026//1/5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026//1/5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026//1/5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026//1/5'')', '番号まで',
+    sys.odcivarchar2list('2026//1/5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-1-5-'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-1-5-'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-1-5-'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-1-5-'')', '番号まで',
+    sys.odcivarchar2list('2026-1-5-')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026 1 5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026 1 5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026 1 5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026 1 5'')', '番号まで',
+    sys.odcivarchar2list('2026 1 5')); end;
   begin t.chk('dates_text', '2026-01-05', nvl(to_char(hikarikit.dates_text_parse_date('2026 年 1 月 5 日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026 年 1 月 5 日'')', null);
   exception when others then t.err('dates_text', '2026-01-05', sqlcode, sqlerrm, 'dates.text.parse_date(''2026 年 1 月 5 日'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05 01:00'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05 01:00'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05 01:00'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05 01:00'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05 01:00')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05T00:00'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05T00:00'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05T00:00'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05T00:00'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05T00:00')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date(' '), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date('' '')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date('' '')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和'')', '番号まで');
@@ -276,136 +298,186 @@ begin
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和8年'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和8年'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和8年1月'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和8年1月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年1月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年1月'')', '番号まで',
+    sys.odcivarchar2list('令和8年1月')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和8年1月5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和8年1月5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年1月5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年1月5'')', '番号まで',
+    sys.odcivarchar2list('令和8年1月5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和8年1月5日です'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和8年1月5日です'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年1月5日です'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年1月5日です'')', '番号まで',
+    sys.odcivarchar2list('令和8年1月5日です')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和八年一月五'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和八年一月五'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和八年一月五'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和八年一月五'')', '番号まで',
+    sys.odcivarchar2list('令和八年一月五')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和二年5月'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和二年5月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和二年5月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和二年5月'')', '番号まで',
+    sys.odcivarchar2list('令和二年5月')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('R1.5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R1.5'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R1.5'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('R1年5.1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R1年5.1'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R1年5.1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R1年5.1'')', '番号まで',
+    sys.odcivarchar2list('R1年5.1')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('R1.5.1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R1.5.1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R1.5.1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R1.5.1日'')', '番号まで',
+    sys.odcivarchar2list('R1.5.1日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('X1.5.1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''X1.5.1'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''X1.5.1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''X1.5.1'')', '番号まで',
+    sys.odcivarchar2list('X1.5.1')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('Z8.1.5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''Z8.1.5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''Z8.1.5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''Z8.1.5'')', '番号まで',
+    sys.odcivarchar2list('Z8.1.5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('8.1.5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''8.1.5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''8.1.5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''8.1.5'')', '番号まで',
+    sys.odcivarchar2list('8.1.5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('R.1.5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R.1.5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R.1.5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R.1.5'')', '番号まで',
+    sys.odcivarchar2list('R.1.5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('R8..5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R8..5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R8..5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R8..5'')', '番号まで',
+    sys.odcivarchar2list('R8..5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和8年1月5日 月'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和8年1月5日 月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年1月5日 月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年1月5日 月'')', '番号まで',
+    sys.odcivarchar2list('令和8年1月5日 月')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和8.1.5日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和8.1.5日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8.1.5日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8.1.5日'')', '番号まで',
+    sys.odcivarchar2list('令和8.1.5日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('R元.5.1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R元.5.1'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R元.5.1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R元.5.1'')', '番号まで',
+    sys.odcivarchar2list('R元.5.1')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('R元5.1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R元5.1'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R元5.1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R元5.1'')', '番号まで',
+    sys.odcivarchar2list('R元5.1')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和元.5.1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和元.5.1'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和元.5.1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和元.5.1'')', '番号まで',
+    sys.odcivarchar2list('令和元.5.1')); end;
   begin t.chk('dates_text', '2026-01-05', nvl(to_char(hikarikit.dates_text_parse_date('令和 8 年 1 月 5 日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和 8 年 1 月 5 日'')', null);
   exception when others then t.err('dates_text', '2026-01-05', sqlcode, sqlerrm, 'dates.text.parse_date(''令和 8 年 1 月 5 日'')', null); end;
   begin t.chk('dates_text', '2026-01-05', nvl(to_char(hikarikit.dates_text_parse_date('令和8年 1月5日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和8年 1月5日'')', null);
   exception when others then t.err('dates_text', '2026-01-05', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年 1月5日'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六年一月五日五'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六年一月五日五'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月五日五'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月五日五'')', '番号まで',
+    sys.odcivarchar2list('二〇二六年一月五日五')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六年二千一月一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六年二千一月一日'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年二千一月一日'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('二千二〇二六年一月五日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二千二〇二六年一月五日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二千二〇二六年一月五日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二千二〇二六年一月五日'')', '番号まで',
+    sys.odcivarchar2list('二千二〇二六年一月五日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('二十六年一月五日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二十六年一月五日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二十六年一月五日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二十六年一月五日'')', '番号まで',
+    sys.odcivarchar2list('二十六年一月五日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('二六年一月五日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二六年一月五日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二六年一月五日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二六年一月五日'')', '番号まで',
+    sys.odcivarchar2list('二六年一月五日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六一月五日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六一月五日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六一月五日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六一月五日'')', '番号まで',
+    sys.odcivarchar2list('二〇二六一月五日')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('二千年二〇月一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二千年二〇月一日'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''二千年二〇月一日'')', '番号まで'); end;
 end;
 /
 begin
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六.一.五'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六.一.五'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六.一.五'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六.一.五'')', '番号まで',
+    sys.odcivarchar2list('二〇二六.一.五')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六/1/5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六/1/5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六/1/5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六/1/5'')', '番号まで',
+    sys.odcivarchar2list('二〇二六/1/5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六年一月五日〇'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六年一月五日〇'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月五日〇'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月五日〇'')', '番号まで',
+    sys.odcivarchar2list('二〇二六年一月五日〇')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六年百千一月一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六年百千一月一日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年百千一月一日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年百千一月一日'')', '番号まで',
+    sys.odcivarchar2list('二〇二六年百千一月一日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六年一月十十日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六年一月十十日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月十十日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月十十日'')', '番号まで',
+    sys.odcivarchar2list('二〇二六年一月十十日')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六年一月〇五〇日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六年一月〇五〇日'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月〇五〇日'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六年一月五十日の'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六年一月五十日の'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月五十日の'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月五十日の'')', '番号まで',
+    sys.odcivarchar2list('二〇二六年一月五十日の')); end;
   begin t.chk('dates_text', '0123-01-01', nvl(to_char(hikarikit.dates_text_parse_date('〇一二三年〇一月〇一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''〇一二三年〇一月〇一日'')', null);
   exception when others then t.err('dates_text', '0123-01-01', sqlcode, sqlerrm, 'dates.text.parse_date(''〇一二三年〇一月〇一日'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('西暦2026年1月5日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''西暦2026年1月5日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''西暦2026年1月5日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''西暦2026年1月5日'')', '番号まで',
+    sys.odcivarchar2list('西暦2026年1月5日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026年1月5日(月曜)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026年1月5日(月曜)'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1月5日(月曜)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1月5日(月曜)'')', '番号まで',
+    sys.odcivarchar2list('2026年1月5日(月曜)')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05(月月)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05(月月)'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(月月)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(月月)'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05(月月)')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05(Mo)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05(Mo)'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(Mo)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(Mo)'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05(Mo)')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05(Mon'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05(Mon'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(Mon'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(Mon'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05(Mon')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05 Mon'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05 Mon'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05 Mon'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05 Mon'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05 Mon')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05月'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05月'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05月')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05(火曜日曜)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05(火曜日曜)'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(火曜日曜)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(火曜日曜)'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05(火曜日曜)')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05()'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05()'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05()'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05()'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05()')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05 (月) 以降'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05 (月) 以降'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05 (月) 以降'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05 (月) 以降'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05 (月) 以降')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('(月)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''(月)'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''(月)'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('月曜日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''月曜日'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''月曜日'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('(月)2026-01-05'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''(月)2026-01-05'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''(月)2026-01-05'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''(月)2026-01-05'')', '番号まで',
+    sys.odcivarchar2list('(月)2026-01-05')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('２０２６年１月５日月'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''２０２６年１月５日月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''２０２６年１月５日月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''２０２６年１月５日月'')', '番号まで',
+    sys.odcivarchar2list('２０２６年１月５日月')); end;
   begin t.chk('dates_text', '2026-01-05', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05（月)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05（月)'')', null);
   exception when others then t.err('dates_text', '2026-01-05', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05（月)'')', null); end;
   begin t.chk('dates_text', '2026-01-05', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05(月）'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05(月）'')', null);
   exception when others then t.err('dates_text', '2026-01-05', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(月）'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('R08.01.05.'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R08.01.05.'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R08.01.05.'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R08.01.05.'')', '番号まで',
+    sys.odcivarchar2list('R08.01.05.')); end;
   begin t.chk('dates_text', '2026-01-05', nvl(to_char(hikarikit.dates_text_parse_date('令和８年１月５日 '), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和８年１月５日 '')', null);
   exception when others then t.err('dates_text', '2026-01-05', sqlcode, sqlerrm, 'dates.text.parse_date(''令和８年１月５日 '')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date(' 1月5日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date('' 1月5日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date('' 1月5日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date('' 1月5日'')', '番号まで',
+    sys.odcivarchar2list(' 1月5日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('R-8-1-5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R-8-1-5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R-8-1-5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R-8-1-5'')', '番号まで',
+    sys.odcivarchar2list('R-8-1-5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('R8-1.5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R8-1.5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R8-1.5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R8-1.5'')', '番号まで',
+    sys.odcivarchar2list('R8-1.5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('R8.1-5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R8.1-5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R8.1-5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R8.1-5'')', '番号まで',
+    sys.odcivarchar2list('R8.1-5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-1-5日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-1-5日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-1-5日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-1-5日'')', '番号まで',
+    sys.odcivarchar2list('2026-1-5日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026年01月05日日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026年01月05日日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年01月05日日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年01月05日日'')', '番号まで',
+    sys.odcivarchar2list('2026年01月05日日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六年一月五日（月曜日曜日）'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六年一月五日（月曜日曜日）'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月五日（月曜日曜日）'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月五日（月曜日曜日）'')', '番号まで',
+    sys.odcivarchar2list('二〇二六年一月五日（月曜日曜日）')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('0000-00-00(月)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''0000-00-00(月)'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''0000-00-00(月)'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('abc'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''abc'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''abc'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('あいうえお'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''あいうえお'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''あいうえお'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''あいうえお'')', '番号まで',
+    sys.odcivarchar2list('あいうえお')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05(Foo)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05(Foo)'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(Foo)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(Foo)'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05(Foo)')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026/2/30'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026/2/30'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/2/30'')', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026-02-29'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-02-29'')', '番号まで');
@@ -450,35 +522,49 @@ begin
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026/09/31'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026/09/31'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/09/31'')', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('平成32年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''平成32年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成32年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成32年1月1日'')', '番号まで',
+    sys.odcivarchar2list('平成32年1月1日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('平成31年5月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''平成31年5月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成31年5月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成31年5月1日'')', '番号まで',
+    sys.odcivarchar2list('平成31年5月1日')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('平成31年4月31日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''平成31年4月31日'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成31年4月31日'')', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('平成元年1月7日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''平成元年1月7日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成元年1月7日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成元年1月7日'')', '番号まで',
+    sys.odcivarchar2list('平成元年1月7日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('昭和64年1月8日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''昭和64年1月8日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''昭和64年1月8日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''昭和64年1月8日'')', '番号まで',
+    sys.odcivarchar2list('昭和64年1月8日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('S64.1.8'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''S64.1.8'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''S64.1.8'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''S64.1.8'')', '番号まで',
+    sys.odcivarchar2list('S64.1.8')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('昭和65年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''昭和65年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''昭和65年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''昭和65年1月1日'')', '番号まで',
+    sys.odcivarchar2list('昭和65年1月1日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('大正16年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''大正16年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''大正16年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''大正16年1月1日'')', '番号まで',
+    sys.odcivarchar2list('大正16年1月1日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('大正元年7月29日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''大正元年7月29日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''大正元年7月29日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''大正元年7月29日'')', '番号まで',
+    sys.odcivarchar2list('大正元年7月29日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('大正15年12月25日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''大正15年12月25日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''大正15年12月25日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''大正15年12月25日'')', '番号まで',
+    sys.odcivarchar2list('大正15年12月25日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('明治45年7月30日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''明治45年7月30日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''明治45年7月30日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''明治45年7月30日'')', '番号まで',
+    sys.odcivarchar2list('明治45年7月30日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('明治46年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''明治46年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''明治46年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''明治46年1月1日'')', '番号まで',
+    sys.odcivarchar2list('明治46年1月1日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('令和元年4月30日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和元年4月30日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和元年4月30日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和元年4月30日'')', '番号まで',
+    sys.odcivarchar2list('令和元年4月30日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0005]', nvl(to_char(hikarikit.dates_text_parse_date('令和0年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和0年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和0年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和0年1月1日'')', '番号まで',
+    sys.odcivarchar2list('令和0年1月1日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0005]', nvl(to_char(hikarikit.dates_text_parse_date('令和0年5月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和0年5月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和0年5月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和0年5月1日'')', '番号まで',
+    sys.odcivarchar2list('令和0年5月1日')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('令和元年2月30日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和元年2月30日'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和元年2月30日'')', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('令和2年2月30日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和2年2月30日'')', '番号まで');
@@ -488,11 +574,14 @@ begin
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('令和2年0月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和2年0月1日'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和2年0月1日'')', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0005]', nvl(to_char(hikarikit.dates_text_parse_date('R0.1.1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R0.1.1'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_date(''R0.1.1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_date(''R0.1.1'')', '番号まで',
+    sys.odcivarchar2list('R0.1.1')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0005]', nvl(to_char(hikarikit.dates_text_parse_date('H0.1.1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''H0.1.1'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_date(''H0.1.1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_date(''H0.1.1'')', '番号まで',
+    sys.odcivarchar2list('H0.1.1')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0005]', nvl(to_char(hikarikit.dates_text_parse_date('平成0年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''平成0年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成0年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成0年1月1日'')', '番号まで',
+    sys.odcivarchar2list('平成0年1月1日')); end;
   begin t.chk('dates_text', '2020-02-29', nvl(to_char(hikarikit.dates_text_parse_date('令和2年2月29日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和2年2月29日'')', null);
   exception when others then t.err('dates_text', '2020-02-29', sqlcode, sqlerrm, 'dates.text.parse_date(''令和2年2月29日'')', null); end;
 end;
@@ -509,9 +598,11 @@ begin
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('令和1年13月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和1年13月1日'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和1年13月1日'')', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('昭和100年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''昭和100年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''昭和100年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''昭和100年1月1日'')', '番号まで',
+    sys.odcivarchar2list('昭和100年1月1日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('平成200年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''平成200年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成200年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成200年1月1日'')', '番号まで',
+    sys.odcivarchar2list('平成200年1月1日')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('二千二十六年二月三十日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二千二十六年二月三十日'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''二千二十六年二月三十日'')', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六年十三月一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六年十三月一日'')', '番号まで');
@@ -525,100 +616,140 @@ begin
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('令和二年二月三十日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和二年二月三十日'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和二年二月三十日'')', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('平成三十二年一月一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''平成三十二年一月一日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成三十二年一月一日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成三十二年一月一日'')', '番号まで',
+    sys.odcivarchar2list('平成三十二年一月一日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-06(月)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-06(月)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-06(月)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-06(月)'')', '番号まで',
+    sys.odcivarchar2list('2026-01-06(月)')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05(火)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05(火)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(火)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(火)'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05(火)')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05(火曜日)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05(火曜日)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(火曜日)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(火曜日)'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05(火曜日)')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05(Tue)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05(Tue)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(Tue)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(Tue)'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05(Tue)')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05 日曜日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05 日曜日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05 日曜日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05 日曜日'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05 日曜日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026年1月5日火曜日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026年1月5日火曜日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1月5日火曜日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年1月5日火曜日'')', '番号まで',
+    sys.odcivarchar2list('2026年1月5日火曜日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('令和8年1月5日(火)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和8年1月5日(火)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年1月5日(火)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年1月5日(火)'')', '番号まで',
+    sys.odcivarchar2list('令和8年1月5日(火)')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('R8.1.5(日)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R8.1.5(日)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''R8.1.5(日)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''R8.1.5(日)'')', '番号まで',
+    sys.odcivarchar2list('R8.1.5(日)')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('20260105(火)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''20260105(火)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''20260105(火)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''20260105(火)'')', '番号まで',
+    sys.odcivarchar2list('20260105(火)')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六年一月五日（火）'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六年一月五日（火）'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月五日（火）'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月五日（火）'')', '番号まで',
+    sys.odcivarchar2list('二〇二六年一月五日（火）')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026/2/30(月)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026/2/30(月)'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/2/30(月)'')', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026-02-29(日)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-02-29(日)'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-02-29(日)'')', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('平成31年5月1日(水)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''平成31年5月1日(水)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成31年5月1日(水)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成31年5月1日(水)'')', '番号まで',
+    sys.odcivarchar2list('平成31年5月1日(水)')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05(Sun)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05(Sun)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(Sun)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(Sun)'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05(Sun)')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-05(Sunday)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-05(Sunday)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(Sunday)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-05(Sunday)'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05(Sunday)')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('0001-01-01(火)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''0001-01-01(火)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''0001-01-01(火)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''0001-01-01(火)'')', '番号まで',
+    sys.odcivarchar2list('0001-01-01(火)')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('9999-12-31(木)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''9999-12-31(木)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''9999-12-31(木)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''9999-12-31(木)'')', '番号まで',
+    sys.odcivarchar2list('9999-12-31(木)')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('1873-01-01(月)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''1873-01-01(月)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''1873-01-01(月)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''1873-01-01(月)'')', '番号まで',
+    sys.odcivarchar2list('1873-01-01(月)')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2000-02-30'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2000-02-30'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2000-02-30'')', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('1900-02-29(木)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''1900-02-29(木)'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''1900-02-29(木)'')', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026-12-09(月)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-12-09(月)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-09(月)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-09(月)'')', '番号まで',
+    sys.odcivarchar2list('2026-12-09(月)')); end;
   begin t.chk('dates_text', '2026-12-09', nvl(to_char(hikarikit.dates_text_parse_date('2026-12-09(水曜日)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-12-09(水曜日)'')', null);
   exception when others then t.err('dates_text', '2026-12-09', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-09(水曜日)'')', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_text_parse_date('0000-01-01'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''0000-01-01'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_date(''0000-01-01'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_date(''0000-01-01'')', '番号まで',
+    sys.odcivarchar2list('0000-01-01')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_text_parse_date('0000-12-31'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''0000-12-31'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_date(''0000-12-31'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_date(''0000-12-31'')', '番号まで',
+    sys.odcivarchar2list('0000-12-31')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_text_parse_date('0000/1/1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''0000/1/1'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_date(''0000/1/1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_date(''0000/1/1'')', '番号まで',
+    sys.odcivarchar2list('0000/1/1')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_text_parse_date('00000101'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''00000101'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_date(''00000101'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_date(''00000101'')', '番号まで',
+    sys.odcivarchar2list('00000101')); end;
 end;
 /
 begin
   begin t.chk('dates_text', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_text_parse_date('0000年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''0000年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_date(''0000年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_date(''0000年1月1日'')', '番号まで',
+    sys.odcivarchar2list('0000年1月1日')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0002]', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六年二月三十日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六年二月三十日'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-COM-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年二月三十日'')', '番号まで'); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0011]', nvl(to_char(hikarikit.dates_text_parse_date('0000-01-01(月)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''0000-01-01(月)'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_date(''0000-01-01(月)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_date(''0000-01-01(月)'')', '番号まで',
+    sys.odcivarchar2list('0000-01-01(月)')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('明治1年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''明治1年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''明治1年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''明治1年1月1日'')', '番号まで',
+    sys.odcivarchar2list('明治1年1月1日')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('M1.1.1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''M1.1.1'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''M1.1.1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''M1.1.1'')', '番号まで',
+    sys.odcivarchar2list('M1.1.1')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('明治5年12月31日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''明治5年12月31日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''明治5年12月31日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''明治5年12月31日'')', '番号まで',
+    sys.odcivarchar2list('明治5年12月31日')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('M5.12.31'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''M5.12.31'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''M5.12.31'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''M5.12.31'')', '番号まで',
+    sys.odcivarchar2list('M5.12.31')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('明治元年12月31日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''明治元年12月31日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''明治元年12月31日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''明治元年12月31日'')', '番号まで',
+    sys.odcivarchar2list('明治元年12月31日')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('明治5年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''明治5年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''明治5年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''明治5年1月1日'')', '番号まで',
+    sys.odcivarchar2list('明治5年1月1日')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('M5.1.1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''M5.1.1'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''M5.1.1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''M5.1.1'')', '番号まで',
+    sys.odcivarchar2list('M5.1.1')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('令和82年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和82年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和82年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和82年1月1日'')', '番号まで',
+    sys.odcivarchar2list('令和82年1月1日')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('R82.1.1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R82.1.1'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''R82.1.1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''R82.1.1'')', '番号まで',
+    sys.odcivarchar2list('R82.1.1')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('令和100年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和100年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和100年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和100年1月1日'')', '番号まで',
+    sys.odcivarchar2list('令和100年1月1日')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('令和99年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和99年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和99年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和99年1月1日'')', '番号まで',
+    sys.odcivarchar2list('令和99年1月1日')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('令和101年12月31日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和101年12月31日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和101年12月31日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和101年12月31日'')', '番号まで',
+    sys.odcivarchar2list('令和101年12月31日')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('令和82年1月1日(金)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和82年1月1日(金)'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和82年1月1日(金)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和82年1月1日(金)'')', '番号まで',
+    sys.odcivarchar2list('令和82年1月1日(金)')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('令和999年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和999年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和999年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和999年1月1日'')', '番号まで',
+    sys.odcivarchar2list('令和999年1月1日')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('令和八十二年一月一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和八十二年一月一日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和八十二年一月一日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和八十二年一月一日'')', '番号まで',
+    sys.odcivarchar2list('令和八十二年一月一日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0005]', nvl(to_char(hikarikit.dates_text_parse_date('昭和0年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''昭和0年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_date(''昭和0年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_date(''昭和0年1月1日'')', '番号まで',
+    sys.odcivarchar2list('昭和0年1月1日')); end;
   begin t.chk('dates_text', '2026-01-05', nvl(to_char(hikarikit.dates_text_parse_date('令和 8年 1月 5日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和 8年 1月 5日'')', null);
   exception when others then t.err('dates_text', '2026-01-05', sqlcode, sqlerrm, 'dates.text.parse_date(''令和 8年 1月 5日'')', null); end;
   begin t.chk('dates_text', '2026-01-05', nvl(to_char(hikarikit.dates_text_parse_date('2026年 1月 5日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026年 1月 5日'')', null);
@@ -636,27 +767,37 @@ begin
   begin t.chk('dates_text', '2026-01-05', nvl(to_char(hikarikit.dates_text_parse_date('２０２６年　１月　５日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''２０２６年\u3000１月\u3000５日'')', null);
   exception when others then t.err('dates_text', '2026-01-05', sqlcode, sqlerrm, 'dates.text.parse_date(''２０２６年\u3000１月\u3000５日'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('20 26/1/5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''20 26/1/5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''20 26/1/5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''20 26/1/5'')', '番号まで',
+    sys.odcivarchar2list('20 26/1/5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026/1/ 5 5'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026/1/ 5 5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/1/ 5 5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/1/ 5 5'')', '番号まで',
+    sys.odcivarchar2list('2026/1/ 5 5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和 1 2年1月5日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和 1 2年1月5日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和 1 2年1月5日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和 1 2年1月5日'')', '番号まで',
+    sys.odcivarchar2list('令和 1 2年1月5日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('二〇 二六年一月五日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇 二六年一月五日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇 二六年一月五日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇 二六年一月五日'')', '番号まで',
+    sys.odcivarchar2list('二〇 二六年一月五日')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('2026年 1月 5日 (火)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026年 1月 5日 (火)'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年 1月 5日 (火)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年 1月 5日 (火)'')', '番号まで',
+    sys.odcivarchar2list('2026年 1月 5日 (火)')); end;
   begin t.chk('dates_text', '2026-01-05', nvl(to_char(hikarikit.dates_text_parse_date('2026年 1月 5日 月曜日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026年 1月 5日 月曜日'')', null);
   exception when others then t.err('dates_text', '2026-01-05', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年 1月 5日 月曜日'')', null); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(to_char(hikarikit.dates_text_parse_date('平成一二三四五六七八年一月一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''平成一二三四五六七八年一月一日'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成一二三四五六七八年一月一日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_date(''平成一二三四五六七八年一月一日'')', '番号まで',
+    sys.odcivarchar2list('平成一二三四五六七八年一月一日')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(to_char(hikarikit.dates_text_parse_date('令和一二三四五六七八年一月一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和一二三四五六七八年一月一日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和一二三四五六七八年一月一日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和一二三四五六七八年一月一日'')', '番号まで',
+    sys.odcivarchar2list('令和一二三四五六七八年一月一日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和十十年1月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和十十年1月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和十十年1月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和十十年1月1日'')', '番号まで',
+    sys.odcivarchar2list('令和十十年1月1日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-01-十十'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-01-十十'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-十十'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-01-十十'')', '番号まで',
+    sys.odcivarchar2list('2026-01-十十')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026/1/十十'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026/1/十十'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/1/十十'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/1/十十'')', '番号まで',
+    sys.odcivarchar2list('2026/1/十十')); end;
   begin t.chk('dates_text', '!PARSE', nvl(to_char(hikarikit.dates_text_parse_date(''), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date('''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
   exception when others then t.err('dates_text', '!PARSE', sqlcode, sqlerrm, 'dates.text.parse_date('''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('   '), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''   '')', '番号まで');
@@ -750,19 +891,26 @@ begin
   begin t.chk('dates_text', '2075-12-14', nvl(to_char(hikarikit.dates_text_parse_date('2075年12月14日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2075年12月14日'')', null);
   exception when others then t.err('dates_text', '2075-12-14', sqlcode, sqlerrm, 'dates.text.parse_date(''2075年12月14日'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和2026年12月10日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和2026年12月10日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和2026年12月10日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和2026年12月10日'')', '番号まで',
+    sys.odcivarchar2list('令和2026年12月10日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('R2026.12.10'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R2026.12.10'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R2026.12.10'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''R2026.12.10'')', '番号まで',
+    sys.odcivarchar2list('R2026.12.10')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026.12.100'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026.12.100'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026.12.100'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026.12.100'')', '番号まで',
+    sys.odcivarchar2list('2026.12.100')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026/12/010'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026/12/010'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/12/010'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/12/010'')', '番号まで',
+    sys.odcivarchar2list('2026/12/010')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-12-10)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-12-10)'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10)'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10)')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-12-10 )'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-12-10 )'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10 )'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10 )'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10 )')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和8年12月10日)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和8年12月10日)'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年12月10日)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年12月10日)'')', '番号まで',
+    sys.odcivarchar2list('令和8年12月10日)')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('（月）'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''（月）'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''（月）'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date(')'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date('')'')', '番号まで');
@@ -770,39 +918,55 @@ begin
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('　'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''\u3000'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''\u3000'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-12-10 (1)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-12-10 (1)'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10 (1)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10 (1)'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10 (1)')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-12-10 (木 )'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-12-10 (木 )'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10 (木 )'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10 (木 )'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10 (木 )')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-12-10 (1on)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-12-10 (1on)'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10 (1on)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10 (1on)'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10 (1on)')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-12-10 (M0n)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-12-10 (M0n)'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10 (M0n)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10 (M0n)'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10 (M0n)')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-12-10 (-on)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-12-10 (-on)'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10 (-on)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10 (-on)'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10 (-on)')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026年123月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026年123月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年123月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年123月1日'')', '番号まで',
+    sys.odcivarchar2list('2026年123月1日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026年12月100日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026年12月100日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年12月100日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026年12月100日'')', '番号まで',
+    sys.odcivarchar2list('2026年12月100日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026.十二.10'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026.十二.10'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026.十二.10'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026.十二.10'')', '番号まで',
+    sys.odcivarchar2list('2026.十二.10')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026.12.十'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026.12.十'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026.12.十'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026.12.十'')', '番号まで',
+    sys.odcivarchar2list('2026.12.十')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026/12/10/'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026/12/10/'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/12/10/'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026/12/10/'')', '番号まで',
+    sys.odcivarchar2list('2026/12/10/')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-12'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-12'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12'')', '番号まで',
+    sys.odcivarchar2list('2026-12')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('2026-12-10-'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''2026-12-10-'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10-'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''2026-12-10-'')', '番号まで',
+    sys.odcivarchar2list('2026-12-10-')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('一万年一月一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''一万年一月一日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''一万年一月一日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''一万年一月一日'')', '番号まで',
+    sys.odcivarchar2list('一万年一月一日')); end;
   begin t.chk('dates_text', '9999-12-31', nvl(to_char(hikarikit.dates_text_parse_date('九千九百九十九年十二月三十一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''九千九百九十九年十二月三十一日'')', null);
   exception when others then t.err('dates_text', '9999-12-31', sqlcode, sqlerrm, 'dates.text.parse_date(''九千九百九十九年十二月三十一日'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('一〇〇〇〇年一月一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''一〇〇〇〇年一月一日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''一〇〇〇〇年一月一日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''一〇〇〇〇年一月一日'')', '番号まで',
+    sys.odcivarchar2list('一〇〇〇〇年一月一日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('九九九九九九九九九九九九九九年一月一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''九九九九九九九九九九九九九九年一月一日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''九九九九九九九九九九九九九九年一月一日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''九九九九九九九九九九九九九九年一月一日'')', '番号まで',
+    sys.odcivarchar2list('九九九九九九九九九九九九九九年一月一日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('一二三四五六七八九〇一二三四五年一月一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''一二三四五六七八九〇一二三四五年一月一日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''一二三四五六七八九〇一二三四五年一月一日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''一二三四五六七八九〇一二三四五年一月一日'')', '番号まで',
+    sys.odcivarchar2list('一二三四五六七八九〇一二三四五年一月一日')); end;
   begin t.chk('dates_text', '2026-01-01', nvl(to_char(hikarikit.dates_text_parse_date('二〇二六年一月一日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''二〇二六年一月一日'')', null);
   exception when others then t.err('dates_text', '2026-01-01', sqlcode, sqlerrm, 'dates.text.parse_date(''二〇二六年一月一日'')', null); end;
   begin t.chk('dates_text', '2020-05-01', nvl(to_char(hikarikit.dates_text_parse_date('令和2年5月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和2年5月1日'')', null);
@@ -810,13 +974,17 @@ begin
   begin t.chk('dates_text', '2020-05-01', nvl(to_char(hikarikit.dates_text_parse_date('r2.5.1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''r2.5.1'')', null);
   exception when others then t.err('dates_text', '2020-05-01', sqlcode, sqlerrm, 'dates.text.parse_date(''r2.5.1'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('x2.5.1'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''x2.5.1'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''x2.5.1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''x2.5.1'')', '番号まで',
+    sys.odcivarchar2list('x2.5.1')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('令和年5月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和年5月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和年5月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''令和年5月1日'')', '番号まで',
+    sys.odcivarchar2list('令和年5月1日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('10000年12月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''10000年12月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''10000年12月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''10000年12月1日'')', '番号まで',
+    sys.odcivarchar2list('10000年12月1日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(to_char(hikarikit.dates_text_parse_date('99999年12月1日'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''99999年12月1日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''99999年12月1日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_date(''99999年12月1日'')', '番号まで',
+    sys.odcivarchar2list('99999年12月1日')); end;
   begin t.chk('dates_text', '2026-12-09', nvl(to_char(hikarikit.dates_text_parse_date('令和8年12月9日(水)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''令和8年12月9日(水)'')', null);
   exception when others then t.err('dates_text', '2026-12-09', sqlcode, sqlerrm, 'dates.text.parse_date(''令和8年12月9日(水)'')', null); end;
   begin t.chk('dates_text', 'Monday, 01/05/2026', nvl(hikarikit.dates_text_format_date(date '2026-01-05', 'dddd, mm/dd/yyyy'), '!NULL'), 'dates.text.format_date(''2026-01-05'', ''dddd, mm/dd/yyyy'')', null);
@@ -1250,7 +1418,8 @@ begin
   begin t.chk('dates_text', '0001-01-01', nvl(hikarikit.dates_text_format_date(date '0001-01-01', 'yyyy-mm-dd'), '!NULL'), 'dates.text.format_date(''0001-01-01'', ''yyyy-mm-dd'')', null);
   exception when others then t.err('dates_text', '0001-01-01', sqlcode, sqlerrm, 'dates.text.format_date(''0001-01-01'', ''yyyy-mm-dd'')', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0001-01-01', 'ggge年m月d日'), '!NULL'), 'dates.text.format_date(''0001-01-01'', ''ggge年m月d日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-01-01'', ''ggge年m月d日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-01-01'', ''ggge年m月d日'')', '番号まで',
+    sys.odcivarchar2list('ggge年m月d日')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0001-01-01', 'gggE'), '!NULL'), 'dates.text.format_date(''0001-01-01'', ''gggE'')', '番号まで');
   exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-01-01'', ''gggE'')', '番号まで'); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0001-01-01', 'g'), '!NULL'), 'dates.text.format_date(''0001-01-01'', ''g'')', '番号まで');
@@ -1272,17 +1441,23 @@ begin
   begin t.chk('dates_text', '0001-12-31', nvl(hikarikit.dates_text_format_date(date '0001-12-31', 'yyyy-mm-dd'), '!NULL'), 'dates.text.format_date(''0001-12-31'', ''yyyy-mm-dd'')', null);
   exception when others then t.err('dates_text', '0001-12-31', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''yyyy-mm-dd'')', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0001-12-31', 'ggge年m月d日'), '!NULL'), 'dates.text.format_date(''0001-12-31'', ''ggge年m月d日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''ggge年m月d日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''ggge年m月d日'')', '番号まで',
+    sys.odcivarchar2list('0001-12-31', 'ggge年m月d日', '31-DEC-01')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0001-12-31', 'gggE'), '!NULL'), 'dates.text.format_date(''0001-12-31'', ''gggE'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''gggE'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''gggE'')', '番号まで',
+    sys.odcivarchar2list('0001-12-31', '31-DEC-01')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0001-12-31', 'g'), '!NULL'), 'dates.text.format_date(''0001-12-31'', ''g'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''g'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''g'')', '番号まで',
+    sys.odcivarchar2list('0001-12-31', '31-DEC-01')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0001-12-31', 'ggg'), '!NULL'), 'dates.text.format_date(''0001-12-31'', ''ggg'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''ggg'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''ggg'')', '番号まで',
+    sys.odcivarchar2list('0001-12-31', '31-DEC-01')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0001-12-31', 'ee'), '!NULL'), 'dates.text.format_date(''0001-12-31'', ''ee'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''ee'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''ee'')', '番号まで',
+    sys.odcivarchar2list('0001-12-31', '31-DEC-01')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0001-12-31', 'e'), '!NULL'), 'dates.text.format_date(''0001-12-31'', ''e'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''e'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''e'')', '番号まで',
+    sys.odcivarchar2list('0001-12-31', '31-DEC-01')); end;
   begin t.chk('dates_text', '0001年12月31日 月曜日', nvl(hikarikit.dates_text_format_date(date '0001-12-31', 'yyyy年m月d日 aaaa'), '!NULL'), 'dates.text.format_date(''0001-12-31'', ''yyyy年m月d日 aaaa'')', null);
   exception when others then t.err('dates_text', '0001年12月31日 月曜日', sqlcode, sqlerrm, 'dates.text.format_date(''0001-12-31'', ''yyyy年m月d日 aaaa'')', null); end;
   begin t.chk('dates_text', '令和', nvl(hikarikit.dates_text_format_date(date '0001-12-31', '"令和"'), '!NULL'), 'dates.text.format_date(''0001-12-31'', ''"令和"'')', null);
@@ -1294,17 +1469,23 @@ begin
   begin t.chk('dates_text', '1872-12-31', nvl(hikarikit.dates_text_format_date(date '1872-12-31', 'yyyy-mm-dd'), '!NULL'), 'dates.text.format_date(''1872-12-31'', ''yyyy-mm-dd'')', null);
   exception when others then t.err('dates_text', '1872-12-31', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''yyyy-mm-dd'')', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '1872-12-31', 'ggge年m月d日'), '!NULL'), 'dates.text.format_date(''1872-12-31'', ''ggge年m月d日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''ggge年m月d日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''ggge年m月d日'')', '番号まで',
+    sys.odcivarchar2list('1872-12-31', 'ggge年m月d日', '31-DEC-72')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '1872-12-31', 'gggE'), '!NULL'), 'dates.text.format_date(''1872-12-31'', ''gggE'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''gggE'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''gggE'')', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '1872-12-31', 'g'), '!NULL'), 'dates.text.format_date(''1872-12-31'', ''g'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''g'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''g'')', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '1872-12-31', 'ggg'), '!NULL'), 'dates.text.format_date(''1872-12-31'', ''ggg'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''ggg'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''ggg'')', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '1872-12-31', 'ee'), '!NULL'), 'dates.text.format_date(''1872-12-31'', ''ee'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''ee'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''ee'')', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '1872-12-31', 'e'), '!NULL'), 'dates.text.format_date(''1872-12-31'', ''e'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''e'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''e'')', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_text', '1872年12月31日 火曜日', nvl(hikarikit.dates_text_format_date(date '1872-12-31', 'yyyy年m月d日 aaaa'), '!NULL'), 'dates.text.format_date(''1872-12-31'', ''yyyy年m月d日 aaaa'')', null);
   exception when others then t.err('dates_text', '1872年12月31日 火曜日', sqlcode, sqlerrm, 'dates.text.format_date(''1872-12-31'', ''yyyy年m月d日 aaaa'')', null); end;
   begin t.chk('dates_text', '令和', nvl(hikarikit.dates_text_format_date(date '1872-12-31', '"令和"'), '!NULL'), 'dates.text.format_date(''1872-12-31'', ''"令和"'')', null);
@@ -1316,20 +1497,26 @@ begin
   begin t.chk('dates_text', '2100-01-01', nvl(hikarikit.dates_text_format_date(date '2100-01-01', 'yyyy-mm-dd'), '!NULL'), 'dates.text.format_date(''2100-01-01'', ''yyyy-mm-dd'')', null);
   exception when others then t.err('dates_text', '2100-01-01', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''yyyy-mm-dd'')', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '2100-01-01', 'ggge年m月d日'), '!NULL'), 'dates.text.format_date(''2100-01-01'', ''ggge年m月d日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''ggge年m月d日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''ggge年m月d日'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', 'ggge年m月d日', '01-JAN-00')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '2100-01-01', 'gggE'), '!NULL'), 'dates.text.format_date(''2100-01-01'', ''gggE'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''gggE'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''gggE'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '2100-01-01', 'g'), '!NULL'), 'dates.text.format_date(''2100-01-01'', ''g'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''g'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''g'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '2100-01-01', 'ggg'), '!NULL'), 'dates.text.format_date(''2100-01-01'', ''ggg'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''ggg'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''ggg'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '2100-01-01', 'ee'), '!NULL'), 'dates.text.format_date(''2100-01-01'', ''ee'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''ee'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''ee'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
 end;
 /
 begin
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '2100-01-01', 'e'), '!NULL'), 'dates.text.format_date(''2100-01-01'', ''e'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''e'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''e'')', '番号まで',
+    sys.odcivarchar2list('2100-01-01', '01-JAN-00')); end;
   begin t.chk('dates_text', '2100年1月1日 金曜日', nvl(hikarikit.dates_text_format_date(date '2100-01-01', 'yyyy年m月d日 aaaa'), '!NULL'), 'dates.text.format_date(''2100-01-01'', ''yyyy年m月d日 aaaa'')', null);
   exception when others then t.err('dates_text', '2100年1月1日 金曜日', sqlcode, sqlerrm, 'dates.text.format_date(''2100-01-01'', ''yyyy年m月d日 aaaa'')', null); end;
   begin t.chk('dates_text', '令和', nvl(hikarikit.dates_text_format_date(date '2100-01-01', '"令和"'), '!NULL'), 'dates.text.format_date(''2100-01-01'', ''"令和"'')', null);
@@ -1341,7 +1528,8 @@ begin
   begin t.chk('dates_text', '9999-12-31', nvl(hikarikit.dates_text_format_date(date '9999-12-31', 'yyyy-mm-dd'), '!NULL'), 'dates.text.format_date(''9999-12-31'', ''yyyy-mm-dd'')', null);
   exception when others then t.err('dates_text', '9999-12-31', sqlcode, sqlerrm, 'dates.text.format_date(''9999-12-31'', ''yyyy-mm-dd'')', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '9999-12-31', 'ggge年m月d日'), '!NULL'), 'dates.text.format_date(''9999-12-31'', ''ggge年m月d日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''9999-12-31'', ''ggge年m月d日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''9999-12-31'', ''ggge年m月d日'')', '番号まで',
+    sys.odcivarchar2list('ggge年m月d日')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '9999-12-31', 'gggE'), '!NULL'), 'dates.text.format_date(''9999-12-31'', ''gggE'')', '番号まで');
   exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''9999-12-31'', ''gggE'')', '番号まで'); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '9999-12-31', 'g'), '!NULL'), 'dates.text.format_date(''9999-12-31'', ''g'')', '番号まで');
@@ -1363,17 +1551,23 @@ begin
   begin t.chk('dates_text', '0999-09-09', nvl(hikarikit.dates_text_format_date(date '0999-09-09', 'yyyy-mm-dd'), '!NULL'), 'dates.text.format_date(''0999-09-09'', ''yyyy-mm-dd'')', null);
   exception when others then t.err('dates_text', '0999-09-09', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''yyyy-mm-dd'')', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0999-09-09', 'ggge年m月d日'), '!NULL'), 'dates.text.format_date(''0999-09-09'', ''ggge年m月d日'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''ggge年m月d日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''ggge年m月d日'')', '番号まで',
+    sys.odcivarchar2list('0999-09-09', 'ggge年m月d日', '09-SEP-99')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0999-09-09', 'gggE'), '!NULL'), 'dates.text.format_date(''0999-09-09'', ''gggE'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''gggE'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''gggE'')', '番号まで',
+    sys.odcivarchar2list('0999-09-09', '09-SEP-99')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0999-09-09', 'g'), '!NULL'), 'dates.text.format_date(''0999-09-09'', ''g'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''g'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''g'')', '番号まで',
+    sys.odcivarchar2list('0999-09-09', '09-SEP-99')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0999-09-09', 'ggg'), '!NULL'), 'dates.text.format_date(''0999-09-09'', ''ggg'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''ggg'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''ggg'')', '番号まで',
+    sys.odcivarchar2list('0999-09-09', '09-SEP-99')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0999-09-09', 'ee'), '!NULL'), 'dates.text.format_date(''0999-09-09'', ''ee'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''ee'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''ee'')', '番号まで',
+    sys.odcivarchar2list('0999-09-09', '09-SEP-99')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_date(date '0999-09-09', 'e'), '!NULL'), 'dates.text.format_date(''0999-09-09'', ''e'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''e'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''e'')', '番号まで',
+    sys.odcivarchar2list('0999-09-09', '09-SEP-99')); end;
   begin t.chk('dates_text', '0999年9月9日 月曜日', nvl(hikarikit.dates_text_format_date(date '0999-09-09', 'yyyy年m月d日 aaaa'), '!NULL'), 'dates.text.format_date(''0999-09-09'', ''yyyy年m月d日 aaaa'')', null);
   exception when others then t.err('dates_text', '0999年9月9日 月曜日', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''yyyy年m月d日 aaaa'')', null); end;
   begin t.chk('dates_text', '令和', nvl(hikarikit.dates_text_format_date(date '0999-09-09', '"令和"'), '!NULL'), 'dates.text.format_date(''0999-09-09'', ''"令和"'')', null);
@@ -1383,23 +1577,30 @@ begin
   begin t.chk('dates_text', '99', nvl(hikarikit.dates_text_format_date(date '0999-09-09', 'yy'), '!NULL'), 'dates.text.format_date(''0999-09-09'', ''yy'')', null);
   exception when others then t.err('dates_text', '99', sqlcode, sqlerrm, 'dates.text.format_date(''0999-09-09'', ''yy'')', null); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0003]', nvl(hikarikit.dates_text_format_date(date '2026-01-05', 'yyyy"年'), '!NULL'), 'dates.text.format_date(''2026-01-05'', ''yyyy"年'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2026-01-05'', ''yyyy"年'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2026-01-05'', ''yyyy"年'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05', 'yyyy"年', '05-JAN-26')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0003]', nvl(hikarikit.dates_text_format_date(date '2026-01-05', '"'), '!NULL'), 'dates.text.format_date(''2026-01-05'', ''"'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2026-01-05'', ''"'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2026-01-05'', ''"'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05', '05-JAN-26')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0003]', nvl(hikarikit.dates_text_format_date(date '2026-01-05', '"""'), '!NULL'), 'dates.text.format_date(''2026-01-05'', ''"""'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2026-01-05'', ''"""'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2026-01-05'', ''"""'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05', '05-JAN-26')); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0003]', nvl(hikarikit.dates_text_format_date(date '2026-01-05', 'yyyy"abc'), '!NULL'), 'dates.text.format_date(''2026-01-05'', ''yyyy"abc'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2026-01-05'', ''yyyy"abc'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2026-01-05'', ''yyyy"abc'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05', 'yyyy"abc', '05-JAN-26')); end;
   begin t.chk('dates_text', 'abcdef', nvl(hikarikit.dates_text_format_date(date '2026-01-05', '"abc""def"'), '!NULL'), 'dates.text.format_date(''2026-01-05'', ''"abc""def"'')', null);
   exception when others then t.err('dates_text', 'abcdef', sqlcode, sqlerrm, 'dates.text.format_date(''2026-01-05'', ''"abc""def"'')', null); end;
   begin t.chk('dates_text', '!INVALID[HK-DTEXT-0003]', nvl(hikarikit.dates_text_format_date(date '2026-01-05', 'm"d""'), '!NULL'), 'dates.text.format_date(''2026-01-05'', ''m"d""'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2026-01-05'', ''m"d""'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DTEXT-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2026-01-05'', ''m"d""'')', '番号まで',
+    sys.odcivarchar2list('2026-01-05', 'm"d""', '05-JAN-26')); end;
   begin t.chk('dates_text', '55', nvl(hikarikit.dates_text_format_date(date '2026-01-05', 'd""d'), '!NULL'), 'dates.text.format_date(''2026-01-05'', ''d""d'')', null);
   exception when others then t.err('dates_text', '55', sqlcode, sqlerrm, 'dates.text.format_date(''2026-01-05'', ''d""d'')', null); end;
   begin t.chk('dates_text', '!INVALID', nvl(hikarikit.dates_text_format_date(to_date('2026-02-30', 'YYYY-MM-DD'), ''), '!NULL'), 'dates.text.format_date(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_text', '!INVALID', sqlcode, sqlerrm, 'dates.text.format_date(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_text', '!INVALID', sqlcode, sqlerrm, 'dates.text.format_date(''2026-02-30'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '30-FEB-26')); end;
   begin t.chk('dates_text', '!INVALID', nvl(hikarikit.dates_text_format_date(to_date('2026-04-31', 'YYYY-MM-DD'), ''), '!NULL'), 'dates.text.format_date(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_text', '!INVALID', sqlcode, sqlerrm, 'dates.text.format_date(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_text', '!INVALID', sqlcode, sqlerrm, 'dates.text.format_date(''2026-04-31'', '''')', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '31-APR-26')); end;
   begin t.chk('dates_text', '令8年', nvl(hikarikit.dates_text_format_date(date '2026-01-05', 'ggE年'), '!NULL'), 'dates.text.format_date(''2026-01-05'', ''ggE年'')', null);
   exception when others then t.err('dates_text', '令8年', sqlcode, sqlerrm, 'dates.text.format_date(''2026-01-05'', ''ggE年'')', null); end;
   begin t.chk('dates_text', '令8年1月5日', nvl(hikarikit.dates_text_format_date(date '2026-01-05', 'gge年m月d日'), '!NULL'), 'dates.text.format_date(''2026-01-05'', ''gge年m月d日'')', null);
@@ -1592,9 +1793,11 @@ begin
   begin t.chk('dates_text', '1872年12月31日〜1873年1月1日', nvl(hikarikit.dates_text_format_range(date '1872-12-31', date '1873-01-01', 1), '!NULL'), 'dates.text.format_range(''1872-12-31'', ''1873-01-01'', 1)', null);
   exception when others then t.err('dates_text', '1872年12月31日〜1873年1月1日', sqlcode, sqlerrm, 'dates.text.format_range(''1872-12-31'', ''1873-01-01'', 1)', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_range(date '1872-12-31', date '1873-01-01', 2), '!NULL'), 'dates.text.format_range(''1872-12-31'', ''1873-01-01'', 2)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_range(''1872-12-31'', ''1873-01-01'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_range(''1872-12-31'', ''1873-01-01'', 2)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_range(date '1872-12-31', date '1873-01-01', 3), '!NULL'), 'dates.text.format_range(''1872-12-31'', ''1873-01-01'', 3)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_range(''1872-12-31'', ''1873-01-01'', 3)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_range(''1872-12-31'', ''1873-01-01'', 3)', '番号まで',
+    sys.odcivarchar2list('1872-12-31', '31-DEC-72')); end;
   begin t.chk('dates_text', '2099年12月31日〜2099年12月31日', nvl(hikarikit.dates_text_format_range(date '2099-12-31', date '2099-12-31', 0), '!NULL'), 'dates.text.format_range(''2099-12-31'', ''2099-12-31'', 0)', null);
   exception when others then t.err('dates_text', '2099年12月31日〜2099年12月31日', sqlcode, sqlerrm, 'dates.text.format_range(''2099-12-31'', ''2099-12-31'', 0)', null); end;
   begin t.chk('dates_text', '2099年12月31日', nvl(hikarikit.dates_text_format_range(date '2099-12-31', date '2099-12-31', 1), '!NULL'), 'dates.text.format_range(''2099-12-31'', ''2099-12-31'', 1)', null);
@@ -1608,9 +1811,11 @@ begin
   begin t.chk('dates_text', '2099年12月30日〜2100年1月1日', nvl(hikarikit.dates_text_format_range(date '2099-12-30', date '2100-01-01', 1), '!NULL'), 'dates.text.format_range(''2099-12-30'', ''2100-01-01'', 1)', null);
   exception when others then t.err('dates_text', '2099年12月30日〜2100年1月1日', sqlcode, sqlerrm, 'dates.text.format_range(''2099-12-30'', ''2100-01-01'', 1)', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_range(date '2099-12-30', date '2100-01-01', 2), '!NULL'), 'dates.text.format_range(''2099-12-30'', ''2100-01-01'', 2)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_range(''2099-12-30'', ''2100-01-01'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_range(''2099-12-30'', ''2100-01-01'', 2)', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-01', '30-DEC-99', '01-JAN-00')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_range(date '2099-12-30', date '2100-01-01', 3), '!NULL'), 'dates.text.format_range(''2099-12-30'', ''2100-01-01'', 3)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_range(''2099-12-30'', ''2100-01-01'', 3)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_range(''2099-12-30'', ''2100-01-01'', 3)', '番号まで',
+    sys.odcivarchar2list('2099-12-30', '2100-01-01', '30-DEC-99', '01-JAN-00')); end;
   begin t.chk('dates_text', '1年1月1日〜9999年12月31日', nvl(hikarikit.dates_text_format_range(date '0001-01-01', date '9999-12-31', 0), '!NULL'), 'dates.text.format_range(''0001-01-01'', ''9999-12-31'', 0)', null);
   exception when others then t.err('dates_text', '1年1月1日〜9999年12月31日', sqlcode, sqlerrm, 'dates.text.format_range(''0001-01-01'', ''9999-12-31'', 0)', null); end;
   begin t.chk('dates_text', '1年1月1日〜9999年12月31日', nvl(hikarikit.dates_text_format_range(date '0001-01-01', date '9999-12-31', 1), '!NULL'), 'dates.text.format_range(''0001-01-01'', ''9999-12-31'', 1)', null);
@@ -1620,13 +1825,17 @@ begin
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_range(date '0001-01-01', date '9999-12-31', 3), '!NULL'), 'dates.text.format_range(''0001-01-01'', ''9999-12-31'', 3)', '番号まで');
   exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_range(''0001-01-01'', ''9999-12-31'', 3)', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0007]', nvl(hikarikit.dates_text_format_range(date '2026-05-01', date '2026-04-01', 0), '!NULL'), 'dates.text.format_range(''2026-05-01'', ''2026-04-01'', 0)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.text.format_range(''2026-05-01'', ''2026-04-01'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.text.format_range(''2026-05-01'', ''2026-04-01'', 0)', '番号まで',
+    sys.odcivarchar2list('2026-05-01', '2026-04-01', '01-MAY-26', '01-APR-26')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0007]', nvl(hikarikit.dates_text_format_range(date '2026-05-01', date '2026-04-01', 1), '!NULL'), 'dates.text.format_range(''2026-05-01'', ''2026-04-01'', 1)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.text.format_range(''2026-05-01'', ''2026-04-01'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.text.format_range(''2026-05-01'', ''2026-04-01'', 1)', '番号まで',
+    sys.odcivarchar2list('2026-05-01', '2026-04-01', '01-MAY-26', '01-APR-26')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0007]', nvl(hikarikit.dates_text_format_range(date '2026-05-01', date '2026-04-01', 2), '!NULL'), 'dates.text.format_range(''2026-05-01'', ''2026-04-01'', 2)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.text.format_range(''2026-05-01'', ''2026-04-01'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.text.format_range(''2026-05-01'', ''2026-04-01'', 2)', '番号まで',
+    sys.odcivarchar2list('2026-05-01', '2026-04-01', '01-MAY-26', '01-APR-26')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0007]', nvl(hikarikit.dates_text_format_range(date '2026-05-01', date '2026-04-01', 3), '!NULL'), 'dates.text.format_range(''2026-05-01'', ''2026-04-01'', 3)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.text.format_range(''2026-05-01'', ''2026-04-01'', 3)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0007]', sqlcode, sqlerrm, 'dates.text.format_range(''2026-05-01'', ''2026-04-01'', 3)', '番号まで',
+    sys.odcivarchar2list('2026-05-01', '2026-04-01', '01-MAY-26', '01-APR-26')); end;
   begin t.chk('dates_text', '2024年2月29日〜2024年3月1日', nvl(hikarikit.dates_text_format_range(date '2024-02-29', date '2024-03-01', 0), '!NULL'), 'dates.text.format_range(''2024-02-29'', ''2024-03-01'', 0)', null);
   exception when others then t.err('dates_text', '2024年2月29日〜2024年3月1日', sqlcode, sqlerrm, 'dates.text.format_range(''2024-02-29'', ''2024-03-01'', 0)', null); end;
   begin t.chk('dates_text', '2024年2月29日〜3月1日', nvl(hikarikit.dates_text_format_range(date '2024-02-29', date '2024-03-01', 1), '!NULL'), 'dates.text.format_range(''2024-02-29'', ''2024-03-01'', 1)', null);
@@ -1695,17 +1904,23 @@ begin
   begin t.chk('dates_text', '平成30年5月1日〜平成31年4月30日', nvl(hikarikit.dates_text_format_range(date '2018-05-01', date '2019-04-30', 3), '!NULL'), 'dates.text.format_range(''2018-05-01'', ''2019-04-30'', 3)', null);
   exception when others then t.err('dates_text', '平成30年5月1日〜平成31年4月30日', sqlcode, sqlerrm, 'dates.text.format_range(''2018-05-01'', ''2019-04-30'', 3)', null); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_text_format_range(date '2026-04-01', date '2026-05-06', 4), '!NULL'), 'dates.text.format_range(''2026-04-01'', ''2026-05-06'', 4)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.text.format_range(''2026-04-01'', ''2026-05-06'', 4)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.text.format_range(''2026-04-01'', ''2026-05-06'', 4)', '番号まで',
+    sys.odcivarchar2list('2026-04-01', '2026-05-06', '01-APR-26', '06-MAY-26')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_text_format_range(date '2026-04-01', date '2026-05-06', -1), '!NULL'), 'dates.text.format_range(''2026-04-01'', ''2026-05-06'', -1)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.text.format_range(''2026-04-01'', ''2026-05-06'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.text.format_range(''2026-04-01'', ''2026-05-06'', -1)', '番号まで',
+    sys.odcivarchar2list('2026-04-01', '2026-05-06', '01-APR-26', '06-MAY-26')); end;
   begin t.chk('dates_text', '!INVALID', nvl(hikarikit.dates_text_format_range(to_date('2026-02-30', 'YYYY-MM-DD'), date '2026-12-10', 0), '!NULL'), 'dates.text.format_range(''2026-02-30'', ''2026-12-10'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_text', '!INVALID', sqlcode, sqlerrm, 'dates.text.format_range(''2026-02-30'', ''2026-12-10'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_text', '!INVALID', sqlcode, sqlerrm, 'dates.text.format_range(''2026-02-30'', ''2026-12-10'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-02-30', '2026-12-10', '30-FEB-26', '10-DEC-26')); end;
   begin t.chk('dates_text', '!INVALID', nvl(hikarikit.dates_text_format_range(to_date('2026-04-31', 'YYYY-MM-DD'), date '2026-12-10', 0), '!NULL'), 'dates.text.format_range(''2026-04-31'', ''2026-12-10'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_text', '!INVALID', sqlcode, sqlerrm, 'dates.text.format_range(''2026-04-31'', ''2026-12-10'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_text', '!INVALID', sqlcode, sqlerrm, 'dates.text.format_range(''2026-04-31'', ''2026-12-10'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-04-31', '2026-12-10', '31-APR-26', '10-DEC-26')); end;
   begin t.chk('dates_text', '!INVALID', nvl(hikarikit.dates_text_format_range(date '2026-12-10', to_date('2026-02-30', 'YYYY-MM-DD'), 0), '!NULL'), 'dates.text.format_range(''2026-12-10'', ''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_text', '!INVALID', sqlcode, sqlerrm, 'dates.text.format_range(''2026-12-10'', ''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_text', '!INVALID', sqlcode, sqlerrm, 'dates.text.format_range(''2026-12-10'', ''2026-02-30'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-02-30', '10-DEC-26', '30-FEB-26')); end;
   begin t.chk('dates_text', '!INVALID', nvl(hikarikit.dates_text_format_range(date '2026-12-10', to_date('2026-04-31', 'YYYY-MM-DD'), 0), '!NULL'), 'dates.text.format_range(''2026-12-10'', ''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）');
-  exception when others then t.err('dates_text', '!INVALID', sqlcode, sqlerrm, 'dates.text.format_range(''2026-12-10'', ''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）'); end;
+  exception when others then t.err('dates_text', '!INVALID', sqlcode, sqlerrm, 'dates.text.format_range(''2026-12-10'', ''2026-04-31'', 0)', '種類だけ（日付型に入らない引数。データベースの入口で止まる）',
+    sys.odcivarchar2list('2026-12-10', '2026-04-31', '10-DEC-26', '31-APR-26')); end;
   begin t.chk('dates_text', '2026年4月1日〜5月6日', nvl(hikarikit.dates_text_format_range(date '2026-04-01', date '2026-05-06', 1), '!NULL'), 'dates.text.format_range(''2026-04-01'', ''2026-05-06'', 1)', null);
   exception when others then t.err('dates_text', '2026年4月1日〜5月6日', sqlcode, sqlerrm, 'dates.text.format_range(''2026-04-01'', ''2026-05-06'', 1)', null); end;
   begin t.chk('dates_text', '2026-12', nvl(hikarikit.dates_text_parse_year_month('令和 8年 12月'), '!NULL'), 'dates.text.parse_year_month(''令和 8年 12月'')', null);
@@ -1713,15 +1928,19 @@ begin
   begin t.chk('dates_text', '2026-12', nvl(hikarikit.dates_text_parse_year_month('2026年 12月 分'), '!NULL'), 'dates.text.parse_year_month(''2026年 12月 分'')', null);
   exception when others then t.err('dates_text', '2026-12', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年 12月 分'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026 12'), '!NULL'), 'dates.text.parse_year_month(''2026 12'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026 12'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026 12'')', '番号まで',
+    sys.odcivarchar2list('2026 12')); end;
   begin t.chk('dates_text', '2026-12', nvl(hikarikit.dates_text_parse_year_month('R 8 . 12'), '!NULL'), 'dates.text.parse_year_month(''R 8 . 12'')', null);
   exception when others then t.err('dates_text', '2026-12', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R 8 . 12'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('20 26年12月'), '!NULL'), 'dates.text.parse_year_month(''20 26年12月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''20 26年12月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''20 26年12月'')', '番号まで',
+    sys.odcivarchar2list('20 26年12月')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('平成一二三四五六七八年一月'), '!NULL'), 'dates.text.parse_year_month(''平成一二三四五六七八年一月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''平成一二三四五六七八年一月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''平成一二三四五六七八年一月'')', '番号まで',
+    sys.odcivarchar2list('平成一二三四五六七八年一月')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_parse_year_month('令和一二三四五六七八年一月'), '!NULL'), 'dates.text.parse_year_month(''令和一二三四五六七八年一月'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和一二三四五六七八年一月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和一二三四五六七八年一月'')', '番号まで',
+    sys.odcivarchar2list('令和一二三四五六七八年一月')); end;
   begin t.chk('dates_text', '2026-12', nvl(hikarikit.dates_text_parse_year_month('2026年12月'), '!NULL'), 'dates.text.parse_year_month(''2026年12月'')', null);
   exception when others then t.err('dates_text', '2026-12', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年12月'')', null); end;
   begin t.chk('dates_text', '2026-12', nvl(hikarikit.dates_text_parse_year_month('2026/12'), '!NULL'), 'dates.text.parse_year_month(''2026/12'')', null);
@@ -1776,7 +1995,8 @@ begin
   begin t.chk('dates_text', '2026-01', nvl(hikarikit.dates_text_parse_year_month('202601'), '!NULL'), 'dates.text.parse_year_month(''202601'')', null);
   exception when others then t.err('dates_text', '2026-01', sqlcode, sqlerrm, 'dates.text.parse_year_month(''202601'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('０２６１２'), '!NULL'), 'dates.text.parse_year_month(''０２６１２'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''０２６１２'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''０２６１２'')', '番号まで',
+    sys.odcivarchar2list('０２６１２')); end;
   begin t.chk('dates_text', '2026-12', nvl(hikarikit.dates_text_parse_year_month('２０２６年１２月'), '!NULL'), 'dates.text.parse_year_month(''２０２６年１２月'')', null);
   exception when others then t.err('dates_text', '2026-12', sqlcode, sqlerrm, 'dates.text.parse_year_month(''２０２６年１２月'')', null); end;
   begin t.chk('dates_text', '2026-12', nvl(hikarikit.dates_text_parse_year_month('令和８年１２月分'), '!NULL'), 'dates.text.parse_year_month(''令和８年１２月分'')', null);
@@ -1855,35 +2075,48 @@ begin
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026'), '!NULL'), 'dates.text.parse_year_month(''2026'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('26/12'), '!NULL'), 'dates.text.parse_year_month(''26/12'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''26/12'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''26/12'')', '番号まで',
+    sys.odcivarchar2list('26/12')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026年'), '!NULL'), 'dates.text.parse_year_month(''2026年'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年'')', '番号まで',
+    sys.odcivarchar2list('2026年')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026年12'), '!NULL'), 'dates.text.parse_year_month(''2026年12'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年12'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年12'')', '番号まで',
+    sys.odcivarchar2list('2026年12')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026/'), '!NULL'), 'dates.text.parse_year_month(''2026/'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026/'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026/'')', '番号まで',
+    sys.odcivarchar2list('2026/')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026-'), '!NULL'), 'dates.text.parse_year_month(''2026-'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-'')', '番号まで',
+    sys.odcivarchar2list('2026-')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026-12-05'), '!NULL'), 'dates.text.parse_year_month(''2026-12-05'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-12-05'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-12-05'')', '番号まで',
+    sys.odcivarchar2list('2026-12-05')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026年12月5日'), '!NULL'), 'dates.text.parse_year_month(''2026年12月5日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年12月5日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年12月5日'')', '番号まで',
+    sys.odcivarchar2list('2026年12月5日')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026/12/05'), '!NULL'), 'dates.text.parse_year_month(''2026/12/05'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026/12/05'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026/12/05'')', '番号まで',
+    sys.odcivarchar2list('2026/12/05')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('20261205'), '!NULL'), 'dates.text.parse_year_month(''20261205'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''20261205'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''20261205'')', '番号まで',
+    sys.odcivarchar2list('20261205')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026121'), '!NULL'), 'dates.text.parse_year_month(''2026121'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026121'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026121'')', '番号まで',
+    sys.odcivarchar2list('2026121')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026年12月分分'), '!NULL'), 'dates.text.parse_year_month(''2026年12月分分'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年12月分分'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年12月分分'')', '番号まで',
+    sys.odcivarchar2list('2026年12月分分')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026年12月度度'), '!NULL'), 'dates.text.parse_year_month(''2026年12月度度'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年12月度度'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年12月度度'')', '番号まで',
+    sys.odcivarchar2list('2026年12月度度')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('分'), '!NULL'), 'dates.text.parse_year_month(''分'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''分'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('度'), '!NULL'), 'dates.text.parse_year_month(''度'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''度'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026分'), '!NULL'), 'dates.text.parse_year_month(''2026分'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026分'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026分'')', '番号まで',
+    sys.odcivarchar2list('2026分')); end;
   begin t.chk('dates_text', '2026-12', nvl(hikarikit.dates_text_parse_year_month('2026/12 '), '!NULL'), 'dates.text.parse_year_month(''2026/12 '')', null);
   exception when others then t.err('dates_text', '2026-12', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026/12 '')', null); end;
   begin t.chk('dates_text', '2026-12', nvl(hikarikit.dates_text_parse_year_month('2026 年 12 月'), '!NULL'), 'dates.text.parse_year_month(''2026 年 12 月'')', null);
@@ -1891,165 +2124,226 @@ begin
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('令和8年'), '!NULL'), 'dates.text.parse_year_month(''令和8年'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和8年'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('令和8年12'), '!NULL'), 'dates.text.parse_year_month(''令和8年12'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和8年12'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和8年12'')', '番号まで',
+    sys.odcivarchar2list('令和8年12')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('令和8'), '!NULL'), 'dates.text.parse_year_month(''令和8'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和8'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('令和年12月'), '!NULL'), 'dates.text.parse_year_month(''令和年12月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和年12月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和年12月'')', '番号まで',
+    sys.odcivarchar2list('令和年12月')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('R8'), '!NULL'), 'dates.text.parse_year_month(''R8'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R8'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('R8.'), '!NULL'), 'dates.text.parse_year_month(''R8.'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R8.'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('R8.12.5'), '!NULL'), 'dates.text.parse_year_month(''R8.12.5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R8.12.5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R8.12.5'')', '番号まで',
+    sys.odcivarchar2list('R8.12.5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('R8.12.'), '!NULL'), 'dates.text.parse_year_month(''R8.12.'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R8.12.'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R8.12.'')', '番号まで',
+    sys.odcivarchar2list('R8.12.')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('令和8年12月5日'), '!NULL'), 'dates.text.parse_year_month(''令和8年12月5日'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和8年12月5日'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和8年12月5日'')', '番号まで',
+    sys.odcivarchar2list('令和8年12月5日')); end;
 end;
 /
 begin
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('Ｒ'), '!NULL'), 'dates.text.parse_year_month(''Ｒ'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''Ｒ'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('X8.12'), '!NULL'), 'dates.text.parse_year_month(''X8.12'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''X8.12'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''X8.12'')', '番号まで',
+    sys.odcivarchar2list('X8.12')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('8.12'), '!NULL'), 'dates.text.parse_year_month(''8.12'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''8.12'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026-12(月)'), '!NULL'), 'dates.text.parse_year_month(''2026-12(月)'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-12(月)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-12(月)'')', '番号まで',
+    sys.odcivarchar2list('2026-12(月)')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('二〇二六年'), '!NULL'), 'dates.text.parse_year_month(''二〇二六年'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二〇二六年'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二〇二六年'')', '番号まで',
+    sys.odcivarchar2list('二〇二六年')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('二〇二六年十二'), '!NULL'), 'dates.text.parse_year_month(''二〇二六年十二'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二〇二六年十二'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二〇二六年十二'')', '番号まで',
+    sys.odcivarchar2list('二〇二六年十二')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('二〇二六/十二'), '!NULL'), 'dates.text.parse_year_month(''二〇二六/十二'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二〇二六/十二'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二〇二六/十二'')', '番号まで',
+    sys.odcivarchar2list('二〇二六/十二')); end;
   begin t.chk('dates_text', '2026-12', nvl(hikarikit.dates_text_parse_year_month('2026年12月 分'), '!NULL'), 'dates.text.parse_year_month(''2026年12月 分'')', null);
   exception when others then t.err('dates_text', '2026-12', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年12月 分'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('令和元.5'), '!NULL'), 'dates.text.parse_year_month(''令和元.5'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和元.5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和元.5'')', '番号まで',
+    sys.odcivarchar2list('令和元.5')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('R元.5'), '!NULL'), 'dates.text.parse_year_month(''R元.5'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R元.5'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026..12'), '!NULL'), 'dates.text.parse_year_month(''2026..12'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026..12'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026..12'')', '番号まで',
+    sys.odcivarchar2list('2026..12')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026/12/'), '!NULL'), 'dates.text.parse_year_month(''2026/12/'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026/12/'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026/12/'')', '番号まで',
+    sys.odcivarchar2list('2026/12/')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('令和八.十二'), '!NULL'), 'dates.text.parse_year_month(''令和八.十二'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和八.十二'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和八.十二'')', '番号まで',
+    sys.odcivarchar2list('令和八.十二')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('十二月'), '!NULL'), 'dates.text.parse_year_month(''十二月'')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''十二月'')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('二〇二六一二月'), '!NULL'), 'dates.text.parse_year_month(''二〇二六一二月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二〇二六一二月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二〇二六一二月'')', '番号まで',
+    sys.odcivarchar2list('二〇二六一二月')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('二千二十六年二〇月'), '!NULL'), 'dates.text.parse_year_month(''二千二十六年二〇月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二千二十六年二〇月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二千二十六年二〇月'')', '番号まで',
+    sys.odcivarchar2list('二千二十六年二〇月')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('西暦2026年12月'), '!NULL'), 'dates.text.parse_year_month(''西暦2026年12月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''西暦2026年12月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''西暦2026年12月'')', '番号まで',
+    sys.odcivarchar2list('西暦2026年12月')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('2026年13月'), '!NULL'), 'dates.text.parse_year_month(''2026年13月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年13月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年13月'')', '番号まで',
+    sys.odcivarchar2list('2026年13月')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('2026-13'), '!NULL'), 'dates.text.parse_year_month(''2026-13'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-13'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-13'')', '番号まで',
+    sys.odcivarchar2list('2026-13')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('202613'), '!NULL'), 'dates.text.parse_year_month(''202613'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''202613'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''202613'')', '番号まで',
+    sys.odcivarchar2list('202613')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('2026-00'), '!NULL'), 'dates.text.parse_year_month(''2026-00'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-00'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-00'')', '番号まで',
+    sys.odcivarchar2list('2026-00')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('2026年0月'), '!NULL'), 'dates.text.parse_year_month(''2026年0月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年0月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年0月'')', '番号まで',
+    sys.odcivarchar2list('2026年0月')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('202600'), '!NULL'), 'dates.text.parse_year_month(''202600'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''202600'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''202600'')', '番号まで',
+    sys.odcivarchar2list('202600')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('令和8年13月'), '!NULL'), 'dates.text.parse_year_month(''令和8年13月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和8年13月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和8年13月'')', '番号まで',
+    sys.odcivarchar2list('令和8年13月')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('令和8年0月'), '!NULL'), 'dates.text.parse_year_month(''令和8年0月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和8年0月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和8年0月'')', '番号まで',
+    sys.odcivarchar2list('令和8年0月')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('R8.13'), '!NULL'), 'dates.text.parse_year_month(''R8.13'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R8.13'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R8.13'')', '番号まで',
+    sys.odcivarchar2list('R8.13')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0005]', nvl(hikarikit.dates_text_parse_year_month('令和0年1月'), '!NULL'), 'dates.text.parse_year_month(''令和0年1月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和0年1月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和0年1月'')', '番号まで',
+    sys.odcivarchar2list('令和0年1月')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('令和元年4月'), '!NULL'), 'dates.text.parse_year_month(''令和元年4月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和元年4月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和元年4月'')', '番号まで',
+    sys.odcivarchar2list('令和元年4月')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('平成31年5月'), '!NULL'), 'dates.text.parse_year_month(''平成31年5月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''平成31年5月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''平成31年5月'')', '番号まで',
+    sys.odcivarchar2list('平成31年5月')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('平成31年5月分'), '!NULL'), 'dates.text.parse_year_month(''平成31年5月分'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''平成31年5月分'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''平成31年5月分'')', '番号まで',
+    sys.odcivarchar2list('平成31年5月分')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('H31.5'), '!NULL'), 'dates.text.parse_year_month(''H31.5'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''H31.5'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''H31.5'')', '番号まで',
+    sys.odcivarchar2list('H31.5')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('H31.12'), '!NULL'), 'dates.text.parse_year_month(''H31.12'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''H31.12'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''H31.12'')', '番号まで',
+    sys.odcivarchar2list('H31.12')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('昭和64年2月'), '!NULL'), 'dates.text.parse_year_month(''昭和64年2月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''昭和64年2月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''昭和64年2月'')', '番号まで',
+    sys.odcivarchar2list('昭和64年2月')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('S64.12'), '!NULL'), 'dates.text.parse_year_month(''S64.12'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''S64.12'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''S64.12'')', '番号まで',
+    sys.odcivarchar2list('S64.12')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('大正元年6月'), '!NULL'), 'dates.text.parse_year_month(''大正元年6月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''大正元年6月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''大正元年6月'')', '番号まで',
+    sys.odcivarchar2list('大正元年6月')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('T1.6'), '!NULL'), 'dates.text.parse_year_month(''T1.6'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''T1.6'')', '番号まで'); end;
   begin t.chk('dates_text', '1926-01', nvl(hikarikit.dates_text_parse_year_month('大正15年1月'), '!NULL'), 'dates.text.parse_year_month(''大正15年1月'')', null);
   exception when others then t.err('dates_text', '1926-01', sqlcode, sqlerrm, 'dates.text.parse_year_month(''大正15年1月'')', null); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('昭和元年1月'), '!NULL'), 'dates.text.parse_year_month(''昭和元年1月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''昭和元年1月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''昭和元年1月'')', '番号まで',
+    sys.odcivarchar2list('昭和元年1月')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('昭和元年11月'), '!NULL'), 'dates.text.parse_year_month(''昭和元年11月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''昭和元年11月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''昭和元年11月'')', '番号まで',
+    sys.odcivarchar2list('昭和元年11月')); end;
   begin t.chk('dates_text', '1989-12', nvl(hikarikit.dates_text_parse_year_month('平成元年12月 '), '!NULL'), 'dates.text.parse_year_month(''平成元年12月 '')', null);
   exception when others then t.err('dates_text', '1989-12', sqlcode, sqlerrm, 'dates.text.parse_year_month(''平成元年12月 '')', null); end;
 end;
 /
 begin
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('令和1年4月'), '!NULL'), 'dates.text.parse_year_month(''令和1年4月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和1年4月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和1年4月'')', '番号まで',
+    sys.odcivarchar2list('令和1年4月')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('R1.4'), '!NULL'), 'dates.text.parse_year_month(''R1.4'')', '番号まで');
   exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R1.4'')', '番号まで'); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('明治45年8月'), '!NULL'), 'dates.text.parse_year_month(''明治45年8月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''明治45年8月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''明治45年8月'')', '番号まで',
+    sys.odcivarchar2list('明治45年8月')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('明治46年1月'), '!NULL'), 'dates.text.parse_year_month(''明治46年1月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''明治46年1月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''明治46年1月'')', '番号まで',
+    sys.odcivarchar2list('明治46年1月')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0005]', nvl(hikarikit.dates_text_parse_year_month('平成0年1月'), '!NULL'), 'dates.text.parse_year_month(''平成0年1月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''平成0年1月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0005]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''平成0年1月'')', '番号まで',
+    sys.odcivarchar2list('平成0年1月')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('昭和65年1月'), '!NULL'), 'dates.text.parse_year_month(''昭和65年1月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''昭和65年1月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''昭和65年1月'')', '番号まで',
+    sys.odcivarchar2list('昭和65年1月')); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('大正16年1月'), '!NULL'), 'dates.text.parse_year_month(''大正16年1月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''大正16年1月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''大正16年1月'')', '番号まで',
+    sys.odcivarchar2list('大正16年1月')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('二〇二六年十三月'), '!NULL'), 'dates.text.parse_year_month(''二〇二六年十三月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二〇二六年十三月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二〇二六年十三月'')', '番号まで',
+    sys.odcivarchar2list('二〇二六年十三月')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('二〇二六年〇月'), '!NULL'), 'dates.text.parse_year_month(''二〇二六年〇月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二〇二六年〇月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''二〇二六年〇月'')', '番号まで',
+    sys.odcivarchar2list('二〇二六年〇月')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('令和八年十三月'), '!NULL'), 'dates.text.parse_year_month(''令和八年十三月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和八年十三月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和八年十三月'')', '番号まで',
+    sys.odcivarchar2list('令和八年十三月')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('2026-13度'), '!NULL'), 'dates.text.parse_year_month(''2026-13度'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-13度'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-13度'')', '番号まで',
+    sys.odcivarchar2list('2026-13度')); end;
   begin t.chk('dates_text', '1989-02', nvl(hikarikit.dates_text_parse_year_month('平成元年2月'), '!NULL'), 'dates.text.parse_year_month(''平成元年2月'')', null);
   exception when others then t.err('dates_text', '1989-02', sqlcode, sqlerrm, 'dates.text.parse_year_month(''平成元年2月'')', null); end;
   begin t.chk('dates_text', '1989-01', nvl(hikarikit.dates_text_parse_year_month('平成元年1月分 '), '!NULL'), 'dates.text.parse_year_month(''平成元年1月分 '')', null);
   exception when others then t.err('dates_text', '1989-01', sqlcode, sqlerrm, 'dates.text.parse_year_month(''平成元年1月分 '')', null); end;
   begin t.chk('dates_text', '!INVALID[HK-DATE-0004]', nvl(hikarikit.dates_text_parse_year_month('R1.04'), '!NULL'), 'dates.text.parse_year_month(''R1.04'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R1.04'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-DATE-0004]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R1.04'')', '番号まで',
+    sys.odcivarchar2list('R1.04')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('令和2年0月'), '!NULL'), 'dates.text.parse_year_month(''令和2年0月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和2年0月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和2年0月'')', '番号まで',
+    sys.odcivarchar2list('令和2年0月')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0011]', nvl(hikarikit.dates_text_parse_year_month('0000-01'), '!NULL'), 'dates.text.parse_year_month(''0000-01'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''0000-01'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''0000-01'')', '番号まで',
+    sys.odcivarchar2list('0000-01')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0011]', nvl(hikarikit.dates_text_parse_year_month('0000年1月'), '!NULL'), 'dates.text.parse_year_month(''0000年1月'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''0000年1月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''0000年1月'')', '番号まで',
+    sys.odcivarchar2list('0000年1月')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0011]', nvl(hikarikit.dates_text_parse_year_month('000001'), '!NULL'), 'dates.text.parse_year_month(''000001'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''000001'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''000001'')', '番号まで',
+    sys.odcivarchar2list('000001')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_parse_year_month('明治5年12月'), '!NULL'), 'dates.text.parse_year_month(''明治5年12月'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''明治5年12月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''明治5年12月'')', '番号まで',
+    sys.odcivarchar2list('明治5年12月')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_parse_year_month('M5.12'), '!NULL'), 'dates.text.parse_year_month(''M5.12'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''M5.12'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''M5.12'')', '番号まで',
+    sys.odcivarchar2list('M5.12')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_parse_year_month('明治元年1月'), '!NULL'), 'dates.text.parse_year_month(''明治元年1月'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''明治元年1月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''明治元年1月'')', '番号まで',
+    sys.odcivarchar2list('明治元年1月')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_parse_year_month('M1.1'), '!NULL'), 'dates.text.parse_year_month(''M1.1'')', '番号まで');
   exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''M1.1'')', '番号まで'); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_parse_year_month('明治元年12月'), '!NULL'), 'dates.text.parse_year_month(''明治元年12月'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''明治元年12月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''明治元年12月'')', '番号まで',
+    sys.odcivarchar2list('明治元年12月')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_parse_year_month('M5.1'), '!NULL'), 'dates.text.parse_year_month(''M5.1'')', '番号まで');
   exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''M5.1'')', '番号まで'); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_parse_year_month('令和82年1月'), '!NULL'), 'dates.text.parse_year_month(''令和82年1月'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和82年1月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和82年1月'')', '番号まで',
+    sys.odcivarchar2list('令和82年1月')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_parse_year_month('R82.1'), '!NULL'), 'dates.text.parse_year_month(''R82.1'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R82.1'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R82.1'')', '番号まで',
+    sys.odcivarchar2list('R82.1')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_parse_year_month('令和100年1月'), '!NULL'), 'dates.text.parse_year_month(''令和100年1月'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和100年1月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和100年1月'')', '番号まで',
+    sys.odcivarchar2list('令和100年1月')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_parse_year_month('令和82年12月'), '!NULL'), 'dates.text.parse_year_month(''令和82年12月'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和82年12月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和82年12月'')', '番号まで',
+    sys.odcivarchar2list('令和82年12月')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_parse_year_month('令和八十二年一月'), '!NULL'), 'dates.text.parse_year_month(''令和八十二年一月'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和八十二年一月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和八十二年一月'')', '番号まで',
+    sys.odcivarchar2list('令和八十二年一月')); end;
   begin t.chk('dates_text', '!PARSE', nvl(hikarikit.dates_text_parse_year_month(''), '!NULL'), 'dates.text.parse_year_month('''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
   exception when others then t.err('dates_text', '!PARSE', sqlcode, sqlerrm, 'dates.text.parse_year_month('''')', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('  '), '!NULL'), 'dates.text.parse_year_month(''  '')', '番号まで');
@@ -2118,29 +2412,40 @@ begin
   begin t.chk('dates_text', '1895-07', nvl(hikarikit.dates_text_parse_year_month('1895年7月'), '!NULL'), 'dates.text.parse_year_month(''1895年7月'')', null);
   exception when others then t.err('dates_text', '1895-07', sqlcode, sqlerrm, 'dates.text.parse_year_month(''1895年7月'')', null); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('令和2026年12月'), '!NULL'), 'dates.text.parse_year_month(''令和2026年12月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和2026年12月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和2026年12月'')', '番号まで',
+    sys.odcivarchar2list('令和2026年12月')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026-12)'), '!NULL'), 'dates.text.parse_year_month(''2026-12)'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-12)'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026-12)'')', '番号まで',
+    sys.odcivarchar2list('2026-12)')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('R2026.12'), '!NULL'), 'dates.text.parse_year_month(''R2026.12'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R2026.12'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''R2026.12'')', '番号まで',
+    sys.odcivarchar2list('R2026.12')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month(' '), '!NULL'), 'dates.text.parse_year_month('' '')', '番号まで');
   exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month('' '')', '番号まで'); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('一万年一月'), '!NULL'), 'dates.text.parse_year_month(''一万年一月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''一万年一月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''一万年一月'')', '番号まで',
+    sys.odcivarchar2list('一万年一月')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('九九九九九九九九九九九九九九年一月'), '!NULL'), 'dates.text.parse_year_month(''九九九九九九九九九九九九九九年一月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''九九九九九九九九九九九九九九年一月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''九九九九九九九九九九九九九九年一月'')', '番号まで',
+    sys.odcivarchar2list('九九九九九九九九九九九九九九年一月')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026年123月'), '!NULL'), 'dates.text.parse_year_month(''2026年123月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年123月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026年123月'')', '番号まで',
+    sys.odcivarchar2list('2026年123月')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('2026.十二'), '!NULL'), 'dates.text.parse_year_month(''2026.十二'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026.十二'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''2026.十二'')', '番号まで',
+    sys.odcivarchar2list('2026.十二')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_parse_year_month('令和2年13月'), '!NULL'), 'dates.text.parse_year_month(''令和2年13月'')', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和2年13月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和2年13月'')', '番号まで',
+    sys.odcivarchar2list('令和2年13月')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('10000年12月'), '!NULL'), 'dates.text.parse_year_month(''10000年12月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''10000年12月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''10000年12月'')', '番号まで',
+    sys.odcivarchar2list('10000年12月')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0011]', nvl(hikarikit.dates_text_parse_year_month('0000年12月'), '!NULL'), 'dates.text.parse_year_month(''0000年12月'')', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''0000年12月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0011]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''0000年12月'')', '番号まで',
+    sys.odcivarchar2list('0000年12月')); end;
   begin t.chk('dates_text', '!PARSE[HK-DTEXT-0001]', nvl(hikarikit.dates_text_parse_year_month('99999年12月'), '!NULL'), 'dates.text.parse_year_month(''99999年12月'')', '番号まで');
-  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''99999年12月'')', '番号まで'); end;
+  exception when others then t.err('dates_text', '!PARSE[HK-DTEXT-0001]', sqlcode, sqlerrm, 'dates.text.parse_year_month(''99999年12月'')', '番号まで',
+    sys.odcivarchar2list('99999年12月')); end;
   begin t.chk('dates_text', '2026-12', nvl(hikarikit.dates_text_parse_year_month('令和8年12月分'), '!NULL'), 'dates.text.parse_year_month(''令和8年12月分'')', null);
   exception when others then t.err('dates_text', '2026-12', sqlcode, sqlerrm, 'dates.text.parse_year_month(''令和8年12月分'')', null); end;
   begin t.chk('dates_text', '2026年12月', nvl(hikarikit.dates_text_format_year_month('2026-12', 0), '!NULL'), 'dates.text.format_year_month(''2026-12'', 0)', null);
@@ -2237,14 +2542,17 @@ begin
   begin t.chk('dates_text', '1872年12月', nvl(hikarikit.dates_text_format_year_month('1872-12', 0), '!NULL'), 'dates.text.format_year_month(''1872-12'', 0)', null);
   exception when others then t.err('dates_text', '1872年12月', sqlcode, sqlerrm, 'dates.text.format_year_month(''1872-12'', 0)', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('1872-12', 1), '!NULL'), 'dates.text.format_year_month(''1872-12'', 1)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1872-12'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1872-12'', 1)', '番号まで',
+    sys.odcivarchar2list('1872-12')); end;
 end;
 /
 begin
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('1872-12', 2), '!NULL'), 'dates.text.format_year_month(''1872-12'', 2)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1872-12'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1872-12'', 2)', '番号まで',
+    sys.odcivarchar2list('1872-12')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('1872-12', 3), '!NULL'), 'dates.text.format_year_month(''1872-12'', 3)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1872-12'', 3)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1872-12'', 3)', '番号まで',
+    sys.odcivarchar2list('1872-12')); end;
   begin t.chk('dates_text', '2099年12月', nvl(hikarikit.dates_text_format_year_month('2099-12', 0), '!NULL'), 'dates.text.format_year_month(''2099-12'', 0)', null);
   exception when others then t.err('dates_text', '2099年12月', sqlcode, sqlerrm, 'dates.text.format_year_month(''2099-12'', 0)', null); end;
   begin t.chk('dates_text', '令和81年12月', nvl(hikarikit.dates_text_format_year_month('2099-12', 1), '!NULL'), 'dates.text.format_year_month(''2099-12'', 1)', null);
@@ -2256,27 +2564,36 @@ begin
   begin t.chk('dates_text', '2100年1月', nvl(hikarikit.dates_text_format_year_month('2100-01', 0), '!NULL'), 'dates.text.format_year_month(''2100-01'', 0)', null);
   exception when others then t.err('dates_text', '2100年1月', sqlcode, sqlerrm, 'dates.text.format_year_month(''2100-01'', 0)', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('2100-01', 1), '!NULL'), 'dates.text.format_year_month(''2100-01'', 1)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2100-01'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2100-01'', 1)', '番号まで',
+    sys.odcivarchar2list('2100-01')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('2100-01', 2), '!NULL'), 'dates.text.format_year_month(''2100-01'', 2)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2100-01'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2100-01'', 2)', '番号まで',
+    sys.odcivarchar2list('2100-01')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('2100-01', 3), '!NULL'), 'dates.text.format_year_month(''2100-01'', 3)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2100-01'', 3)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2100-01'', 3)', '番号まで',
+    sys.odcivarchar2list('2100-01')); end;
   begin t.chk('dates_text', '1年1月', nvl(hikarikit.dates_text_format_year_month('0001-01', 0), '!NULL'), 'dates.text.format_year_month(''0001-01'', 0)', null);
   exception when others then t.err('dates_text', '1年1月', sqlcode, sqlerrm, 'dates.text.format_year_month(''0001-01'', 0)', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('0001-01', 1), '!NULL'), 'dates.text.format_year_month(''0001-01'', 1)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''0001-01'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''0001-01'', 1)', '番号まで',
+    sys.odcivarchar2list('0001-01')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('0001-01', 2), '!NULL'), 'dates.text.format_year_month(''0001-01'', 2)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''0001-01'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''0001-01'', 2)', '番号まで',
+    sys.odcivarchar2list('0001-01')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('0001-01', 3), '!NULL'), 'dates.text.format_year_month(''0001-01'', 3)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''0001-01'', 3)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''0001-01'', 3)', '番号まで',
+    sys.odcivarchar2list('0001-01')); end;
   begin t.chk('dates_text', '9999年12月', nvl(hikarikit.dates_text_format_year_month('9999-12', 0), '!NULL'), 'dates.text.format_year_month(''9999-12'', 0)', null);
   exception when others then t.err('dates_text', '9999年12月', sqlcode, sqlerrm, 'dates.text.format_year_month(''9999-12'', 0)', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('9999-12', 1), '!NULL'), 'dates.text.format_year_month(''9999-12'', 1)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''9999-12'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''9999-12'', 1)', '番号まで',
+    sys.odcivarchar2list('9999-12')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('9999-12', 2), '!NULL'), 'dates.text.format_year_month(''9999-12'', 2)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''9999-12'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''9999-12'', 2)', '番号まで',
+    sys.odcivarchar2list('9999-12')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('9999-12', 3), '!NULL'), 'dates.text.format_year_month(''9999-12'', 3)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''9999-12'', 3)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''9999-12'', 3)', '番号まで',
+    sys.odcivarchar2list('9999-12')); end;
   begin t.chk('dates_text', '2026年5月', nvl(hikarikit.dates_text_format_year_month('2026-05', 0), '!NULL'), 'dates.text.format_year_month(''2026-05'', 0)', null);
   exception when others then t.err('dates_text', '2026年5月', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-05'', 0)', null); end;
   begin t.chk('dates_text', '令和8年5月', nvl(hikarikit.dates_text_format_year_month('2026-05', 1), '!NULL'), 'dates.text.format_year_month(''2026-05'', 1)', null);
@@ -2312,49 +2629,67 @@ begin
   begin t.chk('dates_text', '1868年1月', nvl(hikarikit.dates_text_format_year_month('1868-01', 0), '!NULL'), 'dates.text.format_year_month(''1868-01'', 0)', null);
   exception when others then t.err('dates_text', '1868年1月', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-01'', 0)', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('1868-01', 1), '!NULL'), 'dates.text.format_year_month(''1868-01'', 1)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-01'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-01'', 1)', '番号まで',
+    sys.odcivarchar2list('1868-01')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('1868-01', 2), '!NULL'), 'dates.text.format_year_month(''1868-01'', 2)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-01'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-01'', 2)', '番号まで',
+    sys.odcivarchar2list('1868-01')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('1868-01', 3), '!NULL'), 'dates.text.format_year_month(''1868-01'', 3)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-01'', 3)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-01'', 3)', '番号まで',
+    sys.odcivarchar2list('1868-01')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_text_format_year_month('2026-12', 4), '!NULL'), 'dates.text.format_year_month(''2026-12'', 4)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-12'', 4)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-12'', 4)', '番号まで',
+    sys.odcivarchar2list('2026-12')); end;
   begin t.chk('dates_text', '!INVALID[HK-COM-0001]', nvl(hikarikit.dates_text_format_year_month('2026-12', -1), '!NULL'), 'dates.text.format_year_month(''2026-12'', -1)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-12'', -1)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-COM-0001]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-12'', -1)', '番号まで',
+    sys.odcivarchar2list('2026-12')); end;
 end;
 /
 begin
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_format_year_month('2026-13', 0), '!NULL'), 'dates.text.format_year_month(''2026-13'', 0)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-13'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-13'', 0)', '番号まで',
+    sys.odcivarchar2list('2026-13')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0003]', nvl(hikarikit.dates_text_format_year_month('2026-00', 1), '!NULL'), 'dates.text.format_year_month(''2026-00'', 1)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-00'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-00'', 1)', '番号まで',
+    sys.odcivarchar2list('2026-00')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_text_format_year_month('2026-1', 0), '!NULL'), 'dates.text.format_year_month(''2026-1'', 0)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-1'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-1'', 0)', '番号まで',
+    sys.odcivarchar2list('2026-1')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_text_format_year_month('26-12', 0), '!NULL'), 'dates.text.format_year_month(''26-12'', 0)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.text.format_year_month(''26-12'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.text.format_year_month(''26-12'', 0)', '番号まで',
+    sys.odcivarchar2list('26-12')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0002]', nvl(hikarikit.dates_text_format_year_month('0000-12', 0), '!NULL'), 'dates.text.format_year_month(''0000-12'', 0)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.text.format_year_month(''0000-12'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0002]', sqlcode, sqlerrm, 'dates.text.format_year_month(''0000-12'', 0)', '番号まで',
+    sys.odcivarchar2list('0000-12')); end;
   begin t.chk('dates_text', '!INVALID', nvl(hikarikit.dates_text_format_year_month('', 0), '!NULL'), 'dates.text.format_year_month('''', 0)', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）');
   exception when others then t.err('dates_text', '!INVALID', sqlcode, sqlerrm, 'dates.text.format_year_month('''', 0)', '種類だけ（空文字を渡す件。Oracle は空文字を NULL とみなす。説明書のとおり）'); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_text_format_year_month('2026/12', 0), '!NULL'), 'dates.text.format_year_month(''2026/12'', 0)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026/12'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026/12'', 0)', '番号まで',
+    sys.odcivarchar2list('2026/12')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_text_format_year_month('2026-12-01', 0), '!NULL'), 'dates.text.format_year_month(''2026-12-01'', 0)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-12-01'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-12-01'', 0)', '番号まで',
+    sys.odcivarchar2list('2026-12-01')); end;
   begin t.chk('dates_text', '!INVALID[HK-CALC-0002]', nvl(hikarikit.dates_text_format_year_month('２０２６-12', 0), '!NULL'), 'dates.text.format_year_month(''２０２６-12'', 0)', '番号まで');
-  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.text.format_year_month(''２０２６-12'', 0)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!INVALID[HK-CALC-0002]', sqlcode, sqlerrm, 'dates.text.format_year_month(''２０２６-12'', 0)', '番号まで',
+    sys.odcivarchar2list('２０２６-12')); end;
   begin t.chk('dates_text', '1868年9月', nvl(hikarikit.dates_text_format_year_month('1868-09', 0), '!NULL'), 'dates.text.format_year_month(''1868-09'', 0)', null);
   exception when others then t.err('dates_text', '1868年9月', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-09'', 0)', null); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('1868-09', 1), '!NULL'), 'dates.text.format_year_month(''1868-09'', 1)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-09'', 1)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-09'', 1)', '番号まで',
+    sys.odcivarchar2list('1868-09')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('1868-09', 2), '!NULL'), 'dates.text.format_year_month(''1868-09'', 2)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-09'', 2)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-09'', 2)', '番号まで',
+    sys.odcivarchar2list('1868-09')); end;
   begin t.chk('dates_text', '!RANGE[HK-DATE-0003]', nvl(hikarikit.dates_text_format_year_month('1868-09', 3), '!NULL'), 'dates.text.format_year_month(''1868-09'', 3)', '番号まで');
-  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-09'', 3)', '番号まで'); end;
+  exception when others then t.err('dates_text', '!RANGE[HK-DATE-0003]', sqlcode, sqlerrm, 'dates.text.format_year_month(''1868-09'', 3)', '番号まで',
+    sys.odcivarchar2list('1868-09')); end;
   begin t.chk('dates_text', '令和8年12月', nvl(hikarikit.dates_text_format_year_month('2026-12', 1), '!NULL'), 'dates.text.format_year_month(''2026-12'', 1)', null);
   exception when others then t.err('dates_text', '令和8年12月', sqlcode, sqlerrm, 'dates.text.format_year_month(''2026-12'', 1)', null); end;
   begin t.chk('errcode', '!INVALID[HK-DTEXT-0002]', nvl(to_char(hikarikit.dates_text_parse_date('R8.1.5(日)'), 'YYYY-MM-DD'), '!NULL'), 'dates.text.parse_date(''R8.1.5(日)'')', '番号まで');
-  exception when others then t.err('errcode', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''R8.1.5(日)'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID[HK-DTEXT-0002]', sqlcode, sqlerrm, 'dates.text.parse_date(''R8.1.5(日)'')', '番号まで',
+    sys.odcivarchar2list('R8.1.5(日)')); end;
   begin t.chk('errcode', '!INVALID[HK-DTEXT-0003]', nvl(hikarikit.dates_text_format_date(date '2000-11-08', '"'), '!NULL'), 'dates.text.format_date(''2000-11-08'', ''"'')', '番号まで');
-  exception when others then t.err('errcode', '!INVALID[HK-DTEXT-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2000-11-08'', ''"'')', '番号まで'); end;
+  exception when others then t.err('errcode', '!INVALID[HK-DTEXT-0003]', sqlcode, sqlerrm, 'dates.text.format_date(''2000-11-08'', ''"'')', '番号まで',
+    sys.odcivarchar2list('2000-11-08', '08-NOV-00')); end;
 end;
 /
