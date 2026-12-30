@@ -2,7 +2,7 @@
  * JP Hikari Kit 按分・単価モジュール（C 版）  allocate
  *
  * 比率の按分・均等割り・値引きの配分・消費税の明細への戻し（split）／単価×数量・掛け率・値引き・利益率と値入率・原価から売価（price）／
- * 加重平均の単価・移動平均法・総平均法（average）。手本は Python 版 python/hikarikit/allocate/、説明書は docs/allocate.md、
+ * 加重平均の単価・移動平均法・総平均法（average）。手本は Python 版 python/hikarikit/allocate/、説明書は 説明書_按分モジュール.md、
  * 共通の正解表は tests/vectors/allocate_*.tsv。依存: bizcore・money（消費税）。エラーの作り・解放は uf_bizcore.h の冒頭。
  * 金額は整数（円）で絶対値 10^15 未満（超えると UF_ERR_RANGE）。端数処理 rounding は 0 切り捨て・1 四捨五入・2 切り上げ・3 銀行型。
  * 一覧（list:long）は呼び出し側の配列と件数で受け、返すときは確保して返す（uf_free）。表は uf_rows（uf_rows_free）、文字列の一覧は uf_row（uf_row_free は uf_lists.h）。

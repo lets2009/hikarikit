@@ -1,4 +1,4 @@
-# 文字コードの変換（docs/encoding-design.md）の正解表。UTF-8・UTF-16・BOM。bytes は 16 進の小文字。エラーの位置は不正な並びの先頭のバイト位置
+# 文字コードの変換の正解表。UTF-8・UTF-16・BOM。bytes は 16 進の小文字。エラーの位置は不正な並びの先頭のバイト位置
 # 出典: UTF-8 の最短形・サロゲート・U+10FFFF の規則は Unicode 標準の Table 3-7（整形式の UTF-8 のバイト列）。BOM は Unicode 標準 第 23.8 節
 # 例: 𠮷 は UTF-8 で f0a0aeb7、UTF-16BE で d842dfb7（U+20BB7）
 # tools/gen_encoding_vectors.py で生成（手本は tools/encoding_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。

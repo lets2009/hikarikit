@@ -10,7 +10,7 @@ final class ReconcileTotalsTests: XCTestCase {
 }
 
 
-// ReconcileTotals の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// ReconcileTotals の関数の表（実行役）。
 
 func waReconcileTotalsFunctions() -> [String: WAEntry] {
     return [

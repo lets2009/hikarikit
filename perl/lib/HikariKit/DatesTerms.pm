@@ -1,6 +1,6 @@
 package HikariKit::DatesTerms;
 # 締め・支払い・契約モジュール（拡充）。締め日と月度・支払日・手形のサイト・契約の満了日と更新・通知の期限・日割り・繰り返しの予定。
-# Python 版 hikarikit/dates_terms の Perl 版。仕様は docs/dates-terms.md・docs/dates-terms-design.md。
+# Python 版 hikarikit/dates_terms の Perl 版。仕様は 説明書_締めと期間モジュール.md。
 # 日付は 'YYYY-MM-DD' の文字列で受け渡し、中では 0001-01-01 を 1 とする通日（整数）で計算する。
 use strict;
 use warnings;

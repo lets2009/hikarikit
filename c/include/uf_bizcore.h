@@ -2,7 +2,7 @@
  * JP Hikari Kit 業務計算の共通部品（C 版）  bizcore  — 内部のモジュール（利用者が直接呼ぶ関数は無い）
  *
  * 拡充の新しいモジュール（time・kintai・allocate・chihouzei など）が共有する部品。手本は Python 版 python/hikarikit/bizcore/、
- * 説明書は docs/bizcore.md。C99・標準ライブラリだけ・浮動小数点なし。
+ * 説明書は 説明書_共通部品モジュール.md。C99・標準ライブラリだけ・浮動小数点なし。
  *
  * ---- 作りの考え方（拡充のモジュール共通の流儀） ----
  * 1. 公開の関数は int を返す。成功は UF_OK(0)、失敗は負のエラー番号（uf_common.h: RANGE・INVALID・PARSE・PROTOCOL・NOMEM）。
@@ -176,7 +176,7 @@ uf_big *uf_big_isqrt(uf_ctx *c, const uf_big *n);
 size_t uf_big_bitlen(const uf_big *a);
 
 /* ======================================================================
- * 整数の部品（docs/boundary-rules.md §2・§3）
+ * 整数の部品（非公開の境界値の決まり・§3）
  * ====================================================================== */
 
 #define UF_I64_MAX 9223372036854775807LL

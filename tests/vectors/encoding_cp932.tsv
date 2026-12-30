@@ -1,4 +1,4 @@
-# 文字コードの変換（docs/encoding-design.md）の正解表。CP932（Windows の Shift_JIS）の変換。encode の on_error: 0 エラー・1 ? ・2 〓・3 読み飛ばす。decode の on_error: 0 エラー・1 U+FFFD・2 読み飛ばす
+# 文字コードの変換の正解表。CP932（Windows の Shift_JIS）の変換。encode の on_error: 0 エラー・1 ? ・2 〓・3 読み飛ばす。decode の on_error: 0 エラー・1 U+FFFD・2 読み飛ばす
 # 同じ字が複数のコードに当たるときは「JIS の区 → NEC 13 区 → IBM 拡張 → NEC 選定 IBM 拡張」の順（Windows と同じ。髙=fbfc・①=8740・㈱=878a）
 # 置き換え表 map は `U+XXXX=U+YYYY,U+ZZZZ;…`（右が空なら削除）。誤りは !INVALID@map:何番目
 # tools/gen_encoding_vectors.py で生成（手本は tools/encoding_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。

@@ -8,7 +8,7 @@ import java.io.InputStream
 import java.util.TreeMap
 
 /**
- * JP Hikari Kit Kotlin 版の実行役。取り決めは docs/runner-protocol.md。
+ * JP Hikari Kit Kotlin 版の実行役。
  * モジュールごとのクラス（DatesFns など）は、ビルドに入ったものだけを名前で探して使う。
  */
 class Runner {
@@ -113,7 +113,7 @@ class Runner {
         private val MODULES = listOf("Dates", "Text", "Number", "Money", "File", "Tax", "Law", "Medical", "Finance", "Nayose", "Tsugo", "Shokomi", "Doitsu", "DatesCalc", "DatesText", "DatesCalendar", "Koyomi")
 
         /**
-         * 拡充の新しいモジュール（docs/porting-guide-4.md）。Bizcore は共通の部品（エラーの表記の対応だけを登録する）。
+         * 拡充の新しいモジュール。Bizcore は共通の部品（エラーの表記の対応だけを登録する）。
          * 拡充のモジュールの関数は、long の引数の −2^63 を !INVALID にする。
          */
         private val EXPANSION = listOf("Bizcore", "Time", "DatesTerms", "Kintai", "Encoding", "TextCheck", "Fixed", "Csv",

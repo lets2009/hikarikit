@@ -1,4 +1,4 @@
-// ratio.rate・ratio.series: 比率・伸び率・時系列。仕様は docs/analytics.md。
+// ratio.rate・ratio.series: 比率・伸び率・時系列。仕様は 説明書_集計分析モジュール.md。
 
 private let units = [100, 1000, 1]
 

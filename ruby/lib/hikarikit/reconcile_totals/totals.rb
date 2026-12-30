@@ -2,7 +2,7 @@
 
 module HikariKit
   module ReconcileTotals
-    # 移行の照合: 列・行・表のハッシュ（SHA-256 ベース）、合計（小数も正確に）、コントロールトータル、前後の突き合わせ（仕様は docs/migrate.md）
+    # 移行の照合: 列・行・表のハッシュ（SHA-256 ベース）、合計（小数も正確に）、コントロールトータル、前後の突き合わせ（仕様は 説明書_データ移行モジュール.md）
     module Totals
       B = HikariKit::Bizcore
       K = HikariKit::Migrate::Core

@@ -1,4 +1,4 @@
-/* JP Hikari Kit 同一判定モジュール（C 版）。仕様は docs/doitsu.md */
+/* JP Hikari Kit 同一判定モジュール（C 版）。仕様は 説明書_同一判定モジュール.md */
 #include "uf_doitsu.h"
 
 #include <stdint.h>

@@ -27,7 +27,7 @@ import java.util.Map;
 
 /**
  * 基本の統計（stats.basic.*）。値の一覧は小数の文字列のリスト（空のリストは 0 件）。
- * 小数は文字列（{@code 12.345} の形）で受け渡し、浮動小数点を使わない。仕様は docs/analytics.md・docs/analytics-design.md。
+ * 小数は文字列（{@code 12.345} の形）で受け渡し、浮動小数点を使わない。仕様は 説明書_集計分析モジュール.md。
  */
 public final class Stats {
     private Stats() {

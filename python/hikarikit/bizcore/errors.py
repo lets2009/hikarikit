@@ -12,7 +12,7 @@ class ErrorKind(enum.Enum):
     INVALID = "INVALID"
     #: 文字列を読み取れない（書き方の誤り。時刻・数の文字の読み取りなど）
     PARSE = "PARSE"
-    #: 表（table）の引数の行の列の数が、関数の決まった形と違う（実行役の取り決めでは !PROTOCOL。docs/boundary-rules.md §2.1）
+    #: 表（table）の引数の行の列の数が、関数の決まった形と違う（実行役の取り決めでは !PROTOCOL）
     PROTOCOL = "PROTOCOL"
 
 
@@ -38,7 +38,7 @@ class HikariKitError(ValueError):
 
 
 def range_error(message="範囲の外です", code=None):
-    """範囲の外。**場所は付けない**（場所 @ は !INVALID だけ。docs/boundary-rules.md §1.2）。"""
+    """範囲の外。**場所は付けない**（場所 @ は !INVALID だけ）。"""
     return HikariKitError(ErrorKind.RANGE, message, None, code)
 
 

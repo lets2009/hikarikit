@@ -1,7 +1,7 @@
 /*
  * JP Hikari Kit 突合モジュール（C 版）
  *
- *   2 つの表を突き合わせ（reconcile）、結果を数え（summary）、合計が合う組み合わせを探す（find）。仕様は ../docs/tsugo.md。
+ *   2 つの表を突き合わせ（reconcile）、結果を数え（summary）、合計が合う組み合わせを探す（find）。仕様は ../説明書_突合モジュール.md。
  *   依存は名寄せ（uf_nayose.h）だけ（spec に norm を指定したとき normalize_text を使う）。
  *
  * - C99。標準ライブラリだけで動く。スレッド安全（グローバルな状態を持たない）。浮動小数点は使わない。

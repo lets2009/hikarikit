@@ -1,4 +1,4 @@
-# 数値の読み書き（numtext） の正解表（docs/numtext-design.md）。数値の書き出しと単位の換算。format.fixed は a=整数（固定小数） b=小数点以下の桁数 c=桁区切り(true/false)、format.negative は a=金額 b=書き方(0 -1,234 / 1 ▲1,234 / 2 △1,234 / 3 (1,234))、format.man_oku は a=金額 b=0 そのまま・1 円をつける
+# 数値の読み書き（numtext） の正解表。数値の書き出しと単位の換算。format.fixed は a=整数（固定小数） b=小数点以下の桁数 c=桁区切り(true/false)、format.negative は a=金額 b=書き方(0 -1,234 / 1 ▲1,234 / 2 △1,234 / 3 (1,234))、format.man_oku は a=金額 b=0 そのまま・1 円をつける
 # format.to_unit は a=金額 b=単位(0 円 1 千円 2 万円 3 百万円 4 千万円 5 億円) c=小数点以下の桁数 d=端数処理、format.from_unit は a=値 b=小数点以下の桁数 c=単位 d=端数処理、fixed.rescale は a=整数 b=今の桁数 c=変える桁数 d=端数処理
 # tools/gen_numtext_vectors.py で生成（手本は tools/numtext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE、値なしは !NULL。
 fn	a	b	c	d	e	f	expected

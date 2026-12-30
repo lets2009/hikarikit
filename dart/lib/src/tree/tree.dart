@@ -1,5 +1,5 @@
 /// 親子の表（tree.tree.*）。表は `子|親|…`（親が空なら根。3 列目は path なら表示名・rollup なら値）。
-/// 仕様は docs/hierarchy.md・docs/hierarchy-design.md。
+/// 仕様は 説明書_階層モジュール.md。
 library;
 
 import '../bizcore/bizcore.dart';

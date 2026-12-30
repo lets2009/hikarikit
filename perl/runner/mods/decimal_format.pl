@@ -1,4 +1,4 @@
-# 10 進の形式（decimal_format）の関数の表。runner.pl が読み込む（docs/porting-guide-4.md）。
+# 10 進の形式（decimal_format）の関数の表。runner.pl が読み込む。
 use strict;
 use warnings;
 my $P = 'HikariKit::DecimalFormat::';

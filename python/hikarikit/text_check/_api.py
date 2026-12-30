@@ -1,4 +1,4 @@
-"""文字の検査（``Kind``）と文字の整え（``Clean``）（docs/text-check.md）。
+"""文字の検査（``Kind``）と文字の整え（``Clean``）（説明書_文字の検査モジュール.md）。
 
 文字の位置は「文字（コードポイント）の 0 始まり」（𠮷 も 1 文字）。言語の文字クラス・地域設定・浮動小数点は使わない。
 依存: ``hikarikit.encoding``（CP932 の表。検査の 3 関数だけ）。エラーは ``hikarikit.bizcore.HikariKitError``。

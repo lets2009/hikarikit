@@ -2,7 +2,7 @@ package com.mileagetechno.hikarikit.tsugo
 
 import com.mileagetechno.hikarikit.ComErrorDetail
 
-/** 合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は docs/tsugo.md。 */
+/** 合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は 説明書_突合モジュール.md。 */
 object Combination {
     private const val AMOUNT_MAX = 1000000000000000L
     private val MAX = Regex("[1-9][0-9]{0,2}")

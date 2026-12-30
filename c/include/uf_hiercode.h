@@ -1,5 +1,5 @@
 /*
- * JP Hikari Kit 階層コード hiercode（C 版）。説明書 docs/hierarchy.md、手本 python/hikarikit/hiercode/code.py。
+ * JP Hikari Kit 階層コード hiercode（C 版）。説明書_階層モジュール.md、手本 python/hikarikit/hiercode/code.py。
  * コードの定義は spec（widths=段ごとの桁数 "2,2,3"・sep・pad・chars）。確保して返すものは uf_free・uf_row_free・uf_rows_free で解放。
  * 値が無いとき: 文字列は *out が NULL。関数は成功で 0、失敗で負のエラー番号（err に種類と場所）。
  */

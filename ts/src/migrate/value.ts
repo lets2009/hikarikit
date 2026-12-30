@@ -1,4 +1,4 @@
-// 項目の値の変換: 空・真偽・数のゆれの読み取り、桁数・文字数・型の範囲への収め方、文字列の切り出し（仕様は docs/migrate.md）。
+// 項目の値の変換: 空・真偽・数のゆれの読み取り、桁数・文字数・型の範囲への収め方、文字列の切り出し（仕様は 説明書_データ移行モジュール.md）。
 import { invalid, rangeError } from '../bizcore/index.js';
 import {
   MAX_DIGITS, MAX_LEN, charLen, fmtDec, isBlank, ndigits, parseBool, readNumber, rescale, surrogateFree, textLength,

@@ -1,4 +1,4 @@
-# 集計・分析（docs/analytics-design.md）の正解表。基本の統計。a=値の一覧（| 区切りの小数）。
+# 集計・分析の正解表。基本の統計。a=値の一覧（| 区切りの小数）。
 # count・sum・min・max・range は引数 1 つ。mean・median は a=値 b=小数点以下の桁数 c=端数処理（0 切り捨て・1 四捨五入・2 切り上げ・3 銀行型）。mode は b=同数のとき 0 小さい方・1 大きい方。modes は a だけ。
 # sum・min・max・range の答えは、一覧の中でいちばん小数点以下の桁数が多い値にそろえた桁数。値なしは !NULL。エラーは !RANGE !INVALID。
 # tools/gen_analytics_vectors.py で生成（手本は tools/analytics_ref.py）。手で編集しない。

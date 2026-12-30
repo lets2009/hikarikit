@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module HikariKit
-  # 名寄せの土台になる正規化（ゆれをそろえる）。手順は docs/nayose.md。
+  # 名寄せの土台になる正規化（ゆれをそろえる）。手順は 説明書_名寄せモジュール.md。
   #
   # 表（幅・互換・旧字体・法人格・カナ）は Tables に埋め込んである。
   # String#unicode_normalize は使わない（全言語で同じ結果にするため）。

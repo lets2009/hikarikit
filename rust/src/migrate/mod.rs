@@ -1,7 +1,7 @@
 //! データ移行の変換（migrate）: 数・真偽・空・長さのゆれの読み取りと、表の一括変換。
 //!
 //! 内部の部品（表・セルの取り出し・オプションの読み取り・数の読み取り・場所つきのエラー）は codemap・reconcile_totals・delta・validate も使う。
-//! 設計書 docs/migrate-design.md・説明書 docs/migrate.md。手本は Python 版 python/hikarikit/migrate/（_core.py）。
+//! 説明書_データ移行モジュール.md。手本は Python 版 python/hikarikit/migrate/（_core.py）。
 //! 依存は bizcore・dates・dates_text・nayose・number・text。関数 id `migrate.value.parse_number` → [`value::parse_number`]。
 
 pub mod error_codes;

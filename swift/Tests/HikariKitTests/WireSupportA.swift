@@ -4,7 +4,7 @@ import XCTest
 @testable import HikariKit
 
 // 実行役の共通部分（runner/Core.swift と runner/Modules/Bizcore.swift）の写し。生成。拡充の新しいモジュールのテストが使う。
-// JP Hikari Kit Swift 版の実行役（ランナー）の共通部分。取り決めは docs/runner-protocol.md。
+// JP Hikari Kit Swift 版の実行役（ランナー）の共通部分。
 // 値の読み書き・関数の表の型・エラーの表記。JP Hikari Kit のモジュールには依存しない（モジュールごとの部分は Modules/）。
 
 let waRunnerVersion = "1.0.0"
@@ -113,7 +113,7 @@ struct WAEntry {
     let types: [String]
     let ret: String
     let fn: (WAArgs) throws -> WARValue
-    /// 拡充の新しいモジュールの関数: long の引数の −2^63 は !INVALID（docs/boundary-rules.md §3.1。引数の読み取りの直後に判定）
+    /// 拡充の新しいモジュールの関数: long の引数の −2^63 は !INVALID（非公開の境界値の決まり。引数の読み取りの直後に判定）
     var longMinInvalid = false
 }
 
@@ -460,7 +460,7 @@ func waWriteLine(_ s: String) {
 }
 
 
-// 拡充の新しいモジュール（docs/porting-guide-4.md）の実行役の共通部分: エラーの表記・引数の取り出し・関数の表の書き方。
+// 拡充の新しいモジュールの実行役の共通部分: エラーの表記・引数の取り出し・関数の表の書き方。
 
 /// 拡充の新しいモジュールのエラー（BizError）と、日付の部品（dates_calc）のエラーを `!種類@場所` にする
 func waBizErrorCode(_ e: Error) -> (String, String)? {
@@ -474,7 +474,7 @@ func waBizErrorCode(_ e: Error) -> (String, String)? {
     return nil
 }
 
-/// 拡充の新しいモジュールの関数の表の 1 行: long の引数の −2^63 は !INVALID（docs/boundary-rules.md §3.1）
+/// 拡充の新しいモジュールの関数の表の 1 行: long の引数の −2^63 は !INVALID
 func waEntryX(_ types: String, _ ret: String, _ fn: @escaping (WAArgs) throws -> WARValue) -> WAEntry {
     var e = waEntry(types, ret, fn)
     e.longMinInvalid = true

@@ -1,5 +1,5 @@
 /*
- * JP Hikari Kit 期間・分類の集計 aggregate（C 版）。説明書 docs/analytics.md、手本 python/hikarikit/aggregate/aggregate.py。
+ * JP Hikari Kit 期間・分類の集計 aggregate（C 版）。説明書_集計分析モジュール.md、手本 python/hikarikit/aggregate/aggregate.py。
  * 日付は "YYYY-MM-DD" の文字列、値は小数の文字列、表は uf_rows。確保して返すものは uf_free・uf_row_free・uf_rows_free で解放。
  * 関数は成功で 0、失敗で負のエラー番号（err に種類と場所）。
  */

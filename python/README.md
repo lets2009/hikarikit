@@ -7,16 +7,16 @@ Java 版と同じ仕様で、全言語共通の正解表（`../tests/vectors/`�
 
 | モジュール | 内容 | 説明書 |
 |---|---|---|
-| `hikarikit.dates` | 和暦・祝日・営業日・締め日／支払日・年齢 | `../docs/date.md` |
-| `hikarikit.text` | 全角⇔半角・ひらがな⇔カタカナ・全銀カナ・口座名義の略語・CP932 判定 | `../docs/text.md` |
-| `hikarikit.number` | 検査用数字（マイナンバー・法人番号・GTIN・Luhn）・電話番号・郵便番号・公的コード | `../docs/number.md` |
-| `hikarikit.money` | 消費税・端数処理・インボイス・漢数字／大字・3 桁区切り | `../docs/money.md` |
-| `hikarikit.file` | 全銀協規定形式の振込ファイル（総合振込・給与振込・賞与振込）の作成と読み込み | `../docs/file.md` |
-| `hikarikit.tax` | 所得税・復興特別所得税・源泉徴収・退職所得・贈与税・延滞税・印紙税・簡易課税 | `../docs/tax.md` |
-| `hikarikit.law` | 期間（民法）・法定相続分と遺留分・法定利率と利息・クーリング・オフ／支払期日・裁判所の手数料 | `../docs/law.md` |
-| `hikarikit.medical` | 自己負担割合と窓口負担・高額療養費の限度額・医療機関コードと公費の番号 | `../docs/medical.md` |
-| `hikarikit.finance` | 日割り利息・預貯金利子の税・返済予定表（元金均等・元利均等） | `../docs/finance.md` |
-| `hikarikit.nayose` | 名寄せの正規化（汎用・会社名と法人格・氏名・読みのカナ・住所・旧字体） | `../docs/nayose.md` |
+| `hikarikit.dates` | 和暦・祝日・営業日・締め日／支払日・年齢 | `../説明書_日付モジュール.md` |
+| `hikarikit.text` | 全角⇔半角・ひらがな⇔カタカナ・全銀カナ・口座名義の略語・CP932 判定 | `../説明書_文字モジュール.md` |
+| `hikarikit.number` | 検査用数字（マイナンバー・法人番号・GTIN・Luhn）・電話番号・郵便番号・公的コード | `../説明書_番号モジュール.md` |
+| `hikarikit.money` | 消費税・端数処理・インボイス・漢数字／大字・3 桁区切り | `../説明書_金額モジュール.md` |
+| `hikarikit.file` | 全銀協規定形式の振込ファイル（総合振込・給与振込・賞与振込）の作成と読み込み | `../PACKS.md`（追加パック・非公開） |
+| `hikarikit.tax` | 所得税・復興特別所得税・源泉徴収・退職所得・贈与税・延滞税・印紙税・簡易課税 | `../PACKS.md`（追加パック・非公開） |
+| `hikarikit.law` | 期間（民法）・法定相続分と遺留分・法定利率と利息・クーリング・オフ／支払期日・裁判所の手数料 | `../PACKS.md`（追加パック・非公開） |
+| `hikarikit.medical` | 自己負担割合と窓口負担・高額療養費の限度額・医療機関コードと公費の番号 | `../PACKS.md`（追加パック・非公開） |
+| `hikarikit.finance` | 日割り利息・預貯金利子の税・返済予定表（元金均等・元利均等） | `../PACKS.md`（追加パック・非公開） |
+| `hikarikit.nayose` | 名寄せの正規化（汎用・会社名と法人格・氏名・読みのカナ・住所・旧字体） | `../説明書_名寄せモジュール.md` |
 
 ## 対応版
 
@@ -183,7 +183,7 @@ python3 -m unittest              # テストだけ
 ## 突合・入金消込・同一判定
 
 突合（`tsugo`）・入金消込（`shokomi`）・同一判定（`doitsu`）のモジュールは `hikarikit/tsugo/`・`hikarikit/shokomi/`・`hikarikit/doitsu/` にあります（COBOL・SQL 以外の言語と同じ仕様・同じ正解表）。
-同一判定の呼び方: `from hikarikit.doitsu import Cluster, Score`。`Score.pair(a, b, spec)`・`Cluster.group(rows, spec)`・`Cluster.pairs(rows, spec)`。仕様と使用例は `docs/tsugo.md`・`docs/shokomi.md`・`docs/doitsu.md`（配布物では `説明書_突合モジュール.md` など）。
+同一判定の呼び方: `from hikarikit.doitsu import Cluster, Score`。`Score.pair(a, b, spec)`・`Cluster.group(rows, spec)`・`Cluster.pairs(rows, spec)`。仕様と使用例は `説明書_突合モジュール.md`・`PACKS.md`（追加パック・非公開）・`説明書_同一判定モジュール.md`。
 
 ## 日付の拡充・旧暦（dates_calc・dates_text・dates_calendar・koyomi）
 
@@ -204,13 +204,13 @@ Koyomi.rokuyo(datetime.date(2026, 12, 10))                          # 赤口
 
 エラーは日付モジュールと同じ `HikariKitDateError`（会社のカレンダーの定義の誤りは `HikariKitCalendarError`。`where` に `yearly:2` のような場所が入る）。
 旧暦の表は `hikarikit/koyomi/_tables.py`（`tools/embed_koyomi.py --lang python` が `tests/vectors/koyomi_table_*.tsv` から生成。手で編集しない）。
-仕様は `docs/dates-ext.md`・`docs/koyomi.md`（配布物では `説明書_日付の拡充モジュール.md`・`説明書_旧暦モジュール.md`）。
+仕様は `説明書_日付の拡充モジュール.md`・`PACKS.md`（追加パック・非公開）。
 
 ## 業務ロジックの拡充（41 モジュール・616 関数）
 
 時刻・勤怠・締めと支払い・文字の検査・固定長・CSV・文字コード・数の書き方・按分・金種・パック 10 進・単位・データ移行・入力の検査・統計・集計・階層・帳票・
 地方税・国保・福祉・行政手続・収納・公務員の給与と手当・社会保険・在庫・決済・通販・予約のモジュールが `hikarikit/<モジュール>/` にあります
-（一覧と依存は `docs/porting-guide-4.md`。共通の部品は `hikarikit/bizcore/`・自治体の 4 モジュールの部品は `hikarikit/jichitai/`）。
+（一覧と依存は 非公開の移植の決まり。共通の部品は `hikarikit/bizcore/`・自治体の 4 モジュールの部品は `hikarikit/jichitai/`）。
 
 ```python
 from hikarikit.time import Clock

@@ -1,5 +1,5 @@
 //! 10 進の形式（decimal_format）: パック 10 進（COMP-3）・ゾーン 10 進・バイナリ（COMP）の読み書き。
-//! 設計書 docs/decimal_format-design.md・説明書 docs/decimal_format.md。依存は bizcore だけ。
+//! 説明書_10進形式モジュール.md。依存は bizcore だけ。
 //!
 //! 関数 id `decimal_format.packed.encode` → [`packed::encode`]。値は 64 ビットの整数（18 桁まで）。
 

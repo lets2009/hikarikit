@@ -1,4 +1,4 @@
-# 文字の検査・整え（docs/text-check-design.md）の正解表。文字の整え。空白の scope 0: U+0020・U+3000・U+00A0・タブ、1: Unicode の White_Space 全部。改行は CRLF・LF・CR を認める
+# 文字の検査・整えの正解表。文字の整え。空白の scope 0: U+0020・U+3000・U+00A0・タブ、1: Unicode の White_Space 全部。改行は CRLF・LF・CR を認める
 # BOM は文字 U+FEFF。find_control/remove_control の flags: 1 制御文字（タブ・改行を除く）・2 タブと改行・4 ゼロ幅・向きの制御・BOM・8 私用領域
 # tools/gen_text_check_vectors.py で生成（手本は tools/text_check_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。
 fn	a	b	c	d	e	expected

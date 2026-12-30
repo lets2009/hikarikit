@@ -1,4 +1,4 @@
-# 移行の照合（reconcile_totals）の関数の表。runner.pl が読み込む（docs/porting-guide-4.md）。
+# 移行の照合（reconcile_totals）の関数の表。runner.pl が読み込む。
 use strict;
 use warnings;
 my $P = 'HikariKit::ReconcileTotals::';

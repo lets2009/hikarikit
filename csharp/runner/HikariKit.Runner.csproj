@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    JP Hikari Kit C# 版の実行役（取り決め: docs/runner-protocol.md）。
+    JP Hikari Kit C# 版の実行役（取り決め: 非公開の実行役の決まり）。
     ../src にあるモジュールだけを参照・コンパイルする（組み立てで一部だけ書き出したフォルダでも動く）。
     モジュールの関数は Modules/*.cs にあり、HAS_<モジュール> が定義されたときだけ有効になる。
   -->

@@ -1,7 +1,7 @@
 /*
  * JP Hikari Kit 固定長モジュールの C 版  fixed — 文字列の幅・埋め・固定長レコードの切り出しと組み立て
  *
- * 位置・長さは CP932 のバイトで数える（全角 = 2・半角 = 1）。手本は Python 版 python/hikarikit/fixed/、説明書は docs/fixed.md、
+ * 位置・長さは CP932 のバイトで数える（全角 = 2・半角 = 1）。手本は Python 版 python/hikarikit/fixed/、説明書は 説明書_固定長モジュール.md、
  * 共通の正解表は tests/vectors/fixed_*.tsv。依存: bizcore・encoding（CP932 の表 uf_enc_cp932_*）。エラーの作りは uf_bizcore.h の冒頭。
  * C99・標準ライブラリだけ・浮動小数点なし。状態を持たない（スレッド安全）。
  *

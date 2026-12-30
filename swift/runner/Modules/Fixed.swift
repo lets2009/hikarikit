@@ -1,7 +1,7 @@
 #if HAS_FIXED
 import HikariKit
 
-// Fixed の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Fixed の関数の表（実行役）。
 
 func fixedFunctions() -> [String: Entry] {
     return [

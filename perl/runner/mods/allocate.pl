@@ -1,4 +1,4 @@
-# 按分・単価（allocate）の関数の表。runner.pl が読み込む（docs/porting-guide-4.md）。
+# 按分・単価（allocate）の関数の表。runner.pl が読み込む。
 use strict;
 use warnings;
 my $P = 'HikariKit::Allocate::';

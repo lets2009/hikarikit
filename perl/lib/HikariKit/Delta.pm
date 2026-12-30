@@ -1,5 +1,5 @@
 package HikariKit::Delta;
-# 前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出。Python 版 hikarikit/delta の Perl 版（docs/migrate.md）。
+# 前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出。Python 版 hikarikit/delta の Perl 版（説明書_データ移行モジュール.md）。
 use strict;
 use warnings;
 use HikariKit::ComErrorDetail ();

@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。営業時間。営業時間の定義は HH:MM-HH:MM を , でつなぐ（時間帯は重ならず昇順・日をまたがない。00:00-24:00 は可。空白は入れない）。日時は YYYY-MM-DD HH:MM
+# 日付の拡充の正解表。営業時間。営業時間の定義は HH:MM-HH:MM を , でつなぐ（時間帯は重ならず昇順・日をまたがない。00:00-24:00 は可。空白は入れない）。日時は YYYY-MM-DD HH:MM
 # add_business_minutes は a=日時 b=分 c=営業時間 d=カレンダー。business_minutes_between は a=from b=to c=営業時間 d=カレンダー
 # 営業時間外から数えるときは次の営業時間の始まりから。ちょうど時間帯の終わりで尽きたらその終わりの時刻（24:00 なら翌日の 00:00）。分が 0 で営業時間外なら次の始まり
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。

@@ -14,7 +14,7 @@ use MileageTechno\HikariKit\Codemap\ErrorCodes as LookCodes;
 
 /**
  * コード変換表（旧コード→新コード）: 適用（ゆれの吸収・見つからないとき・1 対多の扱い）、検査（空・重複・1 対多・循環・連鎖）、
- * ひっくり返す・つなぐ（仕様は docs/migrate.md）。Python 版 codemap/codemap.py の移植（関数 id codemap.map.*）。
+ * ひっくり返す・つなぐ（仕様は 説明書_データ移行モジュール.md）。Python 版 codemap/codemap.py の移植（関数 id codemap.map.*）。
  * 表は「旧|新」の 2 列の行（足りない行は !INVALID@map:行）。
  *
  * PHP の配列のキーは「整数に見える文字列」が整数になるので、利用者の文字列をキーにするときは必ず 'k' を前に付ける。

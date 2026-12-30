@@ -1,4 +1,4 @@
-// 値の読み書き（docs/runner-protocol.md「値の書き方」）と、実行役の共通部品。外部ライブラリなし。
+// 値の読み書き（非公開の実行役の決まり「値の書き方」）と、実行役の共通部品。外部ライブラリなし。
 import * as com from '../dist/esm/com_error_codes.js';
 
 export const NULL = '!NULL';
@@ -90,7 +90,7 @@ export function formatTable(rows) {
   return rows.map((r) => r.map((c) => cellEscape(String(c))).join('|')).join(';');
 }
 
-// 数字は ASCII の 0〜9 だけ（全角数字などは受けない。docs/boundary-rules.md の 2）
+// 数字は ASCII の 0〜9 だけ（全角数字などは受けない）
 const DATE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 const INT = /^-?[0-9]+$/;
 const INT32_MAX = 2147483647n;

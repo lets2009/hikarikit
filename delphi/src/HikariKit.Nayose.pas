@@ -1,6 +1,6 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
 { JP Hikari Kit 名寄せモジュール（Java 版 com.mileagetechno.hikarikit.nayose の Object Pascal 版）。
-  名寄せの土台になる正規化（ゆれをそろえる）。手順は docs/nayose.md。
+  名寄せの土台になる正規化（ゆれをそろえる）。手順は 説明書_名寄せモジュール.md。
   表（幅・互換・旧字体・法人格・カナ）は HikariKit.Nayose.Tables に埋め込んである（tools/embed_nayose_delphi.py で生成）。
   文字は Unicode の符号位置（コードポイント）で扱うので、𠮷 のような UTF-16 のサロゲートペアも 1 文字。
   表は初めて使うときに読み込む（スレッドから同時に初めて呼ぶ場合は、先に 1 度呼んでおく）。 }

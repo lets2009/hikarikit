@@ -8,7 +8,7 @@ use MileageTechno\HikariKit\Nayose\Nayose;
 use MileageTechno\HikariKit\Doitsu\ErrorCodes as DoitsuErrorCodes;
 
 /**
- * 同一判定の共通部分（spec の読み取り・項目の比べ方・比べる組の選び方）。仕様は docs/doitsu.md。
+ * 同一判定の共通部分（spec の読み取り・項目の比べ方・比べる組の選び方）。仕様は 説明書_同一判定モジュール.md。
  * 浮動小数点は使わない。利用者は Score・Cluster を使う。
  *
  * @internal

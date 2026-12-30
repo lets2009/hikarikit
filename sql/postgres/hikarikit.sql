@@ -2157,7 +2157,7 @@ $$;
 -- ==== 23_dates_calendar.sql ====
 -- JP Hikari Kit SQL 版: 会社のカレンダーモジュール（dates_calendar）
 -- 文字で書いた定義（base=std;weekly=wed;dates=…）から営業日を数える・探す・動かす／営業時間で期限を求める／祝日の一覧。
--- 手本は Python 版 hikarikit/dates_calendar。定義の書き方・誤りの場所つきの INVALID は docs/dates-ext.md。
+-- 手本は Python 版 hikarikit/dates_calendar。定義の書き方・誤りの場所つきの INVALID は 説明書_日付の拡充モジュール.md。
 -- 誤りの場所は 'INVALID@yearly:2: …' のようにメッセージの頭に付く（場所の無い INVALID は 'INVALID: …'）。
 -- 祝日を使う定義（holiday=jp・base が std・bank・gov）は 1955〜2099 年だけ（外は RANGE）。祝日は表 hikarikit.calendar_holiday（既存の dates の祝日と同じ）。
 -- 全部の日が休みの定義で営業日を探すときは、3,700 日探して見つからなければ RANGE。
@@ -4052,7 +4052,7 @@ $$;
 
 -- ==== 70_nayose.sql ====
 -- JP Hikari Kit SQL 版: 名寄せモジュール（ゆれをそろえる正規化）
--- 手本は Java 版 com.mileagetechno.hikarikit.nayose.Nayose。手順は docs/nayose.md。
+-- 手本は Java 版 com.mileagetechno.hikarikit.nayose.Nayose。手順は 説明書_名寄せモジュール.md。
 -- 表（幅・互換 2,100・旧字体 378・法人格 43・カナ 49）は hikarikit.nayose_* （10_tables.sql が作り、92_nayose_data.sql が入れる）。
 -- PostgreSQL の normalize() などは使わない（全言語で同じ結果にするため）。文字は Unicode の符号位置で扱うので 𠮷 も 1 文字。
 --
@@ -5508,7 +5508,7 @@ select v.ord, v.category, v.name, hikarikit._zengin_convert(v.kana, false, 0)
 -- ==== 92_nayose_data.sql ====
 -- JP Hikari Kit SQL 版: 名寄せモジュールの表の中身（幅・互換 / 旧字体 / カナ / 法人格）
 -- tools/sql/pg_nayose.py で生成。手で編集しない。
--- 元データ: tests/vectors/nayose_table_*.tsv（docs/nayose.md の第 3 節）
+-- 元データ: tests/vectors/nayose_table_*.tsv（説明書_名寄せモジュール.md の第 3 節）
 
 truncate hikarikit.nayose_corp_variant;
 truncate hikarikit.nayose_corp;

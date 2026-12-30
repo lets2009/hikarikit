@@ -5,7 +5,7 @@ import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.encoding.codePointsOf
 
-/** 文字の整え（docs/text-check.md）。空白の範囲 scope 0 空白類（U+0020・U+3000・U+00A0・タブ）・1 Unicode の White_Space 全部。 */
+/** 文字の整え（説明書_文字の検査モジュール.md）。空白の範囲 scope 0 空白類（U+0020・U+3000・U+00A0・タブ）・1 Unicode の White_Space 全部。 */
 object Clean {
     private fun isWs(o: Int, scope: Int): Boolean {
         if (scope == 0) return o == 0x20 || o == 0x3000 || o == 0xA0 || o == 0x09

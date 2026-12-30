@@ -7,7 +7,7 @@ import '../com_error_detail.dart';
 /// 日付の計算：曜日・足し引き・差・月と年・週・年度と四半期・期間・暦の周辺（元号・干支・学年）。
 ///
 /// 日付は [Ymd] で受け渡す。範囲は 0001-01-01〜9999-12-31（外は [DateErrorKind.range]）。
-/// 列挙の番号（曜日の番号・月末の扱いなど）の誤りは [DateErrorKind.invalid]。仕様は `docs/dates-ext.md`。
+/// 列挙の番号（曜日の番号・月末の扱いなど）の誤りは [DateErrorKind.invalid]。仕様は `説明書_日付の拡充モジュール.md`。
 /// 関数 id は `dates.calc.*`・`dates.wareki.era_of` ほか・`dates.ages.school_grade`。
 abstract final class DateCalc {
   // ---- 曜日の番号の付け方

@@ -15,7 +15,7 @@ use MileageTechno\HikariKit\Ranking\ErrorCodes as LookCodes;
  * 順位づけ（ranking.rank.*。順位・順位つきの表・上位 n 件・百分位順位・偏差値）。
  *
  * 小数は Scaled の「整数＋桁数」で持ち、浮動小数点を使わない。途中の値は 64 ビットを超えてよい（N・Big）。
- * 手本は Python 版 hikarikit/ranking/rank.py。仕様は docs/analytics.md。値が無いときは null。
+ * 手本は Python 版 hikarikit/ranking/rank.py。仕様は 説明書_集計分析モジュール.md。値が無いときは null。
  */
 final class Rank
 {

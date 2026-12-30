@@ -1,6 +1,6 @@
 package HikariKit::Validate;
 # 値の検査（クレンジング）モジュール（拡充）: 値の形・検査の定義による表の検査・重複・参照・列の間・合計の照合。
-# Python 版 hikarikit/validate の Perl 版（docs/validate.md）。依存: HikariKit::Migrate（数のゆれの読み取りなどの部品）・DatesText・DatesCalc::Core・
+# Python 版 hikarikit/validate の Perl 版（説明書_入力の検査モジュール.md）。依存: HikariKit::Migrate（数のゆれの読み取りなどの部品）・DatesText・DatesCalc::Core・
 # 既存の Number（検査数字・電話番号）。
 use strict;
 use warnings;

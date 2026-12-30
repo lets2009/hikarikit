@@ -10,7 +10,7 @@ use MileageTechno\HikariKit\ComErrorCodes;
 use MileageTechno\HikariKit\Csv\ErrorCodes as CsvErrorCodes;
 
 /**
- * CSV・TSV・Excel のセル番地の内部の部品（docs/csv.md）。標準ライブラリの csv 関数（fgetcsv など）も浮動小数点も使わない。
+ * CSV・TSV・Excel のセル番地の内部の部品（説明書_CSVモジュール.md）。標準ライブラリの csv 関数（fgetcsv など）も浮動小数点も使わない。
  * 表は「行 × 文字列の列」の配列。区切り delim: 0 `,`・1 タブ・2 `;`・3 `|`。
  * 区切り・引用符・改行はすべて ASCII なので、UTF-8 の文字列をバイトのまま扱ってよい（文字の途中で切れない）。
  *

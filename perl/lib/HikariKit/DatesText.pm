@@ -1,6 +1,6 @@
 package HikariKit::DatesText;
 # 日付の読み書き：いろいろな書き方の日付・年月を読む／Excel の表示形式の記号で書く／期間・年月を文字にする。
-# 日付の計算モジュール（HikariKit::DatesCalc）に依存する。仕様は docs/dates-ext.md。
+# 日付の計算モジュール（HikariKit::DatesCalc）に依存する。仕様は 説明書_日付の拡充モジュール.md。
 use strict;
 use warnings;
 use HikariKit::ComErrorDetail ();

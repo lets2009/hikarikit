@@ -15,7 +15,7 @@ use MileageTechno\HikariKit\Report\ErrorCodes as LookCodes;
 /**
  * 改ページ（report.page.*。改ページの行・ページ番号・ページごとの繰越）。
  *
- * 手本は Python 版 hikarikit/report/report.py の Page。仕様は docs/report.md・docs/report-design.md。
+ * 手本は Python 版 hikarikit/report/report.py の Page。仕様は 説明書_帳票モジュール.md。
  */
 final class Page
 {

@@ -1,5 +1,5 @@
 #!/bin/sh
-# JP Hikari Kit Delphi（Object Pascal）版の実行役（runner）のビルド。取り決めは docs/runner-protocol.md。
+# JP Hikari Kit Delphi（Object Pascal）版の実行役（runner）のビルド。
 #   sh runner/build.sh        → runner/build/hikarikit-runner を作る
 #   起動: sh runner/run.sh    （ネイティブで作ったときはそのまま、Docker で作ったときは Docker の中で動かす）
 # delphi/src/ にあるモジュールのユニットだけをビルドに入れる（Pascal の uses は静的なので、

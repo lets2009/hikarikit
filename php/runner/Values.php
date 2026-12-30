@@ -24,7 +24,7 @@ final class RunnerError extends \Exception
 }
 
 /**
- * 値の読み書き（docs/runner-protocol.md「値の書き方」）。
+ * 値の読み書き（非公開の実行役の決まり「値の書き方」）。
  * 型は int long string bool date enum bytes table list:型。
  */
 final class Values
@@ -155,7 +155,7 @@ final class Values
         return implode(';', $out);
     }
 
-    /** 数は ASCII の 0〜9 だけ。int は 32 ビット、long は 64 ビット（enum は 32 ビット）の符号付き整数に入る値だけ（外は !PROTOCOL。docs/boundary-rules.md の 2） */
+    /** 数は ASCII の 0〜9 だけ。int は 32 ビット、long は 64 ビット（enum は 32 ビット）の符号付き整数に入る値だけ（外は !PROTOCOL） */
     private static function parseInt(string $s, string $t = 'long'): int
     {
         if (!preg_match('/^-?[0-9]+$/D', $s)) {

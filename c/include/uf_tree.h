@@ -1,5 +1,5 @@
 /*
- * JP Hikari Kit 階層（ツリー）tree（C 版）。説明書 docs/hierarchy.md、手本 python/hikarikit/tree/tree.py・_load.py。
+ * JP Hikari Kit 階層（ツリー）tree（C 版）。説明書_階層モジュール.md、手本 python/hikarikit/tree/tree.py・_load.py。
  * 親子の表は uf_rows（行 = 子|親|…。親が空なら根。3 列目は path なら表示名・rollup なら値）。再帰は使わない（深い階層でも落ちない）。
  * 確保して返すものは uf_free・uf_row_free・uf_rows_free で解放。値が無いとき: 文字列は *out が NULL。
  * 関数は成功で 0、失敗で負のエラー番号（err に種類と場所）。

@@ -10,7 +10,7 @@ final class DeltaTests: XCTestCase {
 }
 
 
-// Delta の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Delta の関数の表（実行役）。
 
 func waDeltaFunctions() -> [String: WAEntry] {
     return [

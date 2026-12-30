@@ -1,4 +1,4 @@
-// 整数の部品: 64 ビットの範囲・ASCII の整数の読み取り・端数処理・muldiv（docs/boundary-rules.md §2・§3）。
+// 整数の部品: 64 ビットの範囲・ASCII の整数の読み取り・端数処理・muldiv（非公開の境界値の決まり・§3）。
 // TypeScript の bigint は桁数の上限が無いので、小さな多倍長の部品（§3.3b）の代わりにそのまま使う。
 //
 // 端数処理の番号（どのモジュールも同じ）:
@@ -62,7 +62,7 @@ export function checkI64(x: bigint, error?: HikariKitError | Error): bigint {
   return x;
 }
 
-/** long の引数の −2^63 はどの関数でも受けない（!INVALID。docs/boundary-rules.md §3.1） */
+/** long の引数の −2^63 はどの関数でも受けない（!INVALID） */
 export function checkLongArg(x: bigint): bigint {
   if (x === INT64_MIN) throw invalid(null, '64 ビットの最小値は受けません', com.INT64_MIN);
   return x;

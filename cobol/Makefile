@@ -2,7 +2,7 @@
 #   make        サブプログラムをまとめたオブジェクトを作る
 #   make test   GnuCOBOL でビルドして、あるテスト（日付・文字・番号・金額・振込ファイル・税金・法律・医療・金融・名寄せ）を全部実行する
 #   make tables 文字の対応表（copy/UFTXT*.cpy）を作り直す（python3 が要る）
-#   make runner 実行役（build/hikarikit-runner）を作る。取り決めは ../docs/runner-protocol.md、作りは runner/README.md
+#   make runner 実行役（build/hikarikit-runner）を作る。取り決めは 非公開の実行役の決まり、作りは runner/README.md
 #   make clean
 #
 # 固定形式（7 桁目標識・8〜72 桁）。cobc は GnuCOBOL の変換器。

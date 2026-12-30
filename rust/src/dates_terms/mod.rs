@@ -2,7 +2,7 @@
 //!
 //! 日付は通日（0001-01-01 = 1。[`crate::dates_calc::base`]）で計算し、公開の関数の入口と出口だけ [`Date`] と変換する。
 //! 依存は bizcore・dates_calc・dates_calendar（会社のカレンダーの内部の部品）。関数 id `dates.terms.parse` → [`parse`]。
-//! 設計書 docs/dates-terms-design.md・説明書 docs/dates-terms.md。手本は Python 版 python/hikarikit/dates_terms/。
+//! 説明書_締めと期間モジュール.md。手本は Python 版 python/hikarikit/dates_terms/。
 
 pub mod error_codes;
 mod contract;

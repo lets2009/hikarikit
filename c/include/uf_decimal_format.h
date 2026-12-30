@@ -2,7 +2,7 @@
  * JP Hikari Kit 10 進数の形式モジュール（C 版）  decimal_format — パック 10 進（COMP-3）・ゾーン 10 進・バイナリ（COMP）
  *
  * COBOL・汎用機のデータとの変換。値は 64 ビットの整数で、小数点の位置（V）は持たない。手本は Python 版 python/hikarikit/decimal_format/、
- * 説明書は docs/decimal_format.md、共通の正解表は tests/vectors/decimal_format_*.tsv。依存: bizcore。エラーの作りは uf_bizcore.h の冒頭。
+ * 説明書は 説明書_10進形式モジュール.md、共通の正解表は tests/vectors/decimal_format_*.tsv。依存: bizcore。エラーの作りは uf_bizcore.h の冒頭。
  * バイト列は (const unsigned char *, size_t)。書き出したバイト列は *out（確保。uf_free で解放）と *n。
  * 桁数 digits は 1〜18。signed_ は 0（符号なし）か 1。overflow: 0 入らなければ UF_ERR_RANGE・1 桁数で上位を切り捨てる（バイナリは 2 でバイト数の境界で切る）。
  * 番号（style・positive_sign・endian・table・overflow）の誤りは UF_ERR_INVALID。読めない形は UF_ERR_PARSE。

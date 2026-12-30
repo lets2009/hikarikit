@@ -19,9 +19,9 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * 拡充の新しいモジュール（docs/porting-guide-4.md）の正解表（tests/vectors の {@code <モジュール>_*.tsv}）を、
+ * 拡充の新しいモジュールの正解表（tests/vectors の {@code <モジュール>_*.tsv}）を、
  * 実行役（{@link Runner}）の入口から全件照合する。引数は見出しの {@code a}〜{@code h} の列を関数の引数の数だけ左から使い、
- * 値は実行役の書き方のまま（docs/runner-protocol.md）。実行役が呼べない関数（このビルドに無いモジュール）の行は照合しない。
+ * 値は実行役の書き方のまま。実行役が呼べない関数（このビルドに無いモジュール）の行は照合しない。
  * システムプロパティ {@code hikarikit.modules}（カンマ区切り）で、照合するモジュールを絞れる。
  */
 public class ExpansionVectorsTest {

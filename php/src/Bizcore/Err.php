@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Bizcore;
 
-/** 例外の作り方（場所 @ を付けるのは INVALID だけ。docs/boundary-rules.md §1.2） */
+/** 例外の作り方（場所 @ を付けるのは INVALID だけ） */
 final class Err
 {
     private function __construct()

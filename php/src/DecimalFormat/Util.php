@@ -10,7 +10,7 @@ use MileageTechno\HikariKit\DecimalFormat\ErrorCodes as DecimalFormatErrorCodes;
 use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
- * 10 進数の形式（decimal_format）の内部の部品。設計書 docs/decimal_format-design.md・説明書 docs/decimal_format.md。
+ * 10 進数の形式（decimal_format）の内部の部品。説明書_10進形式モジュール.md。
  * 値は 64 ビットの整数で、小数点の位置（V）は持たない。バイト列は生のバイト列（PHP の string）。
  *
  * @internal

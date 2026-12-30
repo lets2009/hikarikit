@@ -124,7 +124,7 @@ $$;
 - 祝日は表 `hikarikit.calendar_holiday`（1955〜2099 年）、旧暦は表 `hikarikit.koyomi_*` を引く（データは `93_data_dates_calendar.sql`・`94_data_koyomi.sql`。`tools/sql/gen_dates_ext.py` が作る）。
   営業日の祝日は、既存の `dates_holidays_name_of` と全日同じであることをテスト（`calendar_holiday_table`）で確かめている。
 - 元号の番号（1 明治〜5 令和）で書く和暦は `dates_wareki_year_from_code(text, rule = 0)`・`from_code(text, rule = 0)`・`to_code(d, rule = 0)`・`code_to_ymd(text, rule = 0)`・`ymd_to_code(text, rule = 0)`・`format_with_rule(d, style, rule)`。
-  rule は 0 法律どおり・1 年度で切り替え（2020-01-15 は `平成32年1月15日`）。仕様は `docs/dates-ext.md`。
+  rule は 0 法律どおり・1 年度で切り替え（2020-01-15 は `平成32年1月15日`）。仕様は `説明書_日付の拡充モジュール.md`。
 - すべての関数に対応（外した関数なし）。
 
 ### 文字（`text_`）
@@ -172,7 +172,7 @@ $$;
 
 ### 名寄せ（`nayose_`）
 
-名寄せ・突合の土台になる「ゆれをそろえる」処理（手順は `docs/nayose.md`）。PostgreSQL の `normalize()` は使わず、表（下の「埋め込みデータ」）で全言語と同じ結果にします。
+名寄せ・突合の土台になる「ゆれをそろえる」処理（手順は `説明書_名寄せモジュール.md`）。PostgreSQL の `normalize()` は使わず、表（下の「埋め込みデータ」）で全言語と同じ結果にします。
 文字はコードポイント単位で、𠮷 のような 4 バイトの文字も 1 文字です。`flags`: 1=幅 2=互換 4=旧字体 8=空白 16=大文字 32=ハイフン 64=区切り記号 128=カナのゆれ（標準=63、全部=255）。
 `corp_mode`: 0=そのまま 1=法人格を取り除く 2=正式名にそろえる。`flags` が 0〜255 の外、`corp_mode` が 0〜2 の外は INVALID。NULL を渡すと NULL（`company_parts` は 0 行）。
 

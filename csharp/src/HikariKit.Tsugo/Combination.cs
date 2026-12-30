@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace MileageTechno.HikariKit.Tsugo
 {
-    /// <summary>合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は docs/tsugo.md。</summary>
+    /// <summary>合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は 説明書_突合モジュール.md。</summary>
     public static class Combination
     {
         private const long AmountMax = 1000000000000000L;

@@ -1,4 +1,4 @@
-/* JP Hikari Kit 名寄せモジュール（C 版）。手順は docs/nayose.md、手本は Java 版 Nayose.java */
+/* JP Hikari Kit 名寄せモジュール（C 版）。手順は 説明書_名寄せモジュール.md、手本は Java 版 Nayose.java */
 #include "uf_nayose.h"
 
 #include <stdlib.h>

@@ -2,7 +2,7 @@
 { JP Hikari Kit 数値の読み書きモジュール（numtext。Python 版 hikarikit.numtext の Object Pascal 版）。
   数字のゆれ（全角・桁区切り・円・¥・▲△・かっこ・万 億 兆 千 百 十）を読む・漢数字を読む・固定小数・単位（千円・万円）・
   負の金額の書き方。金額（円）は絶対値 10^15 未満、固定小数は 10^18 未満。途中の値は多倍長（TBig）で計算する。
-  仕様は docs/numtext.md。 }
+  仕様は 説明書_数の書き方モジュール.md。 }
 unit HikariKit.Numtext;
 
 interface

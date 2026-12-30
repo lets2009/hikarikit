@@ -1,4 +1,4 @@
-// JP Hikari Kit Swift 版の実行役（ランナー）の入口。取り決めは docs/runner-protocol.md。
+// JP Hikari Kit Swift 版の実行役（ランナー）の入口。
 // 標準入力から 1 行ずつ「関数の id<TAB>引数…」を受け取り、1 行ずつ「OK<TAB>値」か「ERR<TAB>!エラー<TAB>メッセージ」を返す。
 // 選ばれていないモジュール（Package.swift が HAS_xxx を定義しなかったもの）の関数は !PROTOCOL で断る。
 import Foundation

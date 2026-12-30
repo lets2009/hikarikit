@@ -6,7 +6,7 @@ import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.encoding.Cp932;
 
 /**
- * 文字の検査（docs/text-check.md）。文字の位置は「文字（コードポイント）の 0 始まり」（𠮷 も 1 文字）。
+ * 文字の検査（説明書_文字の検査モジュール.md）。文字の位置は「文字（コードポイント）の 0 始まり」（𠮷 も 1 文字）。
  * 言語の文字クラス・地域設定・浮動小数点は使わない。{@code is*} は空の文字列なら false。位置を返す関数は、無ければ -1。
  * flags は足し合わせる整数（決めたビット以外は !INVALID）。CP932 の表は {@code encoding} を使う。
  */

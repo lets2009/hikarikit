@@ -162,7 +162,7 @@ JavaScript の `number` は 2^53（約 9,007 兆）を超える整数を正確�
 
 ### 名寄せ（`nayose`）
 
-ゆれをそろえる正規化です（名寄せ・突合・入金消込の土台）。`String.prototype.normalize` は使わず、埋め込みの表で処理します。文字はコードポイント単位（𠮷 も 1 文字）。手順は `docs/nayose.md`。
+ゆれをそろえる正規化です（名寄せ・突合・入金消込の土台）。`String.prototype.normalize` は使わず、埋め込みの表で処理します。文字はコードポイント単位（𠮷 も 1 文字）。手順は `説明書_名寄せモジュール.md`。
 
 | 名前 | 説明 |
 |---|---|
@@ -218,7 +218,7 @@ cd ts
 
 ### 入金消込（`shokomi`）
 
-銀行の入金データ（全銀協規定形式の振込入金通知・入出金取引明細）を読み、請求に消し込みます。手順・列・spec は `docs/shokomi.md`。
+銀行の入金データ（全銀協規定形式の振込入金通知・入出金取引明細）を読み、請求に消し込みます。手順・列・spec は `PACKS.md`（追加パック・非公開）。
 
 ```ts
 import { BankFile, Match, Payer } from 'hikarikit/shokomi';
@@ -234,11 +234,11 @@ const result = Match.apply(deposits, invoices, 'fee=110,550');    // 請求は [
 ## 突合・入金消込・同一判定
 
 突合（`tsugo`）・入金消込（`shokomi`）・同一判定（`doitsu`）のモジュールは `src/tsugo/`・`src/shokomi/`・`src/doitsu/` にあります（COBOL・SQL 以外の言語と同じ仕様・同じ正解表）。
-同一判定の呼び方: `Score.pair(a, b, spec)`・`Cluster.group(rows, spec)`・`Cluster.pairs(rows, spec)`（`src/doitsu/`。例外 `HikariKitDoitsuError`）。仕様と使用例は `docs/tsugo.md`・`docs/shokomi.md`・`docs/doitsu.md`（配布物では `説明書_突合モジュール.md` など）。
+同一判定の呼び方: `Score.pair(a, b, spec)`・`Cluster.group(rows, spec)`・`Cluster.pairs(rows, spec)`（`src/doitsu/`。例外 `HikariKitDoitsuError`）。仕様と使用例は `説明書_突合モジュール.md`・`PACKS.md`（追加パック・非公開）・`説明書_同一判定モジュール.md`。
 
 ## 日付の拡充・旧暦（`dates_calc`・`dates_text`・`dates_calendar`・`koyomi`）
 
-日付の計算・読み書き・会社のカレンダー・旧暦の 4 モジュール（82 関数）は `src/dates_calc/`・`src/dates_text/`・`src/dates_calendar/`・`src/koyomi/` にあります（仕様は `docs/dates-ext.md`・`docs/koyomi.md`、Python 版と同じ仕様・同じ正解表）。
+日付の計算・読み書き・会社のカレンダー・旧暦の 4 モジュール（82 関数）は `src/dates_calc/`・`src/dates_text/`・`src/dates_calendar/`・`src/koyomi/` にあります（仕様は `説明書_日付の拡充モジュール.md`・`PACKS.md`（追加パック・非公開）、Python 版と同じ仕様・同じ正解表）。
 日付は `'YYYY-MM-DD'` か `{ year, month, day }` で渡し、結果は `'YYYY-MM-DD'`（`Date` は使わない）。内部では 0001-01-01 を 1 とする通日の整数で計算します（範囲 0001-01-01〜9999-12-31。外は `RANGE`）。
 `dates_calendar` と `koyomi` は `dates_calc` だけに依存します。エラーはすべて `HikariKitDateError`（`kind` が `RANGE`・`INVALID`・`PARSE`）で、カレンダーの定義の誤りは場所つきの `HikariKitCalendarError`（`where`）です。
 

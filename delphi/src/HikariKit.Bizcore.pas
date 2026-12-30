@@ -3,7 +3,7 @@
   拡充の新しいモジュールが共有する部品: エラー（種類 RANGE・INVALID・PARSE・PROTOCOL と場所）・小さな多倍長（TBig）・
   端数処理（RoundDiv）・muldiv・整数と小数の読み書き・spec・表の確かめ・全角英数の半角化・
   小数の一覧と固定小数の計算（bizcore.scaled。stats・ranking・aggregate・ratio・tree・bom・hiercode・report が使う）。
-  浮動小数点は使わない。外部ライブラリは使わない。説明書は docs/bizcore.md。 }
+  浮動小数点は使わない。外部ライブラリは使わない。説明書は 説明書_共通部品モジュール.md。 }
 unit HikariKit.Bizcore;
 
 interface

@@ -1,7 +1,7 @@
 #if HAS_VALIDATE
 import HikariKit
 
-// Validate の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Validate の関数の表（実行役）。
 
 func validateFunctions() -> [String: Entry] {
     return [

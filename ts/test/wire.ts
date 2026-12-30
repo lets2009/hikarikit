@@ -174,7 +174,7 @@ export function wireOutcome(types: string, ret: string, fn: WireFn[2], args: str
   try {
     const vals = ts.map((t, i) => wireArg(t, args[i] ?? ''));
     if (ts.some((t, i) => t.replace('?', '') === 'long' && vals[i] === -(1n << 63n))) {
-      throw new ArgInvalid('64 ビットの最小値は受けません'); // docs/boundary-rules.md §3.1（実行役と同じ）
+      throw new ArgInvalid('64 ビットの最小値は受けません'); // 非公開の境界値の決まり（実行役と同じ）
     }
     return wireValue(ret, fn(...vals));
   } catch (e) {

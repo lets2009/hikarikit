@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。書式。format_date の記号は Excel の日付の表示形式（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd と "…"）。長い記号から先に読む。和暦の記号を使うと 1873-01-01〜2099-12-31 だけ（外は !RANGE）
+# 日付の拡充の正解表。書式。format_date の記号は Excel の日付の表示形式（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd と "…"）。長い記号から先に読む。和暦の記号を使うと 1873-01-01〜2099-12-31 だけ（外は !RANGE）
 # format_date は a=日付 b=書式。format_range は a=from b=to c=style（0 西暦・1 西暦で省く・2 和暦・3 和暦で省く）。format_year_month は a=年月 b=style（0 2026年12月・1 令和8年12月・2 R8.12・3 R08.12）
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected

@@ -1,5 +1,5 @@
 package HikariKit::TextCheck;
-# 文字の検査・文字の整え（拡充）。既存の HikariKit::Text とは別のモジュール。Python 版 hikarikit/text_check の Perl 版（docs/text-check.md）。
+# 文字の検査・文字の整え（拡充）。既存の HikariKit::Text とは別のモジュール。Python 版 hikarikit/text_check の Perl 版（説明書_文字の検査モジュール.md）。
 # 文字の位置は「文字（コードポイント）の 0 始まり」（𠮷 も 1 文字）。言語の文字クラス・地域設定・浮動小数点は使わない。
 # 依存: HikariKit::Encoding（CP932 の表。検査の 3 関数だけ）。
 use strict;

@@ -10,7 +10,7 @@ final class DatesTermsTests: XCTestCase {
 }
 
 
-// DatesTerms の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// DatesTerms の関数の表（実行役）。
 
 func waDatesTermsFunctions() -> [String: WAEntry] {
     return [

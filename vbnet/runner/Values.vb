@@ -45,7 +45,7 @@ Namespace HikariKitRunner
         End Sub
     End Class
 
-    ''' <summary>値の読み書き（docs/runner-protocol.md「値の書き方」）</summary>
+    ''' <summary>値の読み書き（非公開の実行役の決まり「値の書き方」）</summary>
     Friend Module Values
 
         Friend Const NullText As String = "!NULL"

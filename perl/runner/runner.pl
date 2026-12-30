@@ -1,5 +1,5 @@
 #!/usr/bin/env perl
-# JP Hikari Kit Perl 版の実行役（ランナー）。取り決めは docs/runner-protocol.md。
+# JP Hikari Kit Perl 版の実行役（ランナー）。
 #
 # 標準入力から 1 行ずつ「関数の id<TAB>引数…」を受け取り、1 行ずつ「OK<TAB>値」か
 # 「ERR<TAB>!エラー<TAB>メッセージ」を返す。コアモジュールだけ・Perl 5.16 以上。
@@ -42,7 +42,7 @@ sub invalid {    # その言語の「不正な引数」と同じ（!INVALID）�
 }
 
 # ---------------------------------------------------------------------------
-# 値の読み書き（docs/runner-protocol.md「値の書き方」）
+# 値の読み書き（非公開の実行役の決まり「値の書き方」）
 # ---------------------------------------------------------------------------
 
 sub unescape {    # 文字列の \t \n \r \\ をもどす（ほかの「\」はそのまま）
@@ -296,7 +296,7 @@ sub load_money {
     my $mode = sub { enum_of(\%modes, $_[0]) };
     my $invoice = sub {
         my ($rows, $inclusive, $m) = @_;
-        my $md = $mode->($m);    # 列挙の番号が先（docs/boundary-rules.md の 4）
+        my $md = $mode->($m);    # 列挙の番号が先
         # 行の順に: 列の数（!PROTOCOL）→ 欄の中身（!INVALID）。欄は引数の long と同じ書き方（ASCII の -?[0-9]+・64 ビット）
         my @lines;
         for my $r (@$rows) {
@@ -475,9 +475,9 @@ my @MODULES = (
     ['dates_calendar', [qw(HikariKit::DatesCalendar)],                  \&load_dates_calendar],
 );
 
-# 拡充の新しいモジュール（docs/porting-guide-4.md）は runner/mods/<モジュール>.pl に 1 つずつ置く。
+# 拡充の新しいモジュールは runner/mods/<モジュール>.pl に 1 つずつ置く。
 # 各ファイルは { name => 'time', requires => [読み込むモジュール], table => sub { 関数の表 } } を返す。
-# long の引数の −2^63 は !INVALID にする（docs/boundary-rules.md §3.1）。
+# long の引数の −2^63 は !INVALID にする。
 my %LONG_MIN_INVALID;
 
 sub load_expansion {

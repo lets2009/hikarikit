@@ -9,7 +9,7 @@ import '../com_error_detail.dart';
 ///
 /// 読み取りの誤りは、読めない形が [DateErrorKind.parse]、形は読めるが存在しない日・元号の期間外・曜日の食い違いが
 /// [DateErrorKind.invalid]、範囲の外（西暦 1〜9999 年・和暦 1873〜2099 年）が [DateErrorKind.range]。
-/// 仕様は `docs/dates-ext.md`。関数 id は `dates.text.*`。文字はコードポイント単位で扱い、Unicode の正規化（NFKC）は使わない。
+/// 仕様は `説明書_日付の拡充モジュール.md`。関数 id は `dates.text.*`。文字はコードポイント単位で扱い、Unicode の正規化（NFKC）は使わない。
 abstract final class DateText {
   // ---- format_range の書式
   /// 2026年4月1日〜2027年3月31日

@@ -1,6 +1,6 @@
 package HikariKit::DatesCalendar;
 # 会社のカレンダー：文字で書いた定義（base=std;weekly=wed;dates=…）から営業日を数える・探す・動かす／営業時間で期限を求める／祝日の一覧。
-# 日付の計算モジュール（HikariKit::DatesCalc）に依存する。仕様は docs/dates-ext.md。
+# 日付の計算モジュール（HikariKit::DatesCalc）に依存する。仕様は 説明書_日付の拡充モジュール.md。
 use strict;
 use warnings;
 use HikariKit::ComErrorDetail ();

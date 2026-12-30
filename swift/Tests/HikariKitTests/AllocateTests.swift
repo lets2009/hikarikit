@@ -10,7 +10,7 @@ final class AllocateTests: XCTestCase {
 }
 
 
-// Allocate の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Allocate の関数の表（実行役）。
 
 func waAllocateFunctions() -> [String: WAEntry] {
     return [

@@ -1,5 +1,5 @@
 // コード変換表モジュール（旧コード→新コードの変換と変換表の検査）。移行・変換モジュール（migrate）の部品を使う。
-// 適用（ゆれの吸収・見つからないとき・1 対多の扱い）、検査（空・重複・1 対多・循環・連鎖）、ひっくり返す・つなぐ（仕様は docs/migrate.md）。
+// 適用（ゆれの吸収・見つからないとき・1 対多の扱い）、検査（空・重複・1 対多・循環・連鎖）、ひっくり返す・つなぐ（仕様は 説明書_データ移行モジュール.md）。
 import { invalid, rangeError } from '../bizcore/index.js';
 import { MAX_LIST, at, cell, checkTable, cmpStr, foldKey, isCatch, needCol, optInt, parseOpts, sortedStr, strip } from '../migrate/core.js';
 import type { Caught } from '../migrate/core.js';

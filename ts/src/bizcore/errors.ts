@@ -30,7 +30,7 @@ export class HikariKitError extends Error {
   }
 }
 
-/** 範囲の外。**場所は付けない**（場所 @ は !INVALID だけ。docs/boundary-rules.md §1.2） */
+/** 範囲の外。**場所は付けない**（場所 @ は !INVALID だけ） */
 export function rangeError(message = '範囲の外です', errorCode: string | null = null): HikariKitError {
   return new HikariKitError('RANGE', message, null, errorCode);
 }

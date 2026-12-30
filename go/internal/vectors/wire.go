@@ -1,6 +1,6 @@
 package vectors
 
-// 拡充の新しいモジュール（docs/porting-guide-4.md）の正解表を、関数ごとに全件照合する補助。
+// 拡充の新しいモジュールの正解表を、関数ごとに全件照合する補助。
 // 見出しは fn・a〜h（引数の数だけ。少なくとも a〜e）・expected。値は実行役の書き方のまま
 // （文字列の \t \n \r \\、表の \; \| など）。Python 版 python/tests/vectors.py の wire_arg・wire_value・check_wire と同じ決まり。
 
@@ -379,7 +379,7 @@ func WireOutcome(fn WFn, args []string, extra func(error) (string, bool)) (out s
 	}
 	for i, t := range ts {
 		if strings.TrimSuffix(t, "?") == "long" && vals[i] != nil && vals[i].(int64) == math.MinInt64 {
-			return "!INVALID" // docs/boundary-rules.md §3.1（実行役と同じ）
+			return "!INVALID" // 非公開の境界値の決まり（実行役と同じ）
 		}
 	}
 	v, err := fn.Call(vals)

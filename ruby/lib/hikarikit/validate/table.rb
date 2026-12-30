@@ -2,7 +2,7 @@
 
 module HikariKit
   module Validate
-    # 表の検査: 規則による誤りの一覧・重複・参照・行の中の列の間・合計と明細（関数 id validate.table.*）。仕様は docs/validate.md
+    # 表の検査: 規則による誤りの一覧・重複・参照・行の中の列の間・合計と明細（関数 id validate.table.*）。仕様は 説明書_入力の検査モジュール.md
     module TableCheck
       RC = RuleCheck
       REASONS = RC::REASONS

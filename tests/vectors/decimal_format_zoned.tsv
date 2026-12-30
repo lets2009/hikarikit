@@ -1,5 +1,5 @@
-# 10 進数の形式（decimal_format） の正解表（docs/decimal_format-design.md）。ゾーン 10 進。encode は a=値 b=桁数(1〜18) c=符号つきか d=流儀(0 EBCDIC: F0〜F9・符号は最後の桁のゾーン C/D/F・1 EBCDIC 拡張: 書くときは 0 と同じ・2 ASCII(GnuCOBOL 既定): 0x30〜0x39・負は最後の桁が 0x70〜0x79・3 ASCII の文字の符号: 正は { A〜I・負は } J〜R) e=正の符号(0 C・1 F。EBCDIC だけ) f=あふれ(0 エラー・1 切り捨て)
-# decode・is_valid は a=16 進 b=流儀(0〜3。1 は EBCDIC の最後の桁のゾーンに A〜F を許す) c=符号つきか。出典: IBM Enterprise COBOL（NUMCLS）・GnuCOBOL libcob/common.c（docs/research/moji-code-zaiko-tsuhan.md の 2）
+# 10 進数の形式（decimal_format） の正解表。ゾーン 10 進。encode は a=値 b=桁数(1〜18) c=符号つきか d=流儀(0 EBCDIC: F0〜F9・符号は最後の桁のゾーン C/D/F・1 EBCDIC 拡張: 書くときは 0 と同じ・2 ASCII(GnuCOBOL 既定): 0x30〜0x39・負は最後の桁が 0x70〜0x79・3 ASCII の文字の符号: 正は { A〜I・負は } J〜R) e=正の符号(0 C・1 F。EBCDIC だけ) f=あふれ(0 エラー・1 切り捨て)
+# decode・is_valid は a=16 進 b=流儀(0〜3。1 は EBCDIC の最後の桁のゾーンに A〜F を許す) c=符号つきか。出典: IBM Enterprise COBOL（NUMCLS）・GnuCOBOL libcob/common.c
 # tools/gen_decimal_format_vectors.py で生成（手本は tools/decimal_format_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE、値なしは !NULL。
 fn	a	b	c	d	e	f	expected
 decimal_format.zoned.encode	0	3	true	0	0	0	f0f0c0

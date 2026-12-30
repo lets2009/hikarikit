@@ -1,4 +1,4 @@
-// stats.basic: 基本の統計。値の一覧は小数の文字列の配列（空は 0 件）。浮動小数点を使わない。仕様は docs/analytics.md。
+// stats.basic: 基本の統計。値の一覧は小数の文字列の配列（空は 0 件）。浮動小数点を使わない。仕様は 説明書_集計分析モジュール.md。
 
 public enum Stats {
     private static func modeCounts(_ xs: [Int]) -> [Int: Int] {

@@ -1,6 +1,6 @@
 import '../com_error_detail.dart';
 
-// 拡充の新しいモジュールのエラー（内部の共通部品 bizcore。docs/porting-guide-4.md §3）。
+// 拡充の新しいモジュールのエラー（内部の共通部品 bizcore）。
 // 種類は range・invalid・parse（と表の形の protocol）。場所（where）を持てる。
 
 /// エラーの種類。[code] は実行役の書き方（`!` の後ろ）。

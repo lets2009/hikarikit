@@ -1,4 +1,4 @@
-// CSV・TSV・Excel のセル番地（docs/csv.md）。言語の CSV の機能も浮動小数点も使わない。
+// CSV・TSV・Excel のセル番地（説明書_CSVモジュール.md）。言語の CSV の機能も浮動小数点も使わない。
 //
 // 表は「行 × 文字列の列」。区切り delim: 0 `,`・1 タブ・2 `;`・3 `|`。エラーは bizcore の HikariKitError。
 import { invalid, parseError, rangeError } from '../bizcore/index.js';

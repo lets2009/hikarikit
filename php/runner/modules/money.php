@@ -30,7 +30,7 @@ return [
         return Tax::netOfGross($n, $r, $mode($m));
     }],
     'money.tax.invoice' => ['table bool enum', 'table', function ($rows, $inclusive, $m) use ($mode) {
-        $md = $mode($m);     // 列挙の番号が先（docs/boundary-rules.md の 4）
+        $md = $mode($m);     // 列挙の番号が先
         $lines = [];
         foreach ($rows as $r) {   // 行の順に: 列の数（!PROTOCOL）→ 欄の中身（!INVALID）
             if (count($r) !== 2) {

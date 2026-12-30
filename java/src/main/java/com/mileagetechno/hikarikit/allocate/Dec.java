@@ -9,7 +9,7 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 
-/** allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ（docs/allocate-design.md の 0）。公開しない。 */
+/** allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ。公開しない。 */
 final class Dec {
     private Dec() {
     }

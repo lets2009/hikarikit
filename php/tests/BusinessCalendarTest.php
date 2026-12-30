@@ -180,7 +180,7 @@ class BusinessCalendarTest extends TestCase
         $c = $std->withClosedDays([new DateTimeImmutable('2026-08-13 10:00:00')]);
         $this->assertFalse($c->isBusinessDay(Vectors::date('2026-08-13')));
         $this->assertTrue($std->isBusinessDay(Vectors::date('2026-08-13')));
-        // 支払日の例（docs/date.md）
+        // 支払日の例（説明書_日付モジュール.md）
         $d = Vectors::date('2026-12-21');
         $this->assertSame('2027-02-10', $std->paymentDate($d, 20, 1, 10, Adjust::FOLLOWING)->format('Y-m-d'));
         $this->assertSame('2027-01-29', $std->paymentDate($d, 0, 1, 0, Adjust::PRECEDING)->format('Y-m-d'));

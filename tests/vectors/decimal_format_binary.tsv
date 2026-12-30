@@ -1,4 +1,4 @@
-# 10 進数の形式（decimal_format） の正解表（docs/decimal_format-design.md）。バイナリ（COMP）。size は a=桁数 b=表(0 2-4-8: 1〜4 桁が 2 バイト・5〜9 桁が 4・10〜18 桁が 8（GnuCOBOL の ibm-strict）・1 1-2-4-8: 1〜2 桁が 1 バイト・3〜4 が 2・5〜9 が 4・10〜18 が 8（既定）)
+# 10 進数の形式（decimal_format） の正解表。バイナリ（COMP）。size は a=桁数 b=表(0 2-4-8: 1〜4 桁が 2 バイト・5〜9 桁が 4・10〜18 桁が 8（GnuCOBOL の ibm-strict）・1 1-2-4-8: 1〜2 桁が 1 バイト・3〜4 が 2・5〜9 が 4・10〜18 が 8（既定）)
 # encode は a=値 b=桁数 c=符号つきか d=バイトの並び(0 ビッグ・1 リトル) e=表 f=あふれ(0 エラー・1 TRUNC(STD): 桁数で切る・2 TRUNC(BIN): バイト数の境界で切る)。decode は a=16 進 b=桁数 c=符号つきか d=並び e=表 f=PICTURE の桁数に収まるか確かめるか。公表された例（IBM の TRUNC）: PIC S99 に 123451 を入れると TRUNC(BIN) では -7621、PIC 9(6) に 1234567891 を入れると 1234567891 のまま。出典: IBM Enterprise COBOL TRUNC オプション・GnuCOBOL config/*.conf
 # tools/gen_decimal_format_vectors.py で生成（手本は tools/decimal_format_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE、値なしは !NULL。
 fn	a	b	c	d	e	f	expected

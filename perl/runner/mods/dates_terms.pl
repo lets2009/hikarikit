@@ -1,4 +1,4 @@
-# 締め・支払い・契約（dates_terms）の関数の表。runner.pl が読み込む（docs/porting-guide-4.md）。
+# 締め・支払い・契約（dates_terms）の関数の表。runner.pl が読み込む。
 use strict;
 use warnings;
 my $P = 'HikariKit::DatesTerms::';

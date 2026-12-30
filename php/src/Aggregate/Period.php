@@ -21,7 +21,7 @@ use MileageTechno\HikariKit\Aggregate\ErrorCodes as LookCodes;
  * 期間の名前（aggregate.period.*。日付の期間名・期間の一覧・期間ごとの集計）。
  *
  * 単位 0 日・1 週（ISO）・2 月・3 四半期・4 半期・5 年度・6 年・7 月度（締め日）。日付は通日（整数）で計算する。
- * 手本は Python 版 hikarikit/aggregate/aggregate.py。仕様は docs/analytics.md。
+ * 手本は Python 版 hikarikit/aggregate/aggregate.py。仕様は 説明書_集計分析モジュール.md。
  */
 final class Period
 {

@@ -1,5 +1,5 @@
 {$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
-{ 拡充の新しいモジュール（docs/porting-guide-4.md）の単体テストの共通部品。
+{ 拡充の新しいモジュールの単体テストの共通部品。
   正解表（tests/vectors/<モジュール>_*.tsv。見出し fn・a〜h・expected）を全件照合する。
   引数・答えは実行役の書き方（wire）のままなので、実行役（runner/src の RunnerCore と Runner<モジュール>）に
   「関数の id＋引数」の 1 行を渡して答えを比べる（Python 版の check_wire・C 版の wire_vectors.h と同じ照合。

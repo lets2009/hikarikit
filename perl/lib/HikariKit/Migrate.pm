@@ -1,6 +1,6 @@
 package HikariKit::Migrate;
 # データ移行・変換モジュール（拡充）: 項目の値の変換（空・真偽・数のゆれ・桁数・文字数）と、定義の表による一括変換。
-# Python 版 hikarikit/migrate の Perl 版（docs/migrate.md）。codemap・reconcile_totals・delta・validate が使う内部の部品（_core）も
+# Python 版 hikarikit/migrate の Perl 版（説明書_データ移行モジュール.md）。codemap・reconcile_totals・delta・validate が使う内部の部品（_core）も
 # このファイルに置く（EXPORT_OK）。依存: HikariKit::Bizcore・DatesText（日付の読み書き）・既存の Text・Nayose・Number・Dates。
 # 数は「整数 ＋ 小数点以下の桁数」の組で持ち、途中の値は 64 ビットを超えるので Bizcore の imul・iadd・round_div（BigInt）を通す。
 use strict;

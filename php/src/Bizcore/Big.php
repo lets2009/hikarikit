@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace MileageTechno\HikariKit\Bizcore;
 
 /**
- * 小さな多倍長整数（符号つき・任意の長さ。docs/boundary-rules.md §3.3b）。拡張（gmp・bcmath）に頼らない。浮動小数点を使わない。
+ * 小さな多倍長整数（符号つき・任意の長さ）。拡張（gmp・bcmath）に頼らない。浮動小数点を使わない。
  *
  * 10^9 を底とする 32 ビット未満の「けた」の配列で持つ（小さい位から。上位の 0 は持たない）。値は変えない（不変）。
  * 足す・引く・掛ける・割る（0 の方へ切り捨て tdiv / tmod と、床 fdiv / fmod）・比べる・64 ビットへの変換（入らなければ null）・10 進の文字列。

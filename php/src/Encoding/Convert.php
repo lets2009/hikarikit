@@ -12,7 +12,7 @@ use MileageTechno\HikariKit\ComErrorDetail;
 use MileageTechno\HikariKit\Encoding\ErrorCodes as LookCodes;
 
 /**
- * 文字コードの変換（docs/encoding.md）。UTF-8・UTF-16・BOM・CP932・EBCDIC（日本語）・利用者の表・外字の置き換え表。
+ * 文字コードの変換（説明書_文字コードモジュール.md）。UTF-8・UTF-16・BOM・CP932・EBCDIC（日本語）・利用者の表・外字の置き換え表。
  * 位置: 文字列の位置は「文字（コードポイント）の 0 始まり」、バイト列の位置は「バイトの 0 始まり」。
  * エラーは Bizcore の HikariKitError（getKind と getWhere）。変換できない所の位置は where（`!INVALID@位置`）。
  *

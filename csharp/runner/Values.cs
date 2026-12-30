@@ -1,4 +1,4 @@
-// 値の読み書き（docs/runner-protocol.md「値の書き方」）
+// 値の読み書き（非公開の実行役の決まり「値の書き方」）
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -151,7 +151,7 @@ namespace HikariKitRunner
                 case "enum":
                     if (!IntRe.IsMatch(s)) throw new ProtocolException("整数ではありません: " + s);
                     long v;
-                    // int・enum は 32 ビット、long は 64 ビットに入る値だけ（外は !PROTOCOL。docs/boundary-rules.md の 2.3）
+                    // int・enum は 32 ビット、long は 64 ビットに入る値だけ（外は !PROTOCOL）
                     if (!long.TryParse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out v))
                         throw new ProtocolException("整数の範囲を超えています: " + s);
                     if (t != "long" && (v > int.MaxValue || v < int.MinValue))

@@ -1,5 +1,5 @@
 /*
- * JP Hikari Kit C 版の実行役（ランナー）の共通部分。取り決めは docs/runner-protocol.md。
+ * JP Hikari Kit C 版の実行役（ランナー）の共通部分。
  *
  * 標準入力から 1 行ずつ「関数の id<TAB>引数…」を受け取り、1 行ずつ
  * 「OK<TAB>値」か「ERR<TAB>!エラー<TAB>メッセージ」を返す。標準ライブラリだけ・C99。
@@ -44,7 +44,7 @@ typedef int (*rn_fn)(const rn_val *a, rn_buf *out, rn_err *e);
 typedef struct { const char *id; const char *types; rn_fn fn; } rn_entry;
 
 void rn_register(const rn_entry *tbl, size_t n);
-/* 拡充の新しいモジュール（docs/porting-guide-4.md）の関数はこちら。long の引数の −2^63 を実行役が !INVALID にする */
+/* 拡充の新しいモジュールの関数はこちら。long の引数の −2^63 を実行役が !INVALID にする */
 void rn_register_ex(const rn_entry *tbl, size_t n);
 
 /* 出力 */

@@ -1,4 +1,4 @@
-"""項目の値の変換: 空・真偽・数のゆれの読み取り、桁数・文字数・型の範囲への収め方、文字列の切り出し（仕様は ``docs/migrate.md``）。"""
+"""項目の値の変換: 空・真偽・数のゆれの読み取り、桁数・文字数・型の範囲への収め方、文字列の切り出し（仕様は ``説明書_データ移行モジュール.md``）。"""
 
 from .. import com_error_codes as com
 from ..bizcore import invalid, range_error

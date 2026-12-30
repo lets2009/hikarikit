@@ -2,7 +2,7 @@
 //!
 //! 小数は共通の桁数にそろえた整数で計算し、浮動小数点は使わない。途中の値（分子 × 単位 × 10 の冪）は 64 ビットを超えるので多倍長 `Big` で計算する。
 //! 依存: `bizcore::scaled`・`bizcore::Big`。
-//! 手本: Python `python/hikarikit/ratio/rate.py`。設計書: `docs/analytics-design.md`・説明書: `docs/analytics.md`。
+//! 手本: Python `python/hikarikit/ratio/rate.py`。`説明書_集計分析モジュール.md`。
 
 pub mod error_codes;
 pub mod rate;

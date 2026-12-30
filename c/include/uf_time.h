@@ -1,7 +1,7 @@
 /*
  * JP Hikari Kit 時刻モジュール（C 版）  time（時刻 HH:MM・時間（分）・日時の足し引き）
  *
- * 手本は Python 版 python/hikarikit/time/、説明書は docs/time.md、共通の正解表は tests/vectors/time_*.tsv。
+ * 手本は Python 版 python/hikarikit/time/、説明書は 説明書_時刻モジュール.md、共通の正解表は tests/vectors/time_*.tsv。
  * 依存: bizcore・dates_calc。浮動小数点なし。エラーの作りは uf_bizcore.h の冒頭（int を返し、場所は err に書く）。
  *
  * - 時刻は "HH:MM"（半角・ゼロ埋め・00:00〜47:59。翌日にかかる 25:30 も書ける）。0:00 からの分（0〜2879）で計算する。

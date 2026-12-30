@@ -1,5 +1,5 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
-{ JP Hikari Kit Delphi 版の実行役（runner）の本体。取り決めは docs/runner-protocol.md。
+{ JP Hikari Kit Delphi 版の実行役（runner）の本体。
   値の読み書き・関数の表・1 行の処理・標準入出力の読み書きだけを持つ。モジュールごとの関数は
   RunnerDates・RunnerText … のユニットが、initialization で RegisterFn を呼んで足す
   （build.sh が delphi/src/ にあるモジュールのユニットだけを uses に入れた HikariKitRunner.dpr を作る）。 }
@@ -122,7 +122,7 @@ var
 
 const
   NULL_TEXT = '!NULL';
-  { 拡充の新しいモジュール（docs/porting-guide-4.md）。この関数たちは long の引数の −2^63 を !INVALID にする }
+  { 拡充の新しいモジュール。この関数たちは long の引数の −2^63 を !INVALID にする }
   EXPANSION_MODULES: array[0..41] of UnicodeString = (
     'time', 'dates_terms', 'kintai', 'encoding', 'text_check', 'fixed', 'csv', 'numtext', 'allocate', 'kinshu',
     'decimal_format', 'units', 'migrate', 'codemap', 'reconcile_totals', 'delta', 'validate', 'stats', 'ranking',
@@ -802,7 +802,7 @@ begin
   begin
     if not ParseIntShape(S, V, Fits) then
       RaiseProtocol('整数ではありません: ' + S);
-    // int・enum は 32 ビットに入る値だけ（外は !PROTOCOL。docs/boundary-rules.md の 2.3）
+    // int・enum は 32 ビットに入る値だけ（外は !PROTOCOL）
     if (not Fits) or (V > High(Integer)) or (V < Low(Integer)) then
       RaiseProtocol('整数の範囲を超えています: ' + S);
     Result := RvInt(V);
@@ -1085,7 +1085,7 @@ begin
       else
         Args[I] := ParseValue(T, Fields[I + 1]);
     end;
-    // 拡充の新しいモジュールの関数は long の引数の −2^63 を受けない（docs/boundary-rules.md の 3.1）
+    // 拡充の新しいモジュールの関数は long の引数の −2^63 を受けない
     if IsExpansionFn(Fields[0]) then
       for I := 0 to High(GFuncs[Idx].Types) do
         if (Copy(GFuncs[Idx].Types[I], 1, 4) = 'long') and (Args[I].Kind = vkInt) and (Args[I].I = Low(Int64)) then

@@ -1,7 +1,7 @@
 #if HAS_BIZCORE
 import HikariKit
 
-// 拡充の新しいモジュール（docs/porting-guide-4.md）の実行役の共通部分: エラーの表記・引数の取り出し・関数の表の書き方。
+// 拡充の新しいモジュールの実行役の共通部分: エラーの表記・引数の取り出し・関数の表の書き方。
 
 /// 拡充の新しいモジュールのエラー（BizError）と、日付の部品（dates_calc）のエラーを `!種類@場所` にする
 func bizErrorCode(_ e: Error) -> (String, String)? {
@@ -15,7 +15,7 @@ func bizErrorCode(_ e: Error) -> (String, String)? {
     return nil
 }
 
-/// 拡充の新しいモジュールの関数の表の 1 行: long の引数の −2^63 は !INVALID（docs/boundary-rules.md §3.1）
+/// 拡充の新しいモジュールの関数の表の 1 行: long の引数の −2^63 は !INVALID
 func entryX(_ types: String, _ ret: String, _ fn: @escaping (Args) throws -> RValue) -> Entry {
     var e = entry(types, ret, fn)
     e.longMinInvalid = true

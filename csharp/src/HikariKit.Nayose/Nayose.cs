@@ -6,7 +6,7 @@ using Parts = MileageTechno.HikariKit.Nayose.CompanyParts;
 namespace MileageTechno.HikariKit.Nayose
 {
     /// <summary>
-    /// 名寄せの土台になる正規化（ゆれをそろえる）。手順は docs/nayose.md。
+    /// 名寄せの土台になる正規化（ゆれをそろえる）。手順は 説明書_名寄せモジュール.md。
     /// 表（幅・互換・旧字体・法人格・カナ）は <c>NayoseTables</c> に埋め込んである。
     /// .NET の <c>string.Normalize</c> は使わない（全言語で同じ結果にするため）。
     /// 文字は Unicode の符号位置（コードポイント）で扱うので、𠮷 のような 4 バイトの文字（サロゲートペア）も 1 文字。

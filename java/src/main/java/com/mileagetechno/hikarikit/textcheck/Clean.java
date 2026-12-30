@@ -4,7 +4,7 @@ import com.mileagetechno.hikarikit.ComErrorDetail;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 
-/** 文字の整え（docs/text-check.md）。空白の範囲 scope 0 空白類（U+0020・U+3000・U+00A0・タブ）・1 Unicode の White_Space 全部。 */
+/** 文字の整え（説明書_文字の検査モジュール.md）。空白の範囲 scope 0 空白類（U+0020・U+3000・U+00A0・タブ）・1 Unicode の White_Space 全部。 */
 public final class Clean {
     private Clean() {
     }

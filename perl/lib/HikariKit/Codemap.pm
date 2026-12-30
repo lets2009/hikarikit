@@ -1,6 +1,6 @@
 package HikariKit::Codemap;
 # コード変換表（旧コード→新コード）: 適用・検査（空・重複・1 対多・循環・連鎖）・ひっくり返す・つなぐ。
-# Python 版 hikarikit/codemap の Perl 版（docs/migrate.md）。表は「旧|新」の 2 列の行（足りない行は INVALID@map:行）。
+# Python 版 hikarikit/codemap の Perl 版（説明書_データ移行モジュール.md）。表は「旧|新」の 2 列の行（足りない行は INVALID@map:行）。
 use strict;
 use warnings;
 use HikariKit::ComErrorDetail ();

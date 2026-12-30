@@ -414,7 +414,7 @@ func AddYMD(date time.Time, years, months, days, endMode int) (time.Time, error)
 
 // addYMDRaw は AddYMD の本体（エラーの文に「見る引数」を付ける前）。
 func addYMDRaw(date time.Time, years, months, days, endMode int) (time.Time, error) {
-	if endMode < 0 || endMode > 2 { // 列挙の番号の検査が先（範囲の検査より。docs/boundary-rules.md の 4）
+	if endMode < 0 || endMode > 2 { // 列挙の番号の検査が先（範囲の検査より）
 		return time.Time{}, InvalidErr("月末の扱いは 0・1・2 です", comcodes.CodeBadEnum)
 	}
 	o, err := ord(date)

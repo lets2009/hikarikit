@@ -1,5 +1,5 @@
 /*
- * JP Hikari Kit 統計モジュール stats（C 版）。説明書 docs/analytics.md・設計 docs/analytics-design.md、手本 python/hikarikit/stats/basic.py。
+ * JP Hikari Kit 統計モジュール stats（C 版）。説明書_集計分析モジュール.md、手本 python/hikarikit/stats/basic.py。
  *
  * 値の一覧は小数の文字列（-?[0-9]+(\.[0-9]+)?。数字 15 個・小数点以下 9 桁まで）の並び（items・n）。空の一覧は n=0。
  * 戻り値の文字列は確保して返す（uf_free で解放）。値が無いとき（空の一覧など）は *out が NULL（実行役は !NULL）。

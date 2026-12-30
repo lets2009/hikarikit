@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 名寄せの土台になる正規化（ゆれをそろえる）。手順は docs/nayose.md。
+ * 名寄せの土台になる正規化（ゆれをそろえる）。手順は 説明書_名寄せモジュール.md。
  *
  * <p>表（幅・互換・旧字体・法人格・カナ）は {@link NayoseTables} に埋め込んである。
  * Java の {@code java.text.Normalizer} は使わない（全言語で同じ結果にするため）。

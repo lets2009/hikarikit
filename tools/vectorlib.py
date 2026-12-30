@@ -1,7 +1,7 @@
 """functions.json の vectors（正解表との対応）を、呼び出しと期待値の組に展開する部品。
 
 tools/gen_functions.py（列の名前の検査）と tools/runner_conformance.py（実行役の適合テスト）が使う。
-書き方の取り決めは docs/runner-protocol.md の「vectors の書き方」。Python 3.9 以上・標準ライブラリだけ。
+書き方の取り決めは 非公開の実行役の決まり の「vectors の書き方」。Python 3.9 以上・標準ライブラリだけ。
 """
 import os
 import re

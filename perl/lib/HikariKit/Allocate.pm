@@ -1,5 +1,5 @@
 package HikariKit::Allocate;
-# 按分・単価・掛け率・加重平均の単価（拡充）。Python 版 hikarikit/allocate の Perl 版（docs/allocate.md・docs/allocate-design.md）。
+# 按分・単価・掛け率・加重平均の単価（拡充）。Python 版 hikarikit/allocate の Perl 版（説明書_按分モジュール.md）。
 # 途中の積は 64 ビットを超える（最大約 10^45）ので、掛け算・足し算は HikariKit::Bizcore の imul・iadd・isub・divmod・round_div を通す。
 # 依存: HikariKit::Bizcore・HikariKit::Money（消費税 tax_of_net）。
 use strict;

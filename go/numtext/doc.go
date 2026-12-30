@@ -5,6 +5,6 @@
 //   - Format: 固定小数の文字列・負の金額の書き方・3億5,000万 の形・千円などの単位の換算
 //   - Fixed: 固定小数の桁数を変える
 //
-// 依存は bizcore だけ。金額（円）は絶対値 10^15 未満、固定小数は 10^18 未満。設計書 docs/numtext-design.md・説明書 docs/numtext.md、
+// 依存は bizcore だけ。金額（円）は絶対値 10^15 未満、固定小数は 10^18 未満。説明書_数の書き方モジュール.md、
 // 手本は Python 版 python/hikarikit/numtext/。
 package numtext

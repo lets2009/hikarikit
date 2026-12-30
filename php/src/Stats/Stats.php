@@ -18,7 +18,7 @@ use MileageTechno\HikariKit\Stats\ErrorCodes as LookCodes;
  * 基本の統計（stats.basic.*。件数・合計・平均・中央値・最頻値・分位・分散・標準偏差・共分散・加重平均・平方根・端数処理）。
  *
  * 値の一覧は小数の文字列の配列（空の配列は 0 件）。小数は Scaled の「整数＋桁数」で持ち、浮動小数点を使わない。
- * 途中の値は 64 ビットを超えてよい（N・Big）。手本は Python 版 hikarikit/stats/basic.py。仕様は docs/analytics.md。
+ * 途中の値は 64 ビットを超えてよい（N・Big）。手本は Python 版 hikarikit/stats/basic.py。仕様は 説明書_集計分析モジュール.md。
  * 値が無いときは null。
  */
 final class Stats

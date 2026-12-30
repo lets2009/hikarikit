@@ -2,7 +2,7 @@
 
 PHP 7.4 以上・64 ビット（`src/require64bit.php` が確かめます）。外部のライブラリ・拡張（gmp・bcmath・mbstring・intl・iconv）は使いません。
 ビルドとテスト: `./build.sh`（`composer install` のあと PHPUnit）。正解表の場所は環境変数 `HIKARIKIT_VECTORS`（無ければ `../tests/vectors`）。
-実行役（標準入出力で 1 行ずつ関数を呼ぶ小さなプログラム）: `php runner/runner.php`（取り決めは `docs/runner-protocol.md`）。
+実行役（標準入出力で 1 行ずつ関数を呼ぶ小さなプログラム）: `php runner/runner.php`（取り決めは 非公開の実行役の決まり）。
 
 ## 業務ロジックの拡充（グループ A: time〜shuunou の 24 モジュール・286 関数）
 

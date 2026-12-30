@@ -198,7 +198,7 @@ end;
 
 ### 名寄せ（`nayose_`）
 
-名寄せ・突合の土台になる「ゆれをそろえる」処理（手順は `docs/nayose.md`）。Oracle の `COMPOSE`・`NORMALIZE`・`UNISTR` などの正規化の機能は使わず、表（下の「埋め込みデータ」）で全言語と同じ結果にします。
+名寄せ・突合の土台になる「ゆれをそろえる」処理（手順は `説明書_名寄せモジュール.md`）。Oracle の `COMPOSE`・`NORMALIZE`・`UNISTR` などの正規化の機能は使わず、表（下の「埋め込みデータ」）で全言語と同じ結果にします。
 位置・長さは文字（コードポイント）で数え、𠮷 のような 4 バイトの文字も 1 文字です（AL32UTF8 の VARCHAR2 では `SUBSTR`・`LENGTH` が文字単位）。
 `flags` は足し算: 1=WIDTH 2=COMPAT 4=KANJI 8=SPACE 16=CASE 32=HYPHEN 64=SYMBOL 128=KANA_LOOSE（STANDARD=**63**・LOOSE=**255**）。`corp_mode`: 0=そのまま 1=法人格を取り除く 2=統一表記。範囲の外は INVALID。
 

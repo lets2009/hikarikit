@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。営業日の移動。next/prev_business_day は起点を数えない。add_business_days の n=0 は起点のまま。adjust の mode は 0 寄せない・1 翌営業日・2 前営業日・3 翌営業日（月をまたぐなら前）・4 前営業日（月をまたぐなら翌）。営業日を 3700 日探して無ければ !RANGE
+# 日付の拡充の正解表。営業日の移動。next/prev_business_day は起点を数えない。add_business_days の n=0 は起点のまま。adjust の mode は 0 寄せない・1 翌営業日・2 前営業日・3 翌営業日（月をまたぐなら前）・4 前営業日（月をまたぐなら翌）。営業日を 3700 日探して無ければ !RANGE
 # next/prev_business_day は a=日付 b=定義。add_business_days は a=日付 b=n c=定義。adjust は a=日付 b=mode c=定義
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected

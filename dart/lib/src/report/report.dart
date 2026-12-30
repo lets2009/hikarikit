@@ -1,4 +1,4 @@
-/// 帳票の組み立て（report.break.*・report.page.*・report.format.*）。仕様は docs/report.md・docs/report-design.md。
+/// 帳票の組み立て（report.break.*・report.page.*・report.format.*）。仕様は 説明書_帳票モジュール.md。
 library;
 
 import '../com_error_codes.dart';

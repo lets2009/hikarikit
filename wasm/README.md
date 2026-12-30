@@ -5,7 +5,7 @@
 
 - npm パッケージ名 `hikarikit-wasm`。実行時の依存なし（外部クレート・wasm-bindgen・npm の依存はどれも使いません）
 - `dist/hikarikit.wasm`（約 290 KB・gzip で約 110 KB）と、JavaScript の API（ESM `index.mjs`・CommonJS `index.cjs`・型定義 `index.d.ts` / `index.d.cts`）
-- 対応: Node 18 以上、最近のブラウザ（WebAssembly と `fetch` が使えるもの）。確かめたのは Node 26 まで。WebKit（Safari）・Firefox での `examples/index.html` の動作は未確認（`docs/compat-matrix.md` 参照）
+- 対応: Node 18 以上、最近のブラウザ（WebAssembly と `fetch` が使えるもの）。確かめたのは Node 26 まで。WebKit（Safari）・Firefox での `examples/index.html` の動作は未確認
 
 ## 使い方
 
@@ -67,7 +67,7 @@ CommonJS は `const { init, dates } = require('hikarikit-wasm');`（`init` は�
 
 ## 作りと違い
 
-- `src/lib.rs` が窓口です。`../rust/runner/` の「実行役」（関数の表と値の読み書き。`docs/runner-protocol.md`）を `#[path]` でそのまま取り込み、
+- `src/lib.rs` が窓口です。`../rust/runner/` の「実行役」（関数の表と値の読み書き）を `#[path]` でそのまま取り込み、
   `uf_alloc` / `uf_free` / `uf_call` / `uf_result_len` の 4 つだけを `extern "C"` で出します（メモリの `memory` と合わせて 5 つ）。1 行の呼び出しを渡して 1 行の応答を受け取る作りで、
   JavaScript 側（`js/core.js`）が値の変換と型つきの関数を受け持ちます。`rust/` 本体は変えていません。
 - `tools/gen_js.py` が `catalog/functions.json` と `js/core.js` から `dist/index.mjs`・`index.cjs`・型定義を書き出します（関数の表は目録から作るので、111 関数は目録と常に一致）。

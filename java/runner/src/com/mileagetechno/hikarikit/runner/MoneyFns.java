@@ -22,7 +22,7 @@ public final class MoneyFns {
     }
 
     private static Object invoice(Object[] a) throws ProtocolException {
-        Rounding md = mode(a, 2); // 列挙の番号が先（docs/boundary-rules.md の 4）
+        Rounding md = mode(a, 2); // 列挙の番号が先
         List<Tax.Line> lines = new ArrayList<Tax.Line>();
         for (List<String> row : table(a, 0)) {
             if (row.size() != 2) {

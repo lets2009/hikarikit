@@ -1,4 +1,4 @@
-# 数値の読み書き（numtext） の正解表（docs/numtext-design.md）。漢数字・大字の読み取り（既存の money.kanji_numbers の書き出しの逆）と、位取りの書き方（二〇二六）。a=文字列（to_positional は a=整数）
+# 数値の読み書き（numtext） の正解表。漢数字・大字の読み取り（既存の money.kanji_numbers の書き出しの逆）と、位取りの書き方（二〇二六）。a=文字列（to_positional は a=整数）
 # 読み取りは、漢数字（一二三…十百千万億兆）・大字（壱弐参拾）・金…円也・位取り（〇一…九）。往復（書き出して読み戻す）が一致することは check_numtext_ref.py でも確かめる
 # tools/gen_numtext_vectors.py で生成（手本は tools/numtext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE、値なしは !NULL。
 fn	a	b	c	d	e	f	expected

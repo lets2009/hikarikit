@@ -1,5 +1,5 @@
 /*
- * JP Hikari Kit 比率・伸び率 ratio（C 版）。説明書 docs/analytics.md、手本 python/hikarikit/ratio/rate.py。
+ * JP Hikari Kit 比率・伸び率 ratio（C 版）。説明書_集計分析モジュール.md、手本 python/hikarikit/ratio/rate.py。
  * 値は小数の文字列。確保して返すものは uf_free・uf_row_free・uf_rows_free で解放。
  * 値が無いとき: 文字列は *out が NULL・一覧は out->cells が NULL・表は out->rows が NULL（実行役は !NULL）。
  * 関数は成功で 0、失敗で負のエラー番号（err に種類と場所）。

@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。足し引き。add_months の end_mode: 0 丸める・1 あふれる・2 月末を保つ。add_years の leap_mode: 0 → 2/28・1 → 3/1
+# 日付の拡充の正解表。足し引き。add_months の end_mode: 0 丸める・1 あふれる・2 月末を保つ。add_years の leap_mode: 0 → 2/28・1 → 3/1
 # add_days/add_weeks は a=日付 b=n。add_months は a=日付 b=n c=end_mode。add_years は a=日付 b=n c=leap_mode。add_ymd は a=日付 b=年 c=月 d=日 e=end_mode
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected

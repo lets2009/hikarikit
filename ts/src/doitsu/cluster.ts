@@ -1,4 +1,4 @@
-/** 1 つの表の中の「同じ」を束ねる。仕様は docs/doitsu.md。 */
+/** 1 つの表の中の「同じ」を束ねる。仕様は 説明書_同一判定モジュール.md。 */
 import { fmtPer, prepare, score } from './engine.js';
 import * as ec from './error_codes.js';
 import { lookAt } from '../com_error_detail.js';

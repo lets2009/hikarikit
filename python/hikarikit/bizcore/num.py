@@ -1,4 +1,4 @@
-"""整数の部品: 64 ビットの範囲・ASCII の整数の読み取り・端数処理・muldiv（docs/boundary-rules.md §2・§3）。
+"""整数の部品: 64 ビットの範囲・ASCII の整数の読み取り・端数処理・muldiv（非公開の境界値の決まり・§3）。
 
 端数処理の番号（どのモジュールも同じ）:
     0 切り捨て・1 四捨五入（半分は 0 から遠い方）・2 切り上げ・3 銀行型（半分は偶数へ）・4 五捨六入（半分は 0 に近い方）。
@@ -6,7 +6,7 @@
 
 ``muldiv(a, b, c, mode)`` は a×b÷c を端数処理した整数。途中の積（最大で約 10^36）は 64 ビットを超えてよく、
 **答えが 64 ビット（とその関数の範囲）に入るなら答えを返す**。入らなければ !RANGE。Python は整数に上限が無いのでそのまま計算する
-（他の言語は 128 ビット相当の自前の部品で同じ答えにする。docs/porting-guide-4.md）。
+（他の言語は 128 ビット相当の自前の部品で同じ答えにする）。
 """
 
 import re
@@ -42,7 +42,7 @@ def check_i64(x, error=None):
 
 
 def check_long_arg(x):
-    """long の引数の −2^63 はどの関数でも受けない（!INVALID。docs/boundary-rules.md §3.1）。"""
+    """long の引数の −2^63 はどの関数でも受けない（!INVALID）。"""
     if x == INT64_MIN:
         raise invalid(message="64 ビットの最小値は受けません", code=com.INT64_MIN)
     return x

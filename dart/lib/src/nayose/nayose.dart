@@ -5,7 +5,7 @@ import '../com_error_codes.dart';
 import 'error_codes.dart';
 import '../com_error_detail.dart';
 
-/// 名寄せの土台になる正規化（ゆれをそろえる）。手順は docs/nayose.md。
+/// 名寄せの土台になる正規化（ゆれをそろえる）。手順は 説明書_名寄せモジュール.md。
 ///
 /// 表（幅・互換・旧字体・法人格・カナ）は nayose_tables.dart に埋め込んである。
 /// 文字は Unicode の符号位置（rune）で扱うので、𠮷 のような 4 バイトの文字も 1 文字。

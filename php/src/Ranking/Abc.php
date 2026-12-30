@@ -14,7 +14,7 @@ use MileageTechno\HikariKit\ComErrorDetail;
 use MileageTechno\HikariKit\Ranking\ErrorCodes as LookCodes;
 
 /**
- * ABC 分析（ranking.abc.*。分類・集計・パレート）。手本は Python 版 hikarikit/ranking/rank.py の Abc。仕様は docs/analytics.md。
+ * ABC 分析（ranking.abc.*。分類・集計・パレート）。手本は Python 版 hikarikit/ranking/rank.py の Abc。仕様は 説明書_集計分析モジュール.md。
  */
 final class Abc
 {

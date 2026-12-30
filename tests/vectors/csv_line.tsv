@@ -1,4 +1,4 @@
-# CSV・TSV・Excel のセル番地（docs/csv-design.md）の正解表。項目の書き方（Excel と同じ引用の規則）と 1 件の読み書き。delim: 0 `,` 1 タブ 2 `;` 3 `|`。mode: 0 必要なときだけ（区切り・" ・CR・LF を含むとき）・1 常に囲む・2 数字だけと空の項目以外を囲む
+# CSV・TSV・Excel のセル番地の正解表。項目の書き方（Excel と同じ引用の規則）と 1 件の読み書き。delim: 0 `,` 1 タブ 2 `;` 3 `|`。mode: 0 必要なときだけ（区切り・" ・CR・LF を含むとき）・1 常に囲む・2 数字だけと空の項目以外を囲む
 # 表の中のセルは `\n` `\r` `\t` `\;` `\|` `\\` と書く（実行役の取り決めの足し）。引用符の中以外の `"` は文字のまま。閉じ引用符のあとに文字が続く・閉じていない引用符は !PARSE
 # tools/gen_csv_vectors.py で生成（手本は tools/csv_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。
 fn	a	b	c	d	e	expected

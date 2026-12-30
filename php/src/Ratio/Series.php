@@ -12,7 +12,7 @@ use MileageTechno\HikariKit\ComErrorDetail;
 use MileageTechno\HikariKit\Ratio\ErrorCodes as LookCodes;
 
 /**
- * 時系列（ratio.series.*。移動平均・累計・累計構成比・指数）。手本は Python 版 hikarikit/ratio/rate.py の Series。仕様は docs/analytics.md。
+ * 時系列（ratio.series.*。移動平均・累計・累計構成比・指数）。手本は Python 版 hikarikit/ratio/rate.py の Series。仕様は 説明書_集計分析モジュール.md。
  */
 final class Series
 {

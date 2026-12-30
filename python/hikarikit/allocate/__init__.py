@@ -1,4 +1,4 @@
-"""按分・単価・掛け率・加重平均の単価（allocate）。設計書 docs/allocate-design.md・説明書 docs/allocate.md。
+"""按分・単価・掛け率・加重平均の単価（allocate）。説明書_按分モジュール.md。
 
   ・``Split``: 比率の按分・均等割り・値引きの配分（``discount_shares``）・消費税の明細への戻し
   ・``Price``: 単価×数量・掛け率・値引き・利益率⇔値入率・原価から売価

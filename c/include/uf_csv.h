@@ -2,7 +2,7 @@
  * JP Hikari Kit CSV・TSV・Excel のセル番地モジュール（C 版）  csv
  *
  * 表は「行 × 文字列の列」（uf_rows）。区切り delim: 0 ,・1 タブ・2 ;・3 |。標準ライブラリの CSV は使わない。浮動小数点なし。
- * 手本は Python 版 python/hikarikit/csv/、説明書は docs/csv.md、共通の正解表は tests/vectors/csv_*.tsv。依存: bizcore。
+ * 手本は Python 版 python/hikarikit/csv/、説明書は 説明書_CSVモジュール.md、共通の正解表は tests/vectors/csv_*.tsv。依存: bizcore。
  * エラーの作り・確保して返すものの解放は uf_bizcore.h の冒頭（文字列は uf_free、表は uf_rows_free、list:int は uf_free）。
  * 入力の文字列は UTF-8（構造の文字はすべて ASCII なのでバイトのまま読む。BOM は U+FEFF = EF BB BF）。
  */

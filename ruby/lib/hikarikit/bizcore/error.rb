@@ -25,7 +25,7 @@ module HikariKit
 
     module_function
 
-    # 範囲の外。場所は付けない（場所 @ は !INVALID だけ。docs/boundary-rules.md §1.2）
+    # 範囲の外。場所は付けない（場所 @ は !INVALID だけ）
     def range_error(message = '範囲の外です', error_code: nil)
       Error.new(:range, message, error_code: error_code)
     end

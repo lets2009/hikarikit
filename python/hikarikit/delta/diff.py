@@ -1,4 +1,4 @@
-"""前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出（仕様は ``docs/migrate.md``）。"""
+"""前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出（仕様は ``説明書_データ移行モジュール.md``）。"""
 
 from ..bizcore import invalid
 from . import error_codes as ec

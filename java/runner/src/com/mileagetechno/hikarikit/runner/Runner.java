@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * JP Hikari Kit Java 版の実行役。取り決めは docs/runner-protocol.md。
+ * JP Hikari Kit Java 版の実行役。
  * モジュールごとのクラス（DatesFns など）は、ビルドに入ったものだけを名前で探して使う。
  */
 public final class Runner {
@@ -22,8 +22,8 @@ public final class Runner {
     private static final String[] MODULES = {"Dates", "Text", "Number", "Money", "File", "Tax", "Law", "Medical",
         "Finance", "Nayose", "Tsugo", "Shokomi", "Doitsu", "DatesCalc", "DatesText", "DatesCalendar", "Koyomi"};
     /**
-     * 拡充の新しいモジュール（docs/porting-guide-4.md）。Bizcore は共通の部品（エラーの表記の対応だけを登録する）。
-     * 拡充のモジュールの関数は、long の引数の −2^63 を !INVALID にする（docs/boundary-rules.md §3.1）。
+     * 拡充の新しいモジュール。Bizcore は共通の部品（エラーの表記の対応だけを登録する）。
+     * 拡充のモジュールの関数は、long の引数の −2^63 を !INVALID にする。
      */
     private static final String[] EXPANSION = {"Bizcore", "Time", "DatesTerms", "Kintai", "Encoding", "TextCheck", "Fixed", "Csv",
         "Numtext", "Allocate", "Kinshu", "DecimalFormat", "Units", "Migrate", "Codemap", "ReconcileTotals", "Delta", "Validate",

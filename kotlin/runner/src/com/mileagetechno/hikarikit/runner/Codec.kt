@@ -4,7 +4,7 @@ import com.mileagetechno.hikarikit.ComErrorCodes
 import java.time.DateTimeException
 import java.time.LocalDate
 
-/** 値の読み書き（docs/runner-protocol.md「値の書き方」）。 */
+/** 値の読み書き（非公開の実行役の決まり「値の書き方」）。 */
 object Codec {
     const val NULL = "!NULL"
 

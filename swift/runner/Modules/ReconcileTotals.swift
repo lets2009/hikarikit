@@ -1,7 +1,7 @@
 #if HAS_RECONCILETOTALS
 import HikariKit
 
-// ReconcileTotals の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// ReconcileTotals の関数の表（実行役）。
 
 func reconcileTotalsFunctions() -> [String: Entry] {
     return [

@@ -1,5 +1,5 @@
 package HikariKit::Tsugo;
-# 突合（2 つの表の突き合わせ・合算の組み合わせ探し）。手順は docs/tsugo.md。Java 版 Match・Combination と同じ仕様。
+# 突合（2 つの表の突き合わせ・合算の組み合わせ探し）。手順は 説明書_突合モジュール.md。Java 版 Match・Combination と同じ仕様。
 # 名寄せ（HikariKit::Nayose）に依存する。浮動小数点は使わない。
 use strict;
 use warnings;

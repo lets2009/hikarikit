@@ -219,7 +219,7 @@ kotlin/
 
 ## 実行役（runner）
 
-`runner/` は、標準入力から 1 行ずつ読んで 1 行ずつ返す小さなプログラムです（取り決めは `../docs/runner-protocol.md`）。
+`runner/` は、標準入力から 1 行ずつ読んで 1 行ずつ返す小さなプログラムです（取り決めは 非公開の実行役の決まり）。
 他言語との適合テストや `hikarikit-test` から使います。
 
 ```sh
@@ -254,7 +254,7 @@ python3 ../tools/runner_conformance.py --strict -- \
 ## 突合・入金消込・同一判定
 
 突合（`tsugo`）・入金消込（`shokomi`）・同一判定（`doitsu`）のモジュールは `com.mileagetechno.hikarikit.tsugo`・`shokomi`・`doitsu` にあります（COBOL・SQL 以外の言語と同じ仕様・同じ正解表）。
-同一判定の呼び方: `Score.pair(a, b, spec)`・`Cluster.group(rows, spec)`・`Cluster.pairs(rows, spec)`（`PairScore(score, columns, points)`。例外 `HikariKitDoitsuException`）。仕様と使用例は `docs/tsugo.md`・`docs/shokomi.md`・`docs/doitsu.md`（配布物では `説明書_突合モジュール.md` など）。
+同一判定の呼び方: `Score.pair(a, b, spec)`・`Cluster.group(rows, spec)`・`Cluster.pairs(rows, spec)`（`PairScore(score, columns, points)`。例外 `HikariKitDoitsuException`）。仕様と使用例は `説明書_突合モジュール.md`・`PACKS.md`（追加パック・非公開）・`説明書_同一判定モジュール.md`。
 
 ## 業務ロジックの拡充（集計・公務員・社会保険・在庫など）
 

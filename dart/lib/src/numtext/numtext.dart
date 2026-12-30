@@ -1,5 +1,5 @@
 // 数値の読み書き（numtext）: 数字のゆれを読む・漢数字を読む・固定小数・単位（千円・万円）・負の金額の書き方。
-// 設計書 docs/numtext-design.md・説明書 docs/numtext.md。
+// 説明書_数の書き方モジュール.md。
 // 金額（円）は絶対値 10^15 未満、固定小数は 10^18 未満。エラーは bizcore の [HikariKitError]。
 import '../bizcore/errors.dart';
 import '../bizcore/num.dart';

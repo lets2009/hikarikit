@@ -1,7 +1,7 @@
 #if HAS_TIME
 import HikariKit
 
-// Time の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Time の関数の表（実行役）。
 
 func timeFunctions() -> [String: Entry] {
     return [

@@ -1,4 +1,4 @@
-// allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ（docs/allocate-design.md の 0）。
+// allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ。
 // 途中の値は 64 ビットを超えるので BigInt で計算する。
 import '../bizcore/decimal.dart';
 import '../bizcore/errors.dart';

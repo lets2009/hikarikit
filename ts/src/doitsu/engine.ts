@@ -1,4 +1,4 @@
-/** 同一判定の共通部分（spec の読み取り・項目の比べ方・比べる組の選び方）。仕様は docs/doitsu.md。浮動小数点は使わない。 */
+/** 同一判定の共通部分（spec の読み取り・項目の比べ方・比べる組の選び方）。仕様は 説明書_同一判定モジュール.md。浮動小数点は使わない。 */
 import * as Nayose from '../nayose/nayose.js';
 import { HikariKitDoitsuError } from './error.js';
 import * as ec from './error_codes.js';

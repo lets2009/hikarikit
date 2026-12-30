@@ -3,7 +3,7 @@ package com.mileagetechno.hikarikit.doitsu
 import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.nayose.Nayose
 
-/** 2 件の似ている度合いの点数。仕様は docs/doitsu.md。浮動小数点は使わない。 */
+/** 2 件の似ている度合いの点数。仕様は 説明書_同一判定モジュール.md。浮動小数点は使わない。 */
 object Score {
     internal val KINDS = listOf("exact", "company", "person", "kana", "address", "phone", "postal", "similar")
     private val FIELD = Regex("([1-9][0-9]{0,8}):([a-z]+):([1-9][0-9]{0,3})")

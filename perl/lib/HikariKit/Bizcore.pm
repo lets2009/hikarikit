@@ -1,6 +1,6 @@
 package HikariKit::Bizcore;
 # 拡充の新しいモジュールが共有する部品（端数処理・muldiv・小数・spec・表・エラー）。Python 版 hikarikit/bizcore の Perl 版。
-# 浮動小数点は使わない。外部ライブラリは使わない（多倍長はコアの Math::BigInt）。docs/bizcore.md・docs/porting-guide-4.md §3。
+# 浮動小数点は使わない。外部ライブラリは使わない（多倍長はコアの Math::BigInt）。説明書_共通部品モジュール.md。
 #
 # Perl の整数は 64 ビットを超えると黙って浮動小数点になる。このモジュールの部品は
 #   - 64 ビットに収まる値は普通の整数（IV）、

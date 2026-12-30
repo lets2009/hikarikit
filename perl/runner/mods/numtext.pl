@@ -1,4 +1,4 @@
-# 数の書き方（numtext）の関数の表。runner.pl が読み込む（docs/porting-guide-4.md）。
+# 数の書き方（numtext）の関数の表。runner.pl が読み込む。
 use strict;
 use warnings;
 my $P = 'HikariKit::Numtext::';

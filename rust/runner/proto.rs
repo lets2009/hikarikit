@@ -1,4 +1,4 @@
-//! 実行役の取り決め（docs/runner-protocol.md）: 値の読み書き・エラーの表記・関数の表の型。
+//! 実行役の取り決め: 値の読み書き・エラーの表記・関数の表の型。
 //! 計算の本体（hikarikit クレート）には依存しない。どのモジュールを選んでも入る。
 #![allow(dead_code)]
 
@@ -311,7 +311,7 @@ pub fn parse_value(t: &str, s: &str) -> Result<Val, E> {
     }
     match t {
         "long" => Ok(Val::Int(parse_int(s)?)),
-        // int・enum は 32 ビットの整数に入る値だけを受ける（外は !PROTOCOL。docs/boundary-rules.md の 2.3）
+        // int・enum は 32 ビットの整数に入る値だけを受ける（外は !PROTOCOL）
         "int" | "enum" => {
             let n = parse_int(s)?;
             if i32::try_from(n).is_err() {

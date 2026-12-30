@@ -2,7 +2,7 @@
 
 module HikariKit
   module Migrate
-    # 項目の値 1 つの変換（関数 id migrate.value.*）。仕様は docs/migrate.md
+    # 項目の値 1 つの変換（関数 id migrate.value.*）。仕様は 説明書_データ移行モジュール.md
     module MigrateValue
       B = HikariKit::Bizcore
       K = Core

@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。暦の周辺。和暦は 1873-01-01〜2099-12-31 だけ（外は !RANGE）。eto_of_year は 1 月 1 日で切り替える（立春ではない）。school_grade は 0 未就学・1〜6 小・7〜9 中・10〜12 高・13 それより後（学年は 4/1 に上がる。4/1 生まれは早生まれ）
+# 日付の拡充の正解表。暦の周辺。和暦は 1873-01-01〜2099-12-31 だけ（外は !RANGE）。eto_of_year は 1 月 1 日で切り替える（立春ではない）。school_grade は 0 未就学・1〜6 小・7〜9 中・10〜12 高・13 それより後（学年は 4/1 に上がる。4/1 生まれは早生まれ）
 # era_of/era_year/eto_of_day は a=日付。eras は引数なし。to_seireki は a=元号 b=年。code_to_ymd は a=GYYMMDD、ymd_to_code は a=YYYYMMDD（どちらも b=ルール）。year_from_code・from_code は a=元号の番号つきの文字列（GYY・GYYMMDD。1 明治〜5 令和）b=ルール（0 法律どおり・1 年度で切り替え）、to_code は a=日付 b=ルール、format_with_rule は a=日付 b=書式 c=ルール。eto_of_year は a=年。school_grade は a=生年月日 b=基準日
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected

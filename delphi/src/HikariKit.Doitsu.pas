@@ -1,6 +1,6 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
 { JP Hikari Kit 同一判定モジュール（Java 版 com.mileagetechno.hikarikit.doitsu の Object Pascal 版）。
-  2 件の点数（TScore.Pair）と、表の中の「同じ」の束ね（TCluster.Group・Pairs）。仕様は docs/doitsu.md。
+  2 件の点数（TScore.Pair）と、表の中の「同じ」の束ね（TCluster.Group・Pairs）。仕様は 説明書_同一判定モジュール.md。
   浮動小数点は使わない。列の番号・件の番号は 1 始まり。
   名寄せ（HikariKit.Nayose）の正規化を種類ごとに使う。 }
 unit HikariKit.Doitsu;

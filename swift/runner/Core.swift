@@ -1,4 +1,4 @@
-// JP Hikari Kit Swift 版の実行役（ランナー）の共通部分。取り決めは docs/runner-protocol.md。
+// JP Hikari Kit Swift 版の実行役（ランナー）の共通部分。
 // 値の読み書き・関数の表の型・エラーの表記。JP Hikari Kit のモジュールには依存しない（モジュールごとの部分は Modules/）。
 import Foundation
 import HikariKit
@@ -109,7 +109,7 @@ struct Entry {
     let types: [String]
     let ret: String
     let fn: (Args) throws -> RValue
-    /// 拡充の新しいモジュールの関数: long の引数の −2^63 は !INVALID（docs/boundary-rules.md §3.1。引数の読み取りの直後に判定）
+    /// 拡充の新しいモジュールの関数: long の引数の −2^63 は !INVALID（非公開の境界値の決まり。引数の読み取りの直後に判定）
     var longMinInvalid = false
 }
 

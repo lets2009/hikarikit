@@ -54,7 +54,7 @@ class Tax(object):
         if denominator <= 0:
             raise HikariKitMoneyError("割る数は正にしてください", ec.DENOMINATOR_NOT_POSITIVE)
         if numerator < -_LONG_MAX:
-            # 64 ビットの最小値は符号を変えられない（多くの言語であふれる）。整数の引数は ±(2^63−1) まで（docs/boundary-rules.md の 3）
+            # 64 ビットの最小値は符号を変えられない（多くの言語であふれる）。整数の引数は ±(2^63−1) まで
             raise HikariKitMoneyError("範囲外です: %d" % numerator, com.INT64_MIN)
         a = abs(numerator)
         q, r = divmod(a, denominator)

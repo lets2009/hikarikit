@@ -1,4 +1,4 @@
-# 時刻（docs/time-design.md） の正解表。時間（分の整数・99999 時間 59 分まで）の読み書き。
+# 時刻 の正解表。時間（分の整数・99999 時間 59 分まで）の読み書き。
 # parse は a=文字列。format は a=分 b=書式（0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く）。to_decimal は a=分 b=小数の桁数 c=端数処理（0 切り捨て・1 四捨五入・2 切り上げ・3 銀行型）。
 # from_decimal は a=文字列 b=端数処理。hms_to_seconds は a=H:MM:SS。seconds_to_hms は a=秒。round_minutes は a=分 b=単位（分）c=端数処理。
 # tools/gen_time_vectors.py で生成（手本は tools/time_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。

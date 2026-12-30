@@ -1,4 +1,4 @@
-# コード変換表（codemap）の関数の表。runner.pl が読み込む（docs/porting-guide-4.md）。
+# コード変換表（codemap）の関数の表。runner.pl が読み込む。
 use strict;
 use warnings;
 my $P = 'HikariKit::Codemap::';

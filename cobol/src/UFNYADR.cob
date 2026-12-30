@@ -8,7 +8,7 @@
       *   そろえてから、漢数字 → 算用数字、丁目・番地・番 → -、号を取る、
       *   ヶ・が → ケ、の・ノ・之 → ノ を行う。
       *   flags・rc は UFNYTXT と同じ。規則は Java 版
-      *   Nayose.normalizeAddress と同じ（docs/nayose.md 2.6）。
+      *   Nayose.normalizeAddress と同じ（説明書_名寄せモジュール.md 2.6）。
       *   町字の辞書は使わない。
       *
       * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）

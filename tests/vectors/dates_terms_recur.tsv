@@ -1,4 +1,4 @@
-# 締め・支払い・契約（docs/dates-terms-design.md） の正解表。繰り返しの予定の次の n 回。a=規則（type=…）b=起点（最初の回の日付。これより前は出ない）c=この日より後（include=1 ならこの日も含む）d=個数（1〜3700）e=カレンダー。
+# 締め・支払い・契約 の正解表。繰り返しの予定の次の n 回。a=規則（type=…）b=起点（最初の回の日付。これより前は出ない）c=この日より後（include=1 ならこの日も含む）d=個数（1〜3700）e=カレンダー。
 # type は daily・weekly（weekday=mon,wed）・monthly_day（day=15・short=clip か skip）・monthly_end・monthly_nth（nth=2・weekday=tue。-1 は最終）・monthly_bd（nth=n 番目の営業日・-1 は最終。カレンダーを使う）・yearly（month・day）。
 # interval=間隔（隔週は weekly の interval=2）、include=0|1、adjust=0〜4（休みの日の寄せ方。寄せた日が c 以降のものを数える）。起点の 62 日前の予定から数え始める。
 # tools/gen_dates_terms_vectors.py で生成（手本は tools/dates_terms_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。

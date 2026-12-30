@@ -2,7 +2,7 @@
 
 module HikariKit
   module Migrate
-    # 変換の種類（kind）を名前で選ぶ値・列・表の一括変換と、桁あふれの検出（仕様は docs/migrate.md）。
+    # 変換の種類（kind）を名前で選ぶ値・列・表の一括変換と、桁あふれの検出（仕様は 説明書_データ移行モジュール.md）。
     # 既存のモジュール（カナ・名寄せ・電話番号・和暦・日付の読み書き・CP932・検査数字）の関数を、種類の名前で呼べる。
     module MigrateConvert
       B = HikariKit::Bizcore

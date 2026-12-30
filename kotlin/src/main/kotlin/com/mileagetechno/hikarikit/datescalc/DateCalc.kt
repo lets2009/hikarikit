@@ -29,7 +29,7 @@ import java.time.LocalDate
  *
  * 日付は [LocalDate] で受け渡す。範囲は 0001-01-01〜9999-12-31（外は RANGE）。
  * 列挙の番号（曜日の番号・月末の扱いなど）の誤りは INVALID。誤りはすべて [HikariKitDateException]（kind で種類が分かる）。
- * 仕様は docs/dates-ext.md。
+ * 仕様は 説明書_日付の拡充モジュール.md。
  */
 object DateCalc {
     /** 曜日の番号の付け方: 1=月 … 7=日 */

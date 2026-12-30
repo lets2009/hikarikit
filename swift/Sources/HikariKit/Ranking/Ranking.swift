@@ -1,4 +1,4 @@
-// ranking.rank・ranking.abc: 順位づけ・ABC 分析。仕様は docs/analytics.md。
+// ranking.rank・ranking.abc: 順位づけ・ABC 分析。仕様は 説明書_集計分析モジュール.md。
 
 private func need01(_ v: Int) throws -> Int {
     if v < 0 || v > 1 { throw BizError.invalid("0 か 1 です", errorCode: ComErrorCodes.badEnum) }

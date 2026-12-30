@@ -1,6 +1,6 @@
 /*
  * JP Hikari Kit 日付の計算モジュール（C 版） 実装
- * 仕様は uf_dates_calc.h と docs/dates-ext.md を参照。手本は Python 版 python/hikarikit/dates_calc/。
+ * 仕様は uf_dates_calc.h と 説明書_日付の拡充モジュール.md を参照。手本は Python 版 python/hikarikit/dates_calc/。
  */
 #include "uf_dates_calc.h"
 

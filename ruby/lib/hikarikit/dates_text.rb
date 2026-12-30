@@ -7,7 +7,7 @@ require_relative 'dates_text/date_text'
 
 module HikariKit
   # 日付の読み書きモジュール：いろいろな書き方の日付・年月を読む／Excel の表示形式の記号で書く／期間・年月を文字にする。
-  # 日付の計算モジュール（HikariKit::DatesCalc）に依存する。仕様は docs/dates-ext.md。
+  # 日付の計算モジュール（HikariKit::DatesCalc）に依存する。仕様は 説明書_日付の拡充モジュール.md。
   #
   #   T = HikariKit::DatesText::DateText
   #   T.parse_date('令和8年1月5日（月）')              # => 2026-01-05

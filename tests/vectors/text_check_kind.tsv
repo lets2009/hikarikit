@@ -1,4 +1,4 @@
-# 文字の検査・整え（docs/text-check-design.md）の正解表。文字の検査。位置は文字（コードポイント）の 0 始まり（𠮷 も 1 文字）。is_ 系は空文字列なら false
+# 文字の検査・整えの正解表。文字の検査。位置は文字（コードポイント）の 0 始まり（𠮷 も 1 文字）。is_ 系は空文字列なら false
 # かな: 全角 U+30A1〜30FA・30FC〜30FE（flags 1=空白 2=・）／半角 U+FF66〜FF9F（flags 1=空白 2=･ 4=｡｢｣､）／ひらがな U+3041〜3096・309D・309E・30FC
 # 機種依存は Windows の CP932 に直したとき 87 区（NEC 13 区）・FA〜FC（IBM 拡張）になる文字。JIS の水準は CP932 の区から数える（1〜8 区=非漢字・16〜47=第 1・48〜84=第 2）
 # tools/gen_text_check_vectors.py で生成（手本は tools/text_check_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。

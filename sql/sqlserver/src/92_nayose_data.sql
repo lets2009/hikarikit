@@ -1,6 +1,6 @@
 -- JP Hikari Kit SQL 版（SQL Server）: 名寄せモジュールの表の中身
 -- tools/sql/sqlserver_nayose.py で生成。手で編集しない。
--- 元データ: tests/vectors/nayose_table_*.tsv（docs/nayose.md の第 3 節）。nayose_corp_variant だけは流すときに SQL の中で作る
+-- 元データ: tests/vectors/nayose_table_*.tsv（説明書_名寄せモジュール.md の第 3 節）。nayose_corp_variant だけは流すときに SQL の中で作る
 SET NOCOUNT ON;
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;

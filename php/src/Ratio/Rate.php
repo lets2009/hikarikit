@@ -16,7 +16,7 @@ use MileageTechno\HikariKit\Ratio\ErrorCodes as LookCodes;
  * 割合・伸び率（ratio.rate.*。割合・構成比・最大剰余法・伸び率・達成率・寄与度・期の比較）。
  *
  * 小数は Scaled の「整数＋桁数」で持ち、浮動小数点を使わない。途中の値は 64 ビットを超えてよい（N・Big）。
- * 手本は Python 版 hikarikit/ratio/rate.py。仕様は docs/analytics.md。値が無い（分母が 0 など）ときは null。
+ * 手本は Python 版 hikarikit/ratio/rate.py。仕様は 説明書_集計分析モジュール.md。値が無い（分母が 0 など）ときは null。
  */
 final class Rate
 {

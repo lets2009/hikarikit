@@ -1,5 +1,5 @@
 // コード変換表（旧コード→新コード）: 適用（ゆれの吸収・見つからないとき・1 対多の扱い）、検査（空・重複・1 対多・循環・連鎖）、
-// ひっくり返す・つなぐ（仕様は docs/migrate.md）。
+// ひっくり返す・つなぐ（仕様は 説明書_データ移行モジュール.md）。
 import '../bizcore/errors.dart';
 import '../migrate/migrate_core.dart';
 import 'error_codes.dart';

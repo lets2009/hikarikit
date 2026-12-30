@@ -17,7 +17,7 @@ use MileageTechno\HikariKit\DatesCalc\ErrorCodes as LookCodes;
  *
  * 日付は DateTimeInterface（年月日だけを見る）で受け、DateTimeImmutable（UTC の 0 時）で返す。
  * 範囲は 0001-01-01〜9999-12-31（外は RANGE）。列挙の番号（曜日の番号・月末の扱いなど）の誤りは INVALID。
- * 例外は HikariKitCalcException（getKind() が RANGE / INVALID / PARSE）。仕様は docs/dates-ext.md。
+ * 例外は HikariKitCalcException（getKind() が RANGE / INVALID / PARSE）。仕様は 説明書_日付の拡充モジュール.md。
  * 関数 id は dates.calc.*・dates.wareki.era_*・dates.ages.school_grade。
  */
 final class DateCalc

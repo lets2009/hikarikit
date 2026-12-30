@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。月・年。年月は YYYY-MM
+# 日付の拡充の正解表。月・年。年月は YYYY-MM
 # first_of_month/end_of_month/day_of_year は a=日付。days_in_month は a=年 b=月。is_leap_year は a=年。add_year_month は a=年月 b=n。diff_year_month/list_year_months は a=from b=to
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected

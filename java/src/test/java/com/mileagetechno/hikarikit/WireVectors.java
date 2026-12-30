@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * 拡充の新しいモジュール（docs/porting-guide-4.md）の正解表を、関数ごとに全件照合する補助。モジュールには依存しない。
+ * 拡充の新しいモジュールの正解表を、関数ごとに全件照合する補助。モジュールには依存しない。
  *
  * <p>表は見出し {@code fn a b c d e [f g h] expected}。引数は {@code a}〜{@code h} を関数の引数の数だけ左から使い、
  * 値は実行役の書き方のまま（文字列の \t \n \r \\、表の \; \| など）。関数の表は実行役（java/runner の XxxFns）と同じ形
@@ -417,7 +417,7 @@ public final class WireVectors {
             }
             for (int i = 0; i < ts.length; i++) {
                 if (ts[i].replace("?", "").equals("long") && vals[i] != null && ((Long) vals[i]).longValue() == Long.MIN_VALUE) {
-                    throw new ArgInvalid("64 ビットの最小値は受けません");   // docs/boundary-rules.md §3.1
+                    throw new ArgInvalid("64 ビットの最小値は受けません");   // 非公開の境界値の決まり
                 }
             }
             return value(d.ret, d.fn.call(vals));

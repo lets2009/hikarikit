@@ -34,4 +34,4 @@ IList<long> p = Premium.Kenpo("13", "2026-04", 300000, false, 0, 0);       // [3
 `src/HikariKit.Compound/`（名前空間 `MileageTechno.HikariKit.Compound`）。`Interest`（複利の元利合計 `Total`・実質年利 `EffectiveRate`・現在価値 `PresentValue`）・`Deposit`（預金の複利。税つきの満期額 `Summary` と期ごとの明細 `Table`）・
 `Saving`（積立の満期額 `FutureValue`・目標額から積立額の逆算 `RequiredPayment`・明細 `Table`）。利率は **0.001% 単位**（1500 = 年 1.5%。`finance` の 0.01% 単位とは別）、期間は月数。
 実務の計算（期ごとに端数処理）も理論の計算（`(b+a)^n` は最大約 24,300 ビット）も `System.Numerics.BigInteger` で、浮動小数点は使いません。依存は `HikariKit.Bizcore` だけです（預金の税 15.315%・5% は `Finance.DepositTax` と同じ値を持ち、単体テストで一致を確かめています）。
-仕様は `docs/compound.md`・`docs/compound-design.md`。実行役は `runner/Modules/CompoundFuncs.cs`、単体テストは `tests/HikariKit.Compound.Tests/`（正解表 `compound_*.tsv` の全 5,508 行）。
+仕様は `PACKS.md`（追加パック・非公開）・非公開の設計メモ。実行役は `runner/Modules/CompoundFuncs.cs`、単体テストは `tests/HikariKit.Compound.Tests/`（正解表 `compound_*.tsv` の全 5,508 行）。

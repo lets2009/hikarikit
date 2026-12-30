@@ -1,7 +1,7 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
 { JP Hikari Kit 10 進数の形式モジュール（decimal_format。Python 版 hikarikit.decimal_format の Object Pascal 版）。
   パック 10 進（COMP-3）・ゾーン 10 進・バイナリ（COMP）。COBOL・汎用機のデータとの変換。
-  値は 64 ビットの整数で、小数点の位置（V）は持たない。仕様は docs/decimal_format.md。 }
+  値は 64 ビットの整数で、小数点の位置（V）は持たない。仕様は 説明書_10進形式モジュール.md。 }
 unit HikariKit.DecimalFormat;
 
 interface

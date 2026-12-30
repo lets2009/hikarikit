@@ -1,7 +1,7 @@
 """単価×数量・掛け率・値引き・利益率と値入率・原価から売価（allocate.price）。
 
 小数の文字列は全体 18 桁・小数点以下 9 桁まで（超えたら !RANGE。形の誤りは !INVALID）。端数処理は一度だけ（結果を分数にしてから丸める）。
-途中の積は 64 ビットを超えるが、答えだけを見る（docs/allocate-design.md の 6）。
+途中の積は 64 ビットを超えるが、答えだけを見る。
 """
 
 from hikarikit.bizcore import check_long_arg, invalid, round_div

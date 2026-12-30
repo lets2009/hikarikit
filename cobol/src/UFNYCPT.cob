@@ -6,7 +6,7 @@
       *   rc  0 正常 / -1 バイト数が 0~4096 でない
       *       -3 本体が 4096 バイトに入らない
       *       -4 不正な Shift_JIS のバイト並び
-      *   規則は Java 版 Nayose.companyParts と同じ（docs/nayose.md 2.3）。
+      *   規則は Java 版 Nayose.companyParts と同じ（説明書_名寄せモジュール.md 2.3）。
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFNYCPT.

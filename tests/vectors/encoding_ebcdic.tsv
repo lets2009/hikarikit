@@ -1,4 +1,4 @@
-# 文字コードの変換（docs/encoding-design.md）の正解表。EBCDIC（IBM の日本語）。ccsid: 37・290（英数カナ）・930・939・1390・1399（漢字混在。SO=0e・SI=0f で 2 バイトを囲む）
+# 文字コードの変換の正解表。EBCDIC（IBM の日本語）。ccsid: 37・290（英数カナ）・930・939・1390・1399（漢字混在。SO=0e・SI=0f で 2 バイトを囲む）
 # 表の出典: ICU の .ucm（Unicode License v3）。on_error: 0 エラー・1 代わりの文字（1 バイトの 3f）/U+FFFD・2 読み飛ばす
 # 例（IBM の公表）: CCSID 37 の `HELLO` は c8c5d3d3d6、`0` は f0、空白は 40
 # tools/gen_encoding_vectors.py で生成（手本は tools/encoding_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。

@@ -47,7 +47,7 @@ export function withCommas(n: bigint): string {
       throw new HikariKitMoneyError('INVALID', '金額は bigint で指定してください');
     }
     if (n < -9_223_372_036_854_775_807n) {
-      // 64 ビットの最小値は範囲外（−(2^63−1)〜2^63−1。docs/boundary-rules.md の 3）
+      // 64 ビットの最小値は範囲外（−(2^63−1)〜2^63−1）
       throw new HikariKitMoneyError('INVALID', '範囲外です: ' + n, com.INT64_MIN);
     }
     const s = (n < 0n ? -n : n).toString();

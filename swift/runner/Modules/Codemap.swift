@@ -1,7 +1,7 @@
 #if HAS_CODEMAP
 import HikariKit
 
-// Codemap の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Codemap の関数の表（実行役）。
 
 func codemapFunctions() -> [String: Entry] {
     return [

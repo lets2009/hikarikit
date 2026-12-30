@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# JP Hikari Kit Ruby 版の実行役（ランナー）。取り決めは docs/runner-protocol.md。
+# JP Hikari Kit Ruby 版の実行役（ランナー）。
 #
 # 標準入力から 1 行ずつ「関数の id<TAB>引数…」を受け取り、1 行ずつ「OK<TAB>値」か
 # 「ERR<TAB>!エラー<TAB>メッセージ」を返す。標準ライブラリだけ・Ruby 3.0 以上。
@@ -34,7 +34,7 @@ module HikariKitRunner
   end
 
   # ---------------------------------------------------------------------------
-  # 値の読み書き（docs/runner-protocol.md「値の書き方」）
+  # 値の読み書き（非公開の実行役の決まり「値の書き方」）
   # ---------------------------------------------------------------------------
 
   module_function
@@ -96,7 +96,7 @@ module HikariKitRunner
     rows.map { |r| r.map { |c| cell_escape(c.to_s) }.join('|') }.join(';')
   end
 
-  # 数字は ASCII の 0〜9 だけ（docs/boundary-rules.md の 2）
+  # 数字は ASCII の 0〜9 だけ
   DATE_RE = /\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/.freeze
   INT_RE = /\A-?[0-9]+\z/.freeze
   # int は 32 ビット、long・enum は…Python の手本と同じ限度（外は !PROTOCOL）
@@ -269,7 +269,7 @@ module HikariKitRunner
       v.to_i
     end
     invoice = lambda do |rows, inclusive, md|
-      rmode = mode.call(md) # 列挙の番号が先（docs/boundary-rules.md の 4）
+      rmode = mode.call(md) # 列挙の番号が先
       lines = rows.map do |r| # 行の順に: 列の数（!PROTOCOL）→ 欄の中身（!INVALID）
         raise ProtocolError, '行は 税率|金額 の 2 列です' unless r.length == 2
 
@@ -447,8 +447,8 @@ module HikariKitRunner
     ['dates_calendar', 'dates_calendar', :dates_calendar_table]
   ].freeze
 
-  # 拡充の新しいモジュール（docs/porting-guide-4.md）。表は runner/tables_a.rb（グループ A）・ほかのファイル（グループ B）にある。
-  # 10 は上の既存のモジュールの数。これより後ろの関数は long の引数の −2^63 を !INVALID にする（docs/boundary-rules.md §3.1）。
+  # 拡充の新しいモジュール。表は runner/tables_a.rb（グループ A）・ほかのファイル（グループ B）にある。
+  # 10 は上の既存のモジュールの数。これより後ろの関数は long の引数の −2^63 を !INVALID にする。
   # 既存のモジュールの数（MODULE_LOADERS の先頭 10 個）。これより後ろ（と expansion_loaders）が拡充のモジュール。
   LEGACY_MODULES = 10
   LONG_MIN_INVALID = Set.new

@@ -106,7 +106,7 @@ Java の例外の種類に対応します。いずれも `Error` に適合した
 
 ## 日付の拡充（日付の計算・日付の読み書き・会社のカレンダー・旧暦）
 
-日付の拡充の 4 モジュール（82 関数。仕様は `docs/dates-ext.md`・`docs/koyomi.md`）も持ちます。日付は `CalendarDate`（`DatesDate` はその別名）で受け渡し、
+日付の拡充の 4 モジュール（82 関数。仕様は `説明書_日付の拡充モジュール.md`・`PACKS.md`（追加パック・非公開））も持ちます。日付は `CalendarDate`（`DatesDate` はその別名）で受け渡し、
 範囲は 0001-01-01〜9999-12-31（外は `.range`）。内部では 0001-01-01 を 1 とする通日の整数で計算し、浮動小数点も Foundation も使いません。
 列挙の番号（曜日の番号・月末の扱いなど）は `Int` で渡し、定数は `DateCalc.endClamp` のように持ちます。誤りは `HikariKitDateError`（会社のカレンダーの定義の誤りだけ、場所つきの `HikariKitCalendarError`）。
 
@@ -203,4 +203,4 @@ HIKARIKIT_VECTORS=/path/to/vectors swift test   # 正解表の場所を変える
 ## 突合・入金消込・同一判定
 
 突合（`tsugo`）・入金消込（`shokomi`）・同一判定（`doitsu`）のモジュールは `Sources/HikariKit/Tsugo/`・`Shokomi/`・`Doitsu/` にあります（COBOL・SQL 以外の言語と同じ仕様・同じ正解表）。
-同一判定の呼び方: `Score.pair(a, b, spec)`・`Cluster.group(rows, spec)`・`Cluster.pairs(rows, spec)`（`throws`。例外 `HikariKitDoitsuError`）。仕様と使用例は `docs/tsugo.md`・`docs/shokomi.md`・`docs/doitsu.md`（配布物では `説明書_突合モジュール.md` など）。
+同一判定の呼び方: `Score.pair(a, b, spec)`・`Cluster.group(rows, spec)`・`Cluster.pairs(rows, spec)`（`throws`。例外 `HikariKitDoitsuError`）。仕様と使用例は `説明書_突合モジュール.md`・`PACKS.md`（追加パック・非公開）・`説明書_同一判定モジュール.md`。

@@ -10,7 +10,7 @@ final class FixedTests: XCTestCase {
 }
 
 
-// Fixed の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Fixed の関数の表（実行役）。
 
 func waFixedFunctions() -> [String: WAEntry] {
     return [

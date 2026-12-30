@@ -1,6 +1,6 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
 { JP Hikari Kit 突合モジュール（Java 版 com.mileagetechno.hikarikit.tsugo の Object Pascal 版）。
-  2 つの表の突合（Reconcile・Summary）と、合算が合う組み合わせの探索（Find）。仕様は docs/tsugo.md。
+  2 つの表の突合（Reconcile・Summary）と、合算が合う組み合わせの探索（Find）。仕様は 説明書_突合モジュール.md。
   浮動小数点は使わない。表は「件の並び（件は文字列の並び）」で、列の番号・件の番号は 1 始まり。
   名寄せ（HikariKit.Nayose）の NormalizeText を norm の指定のときだけ使う。 }
 unit HikariKit.Tsugo;

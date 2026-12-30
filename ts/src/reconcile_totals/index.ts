@@ -1,4 +1,4 @@
-// 移行の照合: 列・行・表のハッシュ（SHA-256 ベース）、合計（小数も正確に）、コントロールトータル、前後の突き合わせ（仕様は docs/migrate.md）。
+// 移行の照合: 列・行・表のハッシュ（SHA-256 ベース）、合計（小数も正確に）、コントロールトータル、前後の突き合わせ（仕様は 説明書_データ移行モジュール.md）。
 // 移行・変換モジュール（migrate）の部品を使う。
 import { invalid, rangeError, shapeError, utf8Encode } from '../bizcore/index.js';
 import {

@@ -34,7 +34,7 @@ import java.util.List;
  *
  * <p>日付は {@link LocalDate} で受け渡す。範囲は 0001-01-01〜9999-12-31（外は RANGE）。
  * 列挙の番号（曜日の番号・月末の扱いなど）の誤りは INVALID。誤りはすべて {@link HikariKitDateException}（kind で種類が分かる）。
- * 仕様は docs/dates-ext.md。
+ * 仕様は 説明書_日付の拡充モジュール.md。
  */
 public final class DateCalc {
     private DateCalc() {

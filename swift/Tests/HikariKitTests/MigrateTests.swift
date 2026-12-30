@@ -10,7 +10,7 @@ final class MigrateTests: XCTestCase {
 }
 
 
-// Migrate の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Migrate の関数の表（実行役）。
 
 func waMigrateFunctions() -> [String: WAEntry] {
     return [

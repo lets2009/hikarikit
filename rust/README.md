@@ -2,7 +2,7 @@
 
 日付・文字・番号・金額・ファイル形式（全銀）・税金・法律・医療・金融の定番処理を、外部クレートなし（標準ライブラリだけ）で提供します。
 動作は Java 版と同じで、全言語共通の正解表（`../tests/vectors/`）で全件照合しています。
-各モジュールの仕様は `../docs/date.md`・`../docs/text.md`・`../docs/number.md`・`../docs/money.md`・`../docs/file.md`・`../docs/tax.md`・`../docs/law.md`・`../docs/medical.md`・`../docs/finance.md` を見てください。
+各モジュールの仕様は `../説明書_日付モジュール.md`・`../説明書_文字モジュール.md`・`../説明書_番号モジュール.md`・`../説明書_金額モジュール.md`・`../PACKS.md`（追加パック・非公開）・`../PACKS.md`（追加パック・非公開）・`../PACKS.md`（追加パック・非公開）・`../PACKS.md`（追加パック・非公開）・`../PACKS.md`（追加パック・非公開） を見てください。
 
 - クレート名 `hikarikit`、edition 2021、依存なし
 - 対応する Rust: **1.70 以上**（`OnceLock` を使うため。実機の確認は cargo 1.100）
@@ -186,7 +186,7 @@ loan::equal_principal(30_000_000, 150, 420, true)?;            // 元金均等�
 
 ### 名寄せ（`hikarikit::nayose`）
 
-名寄せ・突合・入金消込の土台になる、ゆれをそろえる処理。仕様は `../docs/nayose.md`。
+名寄せ・突合・入金消込の土台になる、ゆれをそろえる処理。仕様は `../説明書_名寄せモジュール.md`。
 flags は `i32`（足し合わせ。`WIDTH`・`COMPAT`・`KANJI`・`SPACE`・`CASE`・`HYPHEN`・`SYMBOL`・`KANA_LOOSE`、`STANDARD`=63・`LOOSE`=255）。
 flags が 0〜255 の外、corp_mode が 0〜2 の外のときは `NayoseError`（正解表の `!INVALID`）。
 
@@ -226,7 +226,7 @@ nayose::standard_kanji("髙橋");                                 // "高橋"
 ## 突合・入金消込・同一判定
 
 突合（`tsugo`）・入金消込（`shokomi`）・同一判定（`doitsu`）のモジュールは `src/tsugo/`・`src/shokomi/`・`src/doitsu/` にあります（COBOL・SQL 以外の言語と同じ仕様・同じ正解表）。
-同一判定の呼び方: `hikarikit::doitsu::{score_pair, cluster_group, cluster_pairs}`（エラーは `DoitsuError`）。仕様と使用例は `docs/tsugo.md`・`docs/shokomi.md`・`docs/doitsu.md`（配布物では `説明書_突合モジュール.md` など）。
+同一判定の呼び方: `hikarikit::doitsu::{score_pair, cluster_group, cluster_pairs}`（エラーは `DoitsuError`）。仕様と使用例は `説明書_突合モジュール.md`・`PACKS.md`（追加パック・非公開）・`説明書_同一判定モジュール.md`。
 
 ## 日付の拡充・旧暦（`dates_calc`・`dates_text`・`dates_calendar`・`koyomi`）
 
@@ -259,7 +259,7 @@ dates_calc::format_with_rule(Date::new(2020, 1, 15)?, 0, 1)?;     // "平成32�
 
 ## 拡充 A（共通部品・時刻・勤怠・文字コード・数・単位・データ移行・自治体・収納）
 
-`bizcore`（共通部品。内部）・`jichitai`（自治体・公務の共通部品。内部）と、次の 22 モジュール 286 関数（`docs/porting-guide-4.md` の第 4 期）:
+`bizcore`（共通部品。内部）・`jichitai`（自治体・公務の共通部品。内部）と、次の 22 モジュール 286 関数（非公開の移植の決まり の第 4 期）:
 `time`・`dates_terms`・`kintai`・`encoding`・`text_check`・`fixed`・`csv`・`numtext`・`allocate`・`kinshu`・`decimal_format`・`units`・
 `migrate`・`codemap`・`reconcile_totals`・`delta`・`validate`・`chihouzei`・`kokuho`・`fukushi`・`gyousei`・`shuunou`。
 関数 id の 2 つ目の語がサブモジュール、3 つ目が関数（`stats.basic.mean` → `hikarikit::stats::basic::mean`）。戻り値は `Result<_, hikarikit::bizcore::Error>`
@@ -301,7 +301,7 @@ shaho::grade::of(0, 62_999)?;         // 1（健康保険の標準報酬月額�
 ## 複利・積立（`compound`）
 
 `compound`（8 関数）: 複利の元利合計・実質年利・現在価値（`compound::interest::{total, effective_rate, present_value}`）、預金の複利＝税引後（`compound::deposit::{summary, table}`）、
-積立の満期額・目標額に届く積立額の逆算・明細（`compound::saving::{future_value, required_payment, table}`）。仕様は `docs/compound.md`・`docs/compound-design.md`、依存は `bizcore` だけ。
+積立の満期額・目標額に届く積立額の逆算・明細（`compound::saving::{future_value, required_payment, table}`）。仕様は `PACKS.md`（追加パック・非公開）・非公開の設計メモ、依存は `bizcore` だけ。
 利率は 0.001% 単位の整数（1500 = 年 1.5%。`finance` の 0.01% 単位とは別）。実務の計算（期ごとの端数処理）は `muldiv`、理論の計算（`(b+a)^n` が最大約 24,300 ビット）は `bizcore::Big` で、浮動小数点は使いません。
 正解表の照合は `tests/compound_vectors.rs`。
 

@@ -11,6 +11,6 @@ enum class ErrorKind {
     /** 文字列を読み取れない（書き方の誤り。時刻・数の文字の読み取りなど） */
     PARSE,
 
-    /** 表（table）の引数の行の列の数が、関数の決まった形と違う（実行役では !PROTOCOL。docs/boundary-rules.md §2.1） */
+    /** 表（table）の引数の行の列の数が、関数の決まった形と違う（実行役では !PROTOCOL） */
     PROTOCOL,
 }

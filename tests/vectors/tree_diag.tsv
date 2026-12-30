@@ -1,4 +1,4 @@
-# 階層・ツリー（docs/hierarchy-design.md）の正解表。親子の表の診断。表は `子|親|…`（親が空なら根。3 列目以降は関数による）。
+# 階層・ツリーの正解表。親子の表の診断。表は `子|親|…`（親が空なら根。3 列目以降は関数による）。
 # check の結果は 種類|id|詳細（DUPLICATE=同じ id が複数行・ORPHAN=親が表に無い・CYCLE=循環に含まれる）。同じ id が複数行ある表は最初の行を採る。
 # has_cycle・cycle_members・check は重複や循環があっても答える。ほかの関数は重複・循環があれば !INVALID。
 # tools/gen_hierarchy_vectors.py で生成（手本は tools/hierarchy_ref.py）。手で編集しない。

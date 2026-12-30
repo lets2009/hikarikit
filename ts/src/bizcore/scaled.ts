@@ -1,7 +1,7 @@
 // 小数の一覧・固定小数の計算の部品（集計・分析・階層・帳票の 8 モジュール stats・ranking・aggregate・ratio・tree・bom・hiercode・report が使う）。
 //
 // 小数は「整数（bigint）＋ 小数点以下の桁数（number）」で持つ（浮動小数点は使わない）。一覧の中の値は、いちばん桁数の多いものにそろえる（共通の桁数 S）。
-// 途中の計算は 64 ビットを超えてよい（docs/boundary-rules.md §3.3・§3.3a。bigint は桁数の上限が無い）。
+// 途中の計算は 64 ビットを超えてよい（非公開の境界値の決まり・§3.3a。bigint は桁数の上限が無い）。
 // **答え（と関数の決まった範囲）が 64 ビットに入るなら正しい答えを返す**。答えと範囲だけを ck で確かめる。
 import { HikariKitError, invalid, rangeError } from './errors.js';
 import { absB, checkI64, checkRoundMode, isqrt, roundDiv } from './num.js';

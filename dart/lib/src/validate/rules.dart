@@ -1,4 +1,4 @@
-// 検査の種類（規則）の一覧と、理由の番号・日本語、値 1 つの検査（仕様は docs/validate.md）。
+// 検査の種類（規則）の一覧と、理由の番号・日本語、値 1 つの検査（仕様は 説明書_入力の検査モジュール.md）。
 import '../bizcore/errors.dart';
 import '../dates_text/date_text.dart';
 import '../migrate/migrate_core.dart';

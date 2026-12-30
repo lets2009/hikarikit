@@ -13,7 +13,7 @@ use MileageTechno\HikariKit\ComErrorDetail;
 use MileageTechno\HikariKit\Aggregate\ErrorCodes as LookCodes;
 
 /**
- * キーごとの集計（aggregate.group.*）。手本は Python 版 hikarikit/aggregate/aggregate.py の Group。仕様は docs/analytics.md。
+ * キーごとの集計（aggregate.group.*）。手本は Python 版 hikarikit/aggregate/aggregate.py の Group。仕様は 説明書_集計分析モジュール.md。
  */
 final class Group
 {

@@ -2,7 +2,7 @@
 { JP Hikari Kit 按分・単価・掛け率・加重平均の単価のモジュール（allocate。Python 版 hikarikit.allocate の Object Pascal 版）。
   比率の按分・均等割り・値引きの配分・消費税の明細への戻し・単価×数量・掛け率・値引き・利益率と値入率・原価から売価・
   加重平均・移動平均法・総平均法。途中の積は 64 ビットを超えるので多倍長（TBig）・muldiv で計算する。
-  仕様は docs/allocate.md。 }
+  仕様は 説明書_按分モジュール.md。 }
 unit HikariKit.Allocate;
 
 interface

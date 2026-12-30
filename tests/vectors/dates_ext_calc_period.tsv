@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。期間。overlaps/overlap_days は両端を含む期間どうし（from > to は !INVALID）。list_days の weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ（127 で全部）。要素が 3700 個を超えると !RANGE。from > to は空。is_valid_date は YYYY-MM-DD（ゼロ埋め必須）
+# 日付の拡充の正解表。期間。overlaps/overlap_days は両端を含む期間どうし（from > to は !INVALID）。list_days の weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ（127 で全部）。要素が 3700 個を超えると !RANGE。from > to は空。is_valid_date は YYYY-MM-DD（ゼロ埋め必須）
 # overlaps/overlap_days は a=aの始め b=aの終わり c=bの始め d=bの終わり。list_days は a=from b=to c=weekdays。is_valid_date は a=文字列
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected

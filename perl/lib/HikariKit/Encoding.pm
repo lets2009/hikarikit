@@ -1,6 +1,6 @@
 package HikariKit::Encoding;
 # 文字コードの変換（拡充）: UTF-8・UTF-16・BOM・CP932・EBCDIC（日本語）・利用者の表・外字の置き換え表。
-# Python 版 hikarikit/encoding の Perl 版。仕様は docs/encoding.md。
+# Python 版 hikarikit/encoding の Perl 版。仕様は 説明書_文字コードモジュール.md。
 # 文字列は Perl の文字列（コードポイントの並び）、バイト列は 0〜255 の文字だけの文字列（pack 'C*' で作ったもの）。
 # CP932・EBCDIC の表は HikariKit::Encoding::Cp932Data・EbcdicData（tools/embed_encoding.py の生成物）。実行時に data/ は読まない。
 # 言語・OS の変換機能（Encode・iconv）は使わない。

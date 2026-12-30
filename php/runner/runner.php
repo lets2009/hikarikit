@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * JP Hikari Kit PHP 版の実行役（ランナー）。取り決めは docs/runner-protocol.md。
+ * JP Hikari Kit PHP 版の実行役（ランナー）。
  *
  * 標準入力から 1 行ずつ「関数の id<TAB>引数…」を受け取り、1 行ずつ「OK<TAB>値」か
  * 「ERR<TAB>!エラー<TAB>メッセージ」を返す。PHP 7.4 以上・composer の vendor は使わない。
@@ -83,7 +83,7 @@ const MODULES = [
     'fukushi' => 'Fukushi',
     'gyousei' => 'Gyousei',
     'shuunou' => 'Shuunou',
-    // 拡充の新しいモジュール（docs/porting-guide-4.md）。ソースのフォルダがあるものだけ表に入れる
+    // 拡充の新しいモジュール。ソースのフォルダがあるものだけ表に入れる
     'stats' => 'Stats',
     'ranking' => 'Ranking',
     'aggregate' => 'Aggregate',
@@ -106,7 +106,7 @@ const MODULES = [
     'compound' => 'Compound',
 ];
 
-/** 拡充の新しいモジュールの関数 id（long の引数の −2^63 を !INVALID にする。docs/boundary-rules.md §3.1） */
+/** 拡充の新しいモジュールの関数 id（long の引数の −2^63 を !INVALID にする） */
 $GLOBALS['hikarikitLongMinInvalid'] = [];
 /** この名前より後ろのモジュールが拡充の新しいモジュール */
 const EXPANSION_AFTER = 'koyomi';

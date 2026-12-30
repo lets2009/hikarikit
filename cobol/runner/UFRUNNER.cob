@@ -1,6 +1,6 @@
       *****************************************************************
       * UFRUNNER  JP Hikari Kit COBOL 版の実行役（ランナー）
-      *   取り決めは docs/runner-protocol.md、作りは runner/README.md。
+      *   取り決めは 非公開の実行役の決まり、作りは runner/README.md。
       *   標準入力から 1 行ずつ「関数の id<TAB>引数…」を受け取り、
       *   1 行ずつ「OK<TAB>値」か「ERR<TAB>!エラー<TAB>メッセージ」を
       *   標準出力へ返す。文字は CP932（区切りの記号は ASCII のまま）。

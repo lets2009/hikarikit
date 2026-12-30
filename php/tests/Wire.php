@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 require_once __DIR__ . '/../runner/Values.php';
 
 /**
- * 拡充の新しいモジュール（docs/porting-guide-4.md）の正解表を、関数ごとに全件照合する補助。
+ * 拡充の新しいモジュールの正解表を、関数ごとに全件照合する補助。
  * 見出しは fn・a〜h（引数の数だけ）・expected。値は実行役の書き方のまま。
  * 引数は実行役と同じ読み方（runner/Values.php）で読み、関数は実行役の表（runner/modules/<モジュール>.php）をそのまま呼ぶ。
  * 手本は python/tests/vectors.py の wire_arg・wire_value・check_wire。

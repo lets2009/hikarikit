@@ -1,5 +1,5 @@
 /// 階層コード（hiercode.code.*）。コードの定義は spec（widths・sep・pad・chars）。
-/// 仕様は docs/hierarchy.md・docs/hierarchy-design.md。
+/// 仕様は 説明書_階層モジュール.md。
 library;
 
 import '../bizcore/bizcore.dart';

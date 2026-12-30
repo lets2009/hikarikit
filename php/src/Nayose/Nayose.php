@@ -12,7 +12,7 @@ use MileageTechno\HikariKit\ComErrorDetail;
 use MileageTechno\HikariKit\Nayose\ErrorCodes as LookCodes;
 
 /**
- * 名寄せの土台になる正規化（ゆれをそろえる）。手順は docs/nayose.md。
+ * 名寄せの土台になる正規化（ゆれをそろえる）。手順は 説明書_名寄せモジュール.md。
  *
  * 表（幅・互換・旧字体・法人格・カナ）は NayoseTables に埋め込んである。
  * mbstring・intl（Normalizer）は使わない（全言語で同じ結果にするため）。

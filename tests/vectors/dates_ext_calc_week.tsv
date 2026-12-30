@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。週。start は 0=月曜始まり・1=日曜始まり。iso_week/iso_week_year は ISO 8601。week_of_month は 1 日を含む週を第 1 週にする
+# 日付の拡充の正解表。週。start は 0=月曜始まり・1=日曜始まり。iso_week/iso_week_year は ISO 8601。week_of_month は 1 日を含む週を第 1 週にする
 # すべて a=日付 b=start（iso_week と iso_week_year は b なし）
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected

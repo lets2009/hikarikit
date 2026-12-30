@@ -7,7 +7,7 @@ module HikariKit
     FIXED_LIMIT = 10**18
     LIST_MAX = 1000
 
-    # allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ（docs/allocate-design.md の 0）
+    # allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ
     module Util
       module_function
 

@@ -1,4 +1,4 @@
-/// 合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は docs/tsugo.md。
+/// 合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は 説明書_突合モジュール.md。
 public enum Combination {
     private static let amountMax = 1_000_000_000_000_000
 

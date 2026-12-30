@@ -10,7 +10,7 @@ final class DecimalFormatTests: XCTestCase {
 }
 
 
-// DecimalFormat の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// DecimalFormat の関数の表（実行役）。
 
 func waDecimalFormatFunctions() -> [String: WAEntry] {
     return [

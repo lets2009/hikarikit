@@ -2,7 +2,7 @@
  * JP Hikari Kit コード変換表モジュール（C 版）  codemap
  *
  * 旧コード → 新コードの変換表の適用（ゆれの吸収・見つからないとき・1 対多の扱い）、検査（空・重複・1 対多・循環・連鎖）、
- * ひっくり返す・つなぐ。手本は Python 版 python/hikarikit/codemap/、説明書は docs/migrate.md、共通の正解表は tests/vectors/codemap_*.tsv。
+ * ひっくり返す・つなぐ。手本は Python 版 python/hikarikit/codemap/、説明書は 説明書_データ移行モジュール.md、共通の正解表は tests/vectors/codemap_*.tsv。
  * 依存: bizcore・migrate（内部の部品 uf_mg_*）。
  *
  * - 作りの考え方（戻り値・エラーの場所 err・確保して返すものの解放）は uf_bizcore.h の冒頭。

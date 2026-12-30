@@ -1,5 +1,5 @@
 // 文字コードの変換（拡充）: UTF-8・UTF-16・BOM・CP932・EBCDIC（日本語）・利用者の表・外字の置き換え表。
-// docs/encoding.md。CP932・EBCDIC の表は tables.ts（tools/embed_encoding.py の生成物）。実行時に data/ は読まない。
+// 説明書_文字コードモジュール.md。CP932・EBCDIC の表は tables.ts（tools/embed_encoding.py の生成物）。実行時に data/ は読まない。
 //
 // 位置: 文字列の位置は「文字（コードポイント）の 0 始まり」、バイト列の位置は「バイトの 0 始まり」。
 // エラーは bizcore の HikariKitError（kind と where）。変換できない所の位置は where（`!INVALID@位置`）。

@@ -13,7 +13,7 @@ use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
 use MileageTechno\HikariKit\Allocate\ErrorCodes as AllocateErrorCodes;
 
 /**
- * allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ（docs/allocate-design.md の 0）。
+ * allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ。
  *
  * @internal
  */

@@ -9,7 +9,7 @@ use InvalidArgumentException;
 /**
  * 拡充の新しいモジュールの例外。種類（getKind）は RANGE・INVALID・PARSE・PROTOCOL、場所（getWhere）は無ければ null。
  * 実行役の取り決めでは `!INVALID@spec` のように書く（場所が空文字でも `@` は付ける。null と空を区別する）。
- * 場所を付けるのは INVALID だけ（docs/boundary-rules.md §1.2）。PROTOCOL は表の列の数の誤り（実行役では !PROTOCOL）。
+ * 場所を付けるのは INVALID だけ。PROTOCOL は表の列の数の誤り（実行役では !PROTOCOL）。
  */
 class HikariKitError extends InvalidArgumentException
 {

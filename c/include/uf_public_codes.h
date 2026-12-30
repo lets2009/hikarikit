@@ -9,7 +9,7 @@
  * - uf_*_check_digit は、検査数字を除いた部分から検査数字（0〜9 の整数）を返す。
  *   計算できない入力（NULL・桁数違い・形の違い）は UF_ERR_INVALID。
  *   （uf_number.h と違い、不正な UTF-8 も UF_ERR_PARSE ではなく UF_ERR_INVALID にまとめる）
- * - 仕様と式の根拠は docs/number.md の 6 節。Java 版 PublicCodes と 1 対 1 で対応する。
+ * - 仕様と式の根拠は 説明書_番号モジュール.md の 6 節。Java 版 PublicCodes と 1 対 1 で対応する。
  */
 #ifndef UF_PUBLIC_CODES_H
 #define UF_PUBLIC_CODES_H

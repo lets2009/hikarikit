@@ -1,5 +1,5 @@
-# 10 進数の形式（decimal_format） の正解表（docs/decimal_format-design.md）。パック 10 進（COMP-3）。encode は a=値 b=桁数(PICTURE の 9 の数。1〜18) c=符号つきか d=正の符号(0 C・1 F) e=あふれ(0 エラー・1 上位の桁を切り捨てる TRUNC(STD))
-# decode・is_valid は a=16 進（小文字） b=符号の流儀(0 IBM: C D F だけ・1 IBM 拡張: A〜F・2 GnuCOBOL: D だけ負で他は正) c=符号つきか。符号なしの欄の符号は F。出典: IBM Enterprise COBOL の数値クラステスト（NUMPROC(NOPFD)・NUMCLS(ALT)）・GnuCOBOL libcob/numeric.c（docs/research/moji-code-zaiko-tsuhan.md の 2）
+# 10 進数の形式（decimal_format） の正解表。パック 10 進（COMP-3）。encode は a=値 b=桁数(PICTURE の 9 の数。1〜18) c=符号つきか d=正の符号(0 C・1 F) e=あふれ(0 エラー・1 上位の桁を切り捨てる TRUNC(STD))
+# decode・is_valid は a=16 進（小文字） b=符号の流儀(0 IBM: C D F だけ・1 IBM 拡張: A〜F・2 GnuCOBOL: D だけ負で他は正) c=符号つきか。符号なしの欄の符号は F。出典: IBM Enterprise COBOL の数値クラステスト（NUMPROC(NOPFD)・NUMCLS(ALT)）・GnuCOBOL libcob/numeric.c
 # tools/gen_decimal_format_vectors.py で生成（手本は tools/decimal_format_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE、値なしは !NULL。
 fn	a	b	c	d	e	f	expected
 decimal_format.packed.encode	0	1	true	0	0		0c

@@ -1,4 +1,4 @@
-// 文字の検査（[TextCheckKind]）と文字の整え（[TextCheckClean]）（docs/text-check.md）。
+// 文字の検査（[TextCheckKind]）と文字の整え（[TextCheckClean]）（説明書_文字の検査モジュール.md）。
 // 文字の位置は「文字（コードポイント）の 0 始まり」（𠮷 も 1 文字）。言語の文字クラス・地域設定・浮動小数点は使わない。
 // 依存: encoding（CP932 の表。検査の 3 関数だけ）。エラーは bizcore の [HikariKitError]。
 import '../bizcore/errors.dart';

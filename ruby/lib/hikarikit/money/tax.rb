@@ -22,7 +22,7 @@ module HikariKit
         int!(numerator)
         int!(denominator)
         raise MoneyError.new("割る数は正にしてください", error_code: ErrorCodes::DENOMINATOR_NOT_POSITIVE) if denominator <= 0
-        # 64 ビットの最小値は符号を変えられない（多くの言語であふれる）。整数の引数は ±(2^63−1) まで（docs/boundary-rules.md の 3）
+        # 64 ビットの最小値は符号を変えられない（多くの言語であふれる）。整数の引数は ±(2^63−1) まで
         raise MoneyError.new("範囲外です: #{numerator}", error_code: ComErrorCodes::INT64_MIN) if numerator < -((1 << 63) - 1)
 
         a = numerator.abs

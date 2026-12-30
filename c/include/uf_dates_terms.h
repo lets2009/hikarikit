@@ -1,7 +1,7 @@
 /*
  * JP Hikari Kit 締め・支払い・契約の期間モジュール（C 版）  dates_terms（関数の id は dates.terms.*）
  *
- * 手本は Python 版 python/hikarikit/dates_terms/、説明書は docs/dates-terms.md、共通の正解表は tests/vectors/dates_terms_*.tsv。
+ * 手本は Python 版 python/hikarikit/dates_terms/、説明書は 説明書_締めと期間モジュール.md、共通の正解表は tests/vectors/dates_terms_*.tsv。
  * 依存: bizcore・dates_calc・dates_calendar。浮動小数点なし。エラーの作りは uf_bizcore.h の冒頭（int を返し、場所は err に書く）。
  *
  * - 日付は uf_ymd（uf_dates_calc.h。0001-01-01〜9999-12-31。存在しない日は UF_ERR_INVALID）。年月は "YYYY-MM"。

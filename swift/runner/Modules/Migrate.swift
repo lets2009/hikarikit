@@ -1,7 +1,7 @@
 #if HAS_MIGRATE
 import HikariKit
 
-// Migrate の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Migrate の関数の表（実行役）。
 
 func migrateFunctions() -> [String: Entry] {
     return [

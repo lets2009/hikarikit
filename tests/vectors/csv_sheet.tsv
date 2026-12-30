@@ -1,4 +1,4 @@
-# CSV・TSV・Excel のセル番地（docs/csv-design.md）の正解表。全体の読み書き。parse の bom: true なら先頭の BOM（U+FEFF）を取り除く。format の newline: 0 CRLF・1 LF・2 CR、flags: 1 先頭に BOM・2 最後の行にも改行を付ける（Excel と同じ）
+# CSV・TSV・Excel のセル番地の正解表。全体の読み書き。parse の bom: true なら先頭の BOM（U+FEFF）を取り除く。format の newline: 0 CRLF・1 LF・2 CR、flags: 1 先頭に BOM・2 最後の行にも改行を付ける（Excel と同じ）
 # 改行は CRLF・LF・CR を認める。引用符の外の改行で行が終わる。最後の改行のあとに空の行は作らない。空の行は項目が 1 つ（空）の行。空の文字列は 0 行（表の `` は 0 行を表すので、項目が 1 つ（空）の 1 行は record_count で見分ける）
 # tools/gen_csv_vectors.py で生成（手本は tools/csv_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。
 fn	a	b	c	d	e	expected

@@ -1,6 +1,6 @@
 -- JP Hikari Kit SQL 版（SQL Server）: 会社のカレンダーモジュール（dates_calendar）
 -- 文字で書いた定義（base=std;weekly=wed;dates=…）から営業日を数える・探す・動かす／営業時間で期限を求める／祝日の一覧。
--- 手本は Python 版 hikarikit/dates_calendar（PostgreSQL 版の移植）。定義の書き方・誤りの場所つきの INVALID は docs/dates-ext.md。
+-- 手本は Python 版 hikarikit/dates_calendar（PostgreSQL 版の移植）。定義の書き方・誤りの場所つきの INVALID は 説明書_日付の拡充モジュール.md。
 -- 誤りの場所は 'INVALID@yearly:2: [HK-CAL-0005] …' のようにメッセージの頭に付く（場所の無い INVALID は 'INVALID: [番号] …'）。error_kind は ': ' の前までを返す。
 -- 祝日を使う定義（holiday=jp・base が std・bank・gov）は 1955〜2099 年だけ（外は RANGE）。祝日は表 hikarikit.calendar_holiday。
 -- 全部の日が休みの定義で営業日を探すときは、3,700 日探して見つからなければ RANGE。

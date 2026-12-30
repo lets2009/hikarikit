@@ -16,7 +16,7 @@ use MileageTechno\HikariKit\Validate\ErrorCodes as LookCodes;
 
 /**
  * 検査の種類（規則）の一覧と、理由の番号・日本語、値 1 つの検査（関数 id `validate.rule.*`）。
- * Python 版 validate/rules.py の移植（仕様は docs/validate.md）。
+ * Python 版 validate/rules.py の移植（仕様は 説明書_入力の検査モジュール.md）。
  */
 final class RuleCheck
 {

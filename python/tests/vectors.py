@@ -131,7 +131,7 @@ def check_functions(test, table, fns):
     return count
 
 
-# ---- 拡充の新しいモジュール（docs/porting-guide-4.md）の正解表を、関数ごとに引く補助
+# ---- 拡充の新しいモジュールの正解表を、関数ごとに引く補助
 #      見出しは fn・a〜h（引数の数だけ。少なくとも a〜e）・expected。値は実行役の書き方のまま（文字列の \t \n \r \\、表の \; \| など）。
 import re as _re
 
@@ -213,7 +213,7 @@ def _cell(s):
 
 
 def wire_arg(t, s):
-    """実行役と同じ読み方で、型 t の引数の文字列を値にする（docs/runner-protocol.md・python/runner/runner.py の parse_value）。"""
+    """実行役と同じ読み方で、型 t の引数の文字列を値にする（非公開の実行役の決まり・python/runner/runner.py の parse_value）。"""
     if t.endswith("?"):
         if s == "!NULL":
             return None
@@ -278,7 +278,7 @@ def wire_outcome(types, ret, fn, args):
     try:
         vals = [wire_arg(t, a) for t, a in zip(ts, args)]
         if any(t.rstrip("?") == "long" and v == -(1 << 63) for t, v in zip(ts, vals)):
-            raise ArgInvalid("64 ビットの最小値は受けません")   # docs/boundary-rules.md §3.1（実行役と同じ）
+            raise ArgInvalid("64 ビットの最小値は受けません")   # 非公開の境界値の決まり（実行役と同じ）
         return wire_value(ret, fn(*vals))
     except Exception as e:  # noqa: BLE001
         kind = getattr(e, "kind", None)

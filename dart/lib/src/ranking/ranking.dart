@@ -1,5 +1,5 @@
 /// 順位・ABC 分析（ranking.rank.*・ranking.abc.*）。小数は文字列で受け渡し、浮動小数点を使わない。
-/// 仕様は docs/analytics.md・docs/analytics-design.md。
+/// 仕様は 説明書_集計分析モジュール.md。
 library;
 
 import '../bizcore/bizcore.dart';

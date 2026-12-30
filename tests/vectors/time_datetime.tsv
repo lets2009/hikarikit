@@ -1,4 +1,4 @@
-# 時刻（docs/time-design.md） の正解表。日時（YYYY-MM-DD HH:MM）の足し引き。範囲は 0001-01-01 00:00〜9999-12-31 23:59。
+# 時刻 の正解表。日時（YYYY-MM-DD HH:MM）の足し引き。範囲は 0001-01-01 00:00〜9999-12-31 23:59。
 # add_minutes は a=日時 b=分（負も可）。diff_minutes は a=開始 b=終了（to − from）。
 # tools/gen_time_vectors.py で生成（手本は tools/time_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected

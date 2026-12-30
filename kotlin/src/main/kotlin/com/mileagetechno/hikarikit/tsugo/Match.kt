@@ -3,7 +3,7 @@ package com.mileagetechno.hikarikit.tsugo
 import com.mileagetechno.hikarikit.ComErrorDetail
 import com.mileagetechno.hikarikit.nayose.Nayose
 
-/** 2 つの表の突合。仕様は docs/tsugo.md。浮動小数点は使わない。 */
+/** 2 つの表の突合。仕様は 説明書_突合モジュール.md。浮動小数点は使わない。 */
 object Match {
     private val KINDS = listOf("text", "amount", "date", "number")
     private val STATUSES = listOf("MATCH", "DIFF", "LEFT", "RIGHT", "BAD")

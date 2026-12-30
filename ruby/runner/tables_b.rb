@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # JP Hikari Kit Ruby 版の実行役: 拡充の新しいモジュール（グループ B）の関数の表。
-# 関数 id => [引数の型の並び, 戻り値の型, 呼び出し]。取り決めは docs/runner-protocol.md・docs/porting-guide-4.md。
+# 関数 id => [引数の型の並び, 戻り値の型, 呼び出し]。取り決めは 非公開の実行役の決まり・非公開の移植の決まり。
 # runner.rb から読み込まれ、EXPANSION_LOADERS_B（モジュール id, lib/hikarikit/ のファイル名, 表を作るメソッド）で登録する。
 # 手本は python/runner/runner.py の _<モジュール>()。
 

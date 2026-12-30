@@ -1,7 +1,7 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
 { JP Hikari Kit 文字の検査・文字の整えのモジュール（text_check。Python 版 hikarikit.text_check の Object Pascal 版）。
   既存の HikariKit.Text とは別のモジュール。文字の位置は「文字（コードポイント）の 0 始まり」。
-  依存: HikariKit.Encoding（CP932 の表。検査の 3 関数だけ）。仕様は docs/text-check.md。 }
+  依存: HikariKit.Encoding（CP932 の表。検査の 3 関数だけ）。仕様は 説明書_文字の検査モジュール.md。 }
 unit HikariKit.TextCheck;
 
 interface

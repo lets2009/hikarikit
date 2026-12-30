@@ -1,5 +1,5 @@
 package HikariKit::Doitsu;
-# 同一判定（名寄せの第 3 段：似ている度合いの点数と束ね）。手順は docs/doitsu.md。Java 版 Score・Cluster と同じ仕様。
+# 同一判定（名寄せの第 3 段：似ている度合いの点数と束ね）。手順は 説明書_同一判定モジュール.md。Java 版 Score・Cluster と同じ仕様。
 # 名寄せ（HikariKit::Nayose）に依存する。浮動小数点は使わない。
 use strict;
 use warnings;

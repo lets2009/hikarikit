@@ -1,6 +1,6 @@
 package HikariKit::Numtext;
 # 数の書き方（拡充）: 数字のゆれを読む・漢数字を読む・固定小数・単位（千円・万円）・負の金額の書き方。
-# Python 版 hikarikit/numtext の Perl 版（docs/numtext.md・docs/numtext-design.md）。途中の値は 64 ビットを超えるので、
+# Python 版 hikarikit/numtext の Perl 版（説明書_数の書き方モジュール.md）。途中の値は 64 ビットを超えるので、
 # 大きくなりうる計算は HikariKit::Bizcore の imul・iadd・round_div（必要なら Math::BigInt）を通す。浮動小数点は使わない。
 use strict;
 use warnings;

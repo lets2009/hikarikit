@@ -1,4 +1,4 @@
-//! JP Hikari Kit Rust 版の実行役（ランナー）。取り決めは docs/runner-protocol.md。
+//! JP Hikari Kit Rust 版の実行役（ランナー）。
 //!
 //! 標準入力から 1 行ずつ「関数の id<TAB>引数…」を受け取り、1 行ずつ「OK<TAB>値」か
 //! 「ERR<TAB>!エラー<TAB>メッセージ」を返す。外部クレートなし。
@@ -22,7 +22,7 @@ mod m_number; // @mod:number
 mod m_text; // @mod:text
 mod m_tsugo; // @mod:tsugo
 
-// 拡充の新しいモジュール（docs/porting-guide-4.md）。内部の共通部品 bizcore の実行役側（エラーの書き方）
+// 拡充の新しいモジュール。内部の共通部品 bizcore の実行役側（エラーの書き方）
 mod m_bizcore; // @mod:bizcore
 mod m_out;
 mod m_report; // @mod:report
@@ -55,7 +55,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// 拡充の新しいモジュールの関数（long の引数の −2^63 を !INVALID にする。docs/boundary-rules.md §3.1）
+/// 拡充の新しいモジュールの関数（long の引数の −2^63 を !INVALID にする）
 fn load_expansion() -> Vec<Entry> {
     #[allow(unused_mut)]
     let mut all: Vec<Entry> = Vec::new();

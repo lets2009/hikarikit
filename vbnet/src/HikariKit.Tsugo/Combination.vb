@@ -7,7 +7,7 @@ Imports System.Collections.Generic
 
 Namespace MileageTechno.HikariKit.Tsugo
 
-    ''' <summary>合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は docs/tsugo.md。</summary>
+    ''' <summary>合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は 説明書_突合モジュール.md。</summary>
     Public NotInheritable Class Combination
 
         Private Sub New()

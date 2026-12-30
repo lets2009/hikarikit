@@ -14,7 +14,7 @@ use MileageTechno\HikariKit\ComErrorDetail;
 use MileageTechno\HikariKit\Aggregate\ErrorCodes as LookCodes;
 
 /**
- * 度数分布（aggregate.histogram.*。階級ごとの件数・値の属する階級）。手本は Python 版 hikarikit/aggregate/aggregate.py の Histogram。仕様は docs/analytics.md。
+ * 度数分布（aggregate.histogram.*。階級ごとの件数・値の属する階級）。手本は Python 版 hikarikit/aggregate/aggregate.py の Histogram。仕様は 説明書_集計分析モジュール.md。
  */
 final class Histogram
 {

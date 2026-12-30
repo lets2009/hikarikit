@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。差。diff_months は満の月数（add_months(from, m, 0) <= to となる最大の m）。to < from なら符号を逆にする。diff_ymd は 年|月|日、to < from は !INVALID
+# 日付の拡充の正解表。差。diff_months は満の月数（add_months(from, m, 0) <= to となる最大の m）。to < from なら符号を逆にする。diff_ymd は 年|月|日、to < from は !INVALID
 # すべて a=from b=to
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected

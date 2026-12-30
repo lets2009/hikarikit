@@ -25,7 +25,7 @@ static size_t g_nfuncs = 0, g_capfuncs = 0;
 static const char **g_exids = NULL;
 static size_t g_nex = 0, g_capex = 0;
 
-/* 拡充の新しいモジュールの関数: long の引数の −2^63 を !INVALID にする（docs/boundary-rules.md §3.1） */
+/* 拡充の新しいモジュールの関数: long の引数の −2^63 を !INVALID にする */
 void rn_register_ex(const rn_entry *tbl, size_t n)
 {
     size_t i;

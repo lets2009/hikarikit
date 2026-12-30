@@ -2,7 +2,7 @@
  * JP Hikari Kit 差分の抽出モジュール（C 版）  delta
  *
  * 前後の 2 つの表をキーで突き合わせて、追加（A）・削除（D）・変更（C。変わった列ごと）・変更なし（U）を抽出する。
- * 手本は Python 版 python/hikarikit/delta/、説明書は docs/migrate.md（5.）、共通の正解表は tests/vectors/delta_*.tsv。
+ * 手本は Python 版 python/hikarikit/delta/、説明書は 説明書_データ移行モジュール.md（5.）、共通の正解表は tests/vectors/delta_*.tsv。
  * 依存: bizcore・migrate（内部の部品 uf_mg_*）。
  *
  * - 作りの考え方（戻り値・エラーの場所 err・確保して返すものの解放）は uf_bizcore.h の冒頭。

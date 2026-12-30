@@ -50,7 +50,7 @@ var
   M: TRounding;
 begin
   Rows := ArgTable(A, 0);
-  M := Mode(A, 2);  // 列挙の番号が先（docs/boundary-rules.md の 4）
+  M := Mode(A, 2);  // 列挙の番号が先
   Lines := nil;
   SetLength(Lines, Length(Rows));
   for I := 0 to High(Rows) do

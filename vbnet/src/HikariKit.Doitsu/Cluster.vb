@@ -7,7 +7,7 @@ Imports System.Collections.Generic
 
 Namespace MileageTechno.HikariKit.Doitsu
 
-    ''' <summary>1 つの表の中の「同じ」を束ねる。仕様は docs/doitsu.md。浮動小数点は使わない。</summary>
+    ''' <summary>1 つの表の中の「同じ」を束ねる。仕様は 説明書_同一判定モジュール.md。浮動小数点は使わない。</summary>
     Public NotInheritable Class Cluster
 
         Private Sub New()

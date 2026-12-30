@@ -238,7 +238,7 @@ Java の `null` に当たるものは、文字列では空文字列にしてい�
 
 ## 日付の拡充（日付の計算・読み書き・会社のカレンダー・旧暦）
 
-4 つのユニット（`HikariKit.DatesCalc`・`DatesText`・`DatesCalendar`・`Koyomi`）。仕様は `docs/dates-ext.md`・`docs/koyomi.md`、正解は共通の正解表
+4 つのユニット（`HikariKit.DatesCalc`・`DatesText`・`DatesCalendar`・`Koyomi`）。仕様は `説明書_日付の拡充モジュール.md`・`PACKS.md`（追加パック・非公開）、正解は共通の正解表
 （`tests/vectors/dates_ext_*.tsv`・`koyomi_*.tsv`）。手本は Python 版（`python/hikarikit/dates_calc/` など）。
 
 - 日付は `TUniDate`（`HikariKit.Dates`）で受け渡し、中では 0001-01-01 を 1 とする通日（`Int64`）で計算します（先発グレゴリオ暦。範囲は 0001-01-01〜9999-12-31、外は RANGE）。
@@ -273,7 +273,7 @@ end;
 ## 業務ロジックの拡充（第 4 期。共通部品と業務のモジュール）
 
 共通部品 `HikariKit.Bizcore`（エラー `EBizError`＝種類 RANGE・INVALID・PARSE・PROTOCOL と場所、端数処理 `RoundDiv`・`MulDiv`、小さな多倍長 `TBig`、
-整数・小数の読み書き、spec `ParseSpec`、表 `NeedColumns`、小数の一覧の部品 `ParseDList` など。仕様は `docs/bizcore.md`・`docs/boundary-rules.md`）の上に、次のモジュールがあります。
+整数・小数の読み書き、spec `ParseSpec`、表 `NeedColumns`、小数の一覧の部品 `ParseDList` など。仕様は `説明書_共通部品モジュール.md`）の上に、次のモジュールがあります。
 Python 版と同じ仕様・同じ正解表（`tests/vectors/<モジュール>_*.tsv`）で、手本は `python/hikarikit/<モジュール>/` です。
 
 | モジュール | ユニット | 主なクラス |
@@ -360,7 +360,7 @@ Python 版と同じ仕様・同じ正解表（`tests/vectors/<モジュール>_*
 
 ## 実行役（`runner/`）
 
-適合テスト（`tools/runner_conformance.py`）・テスト実施ツール（`hikarikit-test`）が関数を呼ぶための小さなプログラム。取り決めは `docs/runner-protocol.md`。
+適合テスト（`tools/runner_conformance.py`）・テスト実施ツール（`hikarikit-test`）が関数を呼ぶための小さなプログラム。
 標準入力から 1 行ずつ読み、1 行ずつ返します（UTF-8・LF）。外部ライブラリ・JSON は使いません。
 
 ```sh
@@ -397,4 +397,4 @@ sh runner/run.sh        # 起動（ネイティブで作ったときはそのま
 ## 突合・入金消込・同一判定
 
 突合（`tsugo`）・入金消込（`shokomi`）・同一判定（`doitsu`）のモジュールは `src/HikariKit.Tsugo.pas`・`HikariKit.Shokomi.pas`・`HikariKit.Doitsu.pas` にあります（COBOL・SQL 以外の言語と同じ仕様・同じ正解表）。
-同一判定の呼び方: `TScore.Pair`・`TCluster.Group`・`TCluster.Pairs`（結果は `TPairScore`・`TGroupRow`・`TPairRow`。例外 `EHikariKitDoitsuError`）。仕様と使用例は `docs/tsugo.md`・`docs/shokomi.md`・`docs/doitsu.md`（配布物では `説明書_突合モジュール.md` など）。
+同一判定の呼び方: `TScore.Pair`・`TCluster.Group`・`TCluster.Pairs`（結果は `TPairScore`・`TGroupRow`・`TPairRow`。例外 `EHikariKitDoitsuError`）。仕様と使用例は `説明書_突合モジュール.md`・`PACKS.md`（追加パック・非公開）・`説明書_同一判定モジュール.md`。

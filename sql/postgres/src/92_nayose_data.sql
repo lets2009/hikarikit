@@ -1,6 +1,6 @@
 -- JP Hikari Kit SQL 版: 名寄せモジュールの表の中身（幅・互換 / 旧字体 / カナ / 法人格）
 -- tools/sql/pg_nayose.py で生成。手で編集しない。
--- 元データ: tests/vectors/nayose_table_*.tsv（docs/nayose.md の第 3 節）
+-- 元データ: tests/vectors/nayose_table_*.tsv（説明書_名寄せモジュール.md の第 3 節）
 
 truncate hikarikit.nayose_corp_variant;
 truncate hikarikit.nayose_corp;

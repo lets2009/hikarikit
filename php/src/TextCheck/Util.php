@@ -10,7 +10,7 @@ use MileageTechno\HikariKit\TextCheck\ErrorCodes as TextCheckErrorCodes;
 use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
- * 文字の検査・文字の整え（docs/text-check.md）の内部の部品。文字の位置は「文字（コードポイント）の 0 始まり」（𠮷 も 1 文字）。
+ * 文字の検査・文字の整え（説明書_文字の検査モジュール.md）の内部の部品。文字の位置は「文字（コードポイント）の 0 始まり」（𠮷 も 1 文字）。
  * 言語の文字クラス・地域設定・浮動小数点は使わない。依存: Encoding（CP932 の表。検査の 3 関数だけ）。
  *
  * @internal

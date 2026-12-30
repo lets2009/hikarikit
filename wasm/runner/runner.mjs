@@ -1,4 +1,4 @@
-// JP Hikari Kit WebAssembly 版の実行役（docs/runner-protocol.md）。
+// JP Hikari Kit WebAssembly 版の実行役。
 // 標準入力から 1 行ずつ受け取り、.wasm（dist/hikarikit.wasm）に渡して 1 行ずつ返す。
 // 使い方: node wasm/runner/runner.mjs（先に wasm/build.sh で .wasm を作っておく）
 import { StringDecoder } from 'node:string_decoder';

@@ -1,4 +1,4 @@
-// JP Hikari Kit C# 版の実行役（取り決め: docs/runner-protocol.md）
+// JP Hikari Kit C# 版の実行役（取り決め: 非公開の実行役の決まり）
 // 標準入力から 1 行ずつ「関数の id<TAB>引数…」を受け取り、1 行ずつ「OK<TAB>値」か
 // 「ERR<TAB>!エラー<TAB>メッセージ」を返す。外部ライブラリ・JSON は使わない。
 // 選ばれていないモジュール（../src に無いもの）の関数は !PROTOCOL で断る。

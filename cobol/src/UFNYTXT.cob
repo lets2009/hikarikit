@@ -11,7 +11,7 @@
       *   rc  0 正常 / -1 大きさが 0~4096 でない
       *       -2 flags が 0~255 でない / -3 出力欄が足りない
       *       -4 不正な Shift_JIS のバイト並び
-      *   規則は Java 版 Nayose.normalizeText と同じ（docs/nayose.md）。
+      *   規則は Java 版 Nayose.normalizeText と同じ（説明書_名寄せモジュール.md）。
       *
       * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
       *   rc -2 : HK-NAYOSE-0001

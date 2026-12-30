@@ -5,7 +5,7 @@
 //! - `format`: 表示の整え（同じ値の空白化・表示幅・桁そろえ・金額の書式）
 //!
 //! 依存: `crate::bizcore`（エラー・spec・小数の部品 `scaled`）。浮動小数点は使わない。
-//! 設計書: `docs/report-design.md`、説明書: `docs/report.md`。手本は Python 版 `python/hikarikit/report/report.py`。
+//! `説明書_帳票モジュール.md`。手本は Python 版 `python/hikarikit/report/report.py`。
 
 pub mod error_codes;
 pub mod break_;

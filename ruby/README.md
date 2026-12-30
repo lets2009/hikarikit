@@ -7,38 +7,38 @@ Java 版を手本に、全言語共通の正解表（`../tests/vectors`）で全
 
 | モジュール | 内容 | 説明書 |
 |---|---|---|
-| `HikariKit::Dates` | 和暦・祝日・営業日・締め日と支払日・年齢と入学年 | `../docs/date.md` |
-| `HikariKit::Text` | 全角半角・ひらがなカタカナ・全銀カナ・口座名義の略語・CP932 の検査 | `../docs/text.md` |
-| `HikariKit::Number` | 検査用数字・電話番号・郵便番号・公的コード（地方公共団体・学校・保険者・都道府県） | `../docs/number.md` |
-| `HikariKit::Money` | 端数処理・消費税（外税・内税）・インボイスの税率ごとの合計・漢数字と大字・3 桁区切り | `../docs/money.md` |
-| `HikariKit::ZenginFile` | 全銀協規定形式の振込ファイル（総合振込・給与振込・賞与振込）の作成と読み込み | `../docs/file.md` |
-| `HikariKit::Tax` | 所得税・源泉徴収・退職所得・贈与税・延滞税・印紙税・簡易課税 | `../docs/tax.md` |
-| `HikariKit::Law` | 期間の計算・法定利率と利息・利息制限法・クーリング・オフ・裁判手数料・法定相続分と遺留分 | `../docs/law.md` |
-| `HikariKit::Medical` | 自己負担割合と窓口負担・高額療養費の限度額・医療機関コードと公費の番号 | `../docs/medical.md` |
-| `HikariKit::Finance` | 日割り利息・預金利息の税・返済予定表（元金均等・元利均等） | `../docs/finance.md` |
-| `HikariKit::Nayose` | 名寄せの正規化（文字幅・互換文字・旧字体・法人格・カナ・住所） | `../docs/nayose.md` |
-| `HikariKit::TimeCalc` | 時刻（00:00〜47:59）・時間・日時の足し引き（::Time と紛れないモジュール名。関数 id は time.*） | `../docs/time.md` |
-| `HikariKit::DatesTerms` | 締め・支払日・手形のサイト・契約の満了と更新・通知の期限・日割り・繰り返しの予定 | `../docs/dates-terms.md` |
-| `HikariKit::Kintai` | 勤務の分解・深夜・休憩・36 協定・賃金と割増・年次有給休暇 | `../docs/kintai.md` |
-| `HikariKit::CharEncoding` | UTF-8・UTF-16・BOM・CP932・EBCDIC・利用者の変換表（::Encoding と紛れないモジュール名。関数 id は encoding.*） | `../docs/encoding.md` |
-| `HikariKit::TextCheck` | 文字の種類の検査（カナ・JIS 水準・機種依存・郵便番号・メール）と文字の整え | `../docs/text-check.md` |
-| `HikariKit::Fixed` | 固定長（CP932 のバイトで数える幅・埋め・レコードの切り出しと組み立て） | `../docs/fixed.md` |
-| `HikariKit::Csv` | CSV・TSV の読み書き・Excel のセル番地 | `../docs/csv.md` |
-| `HikariKit::Numtext` | 数字のゆれを読む・漢数字・固定小数・千円単位・負の金額の書き方 | `../docs/numtext.md` |
-| `HikariKit::Allocate` | 按分・均等割り・値引きの配分・単価・掛け率・加重平均・移動平均 | `../docs/allocate.md` |
-| `HikariKit::Kinshu` | 金種計算・釣り銭・給与の金種表 | `../docs/kinshu.md` |
-| `HikariKit::DecimalFormat` | パック 10 進・ゾーン 10 進・バイナリ（COBOL・汎用機のデータ） | `../docs/decimal_format.md` |
-| `HikariKit::Units` | 坪・畳・尺・貫・升の換算（参考値） | `../docs/units.md` |
-| `HikariKit::Migrate` | データ移行の値の変換と定義の表による一括変換 | `../docs/migrate.md` |
-| `HikariKit::Codemap` | コード変換表の適用・検査・ひっくり返す・つなぐ | `../docs/migrate.md` |
-| `HikariKit::ReconcileTotals` | 移行の照合（ハッシュ・合計・コントロールトータル） | `../docs/migrate.md` |
-| `HikariKit::Delta` | 前後の表の差分の抽出 | `../docs/migrate.md` |
-| `HikariKit::Validate` | 入力の検査（値の形・検査の定義による表の検査・重複・参照・列の間・合計） | `../docs/validate.md` |
-| `HikariKit::Chihouzei` | 地方税（端数処理・個人住民税・固定資産税・軽自動車税・延滞金・納期限） | `../docs/chihouzei.md` |
-| `HikariKit::Kokuho` | 国民健康保険税・後期高齢者医療・介護保険料 | `../docs/kokuho.md` |
-| `HikariKit::Fukushi` | 児童手当・児童扶養手当・保育料・介護の区分支給限度基準額 | `../docs/fukushi.md` |
-| `HikariKit::Gyousei` | 情報公開の期限・不服申立ての期間・選挙権・文書番号 | `../docs/gyousei.md` |
-| `HikariKit::Shuunou` | コンビニ収納・ペイジー・eL-QR・口座振替 | `../docs/shuunou.md` |
+| `HikariKit::Dates` | 和暦・祝日・営業日・締め日と支払日・年齢と入学年 | `../説明書_日付モジュール.md` |
+| `HikariKit::Text` | 全角半角・ひらがなカタカナ・全銀カナ・口座名義の略語・CP932 の検査 | `../説明書_文字モジュール.md` |
+| `HikariKit::Number` | 検査用数字・電話番号・郵便番号・公的コード（地方公共団体・学校・保険者・都道府県） | `../説明書_番号モジュール.md` |
+| `HikariKit::Money` | 端数処理・消費税（外税・内税）・インボイスの税率ごとの合計・漢数字と大字・3 桁区切り | `../説明書_金額モジュール.md` |
+| `HikariKit::ZenginFile` | 全銀協規定形式の振込ファイル（総合振込・給与振込・賞与振込）の作成と読み込み | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Tax` | 所得税・源泉徴収・退職所得・贈与税・延滞税・印紙税・簡易課税 | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Law` | 期間の計算・法定利率と利息・利息制限法・クーリング・オフ・裁判手数料・法定相続分と遺留分 | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Medical` | 自己負担割合と窓口負担・高額療養費の限度額・医療機関コードと公費の番号 | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Finance` | 日割り利息・預金利息の税・返済予定表（元金均等・元利均等） | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Nayose` | 名寄せの正規化（文字幅・互換文字・旧字体・法人格・カナ・住所） | `../説明書_名寄せモジュール.md` |
+| `HikariKit::TimeCalc` | 時刻（00:00〜47:59）・時間・日時の足し引き（::Time と紛れないモジュール名。関数 id は time.*） | `../説明書_時刻モジュール.md` |
+| `HikariKit::DatesTerms` | 締め・支払日・手形のサイト・契約の満了と更新・通知の期限・日割り・繰り返しの予定 | `../説明書_締めと期間モジュール.md` |
+| `HikariKit::Kintai` | 勤務の分解・深夜・休憩・36 協定・賃金と割増・年次有給休暇 | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::CharEncoding` | UTF-8・UTF-16・BOM・CP932・EBCDIC・利用者の変換表（::Encoding と紛れないモジュール名。関数 id は encoding.*） | `../説明書_文字コードモジュール.md` |
+| `HikariKit::TextCheck` | 文字の種類の検査（カナ・JIS 水準・機種依存・郵便番号・メール）と文字の整え | `../説明書_文字の検査モジュール.md` |
+| `HikariKit::Fixed` | 固定長（CP932 のバイトで数える幅・埋め・レコードの切り出しと組み立て） | `../説明書_固定長モジュール.md` |
+| `HikariKit::Csv` | CSV・TSV の読み書き・Excel のセル番地 | `../説明書_CSVモジュール.md` |
+| `HikariKit::Numtext` | 数字のゆれを読む・漢数字・固定小数・千円単位・負の金額の書き方 | `../説明書_数の書き方モジュール.md` |
+| `HikariKit::Allocate` | 按分・均等割り・値引きの配分・単価・掛け率・加重平均・移動平均 | `../説明書_按分モジュール.md` |
+| `HikariKit::Kinshu` | 金種計算・釣り銭・給与の金種表 | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::DecimalFormat` | パック 10 進・ゾーン 10 進・バイナリ（COBOL・汎用機のデータ） | `../説明書_10進形式モジュール.md` |
+| `HikariKit::Units` | 坪・畳・尺・貫・升の換算（参考値） | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Migrate` | データ移行の値の変換と定義の表による一括変換 | `../説明書_データ移行モジュール.md` |
+| `HikariKit::Codemap` | コード変換表の適用・検査・ひっくり返す・つなぐ | `../説明書_データ移行モジュール.md` |
+| `HikariKit::ReconcileTotals` | 移行の照合（ハッシュ・合計・コントロールトータル） | `../説明書_データ移行モジュール.md` |
+| `HikariKit::Delta` | 前後の表の差分の抽出 | `../説明書_データ移行モジュール.md` |
+| `HikariKit::Validate` | 入力の検査（値の形・検査の定義による表の検査・重複・参照・列の間・合計） | `../説明書_入力の検査モジュール.md` |
+| `HikariKit::Chihouzei` | 地方税（端数処理・個人住民税・固定資産税・軽自動車税・延滞金・納期限） | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Kokuho` | 国民健康保険税・後期高齢者医療・介護保険料 | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Fukushi` | 児童手当・児童扶養手当・保育料・介護の区分支給限度基準額 | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Gyousei` | 情報公開の期限・不服申立ての期間・選挙権・文書番号 | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Shuunou` | コンビニ収納・ペイジー・eL-QR・口座振替 | `../PACKS.md`（追加パック・非公開） |
 
 ### 拡充のモジュール（業務ロジック）の書き方
 
@@ -227,11 +227,11 @@ ruby/
 ## 突合・入金消込・同一判定
 
 突合（`tsugo`）・入金消込（`shokomi`）・同一判定（`doitsu`）のモジュールは `lib/hikarikit/tsugo.rb`・`shokomi.rb`・`doitsu.rb`（と各フォルダ） にあります（COBOL・SQL 以外の言語と同じ仕様・同じ正解表）。
-同一判定の呼び方: `HikariKit::Doitsu::Score.pair(a, b, spec)`・`Cluster.group(rows, spec)`・`Cluster.pairs(rows, spec)`。仕様と使用例は `docs/tsugo.md`・`docs/shokomi.md`・`docs/doitsu.md`（配布物では `説明書_突合モジュール.md` など）。
+同一判定の呼び方: `HikariKit::Doitsu::Score.pair(a, b, spec)`・`Cluster.group(rows, spec)`・`Cluster.pairs(rows, spec)`。仕様と使用例は `説明書_突合モジュール.md`・`PACKS.md`（追加パック・非公開）・`説明書_同一判定モジュール.md`。
 
 ## 日付の拡充・旧暦（`dates_calc`・`dates_text`・`dates_calendar`・`koyomi`）
 
-日付の計算・読み書き・会社のカレンダー・旧暦の 4 モジュール（76 関数）。仕様は `docs/dates-ext.md`・`docs/koyomi.md`（配布物では `説明書_日付の拡充モジュール.md`・`説明書_旧暦モジュール.md`）。
+日付の計算・読み書き・会社のカレンダー・旧暦の 4 モジュール（76 関数）。仕様は `説明書_日付の拡充モジュール.md`・`PACKS.md`（追加パック・非公開）。
 日付は 0001-01-01 を 1 とする通日の整数で計算します（先発グレゴリオ暦・浮動小数点なし・`Date` の暦の設定には左右されません）。範囲は 0001-01-01〜9999-12-31（外は `:range`）。
 引数・戻り値の日付は `Date`（`Date::GREGORIAN`）。エラーは日付モジュールと同じ `HikariKit::Dates::DateError`（`kind` が `:range`・`:invalid`・`:parse`）。
 一覧は `Array`（要素は `Date`・整数・文字列）、表は行 × 文字列の `Array`。値が無いときは `nil`。
@@ -250,7 +250,7 @@ ruby/
 ## 業務ロジックの拡充・グループ B（20 モジュール・338 関数）
 
 統計・順位・集計・比率・階層・部品表・階層コード・帳票（`stats`〜`report`）、公務員の給与・手当・期末勤勉手当・共済・退職手当・特別職（`koumuin_kyuyo`〜`tokubetsushoku`）、
-社会保険・給与（`shaho`）、在庫（`zaiko`）、決済（`kessai`）、通販（`tsuhan`）、予約（`yoyaku`）、複利・積立（`compound`）。仕様は `docs/<モジュール>.md`（`docs/analytics.md`・`docs/hierarchy.md` など）。
+社会保険・給与（`shaho`）、在庫（`zaiko`）、決済（`kessai`）、通販（`tsuhan`）、予約（`yoyaku`）、複利・積立（`compound`）。仕様は `docs/<モジュール>.md`（`説明書_集計分析モジュール.md`・`説明書_階層モジュール.md` など）。
 共通の部品は `HikariKit::Bizcore`（エラー `Bizcore::Error`・端数処理・`Scaled`）で、浮動小数点は使いません。金額・小数は整数か文字列、値が無いときは `nil`、表は行 × 文字列の `Array`。
 エラーは `HikariKit::Bizcore::Error`（`kind` が `:range`・`:invalid`・`:parse`・`:protocol`、`where` が場所）。日付は `Date`（日付モジュールのエラーは `HikariKit::Dates::DateError`）。
 

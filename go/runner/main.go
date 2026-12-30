@@ -1,4 +1,4 @@
-// JP Hikari Kit Go 版の実行役（ランナー）。取り決めは docs/runner-protocol.md。
+// JP Hikari Kit Go 版の実行役（ランナー）。
 //
 // 標準入力から 1 行ずつ「関数の id<TAB>引数…」を受け取り、1 行ずつ「OK<TAB>値」か
 // 「ERR<TAB>!エラー<TAB>メッセージ」を返す。標準ライブラリだけ・Go 1.21 以上。
@@ -46,7 +46,7 @@ func invalid(msg string) error { return &runnerError{"!INVALID", msg} }
 func invalidCode(code, msg string) error { return invalid("[" + code + "] " + msg) }
 
 // ---------------------------------------------------------------------------
-// 値の読み書き（docs/runner-protocol.md「値の書き方」）
+// 値の読み書き（非公開の実行役の決まり「値の書き方」）
 // ---------------------------------------------------------------------------
 
 func unescape(s string) string {
@@ -226,7 +226,7 @@ func parseValue(t, s string) (any, error) {
 		if err != nil {
 			return nil, protocol("整数が大きすぎます: " + s)
 		}
-		// int・enum は 32 ビット、long は 64 ビットの整数に入る値だけを受ける（外は !PROTOCOL。docs/boundary-rules.md の 2.3）
+		// int・enum は 32 ビット、long は 64 ビットの整数に入る値だけを受ける（外は !PROTOCOL）
 		if t != "long" && (n < math.MinInt32 || n > math.MaxInt32) {
 			return nil, protocol("整数の範囲を超えています: " + s)
 		}
@@ -241,7 +241,7 @@ func parseValue(t, s string) (any, error) {
 	case "date":
 		return parseDate(s)
 	case "bytes":
-		// 16 進の小文字・偶数桁だけ（大文字・空白は !PROTOCOL。docs/runner-protocol.md）
+		// 16 進の小文字・偶数桁だけ（大文字・空白は !PROTOCOL）
 		if !isLowerHex(s) {
 			return nil, protocol("16 進（小文字・偶数桁）ではありません")
 		}
@@ -389,7 +389,7 @@ type fn struct {
 
 var (
 	funcs       = map[string]*fn{}
-	expansion   = map[string]bool{} // 拡充の新しいモジュールの関数（long の引数の −2^63 を !INVALID にする。docs/boundary-rules.md §3.1）
+	expansion   = map[string]bool{} // 拡充の新しいモジュールの関数（long の引数の −2^63 を !INVALID にする）
 	classifiers []func(err error) (string, bool)
 )
 
@@ -398,7 +398,7 @@ func add(id, types, ret string, call func(a args) (any, error)) {
 	funcs[id] = &fn{strings.Fields(types), ret, call}
 }
 
-// addX は拡充の新しいモジュール（docs/porting-guide-4.md）の関数を表に入れる。long の引数の −2^63 は !INVALID。
+// addX は拡充の新しいモジュールの関数を表に入れる。long の引数の −2^63 は !INVALID。
 func addX(id, types, ret string, call func(a args) (any, error)) {
 	add(id, types, ret, call)
 	expansion[id] = true

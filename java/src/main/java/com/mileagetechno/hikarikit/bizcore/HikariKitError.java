@@ -3,7 +3,7 @@ package com.mileagetechno.hikarikit.bizcore;
 /**
  * 拡充の新しいモジュールの例外。{@link #getKind()} が種類、{@link #getWhere()} が場所（無ければ null）。
  * 実行役の取り決めでは {@code !INVALID@場所} と書く（場所が空文字でも {@code @} は付ける。null と空を区別する）。
- * 場所を付けるのは INVALID だけ（RANGE には付けない。docs/boundary-rules.md §1.2）。
+ * 場所を付けるのは INVALID だけ（RANGE には付けない）。
  */
 public class HikariKitError extends IllegalArgumentException implements com.mileagetechno.hikarikit.ComErrorDetail.Target {
     private static final long serialVersionUID = 1L;

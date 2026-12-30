@@ -4,7 +4,7 @@
   祝日を使う定義（holiday=jp・base が std・bank・gov）は 1955〜2099 年だけ（外は RANGE）。
   全部の日が休みの定義で営業日を探すときは、3,700 日探して見つからなければ RANGE。
   定義の誤りは EHikariKitCalendarError（INVALID。Where に場所 `yearly:2` など。場所の無い誤りは HasWhere = False）。
-  営業日でない（休みの理由が無い）ときの戻り値は、ClosedReason が False を返して表す。仕様は docs/dates-ext.md。 }
+  営業日でない（休みの理由が無い）ときの戻り値は、ClosedReason が False を返して表す。仕様は 説明書_日付の拡充モジュール.md。 }
 unit HikariKit.DatesCalendar;
 
 interface

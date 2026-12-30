@@ -5,7 +5,7 @@ import com.mileagetechno.hikarikit.ComErrorTarget
 /**
  * 拡充の新しいモジュールの例外。[kind] が種類、[where] が場所（無ければ null）。
  * 実行役の取り決めでは `!INVALID@場所` と書く（場所が空文字でも `@` は付ける。null と空を区別する）。
- * 場所を付けるのは INVALID だけ（RANGE には付けない。docs/boundary-rules.md §1.2）。
+ * 場所を付けるのは INVALID だけ（RANGE には付けない）。
  * [errorCode] はエラー番号（HK-CSV-0001 など。番号の無いエラーは null。一覧は docs/error-codes.md）。番号は文面の先頭にも付く。
  */
 open class HikariKitError(

@@ -1,5 +1,5 @@
 //! 入力の検査（validate）: 値の形・列ごとの規則・行の間の検査・表の検査（重複・参照・合計）。
-//! 設計書 docs/validate-design.md・説明書 docs/validate.md。依存は bizcore・dates_calc・dates_text・migrate・number。
+//! 説明書_入力の検査モジュール.md。依存は bizcore・dates_calc・dates_text・migrate・number。
 //! 関数 id `validate.value.is_integer` → [`value::is_integer`]・`validate.rule.check_value` → [`rule::check_value`]・`validate.table.check` → [`table::check`]。
 
 pub mod error_codes;

@@ -1,6 +1,6 @@
 """会社のカレンダー：文字で書いた定義（``base=std;weekly=wed;dates=…``）から営業日を数える・探す・動かす／営業時間で期限を求める／祝日の一覧。
 
-定義の書き方・誤りの場所つきの INVALID（``HikariKitCalendarError.where``）は ``docs/dates-ext.md``。
+定義の書き方・誤りの場所つきの INVALID（``HikariKitCalendarError.where``）は ``説明書_日付の拡充モジュール.md``。
 祝日を使う定義（``holiday=jp``・``base`` が std・bank・gov）は 1955〜2099 年だけ（外は RANGE）。
 全部の日が休みの定義で営業日を探すときは、3,700 日探して見つからなければ RANGE。
 """

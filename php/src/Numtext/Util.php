@@ -13,7 +13,7 @@ use MileageTechno\HikariKit\ComErrorCodes;
 use MileageTechno\HikariKit\Numtext\ErrorCodes as NumtextErrorCodes;
 
 /**
- * 数値の読み書き（numtext）の内部の部品。設計書 docs/numtext-design.md・説明書 docs/numtext.md。
+ * 数値の読み書き（numtext）の内部の部品。説明書_数の書き方モジュール.md。
  * 依存: Bizcore（端数処理・全角の変換・エラー）だけ。金額（円）は絶対値 10^15 未満、固定小数は 10^18 未満。
  *
  * @internal

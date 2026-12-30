@@ -1,4 +1,4 @@
-# 文字コードの変換（docs/encoding-design.md）の正解表。利用者が渡す表での変換（JEF・KEIS・JIPS を想定。表は同梱しない）。表は `so=0e;si=0f;s:41=U+0041;d:4040=U+3000;…`
+# 文字コードの変換の正解表。利用者が渡す表での変換（JEF・KEIS・JIPS を想定。表は同梱しない）。表は `so=0e;si=0f;s:41=U+0041;d:4040=U+3000;…`
 # s: は 1 バイト、d: は 2 バイト。`|1` は Unicode→バイトだけ、`|3` はバイト→Unicode だけ。誤りは !INVALID@table:何番目
 # tools/gen_encoding_vectors.py で生成（手本は tools/encoding_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。
 fn	a	b	c	d	e	expected

@@ -1,6 +1,6 @@
 -- JP Hikari Kit SQL 版（Oracle）: 名寄せモジュールの表の中身（幅・互換 / 旧字体 / カナ / 法人格）
 -- tools/sql/oracle_nayose.py で生成。手で編集しない。
--- 元データ: tests/vectors/nayose_table_*.tsv（docs/nayose.md の第 3 節）
+-- 元データ: tests/vectors/nayose_table_*.tsv（説明書_名寄せモジュール.md の第 3 節）
 set define off
 set sqlblanklines on
 

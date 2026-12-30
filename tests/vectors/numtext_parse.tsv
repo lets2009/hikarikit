@@ -1,4 +1,4 @@
-# 数値の読み書き（numtext） の正解表（docs/numtext-design.md）。数字のゆれを読む。parse.amount は a=文字列 b=端数処理(0 切り捨て 1 四捨五入 2 切り上げ 3 銀行型)、parse.fixed は a=文字列 b=小数点以下の桁数 c=端数処理
+# 数値の読み書き（numtext） の正解表。数字のゆれを読む。parse.amount は a=文字列 b=端数処理(0 切り捨て 1 四捨五入 2 切り上げ 3 銀行型)、parse.fixed は a=文字列 b=小数点以下の桁数 c=端数処理
 # 金額の形（符号・かっこ・通貨記号・円・桁区切り・全角・万 億 兆 千 百 十）と、桁数の上限・形の誤り（!PARSE）・範囲（!RANGE）の境目
 # tools/gen_numtext_vectors.py で生成（手本は tools/numtext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE、値なしは !NULL。
 fn	a	b	c	d	e	f	expected

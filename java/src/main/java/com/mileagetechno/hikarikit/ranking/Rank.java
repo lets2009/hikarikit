@@ -28,7 +28,7 @@ import java.util.List;
 
 /**
  * 順位づけ（ranking.rank.*）。順位・上位 n 件・百分位順位・偏差値。
- * 仕様は docs/analytics.md・docs/analytics-design.md。
+ * 仕様は 説明書_集計分析モジュール.md。
  */
 public final class Rank {
     private Rank() {

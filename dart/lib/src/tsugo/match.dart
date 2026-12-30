@@ -28,7 +28,7 @@ class _Eval {
   _Eval(this.status, this.cols, this.cost, this.left, this.right);
 }
 
-/// 2 つの表の突合。仕様は docs/tsugo.md。浮動小数点は使わない。
+/// 2 つの表の突合。仕様は 説明書_突合モジュール.md。浮動小数点は使わない。
 /// 整数は [BigInt] で扱うので、Web（53 ビット）でも 18 桁の金額を正しく比べる。
 class Match {
   Match._(); // インスタンスを作らせないための private コンストラクタ // coverage:ignore-line

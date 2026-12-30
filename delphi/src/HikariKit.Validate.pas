@@ -1,7 +1,7 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
 { JP Hikari Kit 値の検査モジュール（validate。Python 版 hikarikit.validate の Object Pascal 版）。
   値の形・検査の定義による表の検査・重複・参照・列の間・合計の照合。
-  依存: HikariKit.Migrate（数のゆれの読み取りなどの部品）・HikariKit.DatesText・HikariKit.Number。仕様は docs/validate.md。 }
+  依存: HikariKit.Migrate（数のゆれの読み取りなどの部品）・HikariKit.DatesText・HikariKit.Number。仕様は 説明書_入力の検査モジュール.md。 }
 unit HikariKit.Validate;
 
 interface

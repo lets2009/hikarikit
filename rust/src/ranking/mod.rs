@@ -2,7 +2,7 @@
 //!
 //! 小数は共通の桁数にそろえた整数で計算し、浮動小数点は使わない。偏差値の途中の値は 128 ビットを超えるので多倍長 `Big` を使う。
 //! 依存: `bizcore::scaled`・`bizcore::Big`・`bizcore::parse_spec`。
-//! 手本: Python `python/hikarikit/ranking/rank.py`。設計書: `docs/analytics-design.md`・説明書: `docs/analytics.md`。
+//! 手本: Python `python/hikarikit/ranking/rank.py`。`説明書_集計分析モジュール.md`。
 
 pub mod error_codes;
 pub mod abc;

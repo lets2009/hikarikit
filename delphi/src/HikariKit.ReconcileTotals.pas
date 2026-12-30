@@ -1,7 +1,7 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
 { JP Hikari Kit 移行の照合モジュール（reconcile_totals。Python 版 hikarikit.reconcile_totals の Object Pascal 版）。
   列・行・表のハッシュ（SHA-256 ベース。SHA-256 は自前）・合計（小数も正確に）・コントロールトータル・前後の突き合わせ。
-  仕様は docs/migrate.md。 }
+  仕様は 説明書_データ移行モジュール.md。 }
 unit HikariKit.ReconcileTotals;
 
 interface

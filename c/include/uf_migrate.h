@@ -2,7 +2,7 @@
  * JP Hikari Kit データ移行の変換モジュール（C 版）  migrate
  *
  * 項目の値の変換（空・真偽・数のゆれ・桁数・文字数・文字列の切り出し）と、定義の表による値・列・表の一括変換。
- * 手本は Python 版 python/hikarikit/migrate/、説明書は docs/migrate.md、設計は docs/migrate-design.md、
+ * 手本は Python 版 python/hikarikit/migrate/、説明書は 説明書_データ移行モジュール.md、
  * 共通の正解表は tests/vectors/migrate_*.tsv。浮動小数点なし・正規表現なし。
  * 依存: bizcore・dates_calc・dates_text・date（和暦）・nayose・number・text。
  *

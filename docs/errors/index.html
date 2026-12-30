@@ -1734,7 +1734,7 @@ footer{padding:28px 0;font-size:13px;color:var(--sub);text-align:center}
 <article id="HK-MIG-0018" data-field="migrate">
 <h2><a class="no" href="#HK-MIG-0018">HK-MIG-0018</a>変換の引数が不正です</h2>
 <dl><dt>原因</dt><dd>変換の種類にない名前、引数の数が多すぎる、整数や候補の指定が使える範囲の外、空にできない引数が空、必要な引数が無い、decimal の小数点以下が全体の桁数より大きい、などです。</dd></dl>
-<dl class="fix"><dt>直し方</dt><dd>変換の種類ごとの引数の決まり（docs/migrate.md）を確かめてください。</dd></dl>
+<dl class="fix"><dt>直し方</dt><dd>変換の種類ごとの引数の決まり（説明書_データ移行モジュール.md）を確かめてください。</dd></dl>
 <dl><dt>種類</dt><dd>不正な値（<code>INVALID</code>）</dd></dl>
 <dl><dt>起きる関数</dt><dd><span class="fn">表を、定義（新しい列 ← 元の列・種類・引数）で一括変換する <code>migrate.convert.apply</code><small>見る引数: 変換の定義</small></span><span class="fn">表の 1 列だけを変換する <code>migrate.convert.apply_column</code><small>見る引数: 変換の種類、引数の一覧</small></span><span class="fn">変換の定義の誤りを調べる <code>migrate.convert.check_defs</code><small>見る引数: 変換の定義</small></span><span class="fn">変換で誤りになったセルの一覧（移行の報告書の材料） <code>migrate.convert.errors</code><small>見る引数: 変換の定義</small></span><span class="fn">値を 1 つ、名前で選んだ変換にかける <code>migrate.convert.value</code><small>見る引数: 変換の種類、引数の一覧</small></span></dd></dl>
 </article>
@@ -1776,7 +1776,7 @@ footer{padding:28px 0;font-size:13px;color:var(--sub);text-align:center}
 <article id="HK-MIG-0024" data-field="migrate">
 <h2><a class="no" href="#HK-MIG-0024">HK-MIG-0024</a>桁あふれの定義の行が不正です</h2>
 <dl><dt>原因</dt><dd>桁あふれを調べる定義の行が、「列|種類|数値…」の形になっていない、種類が chars・cp932・utf8・decimal・int 以外、数値の個数や範囲が種類に合っていません。</dd></dl>
-<dl class="fix"><dt>直し方</dt><dd>種類ごとの書き方（docs/migrate.md）に合わせてください。</dd></dl>
+<dl class="fix"><dt>直し方</dt><dd>種類ごとの書き方（説明書_データ移行モジュール.md）に合わせてください。</dd></dl>
 <dl><dt>種類</dt><dd>不正な値（<code>INVALID</code>）</dd></dl>
 <dl><dt>起きる関数</dt><dd><span class="fn">桁あふれ・文字数あふれのセルを探す <code>migrate.convert.find_overflow</code><small>見る引数: 上限の表</small></span></dd></dl>
 </article>
@@ -1923,7 +1923,7 @@ footer{padding:28px 0;font-size:13px;color:var(--sub);text-align:center}
 <article id="HK-VALID-0005" data-field="validate">
 <h2><a class="no" href="#HK-VALID-0005">HK-VALID-0005</a>検査の引数が不正です</h2>
 <dl><dt>原因</dt><dd>検査の引数が、足りない・多すぎる・使える範囲の外・空にできないのに空・日付の形でない、in／notin の候補が 1 つもない、または decimal の小数点以下が全体の桁数より大きい、などです。</dd></dl>
-<dl class="fix"><dt>直し方</dt><dd>検査の種類ごとの引数の決まり（docs/validate.md）を確かめてください。</dd></dl>
+<dl class="fix"><dt>直し方</dt><dd>検査の種類ごとの引数の決まり（説明書_入力の検査モジュール.md）を確かめてください。</dd></dl>
 <dl><dt>種類</dt><dd>不正な値（<code>INVALID</code>）</dd></dl>
 <dl><dt>起きる関数</dt><dd><span class="fn">検査の定義の誤りを調べる <code>validate.rule.check_rules</code><small>見る引数: 検査の定義</small></span><span class="fn">値を検査の種類 1 つで調べる（0 なら合格、外れたら理由の番号） <code>validate.rule.check_value</code><small>見る引数: 引数の一覧</small></span><span class="fn">表を検査の定義で検査して、誤りの一覧（行・列・理由の番号と日本語）を返す <code>validate.table.check</code><small>見る引数: 検査の定義</small></span></dd></dl>
 </article>

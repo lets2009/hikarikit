@@ -9,22 +9,22 @@
 
 | パッケージ | 内容 | 説明書 |
 |---|---|---|
-| `mileage-techno.com/hikarikit/dates` | 和暦・祝日・営業日・締め日と支払日・年齢と入学年 | `../docs/date.md` |
-| `mileage-techno.com/hikarikit/text` | 全角半角・ひらがなカタカナ・全銀カナ・口座名義の略語・CP932 の検査 | `../docs/text.md` |
-| `mileage-techno.com/hikarikit/number` | 検査用数字・電話番号と郵便番号の整形・公的コード（地方公共団体・学校・保険者・都道府県） | `../docs/number.md` |
-| `mileage-techno.com/hikarikit/money` | 端数処理・消費税（外税・内税）・インボイス・漢数字と大字・領収書の金額・3 桁区切り | `../docs/money.md` |
-| `mileage-techno.com/hikarikit/zengin` | 全銀協規定形式の振込ファイル（総合振込・給与振込・賞与振込）の作成と読み込み（Java 版の `file`） | `../docs/file.md` |
-| `mileage-techno.com/hikarikit/tax` | 所得税・復興特別所得税・源泉徴収・退職所得・贈与税・延滞税・印紙税・簡易課税 | `../docs/tax.md` |
-| `mileage-techno.com/hikarikit/law` | 期間の計算（民法）・法定利率と利息・利息制限法・クーリング・オフ・取適法の支払期日・訴訟費用の手数料・法定相続分と遺留分 | `../docs/law.md` |
-| `mileage-techno.com/hikarikit/medical` | 自己負担割合と窓口負担・高額療養費の限度額・医療機関コードと公費負担者番号の検証 | `../docs/medical.md` |
-| `mileage-techno.com/hikarikit/finance` | 日割り利息・預金利息の税・返済予定表（元金均等・元利均等） | `../docs/finance.md` |
-| `mileage-techno.com/hikarikit/nayose` | 名寄せの正規化（幅・互換・旧字体・空白・ハイフン・カナのゆれ・法人格・住所の漢数字）。表は埋め込み・`golang.org/x/text` 不使用 | `../docs/nayose.md` |
-| `mileage-techno.com/hikarikit/tsugo` | 突合（2 つの表の突き合わせ `Reconcile`・`Summary`、合算が合う組み合わせ `Find`）。名寄せを使う | `../docs/tsugo.md` |
-| `mileage-techno.com/hikarikit/shokomi` | 入金消込（全銀協規定形式の振込入金通知・入出金取引明細を読む `ReadDepositNotice`・`ReadStatement`、依頼人名のキー `Normalize`、消込 `Apply`）。名寄せ・文字・日付・全銀（エラーの型）を使う | `../docs/shokomi.md` |
-| `mileage-techno.com/hikarikit/dates_calc` | 日付の計算（曜日・足し引き・差・月と年・週・年度と四半期・期間・干支・学年）。パッケージ名は `datescalc` | `../docs/dates-ext.md` |
-| `mileage-techno.com/hikarikit/dates_text` | 日付の読み書き（いろいろな書き方の日付・年月を読む／Excel の表示形式の記号で書く）。パッケージ名は `datestext` | `../docs/dates-ext.md` |
-| `mileage-techno.com/hikarikit/dates_calendar` | 会社のカレンダー（文字で書いた定義から営業日・営業時間・祝日の一覧）。パッケージ名は `datescalendar` | `../docs/dates-ext.md` |
-| `mileage-techno.com/hikarikit/koyomi` | 旧暦・六曜・二十四節気・雑節（埋め込みの表を引くだけ。天文の計算はしない） | `../docs/koyomi.md` |
+| `mileage-techno.com/hikarikit/dates` | 和暦・祝日・営業日・締め日と支払日・年齢と入学年 | `../説明書_日付モジュール.md` |
+| `mileage-techno.com/hikarikit/text` | 全角半角・ひらがなカタカナ・全銀カナ・口座名義の略語・CP932 の検査 | `../説明書_文字モジュール.md` |
+| `mileage-techno.com/hikarikit/number` | 検査用数字・電話番号と郵便番号の整形・公的コード（地方公共団体・学校・保険者・都道府県） | `../説明書_番号モジュール.md` |
+| `mileage-techno.com/hikarikit/money` | 端数処理・消費税（外税・内税）・インボイス・漢数字と大字・領収書の金額・3 桁区切り | `../説明書_金額モジュール.md` |
+| `mileage-techno.com/hikarikit/zengin` | 全銀協規定形式の振込ファイル（総合振込・給与振込・賞与振込）の作成と読み込み（Java 版の `file`） | `../PACKS.md`（追加パック・非公開） |
+| `mileage-techno.com/hikarikit/tax` | 所得税・復興特別所得税・源泉徴収・退職所得・贈与税・延滞税・印紙税・簡易課税 | `../PACKS.md`（追加パック・非公開） |
+| `mileage-techno.com/hikarikit/law` | 期間の計算（民法）・法定利率と利息・利息制限法・クーリング・オフ・取適法の支払期日・訴訟費用の手数料・法定相続分と遺留分 | `../PACKS.md`（追加パック・非公開） |
+| `mileage-techno.com/hikarikit/medical` | 自己負担割合と窓口負担・高額療養費の限度額・医療機関コードと公費負担者番号の検証 | `../PACKS.md`（追加パック・非公開） |
+| `mileage-techno.com/hikarikit/finance` | 日割り利息・預金利息の税・返済予定表（元金均等・元利均等） | `../PACKS.md`（追加パック・非公開） |
+| `mileage-techno.com/hikarikit/nayose` | 名寄せの正規化（幅・互換・旧字体・空白・ハイフン・カナのゆれ・法人格・住所の漢数字）。表は埋め込み・`golang.org/x/text` 不使用 | `../説明書_名寄せモジュール.md` |
+| `mileage-techno.com/hikarikit/tsugo` | 突合（2 つの表の突き合わせ `Reconcile`・`Summary`、合算が合う組み合わせ `Find`）。名寄せを使う | `../説明書_突合モジュール.md` |
+| `mileage-techno.com/hikarikit/shokomi` | 入金消込（全銀協規定形式の振込入金通知・入出金取引明細を読む `ReadDepositNotice`・`ReadStatement`、依頼人名のキー `Normalize`、消込 `Apply`）。名寄せ・文字・日付・全銀（エラーの型）を使う | `../PACKS.md`（追加パック・非公開） |
+| `mileage-techno.com/hikarikit/dates_calc` | 日付の計算（曜日・足し引き・差・月と年・週・年度と四半期・期間・干支・学年）。パッケージ名は `datescalc` | `../説明書_日付の拡充モジュール.md` |
+| `mileage-techno.com/hikarikit/dates_text` | 日付の読み書き（いろいろな書き方の日付・年月を読む／Excel の表示形式の記号で書く）。パッケージ名は `datestext` | `../説明書_日付の拡充モジュール.md` |
+| `mileage-techno.com/hikarikit/dates_calendar` | 会社のカレンダー（文字で書いた定義から営業日・営業時間・祝日の一覧）。パッケージ名は `datescalendar` | `../説明書_日付の拡充モジュール.md` |
+| `mileage-techno.com/hikarikit/koyomi` | 旧暦・六曜・二十四節気・雑節（埋め込みの表を引くだけ。天文の計算はしない） | `../PACKS.md`（追加パック・非公開） |
 
 ## 使い方
 
@@ -117,7 +117,7 @@ Go は `PATH` に通しておいてください（`GOCACHE`・`GOMODCACHE` は�
 ## 突合・入金消込・同一判定
 
 突合（`tsugo`）・入金消込（`shokomi`）・同一判定（`doitsu`）のモジュールは `tsugo/`・`shokomi/`・`doitsu/` にあります（COBOL・SQL 以外の言語と同じ仕様・同じ正解表）。
-同一判定の呼び方: `doitsu.Pair(a, b, spec)`・`doitsu.Group(rows, spec)`・`doitsu.Pairs(rows, spec)`（エラーは `*doitsu.Error`）。仕様と使用例は `docs/tsugo.md`・`docs/shokomi.md`・`docs/doitsu.md`（配布物では `説明書_突合モジュール.md` など）。
+同一判定の呼び方: `doitsu.Pair(a, b, spec)`・`doitsu.Group(rows, spec)`・`doitsu.Pairs(rows, spec)`（エラーは `*doitsu.Error`）。仕様と使用例は `説明書_突合モジュール.md`・`PACKS.md`（追加パック・非公開）・`説明書_同一判定モジュール.md`。
 
 ## 日付の拡充・旧暦（dates_calc・dates_text・dates_calendar・koyomi）
 
@@ -190,7 +190,7 @@ v, err := hktime.ClockParse("午後3時30分") // "15:30"
 ## 複利・積立（`compound`）
 
 `compound`（8 関数）: 複利の元利合計・実質年利・現在価値（`InterestTotal`・`InterestEffectiveRate`・`InterestPresentValue`）、預金の複利（税引後。`DepositSummary`・`DepositTable`）、
-積立の満期額・目標額に届く積立額の逆算・明細（`SavingFutureValue`・`SavingRequiredPayment`・`SavingTable`）。仕様は `docs/compound.md`・`docs/compound-design.md`、依存は `bizcore` だけ。
+積立の満期額・目標額に届く積立額の逆算・明細（`SavingFutureValue`・`SavingRequiredPayment`・`SavingTable`）。仕様は `PACKS.md`（追加パック・非公開）・非公開の設計メモ、依存は `bizcore` だけ。
 利率は 0.001% 単位の整数（1500 = 年 1.5%。`finance` の 0.01% 単位とは別）。実務の計算（期ごとの端数処理）は `MulDiv`、理論の計算（`(b+a)^n` が最大約 24,300 ビット）は `math/big` で、浮動小数点は使いません。
 戻り値は `(値, error)`（一覧は `[]int64`、表は `[][]string`）。
 

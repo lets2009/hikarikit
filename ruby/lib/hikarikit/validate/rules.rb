@@ -2,7 +2,7 @@
 
 module HikariKit
   module Validate
-    # 検査の種類（規則）の一覧と、理由の番号・日本語、値 1 つの検査（関数 id validate.rule.*）。仕様は docs/validate.md
+    # 検査の種類（規則）の一覧と、理由の番号・日本語、値 1 つの検査（関数 id validate.rule.*）。仕様は 説明書_入力の検査モジュール.md
     module RuleCheck
       VC = ValueCheck
       REASONS = {

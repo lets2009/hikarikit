@@ -1,4 +1,4 @@
-"""allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ（docs/allocate-design.md の 0）。"""
+"""allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ。"""
 
 from hikarikit.bizcore import check_long_arg, format_decimal, invalid, parse_decimal_parts, range_error
 from hikarikit.bizcore import error_codes as bec

@@ -18,7 +18,7 @@ use MileageTechno\HikariKit\DatesCalendar\ErrorCodes as LookCodes;
 /**
  * 会社のカレンダー：文字で書いた定義（`base=std;weekly=wed;dates=…`）から営業日を数える・探す・動かす／営業時間で期限を求める。
  *
- * 定義の書き方・誤りの場所つきの INVALID（HikariKitCalendarException::getWhere()）は docs/dates-ext.md。
+ * 定義の書き方・誤りの場所つきの INVALID（HikariKitCalendarException::getWhere()）は 説明書_日付の拡充モジュール.md。
  * 祝日を使う定義（`holiday=jp`・`base` が std・bank・gov）は 1955〜2099 年だけ（外は RANGE）。
  * 全部の日が休みの定義で営業日を探すときは、3,700 日探して見つからなければ RANGE。
  * 最後の引数 `$calendar` が定義の文字列。関数 id は dates.calendar.*。

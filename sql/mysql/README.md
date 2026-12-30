@@ -238,7 +238,7 @@ Docker で MySQL を起動（データは tmpfs）→ `src/*.sql` を流す → 
 
 ## 名寄せ（`nayose_nayose_*`）
 
-表記のゆれをそろえて、名寄せ・突合・入金消込の土台にする関数です。仕様は `docs/nayose.md`、手本は Java 版（`nayose/`）、正解表は `tests/vectors/nayose_*.tsv`（全件。表の全件の 1 字ずつの確認を含む）です。
+表記のゆれをそろえて、名寄せ・突合・入金消込の土台にする関数です。仕様は `説明書_名寄せモジュール.md`、手本は Java 版（`nayose/`）、正解表は `tests/vectors/nayose_*.tsv`（全件。表の全件の 1 字ずつの確認を含む）です。
 
 ```sql
 SELECT hikarikit.nayose_nayose_normalize_text('ＡＢＣ　㈱ｻﾝﾌﾟﾙ', 63);                 -- ABC(株)サンプル（標準 = 63）

@@ -3,7 +3,7 @@
   項目の値の変換（空・真偽・数のゆれ・桁数・文字数）と、定義の表による一括変換。
   このユニットの「内部用」は codemap・reconcile_totals・delta・validate が使う共通の部品（python の migrate/_core.py）。
   依存: HikariKit.Bizcore・HikariKit.DatesText・HikariKit.Text・HikariKit.Nayose・HikariKit.Number・HikariKit.Dates。
-  仕様は docs/migrate.md。 }
+  仕様は 説明書_データ移行モジュール.md。 }
 unit HikariKit.Migrate;
 
 interface

@@ -2,7 +2,7 @@
  * JP Hikari Kit 数の書き方モジュール（C 版）  numtext
  *
  * 数字のゆれ（全角・桁区切り・円・¥・▲△・かっこ・万 億 兆 千 百 十）を読んで金額・固定小数にする／漢数字・大字を読む／固定小数・
- * 負の金額・「3億5,000万」の書き出し／千円などの単位の換算。手本は Python 版 python/hikarikit/numtext/、説明書は docs/numtext.md、
+ * 負の金額・「3億5,000万」の書き出し／千円などの単位の換算。手本は Python 版 python/hikarikit/numtext/、説明書は 説明書_数の書き方モジュール.md、
  * 共通の正解表は tests/vectors/numtext_*.tsv。依存: bizcore。エラーの作り・確保して返すものの解放は uf_bizcore.h の冒頭。
  * 金額（円）は絶対値 10^15 未満、固定小数は 10^18 未満（超えると UF_ERR_RANGE）。string は UTF-8。rounding は 0 切り捨て・1 四捨五入・2 切り上げ・3 銀行型。
  */

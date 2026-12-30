@@ -1,5 +1,5 @@
 // 拡充の新しいモジュールのエラー。種類は RANGE・INVALID・PARSE（と表の形の PROTOCOL）。場所（location）を持てる。
-// 場所を付けるのは INVALID だけ（docs/boundary-rules.md §1.2）。場所が無い（nil）ことと空の文字列は区別する。
+// 場所を付けるのは INVALID だけ。場所が無い（nil）ことと空の文字列は区別する。
 
 /// 拡充の新しいモジュールのエラー
 public struct BizError: Error, CustomStringConvertible {

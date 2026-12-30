@@ -1,5 +1,5 @@
 package HikariKit::Csv;
-# CSV・TSV・Excel のセル番地（拡充）。Python 版 hikarikit/csv の Perl 版（docs/csv.md）。標準のモジュールも浮動小数点も使わない。
+# CSV・TSV・Excel のセル番地（拡充）。Python 版 hikarikit/csv の Perl 版（説明書_CSVモジュール.md）。標準のモジュールも浮動小数点も使わない。
 # 表は「行 × 文字列の列」（配列リファレンスの配列リファレンス）。区切り delim: 0 ``,``・1 タブ・2 ``;``・3 ``|``。
 use strict;
 use warnings;

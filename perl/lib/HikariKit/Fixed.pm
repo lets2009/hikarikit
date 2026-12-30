@@ -1,5 +1,5 @@
 package HikariKit::Fixed;
-# 固定長（拡充）。位置・長さは CP932 のバイトで数える（全角＝2・半角＝1）。Python 版 hikarikit/fixed の Perl 版（docs/fixed.md）。
+# 固定長（拡充）。位置・長さは CP932 のバイトで数える（全角＝2・半角＝1）。Python 版 hikarikit/fixed の Perl 版（説明書_固定長モジュール.md）。
 # 依存: HikariKit::Encoding（CP932 の表）。項目の定義（spec）は ``名前:位置:長さ:種類`` を ``,`` でつなぐ
 # （種類 X 半角・M 全角・C 混在・9 数字・S 符号つき数字。名前が ``_`` で始まる項目は読み飛ばす）。
 use strict;

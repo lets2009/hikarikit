@@ -1,6 +1,6 @@
 /*
  * JP Hikari Kit 日付の読み書きモジュール（C 版） 実装
- * 仕様は uf_dates_text.h と docs/dates-ext.md を参照。手本は Python 版 python/hikarikit/dates_text/。
+ * 仕様は uf_dates_text.h と 説明書_日付の拡充モジュール.md を参照。手本は Python 版 python/hikarikit/dates_text/。
  */
 #include "uf_dates_text.h"
 #include "uf_error.h"

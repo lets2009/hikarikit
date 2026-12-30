@@ -1,7 +1,7 @@
 #if HAS_ENCODING
 import HikariKit
 
-// Encoding の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Encoding の関数の表（実行役）。
 
 func encodingFunctions() -> [String: Entry] {
     return [

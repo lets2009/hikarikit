@@ -12,7 +12,7 @@ use MileageTechno\HikariKit\ComErrorDetail;
 use MileageTechno\HikariKit\Aggregate\ErrorCodes as LookCodes;
 
 /**
- * 年齢階級（aggregate.age.*。年齢の階級名・生年月日の一覧の階級別人数）。手本は Python 版 hikarikit/aggregate/aggregate.py の Age。仕様は docs/analytics.md。
+ * 年齢階級（aggregate.age.*。年齢の階級名・生年月日の一覧の階級別人数）。手本は Python 版 hikarikit/aggregate/aggregate.py の Age。仕様は 説明書_集計分析モジュール.md。
  */
 final class Age
 {

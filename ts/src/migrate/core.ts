@@ -43,7 +43,7 @@ export function codeOf(e: Caught): string {
 
 /**
  * 表の where 番目（行:列）で起きたエラー e を、場所つきのエラーにする。
- * !RANGE は場所を付けない。!PARSE（欄の中身が読めない）は !INVALID@場所（docs/boundary-rules.md §1.2・§2.1: 場所 @ は !INVALID だけ）。
+ * !RANGE は場所を付けない。!PARSE（欄の中身が読めない）は !INVALID@場所（非公開の境界値の決まり・§2.1: 場所 @ は !INVALID だけ）。
  */
 export function at(e: Caught, where: string): HikariKitError {
   let kind: ErrorKind = e.kind as ErrorKind;

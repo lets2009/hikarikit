@@ -7,7 +7,7 @@ import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
 import java.math.BigInteger
 
-/** allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ（docs/allocate-design.md の 0）。公開しない。 */
+/** allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ。公開しない。 */
 internal object Dec {
     /** 金額（円）の絶対値はこの値未満。 */
     val AMOUNT_LIMIT: BigInteger = BigInteger.TEN.pow(15)

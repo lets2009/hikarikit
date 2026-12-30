@@ -8,7 +8,7 @@ use MileageTechno\HikariKit\Tsugo\ErrorCodes as TsugoErrorCodes;
 use MileageTechno\HikariKit\ComErrorDetail;
 use MileageTechno\HikariKit\Tsugo\ErrorCodes as LookCodes;
 
-/** 合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は docs/tsugo.md。 */
+/** 合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は 説明書_突合モジュール.md。 */
 final class Combination
 {
     private const AMOUNT_MAX = 1000000000000000;

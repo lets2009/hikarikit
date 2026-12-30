@@ -1,5 +1,5 @@
 -- JP Hikari Kit SQL 版（MySQL）: 名寄せモジュール（ゆれをそろえる）
--- 手本は Java 版 com.mileagetechno.hikarikit.nayose と docs/nayose.md。エラーは SIGNAL SQLSTATE '45000'（INVALID: …）。
+-- 手本は Java 版 com.mileagetechno.hikarikit.nayose と 説明書_名寄せモジュール.md。エラーは SIGNAL SQLSTATE '45000'（INVALID: …）。
 -- 文字はコードポイント（utf8mb4 の 1 文字）で数える。𠮷 のような 4 バイトの文字も 1 文字。
 -- 前提: 20_data_nayose.sql（幅・互換・旧字体・カナのゆれ・法人格の表）が先に入っていること。
 -- 名前の決まり: 関数の一覧（catalog/functions.json）の id は nayose.nayose.<名前> なので nayose_nayose_<名前>。

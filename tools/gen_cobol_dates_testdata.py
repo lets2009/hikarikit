@@ -6,7 +6,7 @@
 
 出力（cobol/build/）は、コメントと見出しを除いた 1 行 1 件のデータ（CP932 のバイトのまま）:
   dates_calc.sjis.tsv / dates_text.sjis.tsv / dates_calendar.sjis.tsv / koyomi.sjis.tsv
-      関数の id<TAB>引数…<TAB>期待値  （引数は実行役と同じ書き方。docs/runner-protocol.md。
+      関数の id<TAB>引数…<TAB>期待値  （引数は実行役と同じ書き方。非公開の実行役の決まり。
       string 型の引数・戻り値は \\ タブ 改行 を書き換える。期待値は答えの書き方のまま）
   dates_ext_skipped.tsv   CP932 に直せず「対応外」にした行（ファイル・行・理由）
 「〜」（U+301C）は CP932 では全角チルダ（0x8160）に対応するので、0x8160 にする。

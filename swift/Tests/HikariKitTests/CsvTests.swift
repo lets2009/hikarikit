@@ -10,7 +10,7 @@ final class CsvTests: XCTestCase {
 }
 
 
-// Csv の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Csv の関数の表（実行役）。
 
 func waCsvFunctions() -> [String: WAEntry] {
     return [

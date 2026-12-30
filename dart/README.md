@@ -135,11 +135,11 @@ Dart の `DateTime` はタイムゾーン（ローカル/UTC）や夏時間が�
 | 金融 | `Loan` `LoanRow` | 返済予定表（元金均等・元利均等） |
 | | `DailyInterest` | 日割り利息（両端入れ／片落とし・うるう年） |
 | | `DepositTax` | 預貯金の利子の税（15.315%・5%） |
-| 名寄せ | `Nayose` `CompanyParts` | 表記ゆれをそろえる正規化（テキスト・会社名の法人格・氏名・読みのカナ・住所・旧字体）。仕様は `docs/nayose.md` |
-| 日付の計算 | `DateCalc` | 曜日・足し引き・差・月と年・週・年度と四半期・期間・元号・元号の番号つきの和暦・干支・学年（53 関数。`docs/dates-ext.md`） |
+| 名寄せ | `Nayose` `CompanyParts` | 表記ゆれをそろえる正規化（テキスト・会社名の法人格・氏名・読みのカナ・住所・旧字体）。仕様は `説明書_名寄せモジュール.md` |
+| 日付の計算 | `DateCalc` | 曜日・足し引き・差・月と年・週・年度と四半期・期間・元号・元号の番号つきの和暦・干支・学年（53 関数。`説明書_日付の拡充モジュール.md`） |
 | 日付の読み書き | `DateText` | いろいろな書き方の日付・年月を読む／Excel の表示形式の記号で書く／期間を文字にする（5 関数） |
 | 会社のカレンダー | `CompanyCalendar` `HolidayList` `HikariKitCalendarException` | 文字で書いた定義から営業日を数える・探す・動かす／営業時間で期限を求める／祝日の一覧（18 関数） |
-| 旧暦・六曜 | `Koyomi` | 旧暦の年月日・六曜・二十四節気・雑節（6 関数。表は 1873〜2099 年を埋め込み。`docs/koyomi.md`） |
+| 旧暦・六曜 | `Koyomi` | 旧暦の年月日・六曜・二十四節気・雑節（6 関数。表は 1873〜2099 年を埋め込み。`PACKS.md`（追加パック・非公開）） |
 
 Java 版と名前・意味は 1 対 1 です（Dart の流儀で camelCase、定数は `Kana.alnum` のように小文字始まり）。
 
@@ -212,16 +212,16 @@ cd dart
 ## 突合・入金消込・同一判定
 
 突合（`tsugo`）・入金消込（`shokomi`）・同一判定（`doitsu`）のモジュールは `lib/src/tsugo/`・`lib/src/shokomi/`・`lib/src/doitsu/` にあります（COBOL・SQL 以外の言語と同じ仕様・同じ正解表）。
-同一判定の呼び方: `Score.pair(a, b, spec)`・`Cluster.group(rows, spec)`・`Cluster.pairs(rows, spec)`（例外 `HikariKitDoitsuException`）。仕様と使用例は `docs/tsugo.md`・`docs/shokomi.md`・`docs/doitsu.md`（配布物では `説明書_突合モジュール.md` など）。
+同一判定の呼び方: `Score.pair(a, b, spec)`・`Cluster.group(rows, spec)`・`Cluster.pairs(rows, spec)`（例外 `HikariKitDoitsuException`）。仕様と使用例は `説明書_突合モジュール.md`・`PACKS.md`（追加パック・非公開）・`説明書_同一判定モジュール.md`。
 
 ## 業務ロジックの拡充（集計・階層・公務・社会保険・在庫・決済・通販・予約）
 
 拡充の次の 19 モジュール（330 関数）を `lib/src/<モジュール>/` に持ちます（仕様・正解表は他の言語と同じ。説明書は `docs/<モジュール>.md`）。
-`stats`・`ranking`・`aggregate`・`ratio`（`docs/analytics.md`）、`tree`・`bom`・`hiercode`（`docs/hierarchy.md`）、`report`、
+`stats`・`ranking`・`aggregate`・`ratio`（`説明書_集計分析モジュール.md`）、`tree`・`bom`・`hiercode`（`説明書_階層モジュール.md`）、`report`、
 `koumuin_kyuyo`・`koumuin_teate`・`kimatsu_kinben`・`kyousai`・`taishoku_teate`・`tokubetsushoku`（公務員の給与・手当・共済・退職手当・特別職）、
 `shaho`・`zaiko`・`kessai`・`tsuhan`・`yoyaku`。
 
-複利・積立（`compound`。説明書は `docs/compound.md`）は `lib/src/compound/` にあります。利率は 0.001% 単位の整数（1500 = 年 1.5%）で、`CompoundInterest.total(1000000, 1000, 120, 1, 1, 1)`・`CompoundDeposit.summary(...)`・`CompoundSaving.futureValue(...)`・`CompoundSaving.requiredPayment(...)` のように呼びます。
+複利・積立（`compound`。説明書は `PACKS.md`（追加パック・非公開））は `lib/src/compound/` にあります。利率は 0.001% 単位の整数（1500 = 年 1.5%）で、`CompoundInterest.total(1000000, 1000, 120, 1, 1, 1)`・`CompoundDeposit.summary(...)`・`CompoundSaving.futureValue(...)`・`CompoundSaving.requiredPayment(...)` のように呼びます。
 理論の計算（`(b+a)^n` は最大で約 24,300 ビット）は BigInt、実務の計算は `muldiv` だけで書いてあり、答えは 10^15 未満なので Web（`int` が 2^53−1 まで）でもそのまま返ります。
 
 - 呼び方は `Stats.mean(values, 2, 1)` のように、クラスの静的メソッド（クラス名が他のモジュールと重なるものはモジュール名を頭に付けています: `AggregatePeriod`・`RatioRate`・`KimatsuKinbenPeriod`・`KyousaiRate`・`ShahoTax`・`ZaikoCost`・`KessaiFee`・`TsuhanOrder`・`YoyakuSlot` など）。

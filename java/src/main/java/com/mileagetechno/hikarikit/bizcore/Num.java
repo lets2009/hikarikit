@@ -5,7 +5,7 @@ import java.math.BigInteger;
 import com.mileagetechno.hikarikit.ComErrorCodes;
 
 /**
- * 整数の部品: 64 ビットの範囲・ASCII の整数の読み取り・端数処理・muldiv（docs/boundary-rules.md §2・§3）。
+ * 整数の部品: 64 ビットの範囲・ASCII の整数の読み取り・端数処理・muldiv（非公開の境界値の決まり・§3）。
  *
  * <p>端数処理の番号: 0 切り捨て・1 四捨五入（半分は 0 から遠い方）・2 切り上げ・3 銀行型（半分は偶数へ）・4 五捨六入（半分は 0 に近い方）。
  * 負の数は 0 を中心に対称（絶対値で処理して符号を戻す）。

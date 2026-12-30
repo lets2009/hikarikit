@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""JP Hikari Kit Python 版の実行役（ランナー）。取り決めは docs/runner-protocol.md。
+"""JP Hikari Kit Python 版の実行役（ランナー）。
 
 標準入力から 1 行ずつ「関数の id<TAB>引数…」を受け取り、1 行ずつ「OK<TAB>値」か
 「ERR<TAB>!エラー<TAB>メッセージ」を返す。標準ライブラリだけ・Python 3.9 以上。
@@ -23,7 +23,7 @@ class ProtocolError(Exception):
 
 
 # ---------------------------------------------------------------------------
-# 値の読み書き（docs/runner-protocol.md「値の書き方」）
+# 値の読み書き（非公開の実行役の決まり「値の書き方」）
 # ---------------------------------------------------------------------------
 
 def unescape(s):
@@ -93,7 +93,7 @@ def format_table(rows):
     return ";".join("|".join(_cell_escape(str(c)) for c in r) for r in rows)
 
 
-# 数字は ASCII の 0〜9 だけ（\d は全角数字などにも当たるので使わない。docs/boundary-rules.md の 2）
+# 数字は ASCII の 0〜9 だけ（\d は全角数字などにも当たるので使わない）
 _DATE = re.compile(r"\A[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
 _INT = re.compile(r"\A-?[0-9]+\Z")
 _HEX = re.compile(r"\A(?:[0-9a-f]{2})*\Z")
@@ -141,7 +141,7 @@ def parse_value(t, s):
             # 形（YYYY-MM-DD）は合うが存在しない日（2100-02-29 など）は、取り決めどおり !INVALID（!PROTOCOL ではない）
             raise Err("!INVALID", "[HK-COM-0002] 存在しない日付です: " + s)
     if t == "bytes":
-        # 16 進の小文字・偶数桁だけ（大文字・空白は !PROTOCOL。docs/runner-protocol.md）
+        # 16 進の小文字・偶数桁だけ（大文字・空白は !PROTOCOL）
         if not _HEX.match(s):
             raise ProtocolError("16 進（小文字・偶数桁）ではありません")
         return bytes.fromhex(s)
@@ -294,7 +294,7 @@ def _money():
         return n
 
     def invoice(rows, inclusive, m):
-        md = mode(m)     # 列挙の番号が先（docs/boundary-rules.md の 4）
+        md = mode(m)     # 列挙の番号が先
         lines = []
         for r in rows:   # 行の順に: 列の数（!PROTOCOL）→ 欄の中身（!INVALID）
             if len(r) != 2:
@@ -470,7 +470,7 @@ def _dates_calendar():
 
 
 # ---------------------------------------------------------------------------
-# 拡充の新しいモジュール（docs/porting-guide-4.md）。関数 id → (引数の型, 戻り値の型, 関数)
+# 拡充の新しいモジュール。関数 id → (引数の型, 戻り値の型, 関数)
 # ---------------------------------------------------------------------------
 
 def _time():
@@ -914,7 +914,7 @@ MODULE_LOADERS = [("dates", _dates), ("text", _text), ("number", _number), ("mon
     (m, globals()["_" + m]) for m in ("time", "dates_terms", "encoding", "text_check", "fixed", "csv", "numtext", "allocate", "decimal_format", "migrate", "codemap", "reconcile_totals", "delta", "validate", "stats", "ranking", "aggregate", "ratio", "tree", "hiercode", "report")]
 
 
-#: 拡充の新しいモジュール（docs/porting-guide-4.md）。この関数たちは long の引数の −2^63 を !INVALID にする（docs/boundary-rules.md §3.1）
+#: 拡充の新しいモジュール。この関数たちは long の引数の −2^63 を !INVALID にする
 EXPANSION_MODULES = {name for name, _ in MODULE_LOADERS[10:]}
 _LONG_MIN_INVALID: set = set()
 _INT64_MIN = -(1 << 63)

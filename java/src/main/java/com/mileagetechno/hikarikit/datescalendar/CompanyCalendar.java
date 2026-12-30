@@ -40,7 +40,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 会社のカレンダー：文字で書いた定義（{@code base=std;weekly=wed;dates=…}）から営業日を数える・探す・動かす／
  * 営業時間で期限を求める（関数 id {@code dates.calendar.*}）。最後の引数 {@code calendar} が定義の文字列。
  *
- * <p>定義の書き方・誤りの場所つきの INVALID（{@link HikariKitCalendarException#getWhere()}）は docs/dates-ext.md。
+ * <p>定義の書き方・誤りの場所つきの INVALID（{@link HikariKitCalendarException#getWhere()}）は 説明書_日付の拡充モジュール.md。
  * 祝日を使う定義（{@code holiday=jp}・{@code base} が std・bank・gov）は 1955〜2099 年だけ（外は RANGE）。
  * 全部の日が休みの定義で営業日を探すときは、3,700 日探して見つからなければ RANGE。
  * 同じ定義を何度も読み直さないよう、読んだ定義は小さな入れ物に取っておく（スレッドから呼んでも安全）。

@@ -5,7 +5,7 @@ using MileageTechno.HikariKit.Nayose;
 
 namespace MileageTechno.HikariKit.Tsugo
 {
-    /// <summary>2 つの表の突合。仕様は docs/tsugo.md。浮動小数点は使わない。</summary>
+    /// <summary>2 つの表の突合。仕様は 説明書_突合モジュール.md。浮動小数点は使わない。</summary>
     public static class Match
     {
         private static readonly string[] Statuses = { "MATCH", "DIFF", "LEFT", "RIGHT", "BAD" };

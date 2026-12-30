@@ -1,4 +1,4 @@
-# 固定長（docs/fixed-design.md）の正解表。CP932 のバイト数（全角=2・半角=1）・幅に収まるか・2 バイト文字の途中で切らない切り詰め。other: CP932 で表せない文字の数え方（0 エラー・1 を 1 と数える・2 を 2 と数える）。エラーの位置は文字の位置
+# 固定長の正解表。CP932 のバイト数（全角=2・半角=1）・幅に収まるか・2 バイト文字の途中で切らない切り詰め。other: CP932 で表せない文字の数え方（0 エラー・1 を 1 と数える・2 を 2 と数える）。エラーの位置は文字の位置
 # tools/gen_fixed_vectors.py で生成（手本は tools/fixed_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。
 fn	a	b	c	d	e	expected
 fixed.width.byte_length		0				0

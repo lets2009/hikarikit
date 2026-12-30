@@ -1,7 +1,7 @@
 /*
  * JP Hikari Kit 文字コードモジュールの C 版  encoding — UTF-8・UTF-16・BOM・CP932・EBCDIC（日本語）・利用者の表・外字の置き換え表
  *
- * 手本は Python 版 python/hikarikit/encoding/、説明書は docs/encoding.md、共通の正解表は tests/vectors/encoding_*.tsv。依存: bizcore。
+ * 手本は Python 版 python/hikarikit/encoding/、説明書は 説明書_文字コードモジュール.md、共通の正解表は tests/vectors/encoding_*.tsv。依存: bizcore。
  * C99・標準ライブラリだけ・浮動小数点なし。iconv などは使わない（変換は埋め込んだ表 uf_encoding_table.c だけで行う。表は static const で、
  * 起動時に何も読み込まない。検索は 2 分探索・添字引き）。状態を持たない（スレッド安全）。エラーの作りは uf_bizcore.h の冒頭。
  *

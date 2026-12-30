@@ -14,7 +14,7 @@ bool isLongMin(int n) => BigInt.from(n) == -(BigInt.one << 63);
 int mulDivFloor(int a, int m, int d) => (a ~/ d) * m + (a % d) * m ~/ d;
 
 /// BigInt の結果が 64 ビットの符号付き整数（±(2^63−1)）に入るなら int にして返し、入らなければ null。
-/// 境目の決まり（docs/boundary-rules.md の 3.3）: 答えが 64 ビットに入るなら正しく返す。
+/// 境目の決まり: 答えが 64 ビットに入るなら正しく返す。
 /// ネイティブの int は 64 ビットなのでそのまま表せる。Web（int が 53 ビット）では 2^53 を超える答えは
 /// 丸めずに null（＝範囲外のエラー）にする。
 int? bigToLong(BigInt v) {

@@ -10,7 +10,7 @@ namespace HikariKitRunner
     {
         private const string Version = "1.0.0";
 
-        /// <summary>拡充の新しいモジュール（docs/porting-guide-4.md）の関数 id の頭。long の引数の −2^63 を !INVALID にする（docs/boundary-rules.md §3.1）</summary>
+        /// <summary>拡充の新しいモジュールの関数 id の頭。long の引数の −2^63 を !INVALID にする</summary>
         private static readonly string[] ExpansionPrefixes =
         {
             "time.", "dates.terms.", "kintai.", "encoding.", "text_check.", "fixed.", "csv.", "numtext.", "allocate.", "kinshu.",

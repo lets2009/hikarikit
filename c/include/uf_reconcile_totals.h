@@ -2,7 +2,7 @@
  * JP Hikari Kit 移行の照合モジュール（C 版）  reconcile_totals
  *
  * 移行の前後で突き合わせる、列・行・表のハッシュ（SHA-256 ベース）、合計（小数も正確に）、コントロールトータル、前後の突き合わせ。
- * 手本は Python 版 python/hikarikit/reconcile_totals/、説明書は docs/migrate.md（4.）、設計は docs/migrate-design.md（C）、
+ * 手本は Python 版 python/hikarikit/reconcile_totals/、説明書は 説明書_データ移行モジュール.md（4.）（C）、
  * 共通の正解表は tests/vectors/reconcile_totals_*.tsv。依存: bizcore（SHA-256・多倍長）・migrate（内部の部品 uf_mg_*）。
  *
  * - 作りの考え方（戻り値・エラーの場所 err・確保して返すものの解放）は uf_bizcore.h の冒頭。

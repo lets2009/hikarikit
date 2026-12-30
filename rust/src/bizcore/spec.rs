@@ -1,4 +1,4 @@
-//! spec（`名前=値;名前=値`）の読み取り（docs/bizcore.md §4）。
+//! spec（`名前=値;名前=値`）の読み取り（説明書_共通部品モジュール.md §4）。
 
 use crate::bizcore::error_codes as ec;
 use super::error::{invalid_w, Res};

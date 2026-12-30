@@ -2,7 +2,7 @@ package com.mileagetechno.hikarikit.doitsu
 
 import com.mileagetechno.hikarikit.ComErrorDetail
 
-/** 1 つの表の中の「同じ」を束ねる。仕様は docs/doitsu.md。浮動小数点は使わない。 */
+/** 1 つの表の中の「同じ」を束ねる。仕様は 説明書_同一判定モジュール.md。浮動小数点は使わない。 */
 object Cluster {
     /** しきい値以上の組（i < j、0 始まり）。 */
     private class Edge(val i: Int, val j: Int, val score: Int, val per: IntArray)

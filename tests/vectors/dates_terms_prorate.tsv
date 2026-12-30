@@ -1,4 +1,4 @@
-# 締め・支払い・契約（docs/dates-terms-design.md） の正解表。月額の日割り。1 つの月の中の期間だけ（月をまたぐと !INVALID）。月初から月末までの満月は満額。
+# 締め・支払い・契約 の正解表。月額の日割り。1 つの月の中の期間だけ（月をまたぐと !INVALID）。月初から月末までの満月は満額。
 # prorate は a=月額（円・0〜10^12）b=開始日 c=終了日 d=計算の方法（0 その月の暦日数で割る・1 30 日固定（日数は 30 を上限））e=端数処理（0 切り捨て・1 四捨五入・2 切り上げ・3 銀行型）。
 # prorate_business は a=月額 b=開始日 c=終了日 d=カレンダーの定義 e=端数処理。その月の営業日数で割り、期間の営業日数を掛ける。
 # tools/gen_dates_terms_vectors.py で生成（手本は tools/dates_terms_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。

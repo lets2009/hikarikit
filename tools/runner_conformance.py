@@ -16,7 +16,7 @@
 catalog/functions.json の vectors（正解表との対応）から、関数ごとの呼び出しと期待値を作って実行役に流し、
 全件を照合する。functions.json の example（例）も流す。実行役が !list で答えない関数は「飛ばした」と数える
 （組み立てで一部のモジュールだけ入れた場合）。終了コード: 全部合格なら 0、失敗があれば 1、実行役が動かなければ 2。
-Python 3.9 以上・標準ライブラリだけ。取り決めは docs/runner-protocol.md。
+Python 3.9 以上・標準ライブラリだけ。
 """
 import argparse
 import json
@@ -154,7 +154,7 @@ def build_cases(functions, vectors_dir, only, supported, encoding="utf-8", unrep
         params = f["params"]
         for v in f["vectors"]:
             for c in vectorlib.expand(v, vectors_dir, f["id"]):
-                # wire: 正解表の値が実行役の書き方のまま（拡充の新しいモジュール。docs/runner-protocol.md）
+                # wire: 正解表の値が実行役の書き方のまま（拡充の新しいモジュール）
                 args = list(c["args"]) if v.get("wire") else [wire_arg(p, a) for p, a in zip(params, c["args"])]
                 line = "\t".join([f["id"]] + args)
                 if encoding != "utf-8":
@@ -197,7 +197,7 @@ def judge(case, reply):
 
 
 def write_csv(path, meta, functions, only, results, unsup, unrep_fn, skipped):
-    """関数ごとの結果を CSV に書く（build/verify/conformance_<言語>.csv。docs/verification-report-format.md）。"""
+    """関数ごとの結果を CSV に書く（build/verify/conformance_<言語>.csv）。"""
     import csv
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as fh:
@@ -213,7 +213,7 @@ def write_csv(path, meta, functions, only, results, unsup, unrep_fn, skipped):
                         1 if fid in skipped else 0])
 
 
-# 境目の取り決め（docs/boundary-rules.md）。正解表の形では書きにくい、実行役の読み取りと判定の順の確かめ。
+# 境目の取り決め。正解表の形では書きにくい、実行役の読み取りと判定の順の確かめ。
 # (説明, 送る行, 期待)。期待が "!X" なら ERR の種類だけ、"=値" なら OK の値（送る書き方のまま）と完全一致。
 # 実行役が持たない関数の行は飛ばす。--no-boundary で全部飛ばす。
 BOUNDARY = [
@@ -361,7 +361,7 @@ def run(argv, cwd, functions, vectors_dir, only, strict, max_fail, encoding="utf
         if len(items) > max_fail:
             print("  …ほか %d 件" % (len(items) - max_fail))
     for label, line, want, got in bbad:
-        print("\n失敗: 境目の取り決め（%s。docs/boundary-rules.md）\n  行=%s\n  期待=%s\n  結果=%s"
+        print("\n失敗: 境目の取り決め（%s）\n  行=%s\n  期待=%s\n  結果=%s"
               % (label, line.replace("\t", " | "), want.lstrip("="), got.replace("\t", " | ")[:200]))
     if skipped:
         print("\n飛ばした関数（この実行役が持たない）: %d 個" % len(skipped))
@@ -405,9 +405,9 @@ def main():
     ap.add_argument("--skip-module", help="対象から外すモジュール（カンマ区切り。実行役がまだ持たないモジュール用）")
     ap.add_argument("--strict", action="store_true")
     ap.add_argument("--build", action="store_true", help="先にビルドの命令を流す")
-    ap.add_argument("--csv", help="関数ごとの結果を CSV に書く（検証報告書の元データ。docs/verification-report-format.md）")
+    ap.add_argument("--csv", help="関数ごとの結果を CSV に書く（検証報告書の元データ）")
     ap.add_argument("--encoding", default="utf-8", help="実行役の文字コード（-- で命令を直接指定するとき）")
-    ap.add_argument("--no-boundary", action="store_true", help="境目の取り決め（docs/boundary-rules.md）の確かめを飛ばす")
+    ap.add_argument("--no-boundary", action="store_true", help="境目の取り決めの確かめを飛ばす")
     a = ap.parse_args(argv)
     encoding = a.encoding
     with open(a.functions, encoding="utf-8") as f:

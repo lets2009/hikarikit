@@ -1,5 +1,5 @@
 package HikariKit::Nayose;
-# 名寄せの土台になる正規化（ゆれをそろえる）。手順は docs/nayose.md。Java 版 Nayose と同じ仕様。
+# 名寄せの土台になる正規化（ゆれをそろえる）。手順は 説明書_名寄せモジュール.md。Java 版 Nayose と同じ仕様。
 # 表は HikariKit::Nayose::Tables（tools/embed_nayose_perl.py が生成）。Unicode::Normalize は使わない。
 # 入出力は内部文字列（decode 済み）。位置・長さは文字（コードポイント）で数える。
 use strict;

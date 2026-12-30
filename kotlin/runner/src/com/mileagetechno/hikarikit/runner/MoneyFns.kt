@@ -9,7 +9,7 @@ object MoneyFns {
     private fun mode(a: Array<Any?>, k: Int): Rounding = Rounding.ofCode(argI(a, k))
 
     private fun invoice(a: Array<Any?>): Any {
-        val md = mode(a, 2) // 列挙の番号が先（docs/boundary-rules.md の 4）
+        val md = mode(a, 2) // 列挙の番号が先
         val lines = ArrayList<Tax.Line>()
         for (row in argTable(a, 0)) {
             if (row.size != 2) throw ProtocolException("行は 税率|金額 の 2 列です")

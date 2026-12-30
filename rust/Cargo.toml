@@ -12,7 +12,7 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage_nightly)'] }
 
 [dependencies]
 
-# 実行役（docs/runner-protocol.md）。モジュールごとのファイルは runner/m_*.rs
+# 実行役。モジュールごとのファイルは runner/m_*.rs
 [[bin]]
 name = "hikarikit-runner"
 path = "runner/main.rs"

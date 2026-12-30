@@ -17,7 +17,7 @@ use MileageTechno\HikariKit\Report\ErrorCodes as LookCodes;
  * 表示の整え（report.format.*。同じ値の繰り返しを空にする・表示の幅・幅に合わせる・金額の書き方）。
  *
  * 表示の幅は半角（ASCII の印字文字・半角カナ）が 1、それ以外が 2（制御文字は !INVALID）。文字は Utf8 のコードポイントで数える。
- * 手本は Python 版 hikarikit/report/report.py の Format。仕様は docs/report.md・docs/report-design.md。
+ * 手本は Python 版 hikarikit/report/report.py の Format。仕様は 説明書_帳票モジュール.md。
  */
 final class Format
 {

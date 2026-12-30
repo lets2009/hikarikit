@@ -1,5 +1,5 @@
 -- JP Hikari Kit SQL 版（SQL Server）: 名寄せモジュール（ゆれをそろえる正規化）
--- 手本は Java 版 com.mileagetechno.hikarikit.nayose.Nayose。手順は docs/nayose.md。
+-- 手本は Java 版 com.mileagetechno.hikarikit.nayose.Nayose。手順は 説明書_名寄せモジュール.md。
 -- 表（幅・互換・旧字体・カナ・法人格）は hikarikit.nayose_*（12_tables_nayose.sql が作り、92_nayose_data.sql が入れる）。
 -- SQL Server の正規化機能・照合順序による同一視は使わない（全言語で同じ結果にするため）。比較はバイナリ照合（Latin1_General_100_BIN2）。
 -- 文字は UTF-16 の「1 文字」（BMP の外の 𠮷 などは 2 単位のサロゲートペア）を単位にするので、𠮷 も 1 文字として扱う。

@@ -1,7 +1,7 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
 { JP Hikari Kit 締め・支払い・契約の期間のモジュール（dates_terms。Python 版 hikarikit.dates_terms の Object Pascal 版）。
   締めと支払いの書き方・締めの期間と月度・支払日・手形のサイト・契約の期間と更新と通知の期限・日割り・繰り返しの予定。
-  日付は通日（0001-01-01 = 1）で計算する。仕様は docs/dates-terms.md。 }
+  日付は通日（0001-01-01 = 1）で計算する。仕様は 説明書_締めと期間モジュール.md。 }
 unit HikariKit.DatesTerms;
 
 interface

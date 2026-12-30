@@ -1,6 +1,6 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
 { JP Hikari Kit 固定長モジュール（fixed。Python 版 hikarikit.fixed の Object Pascal 版）。
-  位置・長さは CP932 のバイトで数える（全角＝2・半角＝1）。依存: HikariKit.Encoding（CP932 の表）。仕様は docs/fixed.md。
+  位置・長さは CP932 のバイトで数える（全角＝2・半角＝1）。依存: HikariKit.Encoding（CP932 の表）。仕様は 説明書_固定長モジュール.md。
   項目の定義（spec）は 名前:位置:長さ:種類 を , でつなぐ（種類 X 半角・M 全角・C 混在・9 数字・S 符号つき数字。
   名前が _ で始まる項目は読み飛ばす）。 }
 unit HikariKit.Fixed;

@@ -1,6 +1,6 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
 { JP Hikari Kit CSV・TSV・Excel のセル番地のモジュール（csv。Python 版 hikarikit.csv の Object Pascal 版）。
-  表は「行 × 文字列の列」。区切り delim: 0 ,・1 タブ・2 ;・3 |。仕様は docs/csv.md。 }
+  表は「行 × 文字列の列」。区切り delim: 0 ,・1 タブ・2 ;・3 |。仕様は 説明書_CSVモジュール.md。 }
 unit HikariKit.Csv;
 
 interface

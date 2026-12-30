@@ -1,6 +1,6 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
 { JP Hikari Kit 差分の抽出モジュール（delta。Python 版 hikarikit.delta の Object Pascal 版）。
-  前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出。仕様は docs/migrate.md。 }
+  前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出。仕様は 説明書_データ移行モジュール.md。 }
 unit HikariKit.Delta;
 
 interface

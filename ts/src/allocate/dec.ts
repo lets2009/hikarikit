@@ -1,4 +1,4 @@
-// allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ（docs/allocate-design.md の 0）。
+// allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ。
 import { checkLongArg, formatDecimal, invalid, parseDecimalParts, rangeError } from '../bizcore/index.js';
 import * as ec from './error_codes.js';
 import * as bec from '../bizcore/error_codes.js';

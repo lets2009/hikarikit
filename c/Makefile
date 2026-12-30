@@ -1,7 +1,7 @@
 # JP Hikari Kit C 版
 #   make        ライブラリ（libhikarikit.a）を作る
 #   make test   テストを実行する
-#   make runner 実行役（build/hikarikit-runner）を作る。取り決めは ../docs/runner-protocol.md
+#   make runner 実行役（build/hikarikit-runner）を作る。取り決めは 非公開の実行役の決まり
 #   make clean
 CC      ?= cc
 CFLAGS  ?= -std=c99 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wno-sign-conversion

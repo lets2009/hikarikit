@@ -7,7 +7,7 @@ using MileageTechno.HikariKit.Nayose;
 
 namespace MileageTechno.HikariKit.Doitsu
 {
-    /// <summary>2 件の似ている度合いの点数。仕様は docs/doitsu.md。浮動小数点は使わない。</summary>
+    /// <summary>2 件の似ている度合いの点数。仕様は 説明書_同一判定モジュール.md。浮動小数点は使わない。</summary>
     public static class Score
     {
         internal static readonly string[] Kinds = { "exact", "company", "person", "kana", "address", "phone", "postal", "similar" };

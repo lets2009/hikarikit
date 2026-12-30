@@ -7,7 +7,7 @@ import com.mileagetechno.hikarikit.encoding.Cp932
 import java.io.ByteArrayOutputStream
 
 /**
- * 固定長のレコード（docs/fixed.md）。位置・長さは CP932 のバイトで数える（全角＝2・半角＝1）。
+ * 固定長のレコード（説明書_固定長モジュール.md）。位置・長さは CP932 のバイトで数える（全角＝2・半角＝1）。
  * 項目の定義（spec）は `名前:位置:長さ:種類` を `,` でつなぐ（位置は 1 始まり。種類 X 半角・M 全角・C 混在・9 数字・
  * S 符号つき数字。名前が `_` で始まる項目は読み飛ばす）。
  */

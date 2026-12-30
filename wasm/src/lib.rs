@@ -1,6 +1,6 @@
 //! JP Hikari Kit WebAssembly 版の窓口。
 //!
-//! Rust 版（`../rust`）の「実行役」（`rust/runner/`。docs/runner-protocol.md）の関数の表と値の読み書きを
+//! Rust 版（`../rust`）の「実行役」（`rust/runner/`）の関数の表と値の読み書きを
 //! そのまま取り込み、1 行の呼び出し（`関数の id<TAB>引数…`）を受けて 1 行の応答（`OK<TAB>値` か
 //! `ERR<TAB>!エラー<TAB>メッセージ`）を返す。JavaScript 側（`js/`）が型つきの API に包む。
 //! 外部クレート・wasm-bindgen は使わない。
@@ -60,7 +60,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// 拡充の新しいモジュールの関数（long の引数の −2^63 を !INVALID にする。docs/boundary-rules.md §3.1）
+/// 拡充の新しいモジュールの関数（long の引数の −2^63 を !INVALID にする）
 fn load_expansion() -> Vec<Entry> {
     #[allow(unused_mut)]
     let mut all: Vec<Entry> = Vec::new();

@@ -1,4 +1,4 @@
-/** 合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は docs/tsugo.md。 */
+/** 合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は 説明書_突合モジュール.md。 */
 import { HikariKitTsugoError } from './error.js';
 import * as ec from './error_codes.js';
 import { lookAt } from '../com_error_detail.js';

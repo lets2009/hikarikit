@@ -1,5 +1,5 @@
 /*
- * JP Hikari Kit 帳票の組み立て report（C 版）。説明書 docs/report.md、手本 python/hikarikit/report/report.py。
+ * JP Hikari Kit 帳票の組み立て report（C 版）。説明書_帳票モジュール.md、手本 python/hikarikit/report/report.py。
  * 表は uf_rows。確保して返すものは uf_free・uf_rows_free・uf_row_free で解放。関数は成功で 0、失敗で負のエラー番号（err に種類と場所）。
  */
 #ifndef UF_REPORT_H

@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。会社のカレンダー（文字で書いた定義）。定義は `名前=値` を `;` で並べる（base weekly nth yearly holiday dates work）。誤りは場所つき（!INVALID@名前:何番目）
+# 日付の拡充の正解表。会社のカレンダー（文字で書いた定義）。定義は `名前=値` を `;` で並べる（base weekly nth yearly holiday dates work）。誤りは場所つき（!INVALID@名前:何番目）
 # normalize は a=定義。is_business_day/closed_reason は a=日付 b=定義
 # 休みの理由は 土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日（上の順で最初に当たるもの）。営業日は !NULL。祝日を使う定義で 1955〜2099 年の外は !RANGE（work に当たる日は除く）
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。

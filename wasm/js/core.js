@@ -1,5 +1,5 @@
 // ---- JP Hikari Kit WebAssembly 版の読み込み部品（tools/gen_js.py が ESM・CommonJS に書き出す。直接は使わない）----
-// 文字列の受け渡しは、実行役の取り決め（docs/runner-protocol.md）の 1 行の呼び出し・応答。
+// 文字列の受け渡しは、実行役の取り決めの 1 行の呼び出し・応答。
 // JavaScript の値（number・bigint・string・boolean・Uint8Array・配列）との変換はここで行う。
 
 const SPEC = /*@SPEC@*/;

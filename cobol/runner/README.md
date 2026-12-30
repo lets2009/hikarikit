@@ -1,7 +1,7 @@
 # COBOL 版の実行役（ランナー）
 
 テストの作成・実施ツール（`hikarikit-test`）と適合テスト（`tools/runner_conformance.py`）が、COBOL のサブプログラムを
-他の言語と同じやり方で呼ぶための小さなプログラム。取り決めは `docs/runner-protocol.md`。
+他の言語と同じやり方で呼ぶための小さなプログラム。
 GnuCOBOL 3.2（固定形式）で作ってある。
 
 ```

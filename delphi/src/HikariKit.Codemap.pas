@@ -1,7 +1,7 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
 { JP Hikari Kit コード変換表モジュール（codemap。Python 版 hikarikit.codemap の Object Pascal 版）。
   旧コード→新コードの適用（ゆれの吸収・見つからないとき・1 対多の扱い）・検査（空・重複・1 対多・循環・連鎖）・
-  ひっくり返す・つなぐ。移行・変換モジュール（HikariKit.Migrate）の部品を使う。仕様は docs/migrate.md。 }
+  ひっくり返す・つなぐ。移行・変換モジュール（HikariKit.Migrate）の部品を使う。仕様は 説明書_データ移行モジュール.md。 }
 unit HikariKit.Codemap;
 
 interface

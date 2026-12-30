@@ -10,7 +10,7 @@ use MileageTechno\HikariKit\ComErrorDetail;
 use MileageTechno\HikariKit\Tsugo\ErrorCodes as LookCodes;
 
 /**
- * 2 つの表の突合。仕様は docs/tsugo.md。浮動小数点は使わない。
+ * 2 つの表の突合。仕様は 説明書_突合モジュール.md。浮動小数点は使わない。
  * （PHP 8 では match が予約語なので、クラス名は Matcher）
  */
 final class Matcher

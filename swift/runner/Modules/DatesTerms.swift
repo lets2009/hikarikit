@@ -1,7 +1,7 @@
 #if HAS_DATESTERMS
 import HikariKit
 
-// DatesTerms の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// DatesTerms の関数の表（実行役）。
 
 func datesTermsFunctions() -> [String: Entry] {
     return [

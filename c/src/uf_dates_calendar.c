@@ -1,6 +1,6 @@
 /*
  * JP Hikari Kit 会社のカレンダー・祝日の一覧モジュール（C 版） 実装
- * 仕様は uf_dates_calendar.h と docs/dates-ext.md を参照。手本は Python 版 python/hikarikit/dates_calendar/。
+ * 仕様は uf_dates_calendar.h と 説明書_日付の拡充モジュール.md を参照。手本は Python 版 python/hikarikit/dates_calendar/。
  */
 #include "uf_dates_calendar.h"
 

@@ -281,7 +281,7 @@ pub fn add_ymd(date: Date, years: i64, months: i64, days: i64, end_mode: i64) ->
 // 中身（エラーの文に「見る引数」を足す前）
 fn add_ymd_body(date: Date, years: i64, months: i64, days: i64, end_mode: i64) -> R<Date> {
     if !(0..=2).contains(&end_mode) {
-        // 列挙の番号の検査が先（範囲の検査より。docs/boundary-rules.md の 4）
+        // 列挙の番号の検査が先（範囲の検査より）
         return Err(invalid("月末の扱いは 0・1・2 です").with_code(com::BAD_ENUM));
     }
     guard(GUARD_MONTHS / 12, &[years])?;

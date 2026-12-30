@@ -22,7 +22,7 @@ class DoitsuSpec {
 
 const _kinds = {'exact', 'company', 'person', 'kana', 'address', 'phone', 'postal', 'similar'};
 
-/// 同一判定の共通部分（内部用。仕様は docs/doitsu.md）
+/// 同一判定の共通部分（内部用。仕様は 説明書_同一判定モジュール.md）
 class DoitsuCore {
   DoitsuCore._(); // インスタンスを作らせないための private コンストラクタ // coverage:ignore-line
 

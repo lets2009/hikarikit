@@ -1,4 +1,4 @@
-# 固定長（docs/fixed-design.md）の正解表。左詰め（ljust: 右に埋める）・右詰め（rjust: 左に埋める）・ゼロ埋め。overflow: 0 あふれたら !RANGE・1 切り詰める。fill は幅 1 または 2 の 1 文字。
+# 固定長の正解表。左詰め（ljust: 右に埋める）・右詰め（rjust: 左に埋める）・ゼロ埋め。overflow: 0 あふれたら !RANGE・1 切り詰める。fill は幅 1 または 2 の 1 文字。
 # 全角の fill で 1 バイト余るときは半角空白 1 つを足す（ljust は末尾・rjust は先頭）。zero_pad の sign: 0 負数はエラー・1 先頭に - を付ける（幅に含む）
 # tools/gen_fixed_vectors.py で生成（手本は tools/fixed_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。
 fn	a	b	c	d	e	expected

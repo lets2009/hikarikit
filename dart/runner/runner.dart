@@ -1,4 +1,4 @@
-// JP Hikari Kit Dart 版の実行役（ランナー）。取り決めは docs/runner-protocol.md。
+// JP Hikari Kit Dart 版の実行役（ランナー）。
 //
 // 標準入力から 1 行ずつ「関数の id<TAB>引数…」を受け取り、1 行ずつ「OK<TAB>値」か
 // 「ERR<TAB>!エラー<TAB>メッセージ」を返す。Dart の標準ライブラリだけを使う。
@@ -92,7 +92,7 @@ class ProtocolError implements Exception {
 }
 
 // ---------------------------------------------------------------------------
-// 値の読み書き（docs/runner-protocol.md「値の書き方」）
+// 値の読み書き（非公開の実行役の決まり「値の書き方」）
 // ---------------------------------------------------------------------------
 
 String unescape(String s) {

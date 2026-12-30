@@ -1,4 +1,4 @@
-// aggregate.period・age・histogram・cross・group: 期間・分類の集計。仕様は docs/analytics.md。
+// aggregate.period・age・histogram・cross・group: 期間・分類の集計。仕様は 説明書_集計分析モジュール.md。
 // 依存: dates_calc（週・年度・四半期）・dates_terms（月度）。
 
 private let spanMax = 36600

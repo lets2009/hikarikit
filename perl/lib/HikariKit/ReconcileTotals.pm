@@ -1,6 +1,6 @@
 package HikariKit::ReconcileTotals;
 # 移行の照合: 列・行・表のハッシュ（SHA-256 ベース）、合計（小数も正確に）、コントロールトータル、前後の突き合わせ。
-# Python 版 hikarikit/reconcile_totals の Perl 版（docs/migrate.md）。SHA-256 は標準（コア）の Digest::SHA。
+# Python 版 hikarikit/reconcile_totals の Perl 版（説明書_データ移行モジュール.md）。SHA-256 は標準（コア）の Digest::SHA。
 use strict;
 use warnings;
 use HikariKit::ComErrorDetail ();

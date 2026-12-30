@@ -17,7 +17,7 @@ use MileageTechno\HikariKit\Validate\ErrorCodes as LookCodes;
 
 /**
  * 値 1 つの形の検査: 整数・小数・日付・時刻・年月・郵便番号・メール・文字の種類・マスク・数の比較
- * （関数 id `validate.value.*`。Python 版 validate/value.py の移植。仕様は docs/validate.md）。
+ * （関数 id `validate.value.*`。Python 版 validate/value.py の移植。仕様は 説明書_入力の検査モジュール.md）。
  */
 final class ValueCheck
 {

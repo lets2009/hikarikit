@@ -1,7 +1,7 @@
 #if HAS_DELTA
 import HikariKit
 
-// Delta の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Delta の関数の表（実行役）。
 
 func deltaFunctions() -> [String: Entry] {
     return [

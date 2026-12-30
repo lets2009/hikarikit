@@ -1,4 +1,4 @@
-/** 2 つの表の突合。仕様は docs/tsugo.md。浮動小数点は使わない（整数は bigint）。 */
+/** 2 つの表の突合。仕様は 説明書_突合モジュール.md。浮動小数点は使わない（整数は bigint）。 */
 import * as Nayose from '../nayose/nayose.js';
 import { HikariKitTsugoError } from './error.js';
 import * as ec from './error_codes.js';

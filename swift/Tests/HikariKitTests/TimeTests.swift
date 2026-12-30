@@ -10,7 +10,7 @@ final class TimeTests: XCTestCase {
 }
 
 
-// Time の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Time の関数の表（実行役）。
 
 func waTimeFunctions() -> [String: WAEntry] {
     return [

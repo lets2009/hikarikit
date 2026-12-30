@@ -15,7 +15,7 @@ use MileageTechno\HikariKit\Report\ErrorCodes as LookCodes;
 /**
  * キーが変わる所（report.break.*。小計・合計の行の差し込み・切れ目の段・累計）。
  *
- * 手本は Python 版 hikarikit/report/report.py の Break（PHP では break が予約語なので LineBreak）。仕様は docs/report.md・docs/report-design.md。
+ * 手本は Python 版 hikarikit/report/report.py の Break（PHP では break が予約語なので LineBreak）。仕様は 説明書_帳票モジュール.md。
  * 積み上げの途中は 64 ビットを超えてよい（N）。出力する小計・合計・累計だけ答えとして 64 ビットに入るか確かめる。
  */
 final class LineBreak

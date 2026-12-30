@@ -7,7 +7,7 @@ module HikariKit
     #
     # 日付は Date で受け渡す。範囲は 0001-01-01〜9999-12-31（外は RANGE）。
     # 列挙の番号（曜日の番号・月末の扱いなど）の誤りは INVALID。例外は HikariKit::Dates::DateError。
-    # 仕様は docs/dates-ext.md。
+    # 仕様は 説明書_日付の拡充モジュール.md。
     class DateCalc
       C = Core
 

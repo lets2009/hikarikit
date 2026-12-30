@@ -19,7 +19,7 @@ use MileageTechno\HikariKit\Hiercode\ErrorCodes as LookCodes;
  * 階層コード（hiercode.code.*）。コードの定義は spec（widths・sep・pad・chars）。
  *
  * `01-02-003` のような階層コードの検査・段・親・祖先・並べ替え・親子の表との変換・次の兄弟の採番。
- * 手本は Python 版 hikarikit/hiercode/code.py。仕様は docs/hierarchy.md・docs/hierarchy-design.md。
+ * 手本は Python 版 hikarikit/hiercode/code.py。仕様は 説明書_階層モジュール.md。
  * コードは ASCII だけを扱うので、段の長さ・切り出しは byte で数える（ASCII 以外は段の書き方の誤りとして !INVALID になる）。
  * 親子の表の読み込みは tree の部品（Tree\Loader）を使う。値が無い戻り値は null。
  */

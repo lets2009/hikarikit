@@ -1,6 +1,6 @@
 ﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
 { JP Hikari Kit 時刻モジュール（time。Python 版 hikarikit.time の Object Pascal 版）。
-  時刻（HH:MM。00:00〜47:59）の読み書き・時間（分）の換算・日時の足し引き。仕様は docs/time.md。
+  時刻（HH:MM。00:00〜47:59）の読み書き・時間（分）の換算・日時の足し引き。仕様は 説明書_時刻モジュール.md。
   日付は通日（HikariKit.DatesCalc の DxToOrd）で計算し、言語の日時型は使わない。 }
 unit HikariKit.Time;
 

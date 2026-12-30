@@ -15,7 +15,7 @@ namespace HikariKitRunner
 
         private static object Invoice(object[] a)
         {
-            Rounding md = Mode(a[2]);          // 列挙の番号が先（docs/boundary-rules.md の 4）
+            Rounding md = Mode(a[2]);          // 列挙の番号が先
             var lines = new List<Tax.Line>();
             foreach (string[] r in (List<string[]>)a[0])   // 行の順に: 列の数（!PROTOCOL）→ 欄の中身（!INVALID）
             {

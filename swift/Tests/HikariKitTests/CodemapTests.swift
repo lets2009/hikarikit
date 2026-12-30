@@ -10,7 +10,7 @@ final class CodemapTests: XCTestCase {
 }
 
 
-// Codemap の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Codemap の関数の表（実行役）。
 
 func waCodemapFunctions() -> [String: WAEntry] {
     return [

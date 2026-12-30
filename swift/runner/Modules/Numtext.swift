@@ -1,7 +1,7 @@
 #if HAS_NUMTEXT
 import HikariKit
 
-// Numtext の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// Numtext の関数の表（実行役）。
 
 func numtextFunctions() -> [String: Entry] {
     return [

@@ -3,7 +3,7 @@
  *
  * 値 1 つの形の検査（整数・小数・日付・時刻・年月・郵便番号・メール・文字の種類・マスク・数の比較）と、
  * 検査の定義（列ごとの規則）による表の検査（誤りの一覧・重複・参照・行の中の列の間・合計と明細）。
- * 手本は Python 版 python/hikarikit/validate/、説明書は docs/validate.md、設計は docs/validate-design.md、
+ * 手本は Python 版 python/hikarikit/validate/、説明書は 説明書_入力の検査モジュール.md、
  * 共通の正解表は tests/vectors/validate_*.tsv。浮動小数点なし・正規表現なし。
  * 依存: bizcore・dates_calc（月の日数）・dates_text（日付の読み取り）・migrate（内部の部品 uf_mg_*）・number（電話・検査数字）・text（CP932）。
  *

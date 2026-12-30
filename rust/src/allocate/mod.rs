@@ -1,5 +1,5 @@
 //! 按分・単価（allocate）: 比で配る・等分・値引きの配分・税の按分・単価と数量の計算・平均単価。
-//! 設計書 docs/allocate-design.md・説明書 docs/allocate.md。依存は bizcore と money。
+//! 説明書_按分モジュール.md。依存は bizcore と money。
 //!
 //! 関数 id `allocate.split.by_ratio` → [`split::by_ratio`]。金額は整数（円）で 10^15 未満。
 

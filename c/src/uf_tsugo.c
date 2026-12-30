@@ -1,4 +1,4 @@
-/* JP Hikari Kit 突合モジュール（C 版）。仕様は ../docs/tsugo.md、API は include/uf_tsugo.h */
+/* JP Hikari Kit 突合モジュール（C 版）。仕様は ../説明書_突合モジュール.md、API は include/uf_tsugo.h */
 #include "uf_tsugo.h"
 
 #include <stdint.h>

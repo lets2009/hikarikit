@@ -1,5 +1,5 @@
 -- JP Hikari Kit SQL 版: 名寄せモジュール（ゆれをそろえる正規化）
--- 手本は Java 版 com.mileagetechno.hikarikit.nayose.Nayose。手順は docs/nayose.md。
+-- 手本は Java 版 com.mileagetechno.hikarikit.nayose.Nayose。手順は 説明書_名寄せモジュール.md。
 -- 表（幅・互換 2,100・旧字体 378・法人格 43・カナ 49）は hikarikit.nayose_* （10_tables.sql が作り、92_nayose_data.sql が入れる）。
 -- PostgreSQL の normalize() などは使わない（全言語で同じ結果にするため）。文字は Unicode の符号位置で扱うので 𠮷 も 1 文字。
 --

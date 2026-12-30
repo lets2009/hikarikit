@@ -7,7 +7,7 @@ namespace MileageTechno\HikariKit\Doitsu;
 use MileageTechno\HikariKit\ComErrorDetail;
 use MileageTechno\HikariKit\Doitsu\ErrorCodes as LookCodes;
 
-/** 2 件の似ている度合いの点数。仕様は docs/doitsu.md。 */
+/** 2 件の似ている度合いの点数。仕様は 説明書_同一判定モジュール.md。 */
 final class Score
 {
     private function __construct()

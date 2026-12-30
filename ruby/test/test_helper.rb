@@ -124,7 +124,7 @@ module VectorAssertions
   end
 end
 
-# 拡充の新しいモジュール（docs/porting-guide-4.md）の正解表を、実行役（runner/runner.rb）の入口から全件照合する。
+# 拡充の新しいモジュールの正解表を、実行役（runner/runner.rb）の入口から全件照合する。
 # 見出しは fn・a〜h（引数の数だけ使う）・expected。値は実行役の書き方のまま。実行役と同じ読み書き・同じ関数の表を通すので、
 # 実行役の取り決め（!PROTOCOL・long の −2^63・引数の読み方）も同時に確かめられる。
 module Wire

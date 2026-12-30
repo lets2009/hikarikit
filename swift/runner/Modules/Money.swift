@@ -19,7 +19,7 @@ func moneyFunctions() -> [String: Entry] {
         "money.tax.tax_in_gross": tax3(ConsumptionTax.taxInGross),
         "money.tax.net_of_gross": tax3(ConsumptionTax.netOfGross),
         "money.tax.invoice": entry("table bool enum", "table") { a in
-            let mode = try Rounding(code: try a.int(2))   // 列挙の番号が先（docs/boundary-rules.md の 4）
+            let mode = try Rounding(code: try a.int(2))   // 列挙の番号が先
             // 表の欄の整数: 引数の long と同じ書き方（ASCII の -?[0-9]+・64 ビット）。読めなければ製品の引数の誤り !INVALID
             func cell(_ v: String) throws -> Int {
                 do { return try parseInt(v) } catch is ProtocolError {

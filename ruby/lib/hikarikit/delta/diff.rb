@@ -2,7 +2,7 @@
 
 module HikariKit
   module Delta
-    # 前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出（関数 id delta.diff.*）。仕様は docs/migrate.md
+    # 前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出（関数 id delta.diff.*）。仕様は 説明書_データ移行モジュール.md
     module Diff
       B = HikariKit::Bizcore
       K = HikariKit::Migrate::Core

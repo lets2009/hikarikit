@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    JP Hikari Kit VB.NET 版の実行役（docs/runner-protocol.md）。標準入出力で 1 行ずつやり取りする小さなコンソール。
+    JP Hikari Kit VB.NET 版の実行役。標準入出力で 1 行ずつやり取りする小さなコンソール。
     ../src/ にあるモジュールだけを参照・コンパイルする（組み立てで一部だけ書き出したときも動く）。
     ビルド: dotnet build runner -c Release   起動: dotnet runner/bin/Release/net8.0/HikariKit.Runner.dll
   -->
@@ -162,7 +162,7 @@
     <ProjectReference Include="../src/HikariKit.Koyomi/HikariKit.Koyomi.vbproj" />
     <Compile Include="RunnerKoyomi.vb" />
   </ItemGroup>
-  <!-- 第 4 期の拡充（docs/porting-guide-4.md）。Runner<名前>.vb と ../src/HikariKit.<名前>/ の名前を合わせる -->
+  <!-- 第 4 期の拡充。Runner<名前>.vb と ../src/HikariKit.<名前>/ の名前を合わせる -->
   <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Time/HikariKit.Time.vbproj')">
     <DefineConstants>$(DefineConstants),HAS_TIME=True</DefineConstants>
   </PropertyGroup>

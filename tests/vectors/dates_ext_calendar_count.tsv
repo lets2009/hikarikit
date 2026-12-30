@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。営業日の数え方・一覧。count_business_days は両端を含む（from > to は負）。一覧は from > to で空・要素が 3700 個を超えると !RANGE。list_closed_days は `日付|理由` の表。nth_business_day は n=1 月初・-1 月末（無ければ !INVALID）
+# 日付の拡充の正解表。営業日の数え方・一覧。count_business_days は両端を含む（from > to は負）。一覧は from > to で空・要素が 3700 個を超えると !RANGE。list_closed_days は `日付|理由` の表。nth_business_day は n=1 月初・-1 月末（無ければ !INVALID）
 # count/list_business_days/list_closed_days は a=from b=to c=定義。business_days_in_month/last_business_day は a=年 b=月 c=定義。nth_business_day は a=年 b=月 c=n d=定義
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected

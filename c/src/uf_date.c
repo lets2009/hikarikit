@@ -1,6 +1,6 @@
 /*
  * JP Hikari Kit 日付モジュール（C 版） 実装
- * 仕様は uf_date.h と docs/date.md を参照。
+ * 仕様は uf_date.h と 説明書_日付モジュール.md を参照。
  */
 #include "uf_date.h"
 #include "uf_error.h"
@@ -165,7 +165,7 @@ static int uf_wareki_format_body(int y, int m, int d, int style, char *buf, size
     char year_part[16];
     if (buf == NULL || bufsize == 0) return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
     buf[0] = '\0';
-    /* 列挙の番号の検査は範囲の検査より先（docs/boundary-rules.md の 4） */
+    /* 列挙の番号の検査は範囲の検査より先 */
     if (style != UF_WAREKI_KANJI && style != UF_WAREKI_KANJI_NUM && style != UF_WAREKI_ALPHA
         && style != UF_WAREKI_ALPHA_PAD) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
     rc = uf_wareki_from_date(y, m, d, &era, &ey);
@@ -551,7 +551,7 @@ static int uf_adjust_business_day_body(const uf_calendar *cal, int y, int m, int
     if (cal == NULL) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     if (!uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     if (mode < UF_ADJ_NONE || mode > UF_ADJ_MODIFIED_PRECEDING) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
-    /* 寄せない（0）なら日付をそのまま返す。祝日の表は引かない（docs/boundary-rules.md の 1.4） */
+    /* 寄せない（0）なら日付をそのまま返す。祝日の表は引かない */
     if (mode == UF_ADJ_NONE) {
         *oy = y; *om = m; *od = d;
         return UF_OK;

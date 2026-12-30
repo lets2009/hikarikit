@@ -1,4 +1,4 @@
-# report の関数の表。runner.pl が読み込む（docs/porting-guide-4.md）。
+# report の関数の表。runner.pl が読み込む。
 use strict;
 use warnings;
 return {

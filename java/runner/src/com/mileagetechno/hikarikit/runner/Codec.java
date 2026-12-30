@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 値の読み書き（docs/runner-protocol.md「値の書き方」）。 */
+/** 値の読み書き（非公開の実行役の決まり「値の書き方」）。 */
 final class Codec {
     static final String NULL = "!NULL";
 

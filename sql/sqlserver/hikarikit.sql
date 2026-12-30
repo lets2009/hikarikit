@@ -2719,7 +2719,7 @@ GO
 -- ==== 23_dates_calendar.sql ====
 -- JP Hikari Kit SQL 版（SQL Server）: 会社のカレンダーモジュール（dates_calendar）
 -- 文字で書いた定義（base=std;weekly=wed;dates=…）から営業日を数える・探す・動かす／営業時間で期限を求める／祝日の一覧。
--- 手本は Python 版 hikarikit/dates_calendar（PostgreSQL 版の移植）。定義の書き方・誤りの場所つきの INVALID は docs/dates-ext.md。
+-- 手本は Python 版 hikarikit/dates_calendar（PostgreSQL 版の移植）。定義の書き方・誤りの場所つきの INVALID は 説明書_日付の拡充モジュール.md。
 -- 誤りの場所は 'INVALID@yearly:2: [HK-CAL-0005] …' のようにメッセージの頭に付く（場所の無い INVALID は 'INVALID: [番号] …'）。error_kind は ': ' の前までを返す。
 -- 祝日を使う定義（holiday=jp・base が std・bank・gov）は 1955〜2099 年だけ（外は RANGE）。祝日は表 hikarikit.calendar_holiday。
 -- 全部の日が休みの定義で営業日を探すときは、3,700 日探して見つからなければ RANGE。
@@ -4880,7 +4880,7 @@ GO
 
 -- ==== 70_nayose.sql ====
 -- JP Hikari Kit SQL 版（SQL Server）: 名寄せモジュール（ゆれをそろえる正規化）
--- 手本は Java 版 com.mileagetechno.hikarikit.nayose.Nayose。手順は docs/nayose.md。
+-- 手本は Java 版 com.mileagetechno.hikarikit.nayose.Nayose。手順は 説明書_名寄せモジュール.md。
 -- 表（幅・互換・旧字体・カナ・法人格）は hikarikit.nayose_*（12_tables_nayose.sql が作り、92_nayose_data.sql が入れる）。
 -- SQL Server の正規化機能・照合順序による同一視は使わない（全言語で同じ結果にするため）。比較はバイナリ照合（Latin1_General_100_BIN2）。
 -- 文字は UTF-16 の「1 文字」（BMP の外の 𠮷 などは 2 単位のサロゲートペア）を単位にするので、𠮷 も 1 文字として扱う。
@@ -6492,7 +6492,7 @@ GO
 -- ==== 92_nayose_data.sql ====
 -- JP Hikari Kit SQL 版（SQL Server）: 名寄せモジュールの表の中身
 -- tools/sql/sqlserver_nayose.py で生成。手で編集しない。
--- 元データ: tests/vectors/nayose_table_*.tsv（docs/nayose.md の第 3 節）。nayose_corp_variant だけは流すときに SQL の中で作る
+-- 元データ: tests/vectors/nayose_table_*.tsv（説明書_名寄せモジュール.md の第 3 節）。nayose_corp_variant だけは流すときに SQL の中で作る
 SET NOCOUNT ON;
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;

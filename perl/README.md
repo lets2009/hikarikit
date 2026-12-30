@@ -7,15 +7,15 @@ Java 版を手本に、全言語共通の正解表（`../tests/vectors`）で全
 
 | モジュール | 内容 | 説明書 |
 |---|---|---|
-| `HikariKit::Dates`・`HikariKit::Dates::BusinessCalendar` | 和暦・祝日・営業日・締め日と支払日・年齢と入学年 | `../docs/date.md` |
-| `HikariKit::Text` | 全角半角・ひらがなカタカナ・全銀カナ・口座名義の略語・CP932 の検査 | `../docs/text.md` |
-| `HikariKit::Number` | 検査用数字・電話番号・郵便番号・公的コード（地方公共団体・学校・保険者・都道府県） | `../docs/number.md` |
-| `HikariKit::Money` | 消費税・端数処理・インボイス・漢数字・大字・3 桁区切り | `../docs/money.md` |
-| `HikariKit::ZenginFile` | 全銀協規定形式の振込ファイル（総合振込・給与振込・賞与振込）の作成と読み込み | `../docs/file.md` |
-| `HikariKit::Tax` | 所得税・源泉徴収・退職所得・贈与税・延滞税・印紙税・簡易課税 | `../docs/tax.md` |
-| `HikariKit::Law` | 期間の満了日・法定相続分と遺留分・法定利率と利息・利息制限法・クーリング・オフ・取適法の支払期日・訴訟手数料 | `../docs/law.md` |
-| `HikariKit::Medical` | 自己負担割合・窓口負担・高額療養費の限度額・医療機関コードと公費の番号 | `../docs/medical.md` |
-| `HikariKit::Finance` | 預金利息の税・日割り利息・返済予定表（元金均等・元利均等） | `../docs/finance.md` |
+| `HikariKit::Dates`・`HikariKit::Dates::BusinessCalendar` | 和暦・祝日・営業日・締め日と支払日・年齢と入学年 | `../説明書_日付モジュール.md` |
+| `HikariKit::Text` | 全角半角・ひらがなカタカナ・全銀カナ・口座名義の略語・CP932 の検査 | `../説明書_文字モジュール.md` |
+| `HikariKit::Number` | 検査用数字・電話番号・郵便番号・公的コード（地方公共団体・学校・保険者・都道府県） | `../説明書_番号モジュール.md` |
+| `HikariKit::Money` | 消費税・端数処理・インボイス・漢数字・大字・3 桁区切り | `../説明書_金額モジュール.md` |
+| `HikariKit::ZenginFile` | 全銀協規定形式の振込ファイル（総合振込・給与振込・賞与振込）の作成と読み込み | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Tax` | 所得税・源泉徴収・退職所得・贈与税・延滞税・印紙税・簡易課税 | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Law` | 期間の満了日・法定相続分と遺留分・法定利率と利息・利息制限法・クーリング・オフ・取適法の支払期日・訴訟手数料 | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Medical` | 自己負担割合・窓口負担・高額療養費の限度額・医療機関コードと公費の番号 | `../PACKS.md`（追加パック・非公開） |
+| `HikariKit::Finance` | 預金利息の税・日割り利息・返済予定表（元金均等・元利均等） | `../PACKS.md`（追加パック・非公開） |
 | `HikariKit::Error` | 例外（`kind` が RANGE / INVALID / PARSE） | |
 
 `use HikariKit;` で全部を読み込めます。
@@ -198,11 +198,11 @@ CPAN 形式でも置けます（`perl Makefile.PL && make test`）。
 ## 突合・入金消込・同一判定
 
 突合（`tsugo`）・入金消込（`shokomi`）・同一判定（`doitsu`）のモジュールは `lib/HikariKit/Tsugo.pm`・`Shokomi.pm`・`Doitsu.pm` にあります（COBOL・SQL 以外の言語と同じ仕様・同じ正解表）。
-同一判定の呼び方: `HikariKit::Doitsu::score_pair`・`cluster_group`・`cluster_pairs`（結果はハッシュ参照・配列参照）。仕様と使用例は `docs/tsugo.md`・`docs/shokomi.md`・`docs/doitsu.md`（配布物では `説明書_突合モジュール.md` など）。
+同一判定の呼び方: `HikariKit::Doitsu::score_pair`・`cluster_group`・`cluster_pairs`（結果はハッシュ参照・配列参照）。仕様と使用例は `説明書_突合モジュール.md`・`PACKS.md`（追加パック・非公開）・`説明書_同一判定モジュール.md`。
 
 ## 日付の拡充・旧暦（`DatesCalc`・`DatesText`・`DatesCalendar`・`Koyomi`）
 
-日付の計算・読み書き・会社のカレンダー・旧暦の 4 モジュール（76 関数）。仕様は `docs/dates-ext.md`・`docs/koyomi.md`（配布物では `説明書_日付の拡充モジュール.md`・`説明書_旧暦モジュール.md`）。
+日付の計算・読み書き・会社のカレンダー・旧暦の 4 モジュール（76 関数）。仕様は `説明書_日付の拡充モジュール.md`・`PACKS.md`（追加パック・非公開）。
 日付は 0001-01-01 を 1 とする通日の整数で計算します（先発グレゴリオ暦・浮動小数点なし。64 ビット整数の Perl が前提）。範囲は 0001-01-01〜9999-12-31（外は RANGE）。
 引数の日付は `'YYYY-MM-DD'` か `[年, 月, 日]`、戻り値の日付は `'YYYY-MM-DD'`。エラーは `HikariKit::Error`（`kind` が RANGE / INVALID / PARSE）。
 一覧は配列参照（要素は日付の文字列・整数・文字列）、表は配列参照の配列参照。値が無いときは `undef`。真偽は 1 / 0。

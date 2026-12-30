@@ -13,7 +13,7 @@ use MileageTechno\HikariKit\ReconcileTotals\ErrorCodes as LookCodes;
 
 /**
  * 移行の照合: 列・行・表のハッシュ（SHA-256 ベース）、合計（小数も正確に）、コントロールトータル、前後の突き合わせ
- * （関数 id `reconcile_totals.total.*`。Python 版 reconcile_totals/totals.py の移植。仕様は docs/migrate.md）。
+ * （関数 id `reconcile_totals.total.*`。Python 版 reconcile_totals/totals.py の移植。仕様は 説明書_データ移行モジュール.md）。
  */
 final class Totals
 {

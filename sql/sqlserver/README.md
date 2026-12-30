@@ -182,7 +182,7 @@ END CATCH;
 
 ### 名寄せ（`nayose_nayose_`）
 
-名寄せ・突合の土台になる「ゆれをそろえる」処理です（手順は `docs/nayose.md`）。SQL Server の正規化機能も照合順序による同一視も使わず、表を埋め込んで全言語と同じ結果にします。
+名寄せ・突合の土台になる「ゆれをそろえる」処理です（手順は `説明書_名寄せモジュール.md`）。SQL Server の正規化機能も照合順序による同一視も使わず、表を埋め込んで全言語と同じ結果にします。
 flags は足し算: 1=WIDTH 2=COMPAT 4=KANJI 8=SPACE 16=CASE 32=HYPHEN 64=SYMBOL 128=KANA_LOOSE（STANDARD=63・LOOSE=255）。`corp_mode`: 0=そのまま 1=法人格を取り除く 2=正式名にそろえる。範囲外は INVALID。NULL を渡すと NULL（`company_parts` は 0 行）。
 
 | 関数 | 引数 | 戻り値 | 説明 |
@@ -236,7 +236,7 @@ SELECT hikarikit.nayose_nayose_normalize_person(N'𠮷田　太郎', 63);       
 | `hikarikit.phone_area_rule` | 市外局番の長さの規則 | `data/phone_area_rules.tsv`（総務省「電気通信番号指定状況」） |
 | `hikarikit.cp932_bitmap` | CP932 で表せる文字のビット表（U+0000〜U+FFFF） | `data/cp932_bmp.b64` |
 | `hikarikit.zengin_abbreviation` | 口座名義の略語表（64 行） | Java 版の略語表と同じ |
-| `hikarikit.nayose_map` ほか `nayose_*` | 名寄せの表（幅・互換・旧字体・カナ・法人格） | `tests/vectors/nayose_table_*.tsv`（Unicode 18.0.0・常用漢字表ほか。`docs/nayose.md` の第 3 節） |
+| `hikarikit.nayose_map` ほか `nayose_*` | 名寄せの表（幅・互換・旧字体・カナ・法人格） | `tests/vectors/nayose_table_*.tsv`（Unicode 18.0.0・常用漢字表ほか。`説明書_名寄せモジュール.md` の第 3 節） |
 
 祝日の規則・元号・都道府県名は関数の中の定数です。生成は `python3 tools/sql/gen_sqlserver.py data`（名寄せの表は `tools/sql/sqlserver_nayose.py` が呼ばれます）。
 

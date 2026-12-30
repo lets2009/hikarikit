@@ -1,7 +1,7 @@
 #if HAS_DECIMALFORMAT
 import HikariKit
 
-// DecimalFormat の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// DecimalFormat の関数の表（実行役）。
 
 func decimalFormatFunctions() -> [String: Entry] {
     return [

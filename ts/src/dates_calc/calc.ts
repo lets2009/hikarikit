@@ -3,7 +3,7 @@
  *
  * 日付は 'YYYY-MM-DD' の文字列か `{ year, month, day }` で受け、結果は 'YYYY-MM-DD' の文字列。
  * 範囲は 0001-01-01〜9999-12-31（外は RANGE）。列挙の番号（曜日の番号・月末の扱いなど）の誤りは INVALID。
- * 仕様は docs/dates-ext.md。関数 id は `dates.calc.*`・`dates.wareki.era_*`・`dates.ages.school_grade`。
+ * 仕様は 説明書_日付の拡充モジュール.md。関数 id は `dates.calc.*`・`dates.wareki.era_*`・`dates.ages.school_grade`。
  */
 import {
   ERAS, HikariKitDateError, LIST_LIMIT, WAREKI_MAX_YEAR, WAREKI_MIN_YEAR, WD_EN, WD_EN3, WD_KANJI, dateOf, dim,

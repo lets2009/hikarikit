@@ -16,7 +16,7 @@ use MileageTechno\HikariKit\Tree\ErrorCodes as LookCodes;
  * 親子の表（診断・循環・根・子・子孫・祖先・パス・深さ・葉・最小共通祖先・深さ優先の番号づけ・下から積み上げ）。tree.tree.*。
  *
  * 表は `子|親|…`（親が空なら根。3 列目は path なら表示名・rollup なら値）。
- * 仕様は docs/hierarchy.md・docs/hierarchy-design.md。再帰は使わない（深い階層でも落ちない）。
+ * 仕様は 説明書_階層モジュール.md。再帰は使わない（深い階層でも落ちない）。
  * 手本は Python 版 hikarikit/tree/tree.py。小数は Scaled の「整数＋桁数」（浮動小数点を使わない）。値が無い戻り値は null。
  */
 final class Tree

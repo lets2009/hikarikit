@@ -3,7 +3,7 @@
   曜日・足し引き・差・月と年・週・年度と四半期・期間・暦の周辺（元号・干支・学年）。
   日付は 0001-01-01 を 1 とする通日（整数）で計算する（先発グレゴリオ暦。浮動小数点・TDateTime には頼らない）。
   公開の関数は TUniDate（HikariKit.Dates）で受け渡し、境目（DxOrdOf・DxDateOf）だけで通日と変換する。
-  範囲は 0001-01-01〜9999-12-31（外は RANGE）。列挙の番号の誤りは INVALID。仕様は docs/dates-ext.md。
+  範囲は 0001-01-01〜9999-12-31（外は RANGE）。列挙の番号の誤りは INVALID。仕様は 説明書_日付の拡充モジュール.md。
 
   この下の「内部用」は、日付の拡充の他のユニット（DatesText・DatesCalendar・Koyomi）が使う共通の部品
   （それらは HikariKit.Dates を直接 uses せず、ここの別名の型を使う）。 }

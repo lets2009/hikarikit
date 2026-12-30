@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。曜日・次の○曜日・第 n ○曜日。weekday の style は 0=ISO(1=月〜7=日)・1=0日〜6土、weekday_name の style は 0 月・1 月曜日・2 Mon・3 Monday
+# 日付の拡充の正解表。曜日・次の○曜日・第 n ○曜日。weekday の style は 0=ISO(1=月〜7=日)・1=0日〜6土、weekday_name の style は 0 月・1 月曜日・2 Mon・3 Monday
 # weekday/weekday_name/is_weekend は a=日付 b=style。next/prev_weekday は a=日付 b=曜日(ISO) c=その日を含めるか。nth_weekday は a=年 b=月 c=n d=曜日(ISO)
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected

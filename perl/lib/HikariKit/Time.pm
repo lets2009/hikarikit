@@ -1,6 +1,6 @@
 package HikariKit::Time;
 # 時刻モジュール（拡充）。時刻（HH:MM。00:00〜47:59）の読み書き・時間（分）の換算・日時の足し引き。
-# Python 版 hikarikit/time の Perl 版。仕様は docs/time.md・docs/time-design.md。
+# Python 版 hikarikit/time の Perl 版。仕様は 説明書_時刻モジュール.md。
 # 時刻は 'HH:MM'、日時は 'YYYY-MM-DD HH:MM' の文字列。時間（長さ）は分の整数。浮動小数点は使わない。
 use strict;
 use warnings;

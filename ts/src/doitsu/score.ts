@@ -1,4 +1,4 @@
-/** 2 件の点数。仕様は docs/doitsu.md。 */
+/** 2 件の点数。仕様は 説明書_同一判定モジュール.md。 */
 import { normRow, parseSpec, score } from './engine.js';
 import * as ec from './error_codes.js';
 import { lookAt } from '../com_error_detail.js';

@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** 2 件の似ている度合いの点数。仕様は docs/doitsu.md。浮動小数点は使わない。 */
+/** 2 件の似ている度合いの点数。仕様は 説明書_同一判定モジュール.md。浮動小数点は使わない。 */
 public final class Score {
     private Score() {
     }

@@ -24,7 +24,7 @@ export function round(numerator: bigint, denominator: bigint, mode: Rounding): b
       throw new HikariKitMoneyError('INVALID', '割る数は正にしてください', ec.DENOMINATOR_NOT_POSITIVE);
     }
     if (numerator < -9_223_372_036_854_775_807n) {
-      // 64 ビットの最小値は符号を変えられない（多くの言語であふれる）。整数の引数は ±(2^63−1) まで（docs/boundary-rules.md の 3）
+      // 64 ビットの最小値は符号を変えられない（多くの言語であふれる）。整数の引数は ±(2^63−1) まで
       throw new HikariKitMoneyError('INVALID', '範囲外です: ' + numerator, com.INT64_MIN);
     }
     const a = abs(numerator);

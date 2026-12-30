@@ -12,7 +12,7 @@ Namespace HikariKitRunner
 
     ''' <summary>
     ''' JP Hikari Kit VB.NET 版の実行役。標準入力から 1 行ずつ「関数の id TAB 引数…」を受け取り、
-    ''' 1 行ずつ「OK TAB 値」か「ERR TAB !エラー TAB メッセージ」を返す。取り決めは docs/runner-protocol.md。
+    ''' 1 行ずつ「OK TAB 値」か「ERR TAB !エラー TAB メッセージ」を返す。
     ''' ../src/ にあるモジュール（HAS_* が定義されたもの）の関数だけを表に入れる。
     ''' </summary>
     Friend Module Program

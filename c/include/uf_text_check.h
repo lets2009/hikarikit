@@ -1,7 +1,7 @@
 /*
  * JP Hikari Kit 文字の検査・整えモジュールの C 版  text_check — 文字の検査（Kind）と文字の整え（Clean）
  *
- * 手本は Python 版 python/hikarikit/text_check/、説明書は docs/text-check.md、共通の正解表は tests/vectors/text_check_*.tsv。
+ * 手本は Python 版 python/hikarikit/text_check/、説明書は 説明書_文字の検査モジュール.md、共通の正解表は tests/vectors/text_check_*.tsv。
  * 依存: bizcore・encoding（CP932 の表。検査の 3 関数だけ）。エラーの作りは uf_bizcore.h の冒頭。C99・標準ライブラリだけ・浮動小数点なし。
  * 状態を持たない（スレッド安全）。言語の文字クラス・地域設定は使わない。
  *

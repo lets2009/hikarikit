@@ -10,7 +10,7 @@ final class TextCheckTests: XCTestCase {
 }
 
 
-// TextCheck の関数の表（実行役）。取り決めは docs/runner-protocol.md。
+// TextCheck の関数の表（実行役）。
 
 func waTextCheckFunctions() -> [String: WAEntry] {
     return [

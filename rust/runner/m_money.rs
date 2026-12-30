@@ -26,7 +26,7 @@ fn cell(s: &str) -> Result<i64, E> {
 }
 
 fn invoice(a: &[Val]) -> Result<String, E> {
-    let md = mode(&a[2])?; // 列挙の番号が先（docs/boundary-rules.md の 4）
+    let md = mode(&a[2])?; // 列挙の番号が先
     let mut lines = Vec::new();
     for r in a[0].table() {
         // 行の順に: 列の数（!PROTOCOL）→ 欄の中身（!INVALID）

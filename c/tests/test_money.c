@@ -223,7 +223,7 @@ static void test_commas(void)
         char out[64];
         int rc = uf_with_commas(atoll(r.cols[0]), out, sizeof out);
         rows++;
-        if (strcmp(r.cols[1], "!INVALID") == 0) {   /* −2^63 は受けない（docs/boundary-rules.md の 3.1） */
+        if (strcmp(r.cols[1], "!INVALID") == 0) {   /* −2^63 は受けない */
             CHECK(rc < 0, "commas rc=%d [%s]", rc, r.cols[0]);
         } else {
             CHECK(rc == UF_OK, "commas rc=%d [%s]", rc, r.cols[0]);

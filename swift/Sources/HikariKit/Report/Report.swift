@@ -1,4 +1,4 @@
-// report.break・report.page・report.format: 帳票・出力。並べ替えはしない（隣り合う行の比べ方）。仕様は docs/report.md。
+// report.break・report.page・report.format: 帳票・出力。並べ替えはしない（隣り合う行の比べ方）。仕様は 説明書_帳票モジュール.md。
 
 private let keyMax = 8
 private let perPageMax = 1000

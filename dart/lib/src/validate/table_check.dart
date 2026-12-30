@@ -1,4 +1,4 @@
-// 表の検査: 規則による誤りの一覧と集計、キーの重複、参照先の有無、行の中の列の間、合計と明細（仕様は docs/validate.md）。
+// 表の検査: 規則による誤りの一覧と集計、キーの重複、参照先の有無、行の中の列の間、合計と明細（仕様は 説明書_入力の検査モジュール.md）。
 import '../bizcore/errors.dart';
 import '../migrate/migrate_core.dart';
 import 'rules.dart';

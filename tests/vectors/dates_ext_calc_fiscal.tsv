@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。年度・期。start_month は年度の始まりの月（1〜12）。年度の名前は始まる年（4 月始まりで 2027-03-31 は 2026 年度）
+# 日付の拡充の正解表。年度・期。start_month は年度の始まりの月（1〜12）。年度の名前は始まる年（4 月始まりで 2027-03-31 は 2026 年度）
 # fiscal_year/fiscal_quarter/quarter_start/quarter_end/fiscal_half は a=日付 b=start_month。fiscal_year_start/fiscal_year_end は a=年度 b=start_month
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected

@@ -1,4 +1,4 @@
-# 日付の拡充（docs/dates-ext-design.md）の正解表。日付・年月の読み取り。読めない形は !PARSE、形は読めるが存在しない日・元号の期間外・曜日の食い違いは !INVALID、範囲外は !RANGE。全角は半角と同じ。前後の空白（全角も）は無視
+# 日付の拡充の正解表。日付・年月の読み取り。読めない形は !PARSE、形は読めるが存在しない日・元号の期間外・曜日の食い違いは !INVALID、範囲外は !RANGE。全角は半角と同じ。前後の空白（全角も）は無視
 # a=文字列（parse_date / parse_year_month）
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected
