@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>JP Hikari Kit を試す（紹介動画の録画用）</title>
+<!-- 紹介動画の録画用。答えは WebAssembly 版（wasm/dist）の関数をその場で呼んで出す。先に wasm/build.sh --no-test を実行しておく。 -->
+<style>
+:root{--ink:#1b2430;--sub:#4a5565;--line:#dfe4ea;--bg:#f6f8fa;--main:#0b4f8a;--main-dark:#083a66;--accent:#e8a100;--ng:#b3261e}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Noto Sans CJK JP","Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif;color:var(--ink);background:var(--bg)}
+header{height:96px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 80px;justify-content:space-between}
+.logo{font-weight:700;font-size:40px;color:var(--main-dark)}
+.logo span{color:var(--accent)}
+header small{font-size:28px;color:var(--sub)}
+main{padding:44px 80px;display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:34px 40px;transition:box-shadow .3s,border-color .3s}
+.card:focus-within{border-color:var(--main);box-shadow:0 0 0 6px rgba(11,79,138,.15)}
+.card h3{margin:0 0 6px;font-size:36px;color:var(--main-dark)}
+.card code{font-family:"DejaVu Sans Mono",monospace;font-size:24px;color:var(--sub)}
+.card input{display:block;width:100%;margin:22px 0 18px;font:inherit;font-size:40px;padding:14px 20px;border:2px solid var(--line);border-radius:10px;outline:none}
+.card input:focus{border-color:var(--main)}
+.out{min-height:150px;font-size:46px;font-weight:700;line-height:1.6;color:var(--main)}
+.out.ng{color:var(--ng);font-size:32px;font-weight:500}
+.out small{display:block;font-size:30px;font-weight:500;color:var(--sub)}
+</style>
+
+<header>
+  <div class="logo">JP Hikari <span>Kit</span></div>
+  <small>ブラウザで動く WebAssembly 版</small>
+</header>
+<main>
+  <div class="card">
+    <h3>日付 → 和暦と祝日</h3>
+    <code>dates.wareki.format / dates.holidays.nameOf</code>
+    <input id="date" placeholder="2027-01-01" autocomplete="off">
+    <div class="out" id="date-out"></div>
+  </div>
+  <div class="card">
+    <h3>金額 → 消費税額と大字</h3>
+    <code>money.tax.taxOfNet / money.kanjiNumbers.toDaiji</code>
+    <input id="amount" placeholder="19800" autocomplete="off">
+    <div class="out" id="amount-out"></div>
+  </div>
+  <div class="card">
+    <h3>名前 → 全銀の半角カナ</h3>
+    <code>text.zengin.toZengin</code>
+    <input id="name" placeholder="ヤマダ タロウ" autocomplete="off">
+    <div class="out" id="name-out"></div>
+  </div>
+  <div class="card">
+    <h3>扱えない値はエラー番号で知らせる</h3>
+    <code>dates.wareki.format</code>
+    <input id="bad" placeholder="1800-01-01" autocomplete="off">
+    <div class="out" id="bad-out"></div>
+  </div>
+</main>
+
+<script type="module">
+import { init, dates, money, text } from '/wasm/dist/index.mjs';
+await init();
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+function bind(id, fn) {
+  const input = document.getElementById(id), out = document.getElementById(id + '-out');
+  input.addEventListener('input', () => {
+    const v = input.value.trim();
+    out.className = 'out';
+    if (!v) { out.innerHTML = ''; return; }
+    try { out.innerHTML = fn(v); } catch (e) { out.className = 'out ng'; out.textContent = e.message; }
+  });
+}
+const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+bind('date', v => {
+  if (!isDate(v)) return '';
+  const h = dates.holidays.nameOf(v);
+  return esc(dates.wareki.format(v, 0)) + `<small>${h ? '祝日: ' + esc(h) : '祝日ではありません'}</small>`;
+});
+bind('amount', v => {
+  if (!/^\d+$/.test(v)) return '';
+  const n = BigInt(v);
+  return `消費税 10% ${esc(money.tax.taxOfNet(n, 10, 0).toLocaleString('ja-JP'))} 円<small>大字: ${esc(money.kanjiNumbers.toDaiji(n))}</small>`;
+});
+bind('name', v => esc(text.zengin.toZengin(v, false)));
+bind('bad', v => isDate(v) ? esc(dates.wareki.format(v, 0)) : '');
+document.title = 'READY';
+</script>
+</html>
