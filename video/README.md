@@ -18,7 +18,7 @@ NODE_PATH=$(npm root -g) node video/make.mjs
 | `intro.srt` | 字幕。YouTube に「タイミングあり」で入れる |
 | `intro.youtube.md` | タイトル・説明・章（チャプター）・タグ |
 
-必要なもの: Node.js 18 以上、Playwright（Chromium）、ffmpeg、Open JTalk（`open-jtalk`・`open-jtalk-mecab-naist-jdic`・`hts-voice-nitech-jp-atr503-m001`）、日本語フォント（Noto Sans CJK JP）。
+必要なもの: Node.js 18 以上、Playwright（Chromium）、ffmpeg、curl、日本語フォント（Noto Sans CJK JP）。仮の声を使うときは Open JTalk（`open-jtalk`・`open-jtalk-mecab-naist-jdic`・`hts-voice-nitech-jp-atr503-m001`）。
 
 ## ファイル
 
@@ -36,5 +36,16 @@ NODE_PATH=$(npm root -g) node video/make.mjs
 - **文面を変える**: `scenario.mjs` の `narration`。書くのは `README.md` にある事実だけにします。
 - **読み間違いを直す**: `scenario.mjs` の `readings` に「書き方 → 読み」を足します（字幕は変わりません）。
 - **場面を足す**: `scenes` に 1 つ足します。場面の長さは音声の長さで決まります。`hold` で秒数を足せます。
-- **話す速さ**: 環境変数 `OPENJTALK_SPEED`（既定 1.1）。
-- **音声を替える**: いまの声（Open JTalk）は仮のものです。`make.mjs` の `synthesize`（文 → wav ファイル）だけを差し替えます。
+
+## 声
+
+環境変数 `VIDEO_TTS` で選びます。
+
+| 値 | 声 | 必要なもの |
+|---|---|---|
+| `google`（既定） | Google Cloud Text-to-Speech。本番の声 | Text-to-Speech API を有効にしたプロジェクトの API キー（`GOOGLE_TTS_API_KEY`） |
+| `openjtalk` | Open JTalk。仮の声。鍵なしで試せる | 下の 3 つのパッケージ |
+
+- Google の声は `GOOGLE_TTS_VOICE`（既定 `ja-JP-Neural2-B`）、速さは `GOOGLE_TTS_SPEED`（既定 1.0）。
+- Open JTalk の速さは `OPENJTALK_SPEED`（既定 1.1）。
+- 別の音声合成を足すときは、`make.mjs` の `engines` に「文 → wav ファイル」の関数を足します。

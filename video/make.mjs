@@ -27,12 +27,32 @@ const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: ['pipe', 
 const seconds = file => Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]).toString().trim());
 
 // ---- 1. 音声合成 --------------------------------------------------------------
-// 別の音声合成に替えるときは、この関数（文 → wav ファイル）だけを差し替える。
-function synthesize(text, wav) {
-  const dic = process.env.OPENJTALK_DIC || '/var/lib/mecab/dic/open-jtalk/naist-jdic';
-  const voice = process.env.OPENJTALK_VOICE || '/usr/share/hts-voice/nitech-jp-atr503-m001/nitech_jp_atr503_m001.htsvoice';
-  run('open_jtalk', ['-x', dic, '-m', voice, '-r', process.env.OPENJTALK_SPEED || '1.1', '-ow', wav], { input: text });
-}
+// 声は環境変数 VIDEO_TTS で選ぶ: google（既定・本番の声）/ openjtalk（仮の声。鍵なしで試せる）。
+// 別の音声合成に替えるときは、ここに「文 → wav ファイル」の関数を足す。
+const engines = {
+  // Google Cloud Text-to-Speech。API キーは環境変数 GOOGLE_TTS_API_KEY（クラウドの環境では通信の中継が付けるので不要）。
+  google(text, wav) {
+    const body = JSON.stringify({
+      input: { text },
+      voice: { languageCode: 'ja-JP', name: process.env.GOOGLE_TTS_VOICE || 'ja-JP-Neural2-B' },
+      audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: 48000, speakingRate: Number(process.env.GOOGLE_TTS_SPEED || 1.0) },
+    });
+    const res = run('curl', ['-sS', '-m', '60', '-X', 'POST', 'https://texttospeech.googleapis.com/v1/text:synthesize',
+      '-H', 'content-type: application/json', '-H', `X-Goog-Api-Key: ${process.env.GOOGLE_TTS_API_KEY || 'set-by-proxy'}`,
+      '--data-binary', '@-'], { input: body, maxBuffer: 64 * 1024 * 1024 }).toString();
+    let json;
+    try { json = JSON.parse(res); } catch { throw new Error(`Google の音声合成が答えを返しませんでした: ${res.slice(0, 200)}`); }
+    if (!json.audioContent) throw new Error(`Google の音声合成に失敗: ${json.error ? json.error.message : res.slice(0, 200)}`);
+    writeFileSync(wav, Buffer.from(json.audioContent, 'base64'));
+  },
+  openjtalk(text, wav) {
+    const dic = process.env.OPENJTALK_DIC || '/var/lib/mecab/dic/open-jtalk/naist-jdic';
+    const voice = process.env.OPENJTALK_VOICE || '/usr/share/hts-voice/nitech-jp-atr503-m001/nitech_jp_atr503_m001.htsvoice';
+    run('open_jtalk', ['-x', dic, '-m', voice, '-r', process.env.OPENJTALK_SPEED || '1.1', '-ow', wav], { input: text });
+  },
+};
+const synthesize = engines[process.env.VIDEO_TTS || 'google'];
+if (!synthesize) throw new Error(`VIDEO_TTS は ${Object.keys(engines).join(' / ')} のどれかにしてください`);
 // 空白は長い間（ま）として読まれるので取る
 const forSpeech = text => readings.reduce((s, [from, to]) => s.split(from).join(to), text).replace(/\s+/g, '');
 
